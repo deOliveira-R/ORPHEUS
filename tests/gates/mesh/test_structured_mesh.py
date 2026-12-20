@@ -981,3 +981,120 @@ def test_the_members_that_keep_their_names_have_the_type_of_the_old_member_on_a_
         mine = getattr(new, name)
         assert (mine.dtype, mine.ndim, mine.shape) == (theirs.dtype, theirs.ndim, theirs.shape), name
     assert new.cell_materials.dtype == old.mat_ids.dtype and new.cell_materials.shape == old.mat_ids.shape
+
+
+# ── the bounds of a radial level: a hole, an outer end, a tie ─────────────────────────────────────────────────────────────
+
+
+def _roles_of(quotient, box):
+    from orpheus.geometry.domain import face_inventory
+    from orpheus.values.content import FrozenMapping
+
+    return FrozenMapping({f: 1 for f in face_inventory(quotient, box)})
+
+
+def _hole_domain(lower: float, upper=None):
+    """The box [0, 3]^2 of one region: the points at a distance from (1.5, 1.5) between ``lower`` and ``upper`` (a hole inside ``lower``, nothing beyond ``upper``)."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.domain import Domain, orbit_space_of
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+
+    box = Box((0.0, 0.0), (3.0, 3.0))
+    ring = LevelCuts(Level.radial((0, 1), (1.5, 1.5)), (), Bounded(lower), Unbounded() if upper is None else Bounded(upper))
+    space = orbit_space_of(CoordSystem.CARTESIAN, 2)
+    return Domain(space, RegionPartition((ring,), box), (0,), _roles_of(space, box))
+
+
+def test_a_cell_over_the_hole_of_the_domain_makes_the_mesh_not_exact_and_the_regionwise_integral_is_refused() -> None:
+    """The box [0, 3]^2 with a hole of radius 0.2 at its centre, cut in 2 x 2 cells that all meet at the centre: every cell holds part of the hole, so the mesh is NOT exact
+    and the regionwise integral (which would total the box, 9.0, where the region holds 9 - 0.04 pi = 8.8743) is refused. The same cells over the box with no hole read exact."""
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.numerics.mesh_free_function import RegionwiseConstant
+
+    mesh = StructuredMesh.over(_hole_domain(0.2), _cells_of(np.array([0.0, 1.5, 3.0]), np.array([0.0, 1.5, 3.0])))
+    assert mesh.is_exact is False
+    with pytest.raises(NotImplementedError, match="cell cut by a region boundary"):
+        mesh.cell_integrals(RegionwiseConstant(np.ones((1, 1))))
+    # no hole (a lower end of 0) and no cut: the same cells read exact
+    assert StructuredMesh.over(_hole_domain(0.0), _cells_of(np.array([0.0, 1.5, 3.0]), np.array([0.0, 1.5, 3.0]))).is_exact is True
+
+
+def test_a_cell_beyond_the_outer_end_of_a_radial_level_makes_the_mesh_not_exact() -> None:
+    """The region is the disc of radius 1.2 about (1.5, 1.5) in the box [0, 3]^2: every 2 x 2 cell has its centre (distance 1.06) in the disc, so the domain gives it a material,
+    but its far corner (distance 2.12) is outside the support, so the cell lies partly outside the domain and the mesh is not exact."""
+    from orpheus.mesh.structured import StructuredMesh
+
+    mesh = StructuredMesh.over(_hole_domain(0.0, 1.2), _cells_of(np.array([0.0, 1.5, 3.0]), np.array([0.0, 1.5, 3.0])))
+    assert mesh.is_exact is False
+
+
+def test_a_mesh_that_refines_a_hollow_body_is_exact_and_its_volumes_are_the_hand_shells() -> None:
+    """The hollow cylinder [1, 3] (a hole of radius 1 inside) in cells cut at 1, 1.5, 2, 3 holds no cell over the hole (the first cell starts exactly at the edge of the
+    hole): exact, and the volumes are pi (r_{j+1}^2 - r_j^2) = 1.25 pi, 1.75 pi, 5 pi; the regionwise integral of the table (2, 3) is 2 and 3 times them."""
+    import math
+
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.domain import Domain
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.numerics.mesh_free_function import RegionwiseConstant
+
+    domain = Domain.interval(CoordSystem.CYLINDRICAL, [1.0, 2.0, 3.0], [0, 1], {Face(0, +1): 1, Face(0, -1): 1})
+    mesh = StructuredMesh.over(domain, _cells_of(np.array([1.0, 1.5, 2.0, 3.0])))
+    assert mesh.is_exact is True
+    np.testing.assert_allclose(mesh.volumes, [1.25 * math.pi, 1.75 * math.pi, 5.0 * math.pi], rtol=4e-16, atol=0.0)
+    np.testing.assert_allclose(mesh.cell_integrals(RegionwiseConstant(np.array([[2.0], [3.0]])))[0], [2.5 * math.pi, 3.5 * math.pi, 15.0 * math.pi], rtol=4e-16, atol=0.0)
+
+
+def _tie_mesh(x: float):
+    """The box [0, 3]^2 with the region of the points within 1 of the line x = 1.5 (a one-axis radial level about 1.5, cut at 1), cells cut at 0.5, ``x`` along x."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.domain import Domain, orbit_space_of
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+    from orpheus.mesh.structured import StructuredMesh
+
+    box = Box((0.0, 0.0), (3.0, 3.0))
+    regions = RegionPartition((LevelCuts(Level.radial((0,), (1.5,)), (1.0,), Bounded(0.0), Unbounded()),), box)
+    space = orbit_space_of(CoordSystem.CARTESIAN, 2)
+    return StructuredMesh.over(Domain(space, regions, (0, 1), _roles_of(space, box)), _cells_of(np.array([0.0, 0.5, x, 3.0]), np.array([0.0, 3.0])))
+
+
+def test_a_cell_edge_tangent_to_a_radial_cut_is_exact_and_one_ulp_inside_it_straddles() -> None:
+    """The cut is the distance 1 from the line x = 1.5, that is the points x = 0.5 and x = 2.5; a cell whose far edge is exactly 2.5 (tangent: it reaches the cut and no
+    further) does not straddle, the same edge one ulp lower (2.5 - ulp, whose cell [x, 3] reaches strictly nearer than the cut and strictly farther) does, and so does one ulp higher
+    (the cell [0.5, x] then reaches strictly beyond the cut). The readings differ by one ulp, inside the rounding of the squared distance, so only the exact comparison decides them."""
+    x = 2.5
+    assert _tie_mesh(x).is_exact is True
+    assert _tie_mesh(float(np.nextafter(x, 0.0))).is_exact is False
+    assert _tie_mesh(float(np.nextafter(x, 3.0))).is_exact is False
+
+
+def test_the_band_of_a_translation_axis_carries_the_constant_of_the_axis_on_a_mirror_folded_plane() -> None:
+    """The plane folded by x to -x, box [0, 3] x [0, 2] in 100 cells along x: the cell measure along x is 2 (the Weyl order) times the width, so the unit is the spacing of
+    c max |T| = 2 * 3 = 6.0; a first measure 6 units off the share admits, 8 units off refuses, and 1.5 times it refuses. A unit that dropped the constant (spacing of 3.0, half as
+    large) would read the 6 units as 12 and refuse."""
+    from orpheus.geometry.domain import Domain
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.geometry.region_partition import Box
+    from tests.gates.geometry._folded_planes import folded_plane
+
+    n = 100
+    ex = np.array([3.0 * j / n for j in range(n)] + [3.0])
+    ey = np.array([0.0, 0.5, 2.0])
+    cells = _cells_of(ex, ey)
+    quotient = folded_plane("fold-x")
+    domain = Domain(quotient, cells, (0,) * (n * 2), _roles_of(quotient, cells.box))
+    share = np.full(n, 2.0 * 3.0 / n)
+    spacing = np.spacing(6.0)
+    for moved, admitted in ((6.0 * spacing, True), (-6.0 * spacing, True), (8.0 * spacing, False), (-8.0 * spacing, False)):
+        measures = share.copy()
+        measures[0] += moved
+        if admitted:
+            StructuredMesh(domain, cells, (measures, np.diff(ey)))
+        else:
+            with pytest.raises(ValueError, match="ulp off"):
+                StructuredMesh(domain, cells, (measures, np.diff(ey)))
+    measures = share.copy()
+    measures[0] *= 1.5
+    with pytest.raises(ValueError, match="ulp off"):
+        StructuredMesh(domain, cells, (measures, np.diff(ey)))
