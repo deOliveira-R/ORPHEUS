@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24317**
+Total tests collected: **24331**
 
 V&V level distribution
 ----------------------
@@ -18,7 +18,7 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2302, 9.5%
+   L0, 2316, 9.5%
    L1, 3048, 12.5%
    L2, 85, 0.3%
    L3, 0, 0.0%
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23739
+   explicit, 23753
    class-name, 46
    func-name, 0
    case, 33
@@ -620,6 +620,7 @@ Module × level grid
    numerics/test_spatial_quotient_measures, 0, 0, 0, 0, 0, 8
    numerics/test_spherical_harmonic_basis, 4, 7, 0, 0, 8, 0
    numerics/test_spherical_harmonic_space, 0, 8, 0, 0, 6, 0
+   numerics/test_stored_ends_operator, 14, 0, 0, 0, 0, 0
    numerics/test_strategy_mints_green, 0, 0, 0, 0, 16, 0
    numerics/test_symbolic_steps, 0, 0, 0, 0, 4, 0
    numerics/test_symbolic_without_values, 0, 0, 0, 0, 2, 0
