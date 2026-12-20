@@ -48,12 +48,11 @@ from orpheus.numerics.operator import (
     adjointable,
 )
 from orpheus.numerics.coordinate_space import coordinates
-from orpheus.numerics.space import TensorSpace
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.vector import Vector
 
 if TYPE_CHECKING:
     from orpheus.numerics.functional import Functional
-    from orpheus.numerics.space import FunctionSpace
 
 #: A bound space keeps its own type through :func:`checked_space_extent`: the check reads the extent and returns the space it was given.
 _S = TypeVar("_S", bound="FunctionSpace")
@@ -626,6 +625,13 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
     spaceless member has no metric to take the adjoint against, so its
     ``.H`` refuses (:class:`~orpheus.numerics.operator.PointwiseOperator`);
     inside a composite with bound ends the composite's adjoint is posed.
+
+    A field is an element of its space's function algebra, so it names that
+    space: built with ``space``, :attr:`domain` and :attr:`codomain` report it
+    and the field is placed at construction, never by a neighbour. Built
+    without one (the interim; ELEGANCE-DEBT[ends] #330 (W2b) retires it with the 138
+    constructions that pass none) both ends are ``None`` and the sum and the
+    product skip the field.
     Invertible iff every coefficient entry is non-zero — the
     VALUE-dependent arm of the split: :meth:`inverse` is declared and
     :meth:`solve` divides, both refusing eagerly
@@ -640,6 +646,9 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
     spans : tuple of int
         The domain positions the coefficient occupies, increasing, one per
         coefficient axis; ``shape[spans[i]] == coefficient.shape[i]``.
+    space : FunctionSpace, optional
+        The space the field acts on, whose shape is ``shape``; ``None`` (the
+        interim) leaves the field without ends.
 
     Notes
     -----
@@ -656,6 +665,7 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
         *,
         shape: tuple[int, ...],
         spans: tuple[int, ...],
+        space: Optional[FunctionSpace] = None,
     ) -> None:
         coeff = np.asarray(coefficient, dtype=float)
         domain = tuple(int(n) for n in shape)
@@ -673,6 +683,14 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
                 f"DiagonalOperator: a coefficient of shape {coeff.shape} does not "
                 f"fill the positions {placed_on} of the shape {domain}."
             )
+        if space is not None:
+            if not isinstance(space, FunctionSpace):
+                raise TypeError(f"DiagonalOperator: space is a FunctionSpace or None; got {space!r}.")
+            if tuple(space.shape) != domain:
+                raise ValueError(
+                    f"DiagonalOperator: the space has shape {tuple(space.shape)}, not the domain shape {domain}."
+                )
+        self.space = space
         self.coefficient = coeff
         self.shape = domain
         self.spans = placed_on
@@ -680,6 +698,16 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
         self.broadcast_axes = tuple(k for k in range(len(domain)) if k not in placed_on)
         #: The coefficient expanded on :attr:`broadcast_axes`, once (a view).
         self.placed_coefficient = np.expand_dims(coeff, self.broadcast_axes)
+
+    @property
+    def domain(self) -> Optional[FunctionSpace]:
+        """The space the field acts on; ``None`` for a field built without one."""
+        return self.space
+
+    @property
+    def codomain(self) -> Optional[FunctionSpace]:
+        """The space the field maps into: its own, a field being an endomorphism."""
+        return self.space
 
     @property
     def weights(self) -> np.ndarray:

@@ -1,14 +1,14 @@
 {
- "objects": 3139,
- "structural": 521,
- "derived": 2618,
+ "objects": 3104,
+ "structural": 520,
+ "derived": 2584,
  "capped": false,
  "depth_cut": 408,
  "across": 850,
  "refusals": {
   "H MissingAdjoint": 40,
   "dual() MissingAdjoint": 10,
-  "inverse() AttributeError": 273,
+  "inverse() AttributeError": 272,
   "inverse() LinAlgError": 8,
   "inverse() NotInvertible": 101,
   "inverse() ValueError": 2
@@ -44,18 +44,17 @@
  },
  "hubless": {
   "AdjointOperator": 5,
-  "ConstantMultiplier": 1,
   "CrossGramInverse": 1,
   "FrameAnalysis": 1,
   "FrameReconstruction": 1,
-  "IdentityOperator": 4,
+  "IdentityOperator": 6,
   "OperatorProduct": 2,
   "OperatorSum": 3,
   "PointwiseOperator": 1,
   "RankOneOperator": 1,
   "RieszLowerOperator": 4,
   "RieszRaiseOperator": 4,
-  "_DualOperator": 17
+  "_DualOperator": 12
  },
  "seed_failures": [
   "N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[2][1] -> ValueError",
@@ -80,7 +79,6 @@
   "AxisSectionOperator": 6,
   "BulkAnalysisOperator": 2,
   "BulkLift": 2,
-  "ConstantMultiplier": 1,
   "CoupledOperator": 20,
   "CoupledSubstitutionOperator": 12,
   "CrossGramInverse": 1,
@@ -95,7 +93,7 @@
   "GreenOperator": 22,
   "HarmonicAnalysisOperator": 18,
   "HarmonicReconstructionOperator": 18,
-  "IdentityOperator": 36,
+  "IdentityOperator": 38,
   "InverseOperator": 18,
   "IsotropicEmissionOperator": 4,
   "IsotropicFission": 14,
@@ -140,6 +138,6 @@
   "ZeroMap": 4,
   "ZeroMorphism": 18,
   "ZeroOperator": 1,
-  "_DualOperator": 1106
+  "_DualOperator": 1070
  }
 }

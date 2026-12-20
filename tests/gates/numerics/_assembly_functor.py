@@ -69,6 +69,8 @@ def registry() -> dict[str, "Any"]:
         "sum_with_identity": lambda: a + ident,
         "word_with_diagonal": lambda: a @ diag,
         "atom_over_identity": lambda: Atom(a + ident),
+        "sum_with_diagonal": lambda: a + diag,
+        "atom_over_diagonal": lambda: Atom(a + diag),
         "identity": lambda: ident,
         "diagonal": lambda: diag,
         "dual_of_carrier": lambda: a.dual(),
@@ -81,7 +83,11 @@ def registry() -> dict[str, "Any"]:
     return builders
 
 
-EXPECTED_ASSEMBLABLE = {"carrier", "sum", "word", "nested", "atom", "flattened", "coupled"}
+#: ``sum_with_identity`` and ``atom_over_identity`` emit since SQ35: the identity beside a placed operand is its
+#: component ``id_V``, which emits ``eye``. The unplaced identity ALONE (``identity``, ``flattened_identity``) does not.
+EXPECTED_ASSEMBLABLE = {
+    "carrier", "sum", "word", "nested", "atom", "flattened", "coupled", "sum_with_identity", "atom_over_identity",
+}
 
 
 def assert_is_assemblable_iff_assemble_succeeds(name: str, op: "Any", expected: set[str]) -> None:

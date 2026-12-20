@@ -40,6 +40,7 @@ from orpheus.numerics.assembled_operator import (
 from orpheus.numerics.coordinate_space import NotInCoordinateSpace
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.operator import IdentityOperator, MatrixTooLarge
+from orpheus.numerics.elementary_operators import DiagonalOperator
 from tests._harness.operator_spaces import assembled_on
 
 pytestmark = [pytest.mark.foundation]
@@ -50,6 +51,11 @@ pytestmark = [pytest.mark.foundation]
 # Asymmetry (A != A^T) keeps a row/col-transposed carrier observable
 # (anti-Mode-12); values are exact dyadic floats so sparse arithmetic
 # reproduces dense arithmetic bit-for-bit.
+
+
+def _silent() -> DiagonalOperator:
+    """A production operator with no assembly: a field emits no stencil."""
+    return DiagonalOperator(np.ones(3), shape=(3,), spans=(0,))
 
 
 def _leaf_a() -> SparseAssembledOperator:
@@ -188,9 +194,15 @@ class TestAssemblyAxis:
         assert (2.0 * a).is_assemblable
         # One non-emitting leg poisons the composite (the intersection
         # law, like the adjoint axis).
-        assert not (a + IdentityOperator()).is_assemblable
-        assert not (IdentityOperator() @ b).is_assemblable
+        silent = _silent()
+        assert not (a + silent).is_assemblable
+        assert not (silent @ b).is_assemblable
+        assert not (2.0 * silent).is_assemblable
+        # The unplaced identity ALONE has no extent to emit; beside a placed
+        # operand it is the component id_V and emits eye (SQ35).
         assert not (2.0 * IdentityOperator()).is_assemblable
+        assert (a + IdentityOperator()).is_assemblable
+        assert (IdentityOperator() @ b).is_assemblable
 
     def test_missing_assembly_refusals(self) -> None:
         a = _leaf_a()
@@ -198,12 +210,14 @@ class TestAssemblyAxis:
         # needed it; the scaled operator is the one-term combination,
         # refused under the sum's law.
         sum_law, word_law = re.escape("[Σ cᵢwᵢ]"), re.escape("[A₁…Aₙ]")
-        with pytest.raises(MissingAssembly, match=f"{sum_law}.*IdentityOperator emits no assembly"):
-            assemble(a + IdentityOperator())
-        with pytest.raises(MissingAssembly, match=f"{word_law}.*IdentityOperator emits no assembly"):
-            assemble(IdentityOperator() @ a)
+        silent = _silent()
+        with pytest.raises(MissingAssembly, match=f"{sum_law}.*DiagonalOperator emits no assembly"):
+            assemble(a + silent)
+        with pytest.raises(MissingAssembly, match=f"{word_law}.*DiagonalOperator emits no assembly"):
+            assemble(silent @ a)
         with pytest.raises(MissingAssembly, match=f"{sum_law}.*IdentityOperator emits no assembly"):
             assemble(3.0 * IdentityOperator())
+        np.testing.assert_array_equal(assemble(a + IdentityOperator()).as_matrix(), a.as_matrix() + np.eye(a.as_matrix().shape[0]))
 
     def test_assembly_is_structure_only(self, monkeypatch) -> None:
         # L16's negative test: with every leaf ``apply`` disabled, the

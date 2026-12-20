@@ -238,7 +238,6 @@ CLASS_LEDGER.update({
     'AxisSectionOperator': (Same(), Verdict.FITS),  # orpheus/numerics/axis_marginal.py::AxisSectionOperator
     'BulkAnalysisOperator': (Outside('window (moment) head'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/windowing.py::BulkAnalysisOperator
     'BulkLift': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/lift.py::BulkLift
-    'ConstantMultiplier': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::ConstantMultiplier
     'CoupledOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/numerics/coupled_system.py::CoupledOperator
     'CoupledSubstitutionOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),  # orpheus/numerics/coupled_system.py::CoupledSubstitutionOperator
     'CrossGramInverse': (Outside('head (coefficient) space'), Verdict.UNDECIDED),  # orpheus/numerics/frame_faces.py::CrossGramInverse
@@ -253,7 +252,7 @@ CLASS_LEDGER.update({
     'GreenOperator': (Arrow('source', 'flux'), Verdict.WRONG_SPACE),  # orpheus/numerics/green_operator.py::GreenOperator
     'HarmonicAnalysisOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),  # orpheus/transport/frames/harmonic_frame.py::HarmonicAnalysisOperator
     'HarmonicReconstructionOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),  # orpheus/transport/frames/harmonic_frame.py::HarmonicReconstructionOperator
-    'IdentityOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::IdentityOperator
+    'IdentityOperator': (Free(), Verdict.UNPLACED),  # orpheus/numerics/operator.py::IdentityOperator
     'InverseOperator': (None, Verdict.WRONG_VARIANCE),  # orpheus/numerics/operator.py::InverseOperator
     'IsotropicEmissionOperator': (Same(), Verdict.FITS),  # orpheus/sn/boundary/angular.py::IsotropicEmissionOperator
     'IsotropicFission': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/isotropic_transfer.py::IsotropicFission
@@ -297,7 +296,7 @@ CLASS_LEDGER.update({
     'WindowedSweep': (Outside('window (moment) head'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/windowing.py::WindowedSweep
     'ZeroMap': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::ZeroMap
     'ZeroMorphism': (Free(), Verdict.FITS),  # orpheus/numerics/operator.py::ZeroMorphism
-    'ZeroOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::ZeroOperator
+    'ZeroOperator': (Free(), Verdict.UNPLACED),  # orpheus/numerics/operator.py::ZeroOperator
     '_DualOperator': (None, Verdict.WRONG_SPACE),  # orpheus/numerics/operator.py::_DualOperator
 })
 # LEDGER-END
@@ -593,12 +592,9 @@ def seeds() -> dict[str, Seed]:
     r = _attempt("2.5 * Identity", lambda: 2.5 * IdentityOperator())
     if r is not None:
         put("scalar_multiple", r, None)
-    for name, key in (("ConstantMultiplier", "constant_multiplier"), ("PointwiseOperator", "pointwise_operator")):
-        cls = getattr(numerics_operator, name, None)  # the class is retired by a later unit: its seed goes with it
-        if cls is not None:
-            r = _attempt(f"{name}()", cls)
-            if r is not None:
-                put(key, r, None)
+    r = _attempt("PointwiseOperator()", numerics_operator.PointwiseOperator)
+    if r is not None:
+        put("pointwise_operator", r, None)
     from orpheus.numerics.elementary_operators import RankOneOperator
     from orpheus.numerics.functional import InnerProductFunctional
     if "sn_box" in problems:

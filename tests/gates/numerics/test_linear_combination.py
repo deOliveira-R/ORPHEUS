@@ -553,12 +553,15 @@ def test_c17_a_scalar_leaves_the_word(chain):
 @pytest.mark.verifies("word-normal-form")
 def test_c18_identity_factors_are_kept_and_pointwise_ends_resolve(chain):
     """``A @ I`` is the word ``(A, I)``, not ``A`` (D7: the unit law is not
-    claimed); a pointwise end factor takes its neighbour's space. First red
-    today: no ``factors``. Mutation: DROP_IDENTITY."""
+    claimed); a pointwise end factor takes its neighbour's space. The identity
+    factor is the component on the space its neighbour holds, ``id_X`` (SQ35,
+    SQ39: the unplaced identity is replaced by its placed component). First
+    red today: no ``factors``. Mutation: DROP_IDENTITY."""
     A, B, _ = chain
     I = IdentityOperator()
     w = A @ I
-    assert w is not A and _factors(w) == (A, I)
+    assert w is not A and _factors(w) == (A, I.placed_on(A.domain, A.domain))
+    assert _factors(w)[1].domain is A.domain
     D = DiagonalOperator(np.array([1.0, 2.0, 3.0, 4.0, 5.0]), shape=(5,), spans=(0,))
     D1 = DiagonalOperator(np.array([1.0, 2.0, 3.0]), shape=(3,), spans=(0,))
     assert (D @ A).codomain == A.codomain and (D @ A).domain == A.domain
@@ -852,12 +855,28 @@ def test_c41_a_one_term_combination_keeps_its_ends_inside_a_word():
 
     a = Mat(np.eye(3), V1, V1)
     w_zero = ZeroMorphism(domain=VD, codomain=VD)
-    bound_identity = IdentityOperator() + w_zero
-    assert isinstance(bound_identity, OperatorSum) and bound_identity.domain == VD
+    spaceless = DiagonalOperator(np.ones(3), shape=(3,), spans=(0,))
+    bound = spaceless + w_zero
+    assert isinstance(bound, OperatorSum) and bound.domain == VD
     with pytest.raises(IncompatibleOperatorComposition, match="OperatorProduct requires each factor's domain"):
         a @ w_zero
     with pytest.raises(IncompatibleOperatorComposition, match="OperatorProduct requires each factor's domain"):
-        a @ bound_identity
+        a @ bound
+
+
+def test_c41b_the_identity_beside_a_placed_zero_is_the_component_on_its_spaces():
+    """``I + 0_{VD,VD}`` is ``id_VD`` itself: the identity is replaced by its
+    component on the zero's space (SQ35), which is the sum's own end, so the
+    one-term combination ``1·id_VD`` is ``id_VD``; composed after ``a`` on
+    ``V1`` it is refused like ``a @ 0``."""
+    from orpheus.numerics.operator import IncompatibleOperatorComposition
+
+    a = Mat(np.eye(3), V1, V1)
+    w_zero = ZeroMorphism(domain=VD, codomain=VD)
+    placed = IdentityOperator() + w_zero
+    assert placed == IdentityOperator().placed_on(VD, VD) and placed.domain is VD
+    with pytest.raises(IncompatibleOperatorComposition, match="OperatorProduct requires each factor's domain"):
+        a @ placed
 
 
 def test_c44_a_sum_of_the_identity_and_a_diagonal_keeps_both_terms():

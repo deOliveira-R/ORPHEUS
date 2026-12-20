@@ -250,6 +250,10 @@ class = "orpheus/numerics/operator.py::LinearOperator"
 fingerprint = "blake2b:3a065208a60765271b167d98d6b1c66cedfe11ee8d0aedcf1138e97a3fc6f2c0"
 
 [[seed]]
+class = "orpheus/numerics/operator.py::ZeroMorphism"
+fingerprint = "blake2b:cacd38c8c012ed90ba8b2fe6e8d6463d10de9575beb65e69c0340df9647911a9"
+
+[[seed]]
 class = "orpheus/numerics/operator.py::_KeyedEquality"
 fingerprint = "blake2b:ffbd49e577a45d749bd60787fe5543991a24ab86b8b83aa48367e79a5d0058fa"
 

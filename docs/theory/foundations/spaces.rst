@@ -4197,9 +4197,9 @@ the operator algebra needs from them, for four reasons:
    refuses it at construction with
    :class:`~orpheus.numerics.operator.MissingAdjoint`, rather than
    silently applying the Euclidean transpose under the adjoint's name.
-   The only exemption is the metric-free stratum (a constant multiplier
-   :math:`cI` commutes with every metric,
-   :class:`~orpheus.numerics.operator.ConstantMultiplier`), whose missing
+   The only exemption is the metric-free stratum (the canonical maps, the
+   identity and the zero, commute with every metric,
+   :class:`~orpheus.numerics.operator.CanonicalMap`), whose missing
    end becomes an :class:`~orpheus.numerics.operator.IdentityOperator`
    leg. A field multiplier commutes only with a diagonal metric and is not
    exempt (`#625 <https://github.com/deOliveira-R/ORPHEUS/issues/625>`_). This is why

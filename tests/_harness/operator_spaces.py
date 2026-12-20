@@ -14,10 +14,11 @@ from __future__ import annotations
 import numpy as np
 
 from orpheus.numerics.assembled_operator import SparseAssembledOperator
-from orpheus.numerics.elementary_operators import PermutationOperator, TraceRestrictionOperator
-from orpheus.numerics.space import coordinate_space_of
+from orpheus.numerics.elementary_operators import DiagonalOperator, PermutationOperator, TraceRestrictionOperator
+from orpheus.numerics.operator import ZeroOperator
+from orpheus.numerics.space import FunctionSpace, coordinate_space_of
 
-__all__ = ["assembled_on", "permutation_on", "trace_restriction_on"]
+__all__ = ["assembled_on", "field_on", "permutation_on", "placed_zero_on", "trace_restriction_on"]
 
 
 def _domain_shape(owner: str, shape: tuple[int, ...] | None, axis: int, extent: int) -> tuple[int, ...]:
@@ -55,3 +56,13 @@ def assembled_on(matrix: object) -> SparseAssembledOperator:
 
     rows, cols = sparse.csr_array(matrix).shape
     return SparseAssembledOperator(matrix, domain=coordinate_space_of((int(cols),)), codomain=coordinate_space_of((int(rows),)))
+
+
+def field_on(coefficient: np.ndarray, space: "FunctionSpace", *, spans: tuple[int, ...] = (0,)) -> DiagonalOperator:
+    """The field ``coefficient`` placed on ``space`` (a one-axis space unless ``spans`` says where the coefficient lies): it reports ``space`` as both ends."""
+    return DiagonalOperator(coefficient, shape=tuple(space.shape), spans=spans, space=space)
+
+
+def placed_zero_on(domain: "FunctionSpace", codomain: "FunctionSpace") -> ZeroOperator:
+    """The zero :math:`0_{V,W}` between two spaces, a canonical map placed by its caller."""
+    return ZeroOperator.between(domain, codomain)

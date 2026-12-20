@@ -86,11 +86,13 @@ from scipy import sparse
 
 from orpheus.numerics.operator import (
     FusedAtom,
+    IdentityOperator,
     LinearOperator,
     MatrixTooLarge,
     OperatorProduct,
     OperatorSum,
     StoredEndsOperator,
+    ZeroOperator,
     _check_dimension,
     _left_fold,
     _resolve_basis_shape,
@@ -310,6 +312,13 @@ def assemble(op: "LinearOperator") -> SparseAssembledOperator:
     return SparseAssembledOperator(matrix, domain=op.domain, codomain=op.codomain)
 
 
+def _extent(space: "FunctionSpace | None") -> int:
+    r"""The number of entries of a member of ``space``: the product of its shape (a placed canonical map's space)."""
+    if space is None:
+        raise TypeError("assemble: a canonical map with no ends has no extent; place it first.")
+    return int(np.prod(space.shape))
+
+
 def _emit(op: "LinearOperator", law: str = "assemble") -> "sparse.csr_array":
     r"""The raw emission of ``op``: the composite laws of the free algebra, else ``op``'s own.
 
@@ -333,6 +342,10 @@ def _emit(op: "LinearOperator", law: str = "assemble") -> "sparse.csr_array":
             )
         case FusedAtom():
             return _emit(op.expanded, f"[{type(op).__name__}] = [its expansion]")
+        case IdentityOperator() if op.is_assemblable:  # the placed canonical maps: eye and the empty matrix
+            return sparse.csr_array(sparse.identity(_extent(op.domain)))
+        case ZeroOperator() if op.is_assemblable:
+            return sparse.csr_array((_extent(op.codomain), _extent(op.domain)))
     own_law = f"{type(op).__name__}'s assembly"
     if not assemblable(op):
         # A domain composite's flag is its parts': run its own recursion so
