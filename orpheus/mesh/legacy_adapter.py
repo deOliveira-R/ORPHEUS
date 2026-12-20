@@ -37,6 +37,7 @@ from orpheus.geometry import CoordSystem
 from orpheus.geometry.domain import Domain, coordinate_word, orbit_space_of
 from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
 from orpheus.mesh.axis import (
+    AXIS_COORD_OF_WORD,
     Axis1D,
     AxisCoord,
     AxisMesh,
@@ -337,6 +338,6 @@ def _axes_of_structured(mesh: StructuredMesh) -> tuple[Axis1D, ...]:
     roles = mesh.domain.roles
     word = coordinate_word(mesh.domain)
     if mesh.ndim == 1 and word is not CoordSystem.CARTESIAN:
-        chart = {CoordSystem.SPHERICAL: AxisCoord.RADIAL_SPHERICAL, CoordSystem.CYLINDRICAL: AxisCoord.RADIAL_CYLINDRICAL}[word]
+        chart = AXIS_COORD_OF_WORD[word]
         return (RadialAxisMesh(edges=mesh.edges_along(0), coord=chart, role_outer=roles[Face(0, +1)], role_inner=roles.get(Face(0, -1))),)
     return tuple(AxisMesh(edges=mesh.edges_along(a), role_low=roles[Face(a, -1)], role_high=roles[Face(a, +1)]) for a in range(mesh.ndim))

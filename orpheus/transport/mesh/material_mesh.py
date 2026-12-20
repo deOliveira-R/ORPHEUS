@@ -68,7 +68,7 @@ from orpheus.geometry.colouring import UncomputedSymmetries, colouring_symmetry
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.domain import coordinate_word
 from orpheus.geometry.face import Face
-from orpheus.mesh.axis import AxisCoord
+from orpheus.mesh.axis import AXIS_COORD_OF_WORD, AxisCoord
 from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
 from orpheus.mesh.structured import StructuredMesh
 from orpheus.transport.boundary_conditions.admission import FaceSite
@@ -107,7 +107,6 @@ def conditions_key(declared: "BoundaryConditions") -> tuple:
 
 
 #: The chart of the radial axis of a one-axis body, by coordinate word: the third member of the axis key.
-_RADIAL_CHART = {CoordSystem.SPHERICAL: AxisCoord.RADIAL_SPHERICAL, CoordSystem.CYLINDRICAL: AxisCoord.RADIAL_CYLINDRICAL}
 
 
 def _axis_key(mesh: StructuredMesh, coord: CoordSystem, axis: int) -> tuple:
@@ -120,7 +119,7 @@ def _axis_key(mesh: StructuredMesh, coord: CoordSystem, axis: int) -> tuple:
     edges = np.ascontiguousarray(mesh.edges_along(axis))
     roles = mesh.domain.roles
     if coord is not CoordSystem.CARTESIAN:
-        return ("RadialAxisMesh", edges.tobytes(), _RADIAL_CHART[coord], roles[Face(axis, +1)], roles.get(Face(axis, -1)), "outer")
+        return ("RadialAxisMesh", edges.tobytes(), AXIS_COORD_OF_WORD[coord], roles[Face(axis, +1)], roles.get(Face(axis, -1)), "outer")
     return ("AxisMesh", edges.tobytes(), roles[Face(axis, -1)], roles[Face(axis, +1)], "min", "max")
 
 

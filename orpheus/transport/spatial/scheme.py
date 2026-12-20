@@ -108,14 +108,12 @@ if TYPE_CHECKING:  # pragma: no cover
 
 def _curved_words_of(mesh: "StructuredMesh") -> list[str]:
     """The coordinate word of ``mesh`` as a one-element list when some axis of its orbit space is curved (orbit-volume exponent above 1), else empty."""
-    from orpheus.geometry import CoordSystem
     from orpheus.geometry.domain import coordinate_word
-    from orpheus.mesh.axis import AxisCoord
+    from orpheus.mesh.axis import AXIS_COORD_OF_WORD
 
     quotient = mesh.domain.quotient
     curved = any(quotient.axis_volume(a).exponent > 1 for a in range(mesh.ndim))
-    chart = {CoordSystem.SPHERICAL: AxisCoord.RADIAL_SPHERICAL, CoordSystem.CYLINDRICAL: AxisCoord.RADIAL_CYLINDRICAL}
-    return [chart[coordinate_word(mesh.domain)].value] if curved else []
+    return [AXIS_COORD_OF_WORD[coordinate_word(mesh.domain)].value] if curved else []
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1767,7 +1765,7 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
                 "a consumer) and #612 (the cell-dependent moment metric)."
             )
 
-    def moment_axis(self, axes: "tuple[Axis1D, ...]") -> "Axis":
+    def moment_axis(self, axes: "StructuredMesh | tuple[Axis1D, ...]") -> "Axis":
         r"""The within-cell spatial-moment axis: the continuum head of :meth:`cell_basis`.
 
         ``Axis.of_basis(self.cell_basis(len(axes)))``, a coefficient axis (:class:`~orpheus.numerics.axis.Coefficients`): label ``"spatial_moment"``
@@ -1804,20 +1802,16 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
         that refusal is a frame face for contravariant coefficients, the trial
         coefficient space dressed by the cell Gram (#612).
 
-        ELEGANCE-DEBT[axes-scheme] #646: the axis-tuple form is read by the tests that pass an axis tuple; it retires with them at step 2, and :meth:`moment_axis_over` is the form the carriers read.
+        ELEGANCE-DEBT[axes-scheme] #646: the axis-tuple form is read by the tests that pass an axis tuple; it retires with them at step 2, and the mesh is the form the carriers pass.
         """
+        from orpheus.mesh.structured import StructuredMesh
+
         self._require_a_moment_axis()
+        if isinstance(axes, StructuredMesh):
+            self._refuse_a_curved_moment_mass(_curved_words_of(axes))
+            return self._moment_axis_of(axes.ndim)
         self._assert_moment_mass_is_expressible(axes)
         return self._moment_axis_of(len(axes))
-
-    def moment_axis_over(self, mesh: "StructuredMesh") -> "Axis":
-        r"""The within-cell spatial-moment axis of ``mesh``: :meth:`moment_axis`, reading the mesh's axis count and the curvature of its orbit space.
-
-        A mesh is curved along an axis whose orbit volume has an exponent above 1 (:meth:`FlatQuotient.axis_volume <orpheus.geometry.manifold.FlatQuotient.axis_volume>`).
-        """
-        self._require_a_moment_axis()
-        self._refuse_a_curved_moment_mass(_curved_words_of(mesh))
-        return self._moment_axis_of(mesh.ndim)
 
     def _require_a_moment_axis(self) -> None:
         if not self.is_multi_moment:
@@ -1833,21 +1827,7 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
 
         return Axis.of_basis(self.cell_basis(ndim))
 
-    def trial_space_over(self, space: "TensorSpace", mesh: "StructuredMesh") -> "TensorSpace":
-        r"""``space`` in this closure's within-cell basis over ``mesh``: :meth:`trial_space`, reading the mesh and not an axis tuple.
-
-        A space whose spatial shape is not ``mesh.shape`` is refused with :class:`ValueError`.
-        """
-        if not self.is_multi_moment:
-            return space
-        spatial = space.axis("spatial").shape
-        if spatial != mesh.shape:
-            raise ValueError(
-                f"{type(self).__name__}.trial_space_over: the space's spatial axis has shape {spatial}, but the mesh has shape {mesh.shape}; pass the mesh the space was built over."
-            )
-        return space.with_axis(Factor.whole_on(self.moment_axis_over(mesh), Kind.MEASURE, VarianceChart.DENSITY))
-
-    def trial_space(self, space: "TensorSpace", axes: "tuple[Axis1D, ...]") -> "TensorSpace":
+    def trial_space(self, space: "TensorSpace", axes: "StructuredMesh | tuple[Axis1D, ...]") -> "TensorSpace":
         r"""``space`` in this closure's within-cell basis: :math:`V \otimes V_{\rm moment}`, or ``space`` itself.
 
         The one spelling of the widening rule "append the scheme's :meth:`moment_axis`": a multi-moment closure (LD)
@@ -1857,23 +1837,26 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
         of :meth:`BulkField.compose_spatial_moments
         <orpheus.transport.fields._bases.BulkField.compose_spatial_moments>` both read it.
 
-        ``axes`` must be the mesh axes ``space``'s spatial axis was built over: the moment axis reads their count (the
+        ``axes`` is the :class:`~orpheus.mesh.structured.StructuredMesh` ``space``'s spatial axis was built over (the form the carriers pass), or the mesh axes:
+        the moment axis reads their count (the
         cell-basis dimension) and their charts (the curved-chart refusal of :meth:`moment_axis`). A space whose spatial
         shape is not :func:`~orpheus.mesh.axis.spatial_shape` of ``axes`` is refused with :class:`ValueError`. This is
         the declared edge of machinery not built yet: when a space's spatial axis carries its own chart, ``axes`` is
         read off ``space`` and the second argument, with this refusal, retires.
 
-        ELEGANCE-DEBT[axes-scheme] #646: the axis-tuple form is read by the tests that pass an axis tuple; it retires with them at step 2, and :meth:`trial_space_over` is the form the carriers read.
+        ELEGANCE-DEBT[axes-scheme] #646: the axis-tuple form is read by the tests that pass an axis tuple; it retires with them at step 2, and the mesh is the form the carriers pass.
         """
         if not self.is_multi_moment:
             return space
         from orpheus.mesh import spatial_shape
+        from orpheus.mesh.structured import StructuredMesh
 
         spatial = space.axis("spatial").shape
-        if spatial != spatial_shape(axes):
+        described = axes.shape if isinstance(axes, StructuredMesh) else spatial_shape(axes)
+        if spatial != described:
             raise ValueError(
                 f"{type(self).__name__}.trial_space: the space's spatial axis has shape {spatial}, but the axes "
-                f"describe a spatial shape {spatial_shape(axes)}; pass the axes the space was built over."
+                f"describe a spatial shape {described}; pass the axes (or the mesh) the space was built over."
             )
         return space.with_axis(Factor.whole_on(self.moment_axis(axes), Kind.MEASURE, VarianceChart.DENSITY))
 

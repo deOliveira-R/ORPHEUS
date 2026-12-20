@@ -509,16 +509,16 @@ def test_the_from_axes_legacy_mesh_and_the_structured_mesh_agree_bit_for_bit() -
 
 
 def test_the_scheme_reads_a_mesh_as_it_read_the_axes() -> None:
-    """``moment_axis_over`` and ``trial_space_over`` read the mesh's axis count and curvature: the same axis as the axis-tuple form on a slab, and the same refusal on a sphere."""
+    """``moment_axis`` and ``trial_space`` read a mesh's axis count and curvature: the same axis as the axis-tuple form on a slab, and the same refusal on a sphere."""
     from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
     from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 
     ld = LinearDiscontinuous()
     slab = _face_cases()["slab"]
-    assert ld.moment_axis_over(slab) == ld.moment_axis(axes_of_structured(slab))
+    assert ld.moment_axis(slab) == ld.moment_axis(axes_of_structured(slab))
     sphere = _face_cases()["sphere"]
     with pytest.raises(NotImplementedError, match="spherical") as over:
-        ld.moment_axis_over(sphere)
+        ld.moment_axis(sphere)
     with pytest.raises(NotImplementedError, match="spherical") as axes:
         ld.moment_axis(axes_of_structured(sphere))
     assert str(over.value) == str(axes.value)

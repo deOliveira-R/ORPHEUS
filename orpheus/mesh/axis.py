@@ -438,6 +438,14 @@ def trace_face_shapes(axes: tuple[Axis1D, ...]) -> tuple[tuple[Face, tuple[int, 
     return tuple((face, face_shape(axes, face)) for face in face_labels(axes))
 
 
+#: The one table of the axis coordinate of each whole-mesh coordinate word (the single-axis map of :func:`coord_system`, read the other way by the carriers).
+AXIS_COORD_OF_WORD: "dict[CoordSystem, AxisCoord]" = {
+    CoordSystem.CARTESIAN: AxisCoord.CARTESIAN,
+    CoordSystem.SPHERICAL: AxisCoord.RADIAL_SPHERICAL,
+    CoordSystem.CYLINDRICAL: AxisCoord.RADIAL_CYLINDRICAL,
+}
+
+
 def coord_system(axes: tuple[Axis1D, ...]):
     r"""Whole-mesh :class:`~orpheus.geometry.CoordSystem` of an axis tuple.
 
@@ -458,11 +466,7 @@ def coord_system(axes: tuple[Axis1D, ...]):
         If a multi-axis tuple contains a non-Cartesian axis.
     """
     if len(axes) == 1:
-        return {
-            AxisCoord.CARTESIAN: CoordSystem.CARTESIAN,
-            AxisCoord.RADIAL_SPHERICAL: CoordSystem.SPHERICAL,
-            AxisCoord.RADIAL_CYLINDRICAL: CoordSystem.CYLINDRICAL,
-        }[axes[0].coord]
+        return {coord: word for word, coord in AXIS_COORD_OF_WORD.items()}[axes[0].coord]
     non_cartesian = [ax.coord for ax in axes if ax.coord is not AxisCoord.CARTESIAN]
     if non_cartesian:
         raise NotImplementedError(

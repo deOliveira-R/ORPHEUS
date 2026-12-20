@@ -1234,7 +1234,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         field allocation share ONE cached instance at every scheme
         width.
         """
-        return self.scheme.trial_space_over(self.angular_bulk_space, self._structured)
+        return self.scheme.trial_space(self.angular_bulk_space, self._structured)
 
     def moment_space(
         self, L: int, *, spatial_moments: int = 1,

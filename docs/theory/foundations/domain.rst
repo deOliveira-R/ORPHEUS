@@ -796,7 +796,7 @@ issues that name the missing integrals. The areas of the faces of a body of one 
 Three members are interim and retire when the old mesh classes do (step 5 of the flip of the consumers): the door ``structured_of`` upgrades an old
 :class:`~orpheus.mesh.structured.Mesh1D`, :class:`~orpheus.mesh.structured.Mesh2D` or an axis tuple with its cell table; the carrier's public ``mesh`` is a read-only
 view of the one object it was given, which no code of the carrier reads; and the axis tuple ``axes`` of a carrier, derived from the mesh on first read, for the tests
-that still pass one to the scheme (the carriers pass the mesh: ``moment_axis_over`` and ``trial_space_over``). The door refuses a ``Mesh1D`` whose region label of a
+that still pass one to the scheme (the carriers pass the mesh to ``moment_axis`` and ``trial_space``). The door refuses a ``Mesh1D`` whose region label of a
 cell is not the number of its run (a permuted order, or one label on two separated runs): such a labelling colours the regions a second time beside the material, which
 a domain does not carry, so a regionwise field of that mesh is re-posed per region.
 
