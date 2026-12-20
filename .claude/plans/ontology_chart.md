@@ -906,6 +906,17 @@ State, each line checkable against git (`git log --oneline -4 refactor/ontology`
 - **W2-R5, order.** Instruments first (the mechanical operator map, the semantic reading of the 27 shortcut sites under W1's variance, the runtime ends of one instance per class: the dossier's M1, M5, M6), then the ontology discussion with the user on D3 to D6, D9, D10, then the specification. D7 and D8 are scoping against this plan's lines 349 and 417 and #741, #743, settled when the specification is drafted.
 - **Process:** the dossier's agent ran one `pkill -f` on its own search while the U9a builder was running; the brief had omitted the prohibition. Every brief carries it; U9a's verifier recounts each grep-derived number of the builder's report.
 
+**Ruling of the user, 2026-12-19, on W2's six ontology questions ("Yes. Those 6 recommendations are good."):**
+
+- **W2-U1 (D3).** Stored ends are one mechanism in `numerics/` (today's `BoundOperator` moved down); `LinearOperator` stays the contract.
+- **W2-U2 (D4).** A capability is one concept: one declaration from which the static protocol and the runtime predicate are both generated.
+- **W2-U3 (D5).** A space with a kernel is the quotient `S/K`; equality of operators is on the live block (W1's law L3 already states the Riesz round trip there). A shortcut is exact by law on the quotient; the one site inexact there (S4 of the instruments' table) is a defect; the #705 control becomes "refuse, or be exact on the quotient".
+- **W2-U4 (D6).** `A (x) B` on `V (x) W` is the one tensor product; the per-axis form is its case with identity factors.
+- **W2-U5 (D9).** `InnerProductFunctional` is re-spelled on the retraction family and the class retires, with the `isinstance` test that decides the fission transpose.
+- **W2-U6 (D10), accepted with a condition.** The pointwise operators with no ends: "we should figure out in a small experiment the right approach for it (and more importantly, the reason behind it)". The experiment runs before the specification fixes this row; its record is `scratch/ontology/w2/open/pointwise/`.
+
+**The instruments** `[M]` 2026-12-19 (`scratch/ontology/w2/open/instruments/report.md`, both interpreters, 0 differing rows): 69 concrete operator classes, 65 reached on 11 hubs over 4171 instances; FITS 15, wrong variance 27, wrong space 4, no ends 9, undecided 10; in `numerics/` 8 of 31; both ends stored in 31 of 65. Multiplication, scattering and fission declare and act into the flux chart where the square says source (W4's re-binding, W2-R1). Shortcuts: full rank 25 of 27 exact (2 untestable); singular, whole chart, 7 inexact; singular, live block, 1 inexact (S4); 0 of 27 production `AdjointOperator` mints have a singular end.
+
 ## Open questions for the user
 
 `[REMEDIED 2026-11-20]` Questions 1 to 5 below are answered by rulings O13 to O15; none is open.
