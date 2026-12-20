@@ -11152,12 +11152,12 @@ builds, which defines those end spaces). The seeds are the problems of the W1 fi
 production path builds. The realized-sum seed is made of the slab fixture's own boundary operators and the two ``direct_`` seeds (a transfer
 and an isotropic transfer) are built on the slab's spaces, so all three are keyed to the slab hub. A seed that
 belongs to no hub is keyed to none: its objects are counted beside their class and set no verdict, and a class reads *undecided* only when it
-has no object on a hub. 51 objects of 14 classes are built outside every hub; four classes are judged only through such seeds
-(``ConstantMultiplier``, ``CrossGramInverse``, ``PointwiseOperator`` and ``TraceRestrictionOperator``). The hubs that a mesh rewrite will add
+has no object on a hub. 45 objects of 13 classes are built outside every hub; three classes are judged only through such seeds
+(``ConstantMultiplier``, ``CrossGramInverse`` and ``PointwiseOperator``). The restriction seed is the outflow restriction of a face of the box hub, on the hub's own bulk and trace spaces. The hubs that a mesh rewrite will add
 (the box with a mixed wall, the slab with both faces reflective, the diffusion slab with albedo-one walls) are not seeded until the mesh
 rewrite lands; the opening of the wave measured their object counts on 2026-12-19 in a walk outside the tracked tree, and that figure is not
-reproduced here. The population, read on the ``orpheus/`` tree after the stored-ends unit (A1), has 3097 objects,
-514 structural and 2583 reached through a derived form; the realized-sum seed contributes 22 objects to the 3075 of the fixtures alone.
+reproduced here. The population, read on the ``orpheus/`` tree after the stored-ends unit (A1), has 3139 objects,
+521 structural and 2618 reached through a derived form; the realized-sum seed contributes 22 objects to the 3117 of the fixtures alone.
 
 The object counts are a record and not a law: the fixtures the instruments read are rewritten by later units, so each count is
 the reading of the tip it was taken at. The script prints them, the literal ``RECORD`` of the harness holds them, and one command
@@ -11195,8 +11195,8 @@ script counts as awaiting no ends. ``TraceRestrictionOperator`` takes both ends 
 One measurement is printed beside the rows and is not a verdict on any leg. On six of the eight hubs (every SN hub: the slab, the
 sphere, the cylinder, the box and the two variants of scattering order one) ``flux.dual()`` is not the hub's response space: on the slab the
 angular factor of the dual of the flux is function-integrated where the response is function-density, so the Riesz leg of the
-flux does not land on the response. The Riesz legs are judged by their own law, which they pass; the measurement says that 792 of
-the 826 Riesz-leg objects stand on those six hubs. It is an input to the question of kinds of wave W3. On the diffusion and the
+flux does not land on the response. The Riesz legs are judged by their own law, which they pass; the measurement says that 808 of
+the 842 Riesz-leg objects stand on those six hubs. It is an input to the question of kinds of wave W3. On the diffusion and the
 homogeneous hub the duals are the partners.
 
 Three more rows are read from the tree. Three classes assign ``self._domain`` or ``self._codomain`` by hand

@@ -493,7 +493,7 @@ The concepts
      -
    * - :ref:`ends <concept-ends>`
      - Operator with true ends
-     - an arrow with true ends: an end is the function space whose member the operator takes in (its domain) or returns (its codomain), and an operator that stores its two ends does so through StoredEndsOperator, two required write-once spaces
+     - an arrow with true ends: an end is the function space whose member the operator takes in (its domain) or returns (its codomain). By an AST walk of orpheus/, 20 classes store their two ends through StoredEndsOperator (two required write-once spaces) and 8 still assign them by hand; the members of this concept are the classes whose concept IS the ends, and most of the 20 belong to other concepts
      - morphism
      - structure
      - numerics

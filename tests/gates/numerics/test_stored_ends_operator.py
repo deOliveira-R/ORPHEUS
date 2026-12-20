@@ -273,8 +273,11 @@ def test_the_builders_pose_the_shape_the_operator_acts_on_and_refuse_an_axis_wit
         permutation_on(np.array([3, 0, 2, 1]), shape=(5,))
 
 
+_STENCIL = np.array([[1.0, 2.0, 0.0], [0.0, 3.0, 4.0]])
+
+
 class _Assemblable(LinearOperator):
-    """A leaf that emits a 2x2 stencil, posed on the ends it is given (``None`` where it has none)."""
+    """A leaf that emits the 2x3 stencil ``_STENCIL``, posed on the ends it is given (``None`` where it has none)."""
 
     def __init__(self, domain, codomain) -> None:
         self._ends = (domain, codomain)
@@ -288,34 +291,38 @@ class _Assemblable(LinearOperator):
         return self._ends[1]
 
     def apply(self, x, /):
-        return np.eye(2) @ np.asarray(x, dtype=float)
+        return _STENCIL @ np.asarray(x, dtype=float)
 
     @property
     def is_assemblable(self) -> bool:
         return True
 
     def assembled_matrix(self, emit, /):
-        return sparse.csr_array(np.eye(2))
+        return sparse.csr_array(_STENCIL)
 
 
 @pytest.mark.l0
 def test_g1k_assemble_refuses_an_operand_with_no_end_and_names_it() -> None:
-    plane = coordinate_space_of((2,))
     with pytest.raises(TypeError, match=r"assemble: _Assemblable has no domain"):
         assemble(_Assemblable(None, None))
     with pytest.raises(TypeError, match=r"assemble: _Assemblable has no codomain"):
-        assemble(_Assemblable(plane, None))
+        assemble(_Assemblable(V, None))
 
 
 @pytest.mark.l0
-def test_g1l_the_assembly_of_a_posed_operand_composes_adds_and_adjoins_on_its_own_spaces() -> None:
-    plane = coordinate_space_of((2,))
-    posed = assemble(_Assemblable(plane, plane))
-    other = permutation_on(np.array([1, 0]))
-    assert posed.domain is plane and posed.codomain is plane
-    assert (posed + other).domain == plane and (posed @ other).codomain == plane
+def test_g1l_the_assembly_of_a_posed_operand_keeps_its_spaces_and_its_adjoint_is_the_transpose_between_them() -> None:
+    posed = assemble(_Assemblable(V, W))
+    assert posed.domain is V and posed.codomain is W
+    assert np.array_equal(posed.apply(np.array([1.0, 1.0, 1.0])), _STENCIL.sum(axis=1))
     adjoint = posed.H
-    assert adjoint.domain == plane and adjoint.codomain == plane
+    assert adjoint.domain == W and adjoint.codomain == V
+    assert np.array_equal(adjoint.apply(np.array([1.0, 0.5])), _STENCIL.T @ np.array([1.0, 0.5]))
+    assert np.array_equal(adjoint.apply(np.array([1.0, 0.5])), np.array([1.0, 3.5, 2.0]))
+    other = permutation_on(np.array([1, 0]))
+    composed = other @ posed
+    assert composed.domain == V and composed.codomain == W
+    summed = posed + posed
+    assert summed.domain == V and summed.codomain == W
 
 
 @pytest.mark.l0

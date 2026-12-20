@@ -1,8 +1,8 @@
 r"""The instruments of the ends census (W2a, unit A0): one walker, one verdict function, one ledger of end patterns and wrapper laws, one shortcut table.
 
 Nothing here is a gate. ``tools/ontology/w2_donewhen.py`` prints the rows of the done-when from these instruments, and
-``tests/gates/tools/test_operator_ends.py`` and ``tests/gates/tools/test_w2_donewhen.py`` read them. The module imports one builder of ``tests/_harness``
-(``trace_restriction_on`` of ``operator_spaces``, for the restriction seed) and names no path outside the tracked tree.
+``tests/gates/tools/test_operator_ends.py`` and ``tests/gates/tools/test_w2_donewhen.py`` read them. The module imports no builder of ``tests/_harness``
+(the restriction seed is the outflow restriction of a face of the box hub, on the hub's own bulk and trace spaces) and names no path outside the tracked tree.
 
 What is hard and what is a record
 =================================
@@ -601,11 +601,14 @@ def seeds() -> dict[str, Seed]:
                 put(key, r, None)
     from orpheus.numerics.elementary_operators import RankOneOperator
     from orpheus.numerics.functional import InnerProductFunctional
-    from tests._harness.operator_spaces import trace_restriction_on
+    if "sn_box" in problems:
+        def outflow_restriction(p=problems["sn_box"]):
+            space = p.method_space
+            return space.restriction(next(iter(space.trace.summand_labels)), "outflow")
 
-    r = _attempt("trace_restriction_on([1,3,4], n_total=6)", lambda: trace_restriction_on(np.array([1, 3, 4]), 6))
-    if r is not None:
-        put("gate_trace_restriction", r, None)
+        r = _attempt("sn_box.method_space.restriction(first face, outflow)", outflow_restriction)
+        if r is not None:
+            put("sn_box.restriction", r, "sn_box")
     r = _attempt("RankOneOperator(ell, InnerProductFunctional(r, axis=0))",
                  lambda: RankOneOperator(np.array([1.0, 2, 3]), InnerProductFunctional(np.array([4.0, 5, 6]), axis=0)))
     if r is not None:

@@ -184,12 +184,12 @@ def test_the_realized_sum_seed_stands_on_the_slab_hubs_own_spaces():
     assert H.seed_misfits(population()) == []
 
 
-def test_the_two_direct_seeds_are_keyed_to_the_slab_hub_and_four_classes_read_through_no_hub(monkeypatch):
+def test_the_two_direct_seeds_are_keyed_to_the_slab_hub_and_three_classes_read_through_no_hub(monkeypatch):
     """A0-R5: the two ``direct_*`` seeds are built on the slab's spaces and keyed to the slab hub; the classes judged only through
-    seeds that belong to no hub are the four pinned."""
+    seeds that belong to no hub are the three pinned."""
     direct = {k: s for k, s in population().seeds.items() if k.startswith("direct_")}
     assert len(direct) == 2 and all(s.hub == "sn_slab" and not s.fixture for s in direct.values())
-    assert H.hubless_only_classes(population()) == ["ConstantMultiplier", "CrossGramInverse", "PointwiseOperator", "TraceRestrictionOperator"]
+    assert H.hubless_only_classes(population()) == ["ConstantMultiplier", "CrossGramInverse", "PointwiseOperator"]
 
 
 def test_a_seed_keyed_to_the_wrong_hub_is_a_misfit(monkeypatch):
