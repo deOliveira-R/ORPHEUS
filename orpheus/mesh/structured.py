@@ -44,7 +44,7 @@ from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 
 if TYPE_CHECKING:
-    from orpheus.geometry.region_partition import Level
+    from orpheus.geometry.region_partition import Level, LevelCuts
     from orpheus.numerics.basis.indicator_basis import IndicatorBasis
     from orpheus.numerics.measure import DiscreteMeasure
 
@@ -733,8 +733,10 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         centres = tuple(0.5 * (e[:-1] + e[1:]) for e in edges)
         volumes = reduce(np.multiply.outer, measures) if d > 1 else measures[0]
         points = np.stack(np.meshgrid(*centres, indexing="ij"), axis=-1)
-        cell_materials = np.asarray(self.domain.material_at(points), dtype=int)
-        region_ids = np.asarray(self.domain.regions.locate(points))
+        region_ids = np.asarray(self.domain.regions.locate(points))  # the centres lie in the box (the cells cover it), so only a hole can leave one in no region
+        if np.any(region_ids == self.domain.regions.outside):
+            raise ValueError("StructuredMesh: the centre of a cell lies in no region of the domain (inside a hole of a level)")
+        cell_materials = np.asarray(self.domain.materials, dtype=int)[region_ids]
         for array in (*edges, *measures, *widths, *centres, volumes, cell_materials, region_ids):
             array.flags.writeable = False
         for name, value in (("_edges", edges), ("measures", measures), ("_widths", widths), ("_centres", centres),
@@ -798,25 +800,27 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
 
     @functools.cached_property
     def is_exact(self) -> bool:
-        r"""Whether no cell straddles a cut of the domain's regions, so that every cell lies in one region and a regionwise quantity integrates over a cell as its
-        region's value times the cell's measure.
+        r"""Whether every cell lies in one region of the domain, so that a regionwise quantity integrates over a cell as its region's value times the cell's measure.
 
-        Decided by the cuts, never by sampling. A cut of an axis level is an edge of that axis or it is inside a cell (the comparison is bitwise: an edge one ulp from the cut
-        is not the cut). A cut of a radial level (a distance from a point) is straddled by a cell box when the box reaches strictly nearer and strictly farther than the cut, decided
-        exactly where the float comparison is within rounding of a tie (:meth:`Box.reaches_below <orpheus.geometry.region_partition.Box.reaches_below>`). A mesh of the mesher is exact; the
-        cells of a pin cell over concentric rings are not.
+        Decided by the bounds of the domain's levels, never by sampling. A cut of an axis level is an edge of that axis or it is inside a cell (the comparison is bitwise: an edge
+        one ulp from the cut is not the cut). A radial level (a distance from a point) is read at every one of its bounds: a cut is straddled by a cell box that reaches strictly
+        nearer and strictly farther; a bounded lower end (the edge of a hole) is crossed by a box that reaches strictly nearer than it; a bounded upper end (the edge of the
+        support) by a box that reaches strictly beyond it. Each is decided exactly where the float comparison is within rounding of a tie
+        (:meth:`Box.reaches_below <orpheus.geometry.region_partition.Box.reaches_below>`). A mesh of the mesher is exact; the cells of a pin cell over concentric rings are not,
+        and neither are cells that overlap a hole of the domain or run beyond its support (the cell measures are those of the cells in every case, never of their intersection with
+        the regions).
         """
         for factor in self.domain.regions.factors:
             level = factor.level
             if level.is_axis:
                 if not np.all(np.isin(np.asarray(factor.cuts, dtype=float), self._edges[level.axes[0]])):
                     return False
-            elif self._straddles_a_distance(level, factor.cuts):
+            elif self._crosses_a_distance(level, factor):
                 return False
         return True
 
-    def _straddles_a_distance(self, level: "Level", cuts: tuple[float, ...]) -> bool:
-        """Whether some cell box straddles a distance ``cut`` from the centre of the radial ``level``."""
+    def _crosses_a_distance(self, level: "Level", factor: "LevelCuts") -> bool:
+        """Whether some cell box crosses a bound (a cut, a bounded lower end above 0, a bounded upper end) of the radial ``factor`` about the centre of ``level``."""
         axes, centre = level.axes, level.centre
         assert centre is not None  # type narrowing: a radial level has its centre
         low = np.zeros(self.shape)
@@ -827,17 +831,30 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
             lo, hi, c = self._edges[a][:-1].reshape(shape), self._edges[a][1:].reshape(shape), centre[k]
             low = low + (np.clip(c, lo, hi) - c) ** 2
             high = high + np.maximum(np.abs(lo - c), np.abs(hi - c)) ** 2
-        for cut in cuts:
-            squared = float(cut) ** 2
+
+        def box_at(index: tuple) -> Box:
+            return Box(tuple(float(self._edges[a][i]) for a, i in enumerate(index)), tuple(float(self._edges[a][i + 1]) for a, i in enumerate(index)))
+
+        def crossed(bound: float, nearer: bool, farther: bool) -> bool:
+            """Some cell reaches strictly nearer than ``bound`` (if ``nearer``) and strictly farther (if ``farther``), the exact comparison where the float one is within rounding."""
+            squared = float(bound) ** 2
             margin = 1e-12 * squared
-            if np.any((low < squared - margin) & (high > squared + margin)):
+            below = (low < squared - margin) if nearer else True
+            beyond = (high > squared + margin) if farther else True
+            if np.any(below & beyond):
                 return True
             ambiguous = (np.abs(low - squared) <= margin) | (np.abs(high - squared) <= margin)
             for index in zip(*np.nonzero(ambiguous)):
-                box = Box(tuple(float(self._edges[a][i]) for a, i in enumerate(index)), tuple(float(self._edges[a][i + 1]) for a, i in enumerate(index)))
-                if box.reaches_below(axes, centre, float(cut)) and box.reaches_beyond(axes, centre, float(cut)):
+                box = box_at(index)
+                if (not nearer or box.reaches_below(axes, centre, float(bound))) and (not farther or box.reaches_beyond(axes, centre, float(bound))):
                     return True
-        return False
+            return False
+
+        if any(crossed(cut, True, True) for cut in factor.cuts):
+            return True
+        if isinstance(factor.lower, Bounded) and factor.lower.value > 0.0 and crossed(factor.lower.value, True, False):
+            return True
+        return isinstance(factor.upper, Bounded) and crossed(factor.upper.value, False, True)
 
     @property
     def areas(self) -> np.ndarray:
