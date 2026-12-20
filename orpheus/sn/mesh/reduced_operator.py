@@ -327,14 +327,11 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     (``AngularRedistribution.quadrature``, dead 2026-08-29) was the §4ter
     weld: "the class needs the MEASURE and is handed the REDISTRIBUTION"."""
     structured: StructuredMesh = field(init=False, repr=False, compare=False)
-    _word: CoordSystem = field(init=False, repr=False, compare=False)
     _areas: np.ndarray = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         self.structured = structured_of(self.mesh)
         self._areas = self.structured.areas if self.structured.ndim == 1 else np.empty(0)
-        # The chart is read once and held: ``streaming_terms`` asks it per cell and direction.
-        self._word = coordinate_word(self.structured.domain)
 
     # ── The spatial chart — DERIVED, not stored (P4.1b, 2026-08-27) ──
     #
@@ -355,6 +352,11 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     # curvature" means.  Spelling it is a STRICTLY STRONGER claim than
     # ``None`` (the same upgrade P1 made on the ANGULAR half — the zero
     # dome), and it is what collapses ``streaming_terms``' three arms.
+
+    @property
+    def _word(self) -> CoordSystem:
+        """The coordinate word of the chart of the structured mesh."""
+        return coordinate_word(self.structured.domain)
 
     @property
     def face_areas(self) -> np.ndarray:
