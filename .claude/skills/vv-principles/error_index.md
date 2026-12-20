@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**132 entries · 415 catching tests · 3 uncaught · 5 dormant.**
+**133 entries · 421 catching tests · 3 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -182,3 +182,4 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-130 | 13 |  | The SN angular trace carried the counting measure and not the boundary measure the volume measu… |
 | ERR-131 | 3 |  | A completion re-declared a formed axis from its shape alone, so it lost the index set the axis… |
 | ERR-132 | 2 |  | linear_part of a named point group returned the group itself, so the linear part of a group wit… |
+| ERR-133 | 6 |  | The band of a stored cell measure was read in the unit of a signed number at the cell's right e… |

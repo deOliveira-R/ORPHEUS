@@ -100,7 +100,8 @@ def test_g9d_the_band_is_two_p_plus_five_ulp_of_the_outer_measure(word: str) -> 
     cells = _cells_of(edges)
     exact = StructuredMesh.over(domain, cells).measures[0]
     constant = exact[0] / (edges[1] ** p - edges[0] ** p)  # the rule's constant, read off the first cell
-    outer = np.spacing(constant * edges[1:] ** p)
+    # the unit: the ulp at the scale of the compared quantity; on a translation axis (the slab) the magnitude of the axis's ends, on a radial axis the cell's larger end
+    outer = np.full(5, np.spacing(constant * max(abs(edges[0]), abs(edges[-1])) ** p)) if p == 1 else np.spacing(constant * edges[1:] ** p)
     inside = exact.copy()
     inside[2] += (2 * p + 4) * outer[2]
     StructuredMesh(domain, cells, (inside,))
@@ -513,7 +514,7 @@ def test_cell_integrals_refuses_a_table_of_the_wrong_region_count_and_a_symbolic
     mesh = _slab_mesh([0.0, 0.5, 1.0, 1.5, 2.0], [0, 1], [1.0])
     with pytest.raises(ValueError, match="the weight has 3 region"):
         mesh.cell_integrals(RegionwiseConstant(np.ones((3, 1))))
-    with pytest.raises(NotImplementedError, match="#569"):
+    with pytest.raises(NotImplementedError, match="#824"):
         _plane_mesh([0.0, 1.0], [0.0, 1.0], [0]).cell_integrals(Symbolic.of(1, 1))
 
 
@@ -824,19 +825,26 @@ def test_the_per_axis_reads_are_methods_of_the_axis_and_no_attribute_bears_an_ol
             getattr(mesh, old)
 
     def names(cls: "_ast.ClassDef") -> set[str]:
+        """The attribute names a class defines: its class-level annotated names, assignments and methods, the targets of ``self.x = ...``, the names written to
+        ``object.__setattr__(self, "x", ...)`` and the first entries of the ``("x", value)`` pairs a ``for`` loop stores (a local variable is not an attribute)."""
         found: set[str] = set()
+        for stmt in cls.body:
+            if isinstance(stmt, _ast.AnnAssign) and isinstance(stmt.target, _ast.Name):
+                found.add(stmt.target.id)
+            elif isinstance(stmt, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+                found.add(stmt.name)
+            elif isinstance(stmt, _ast.Assign):
+                found.update(t.id for t in stmt.targets if isinstance(t, _ast.Name))
         for node in _ast.walk(cls):
-            if isinstance(node, _ast.AnnAssign) and isinstance(node.target, _ast.Name):
-                found.add(node.target.id)
-            elif isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
-                found.add(node.name)
-            elif isinstance(node, _ast.Assign):
-                found.update(t.id for t in node.targets if isinstance(t, _ast.Name))
+            if isinstance(node, _ast.Assign):
                 found.update(t.attr for t in node.targets if isinstance(t, _ast.Attribute))
             elif isinstance(node, _ast.Call) and getattr(node.func, "attr", "") == "__setattr__" and len(node.args) >= 2 and isinstance(node.args[1], _ast.Constant):
                 found.add(node.args[1].value)
-            elif isinstance(node, _ast.Constant) and isinstance(node.value, str) and node.value in ("edges", "widths", "centres", "centers"):
-                found.add(node.value)  # a name written as a string in a ``for name, value in (("edges", ...))`` store
+            elif isinstance(node, _ast.For) and isinstance(node.iter, _ast.Tuple):
+                found.update(
+                    pair.elts[0].value for pair in node.iter.elts
+                    if isinstance(pair, _ast.Tuple) and pair.elts and isinstance(pair.elts[0], _ast.Constant) and isinstance(pair.elts[0].value, str)
+                )
         return found
 
     tree = _ast.parse(pathlib.Path(module.__file__).read_text())
@@ -868,7 +876,7 @@ def test_the_axis_measure_is_the_centres_with_the_stored_weights_and_the_volume_
     from orpheus.values.content import FrozenMapping
 
     rng = np.random.default_rng(23)
-    meshes = [StructuredMesh.over(_body("slab"), _cells_of(np.sort(rng.uniform(0.0, 2.0, 6)) * 0 + np.linspace(0.0, 2.0, 7))), StructuredMesh.over(_body("cylinder"), _cells_of(np.array([0.0, 0.3, 0.9, 1.7])))]
+    meshes = [StructuredMesh.over(_body("slab"), _cells_of(np.linspace(0.0, 2.0, 7))), StructuredMesh.over(_body("cylinder"), _cells_of(np.array([0.0, 0.3, 0.9, 1.7])))]
     for coord, d in ((CoordSystem.CARTESIAN, 2), (CoordSystem.CYLINDRICAL, 2), (CoordSystem.CARTESIAN, 3)):
         axes = [np.concatenate([[0.0], np.cumsum(rng.uniform(0.1, 1.0, n))]) for n in (3, 4, 2)[:d]]
         space = orbit_space_of(coord, d)

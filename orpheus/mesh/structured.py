@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass, field, replace
+import functools
 from functools import reduce
 from typing import TYPE_CHECKING, assert_never
 
@@ -33,7 +34,7 @@ import numpy as np
 
 from orpheus.geometry.colouring import ColouringSymmetry, UncomputedSymmetries, colouring_symmetry
 from orpheus.geometry.deck import FaceRole
-from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.coord import CoordSystem, MeasureCoordinate
 from orpheus.geometry.domain import Domain, orbit_space_of
 from orpheus.values.scalars import parse_entries, parse_index, parse_integer, parse_positions
 from orpheus.geometry.face import Face
@@ -43,6 +44,7 @@ from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 
 if TYPE_CHECKING:
+    from orpheus.geometry.region_partition import Level
     from orpheus.numerics.basis.indicator_basis import IndicatorBasis
     from orpheus.numerics.measure import DiscreteMeasure
 
@@ -51,25 +53,30 @@ if TYPE_CHECKING:
 # Mesh1D
 # ═══════════════════════════════════════════════════════════════════════
 
-def _volume_ulps(coord: CoordSystem) -> int:
-    r"""How far a stored cell volume may sit from its cell's measure, in ulp of :math:`c\,T(r_{j+1})`.
+def _measure_band(edges: np.ndarray, exponent: int, constant: float) -> tuple[np.ndarray, int]:
+    r"""The unit and the width of the band inside which a stored cell measure may sit from the integrated one: ``(unit, band)``, the unit one value per cell, in the
+    same unit as the measures, and ``band`` a count of units, :math:`2p + 5` (7 on a slab, 9 on a cylinder, 11 on a sphere).
 
-    The stored volume of an equal-measure cell is the share :math:`m/n`; the
-    measure it is checked against is the shell :math:`c\,(T(r_{j+1}) - T(r_j))`
-    between the realised edges, :math:`T(r) = r^p`. Each realised edge carries
-    at most 1 ulp from forming :math:`t_j = T(a) + f_j\,\Delta T`, the root's
-    rounding (at most 1 ulp, allowing a :math:`\sqrt[3]{\cdot}` that is not
-    correctly rounded) amplified by :math:`p` in :math:`T(r)`, and ½ ulp from
-    re-evaluating :math:`T`: :math:`p + 1.5` ulp per edge. Two edges, plus the
-    subtraction, the constant and the share (about 2 ulp together), give
-    :math:`2p + 5`: 7 on a slab, 9 on a cylinder, 11 on a sphere. `[M]` The
-    largest gap over about 46 000 random legal equal-volume partitions is 3.05,
-    6.53 and 7.62 ulp (the elegance review of P1 step 3b, macOS libm); a volume
-    from the wrong coordinate system is about 6e15 ulp off. A volume given with
-    its edges (``CellEdges``, a shell) is the measure itself: 0 ulp.
+    The measure the stored value is checked against is the shell :math:`c\,(T(r_{j+1}) - T(r_j))` between the realised edges, :math:`T(r) = r^p`. The stored measure
+    of an equal-measure cell is the share :math:`m/n`. Each realised edge carries at most 1 ulp from forming :math:`t_j = T(a) + f_j\,\Delta T`, the root's rounding (at
+    most 1 ulp, allowing a :math:`\sqrt[p]{\cdot}` that is not correctly rounded) amplified by :math:`p` in :math:`T(r)`, and a half ulp from re-evaluating :math:`T`:
+    :math:`p + 1.5` ulp per edge. Two edges, plus the subtraction, the constant and the share (about 2 ulp together), give :math:`2p + 5`. `[M]` The largest gap over
+    about 46 000 random legal equal-volume partitions is 3.05, 6.53 and 7.62 ulp (macOS libm); a volume from the wrong coordinate system is about 6e15 ulp off.
+    A volume given with its edges (``CellEdges``, a shell) is the measure itself: 0 ulp.
+
+    **The unit is the ulp at the scale of the compared quantity, and the scale depends on the axis.** On a radial axis (:math:`p > 1`, a half-line, an edge never
+    negative) the edges carry their rounding at their own magnitude, so the unit is the spacing of :math:`c\,T(r_{j+1})`, the cell's larger end. On a translation axis
+    (:math:`p = 1`, :math:`T` linear) the edges are placed affinely in the interval, so an edge's error is at the magnitude of the interval's ENDS whatever the edge's own
+    size, and the unit is the spacing of :math:`c \max(|T(r_0)|, |T(r_N)|)`. The spacing of a signed number is negative and of 0 is :math:`5\cdot10^{-324}`, so
+    a unit read off the cell's own right edge admitted every positive measure on a cell with a negative right edge and refused a legal cell ending at 0 (`[M]` the slab
+    [-3, 3] in 10 equal cells). `[M]` Over 300 slabs (wholly negative, across zero, centred) of up to 2000 cells in four rules, the stored measure is within 3.5 ulp of
+    the ends' unit; over positive slabs 2.24 ulp (2.5 ulp of the cell's own edge, the unit before); over [1e6, 1e6+1] and [-1e6-1, -1e6] 0.92.
     """
-    return 2 * coord.measure_coordinate.exponent + 5
-
+    e = np.asarray(edges, dtype=float)
+    if exponent == 1:
+        end = float(np.max(np.abs(constant * MeasureCoordinate(exponent)(np.array([e[0], e[-1]])))))
+        return np.full(len(e) - 1, np.spacing(end)), 2 * exponent + 5
+    return np.spacing(np.abs(constant * MeasureCoordinate(exponent)(e[1:]))), 2 * exponent + 5
 
 
 @dataclass(frozen=True, eq=False)
@@ -95,7 +102,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         cylinder). Stored, not recomputed: an equal share :math:`m/n` of an
         interval is exact, and the shell between realised edges is not
         (ERR-020). Each must be the coordinate system's measure of its cell
-        within :func:`_volume_ulps` ulp.
+        within :func:`_measure_band` ulp.
     region_ids : array_like of int
         Shape ``(N,)``.
         The region label of each cell, ``0 .. R-1``: the partition the mesh
@@ -170,9 +177,8 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
                 f"Mesh1D.volumes[{j}] = {volumes[j]!r}: a cell volume is positive"
             )
         shells = self.coord.measure(edges)
-        ulps = np.spacing(self.coord.measure_constant * self.coord.measure_coordinate(edges[1:]))
-        off = np.abs(volumes - shells) / ulps
-        band = _volume_ulps(self.coord)
+        unit, band = _measure_band(edges, self.coord.measure_coordinate.exponent, self.coord.measure_constant)
+        off = np.abs(volumes - shells) / unit
         if not np.all(off <= band):
             j = int(np.argmax(off))
             raise ValueError(
@@ -634,7 +640,7 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
     def cell_integrals(self, weight: MeshFreeFunction) -> np.ndarray:
         """The 2-D twin of :meth:`Mesh1D.cell_integrals`; not built.
 
-        ELEGANCE-DEBT[guard] #569: retires when ``Mesh2D`` carries region
+        ELEGANCE-DEBT[guard] #824: retires when ``Mesh2D`` carries region
         labels and ``Symbolic`` owns the second axis's coordinate (z, or x
         and y), so a weight can be read through the labels or integrated over
         a 2-D cell. The one refusal stands here, where the missing code goes,
@@ -650,11 +656,6 @@ class Mesh2D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
 # StructuredMesh
 # ═══════════════════════════════════════════════════════════════════════
 
-def _measure_ulps(exponent: int) -> int:
-    r"""How far a stored cell measure may sit from the integrated one, in ulp of :math:`c\,T(r_{j+1})` (:func:`_volume_ulps`, by exponent)."""
-    return 2 * exponent + 5
-
-
 @dataclass(frozen=True, eq=False)
 class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
     r"""A domain with a second partition, the cells, and the cell measures: the one mesh of every dimension.
@@ -665,28 +666,33 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         The box in an orbit space with its regions, their materials and the role of each face.
     cells : RegionPartition
         A product of bounded axis factors, one per axis of the domain's box, cutting the same box (a radial factor is refused: a
-        cell is a box). It need not refine the domain's regions; a cell's material is the domain's at the cell's centre.
+        cell is a box). The cells need not refine the domain's regions: a cell's material is the domain's at the cell's centre, and
+        :attr:`is_exact` says whether no cell straddles a region cut (a mesh of the mesher always does not).
     measures : tuple of ndarray
         One array per axis, the measures of that axis's cells. They are the rule's output and not derivable from the cuts alone:
         an equal-volume cell is stored as its share :math:`m/n` and sits a few ulp from :math:`c\,(T(r_{j+1}) - T(r_j))` (ERR-020),
-        so a stored measure is checked against the integrated one within :func:`_measure_ulps`, never recomputed.
+        so a stored measure is checked against the integrated one within :func:`_measure_band`, never recomputed.
         :meth:`over` derives them for a mesh nobody refined by a rule.
 
     Notes
     -----
-    The edges, widths, centres, cell volumes (the outer product of the measures, left to right), the material of each cell and the
-    areas of the faces of a body of one axis are derived once, at construction, from these three fields.
+    The cell volumes (the outer product of the measures, left to right), the material and the region of each cell are derived once, at
+    construction, from these three fields; the edges, widths and centres of an axis are read through :meth:`edges_along`,
+    :meth:`widths_along` and :meth:`centres_along` (a per-axis read is a method of the axis, so a read written for the one-dimensional
+    mesh's ``edges`` raises ``AttributeError`` and does not mean an array), and the measure of an axis as a discrete measure through
+    :meth:`axis_measure`. The areas of the faces of a body of one axis (:attr:`areas`) are derived on each read.
     """
 
     domain: Domain
     cells: RegionPartition
     measures: tuple[np.ndarray, ...]
 
-    edges: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
-    widths: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
-    centres: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
+    _edges: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
+    _widths: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
+    _centres: tuple[np.ndarray, ...] = field(init=False, repr=False, compare=False)
     volumes: np.ndarray = field(init=False, repr=False, compare=False)
     cell_materials: np.ndarray = field(init=False, repr=False, compare=False)
+    region_ids: np.ndarray = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.domain, Domain):
@@ -713,9 +719,10 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
             if not np.all(m > 0.0):
                 j = int(np.argmin(m))
                 raise ValueError(f"StructuredMesh.measures[{a}][{j}] = {m[j]!r}: a cell measure is positive")
-            integrated, exponent, constant = self._rule(a, e)
-            off = np.abs(m - integrated) / np.spacing(constant * np.power(e[1:], exponent))
-            band = _measure_ulps(exponent)
+            volume = self.domain.quotient.axis_volume(a)
+            integrated = volume.cell_measures(e)
+            unit, band = _measure_band(e, volume.exponent, volume.constant)
+            off = np.abs(m - integrated) / unit
             if not np.all(off <= band):
                 j = int(np.argmax(off))
                 raise ValueError(
@@ -727,28 +734,25 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         volumes = reduce(np.multiply.outer, measures) if d > 1 else measures[0]
         points = np.stack(np.meshgrid(*centres, indexing="ij"), axis=-1)
         cell_materials = np.asarray(self.domain.material_at(points), dtype=int)
-        for array in (*edges, *measures, *widths, *centres, volumes, cell_materials):
+        region_ids = np.asarray(self.domain.regions.locate(points))
+        for array in (*edges, *measures, *widths, *centres, volumes, cell_materials, region_ids):
             array.flags.writeable = False
-        for name, value in (("edges", edges), ("measures", measures), ("widths", widths), ("centres", centres),
-                            ("volumes", volumes), ("cell_materials", cell_materials)):
+        for name, value in (("_edges", edges), ("measures", measures), ("_widths", widths), ("_centres", centres),
+                            ("volumes", volumes), ("cell_materials", cell_materials), ("region_ids", region_ids)):
             object.__setattr__(self, name, value)
-
-    def _rule(self, axis: int, edges: np.ndarray) -> tuple[np.ndarray, int, float]:
-        """The integrated measures of the cells of ``axis``, with the exponent and constant of the rule: the orbit volume of the domain's quotient on
-        the axis whose ambient column is the radius, the width on every other."""
-        quotient = self.domain.quotient
-        if quotient.section.direction(axis) == quotient.radial_column:
-            volume = quotient.orbit_volume
-            return volume.cell_measures(edges), volume.exponent, volume.constant
-        return np.diff(edges), 1, 1.0
 
     @classmethod
     def over(cls, domain: Domain, cells: RegionPartition) -> "StructuredMesh":
         """The mesh of ``cells`` over ``domain`` whose measures are the integrated ones, for cells no interval rule placed."""
-        probe = object.__new__(cls)
-        object.__setattr__(probe, "domain", domain)
-        edges = tuple(np.array(f.breakpoints, dtype=float) for f in cells.factors)
-        measures = tuple(probe._rule(a, e)[0] for a, e in enumerate(edges))
+        if not isinstance(domain, Domain):
+            raise TypeError(f"StructuredMesh.domain is a Domain, got {type(domain).__name__}")
+        if not isinstance(cells, RegionPartition):
+            raise TypeError(f"StructuredMesh.cells is a RegionPartition, got {type(cells).__name__}")
+        factors = cells.factors
+        sound = len(factors) == domain.box.dimension and all(isinstance(f.lower, Bounded) and isinstance(f.upper, Bounded) for f in factors)
+        measures = (
+            tuple(domain.quotient.axis_volume(a).cell_measures(np.array(f.breakpoints, dtype=float)) for a, f in enumerate(factors)) if sound else ()
+        )
         return cls(domain, cells, measures)
 
     @property
@@ -761,18 +765,92 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         """The number of cells along each axis."""
         return tuple(len(m) for m in self.measures)
 
-    @property
-    def areas(self) -> np.ndarray:
-        """The area of the level set at each edge of a body of one axis (:meth:`OrbitVolume.at`); not defined above one axis."""
-        if self.ndim != 1:
-            raise ValueError(f"StructuredMesh.areas: the area of a face is read on a body of one axis, this mesh has {self.ndim}")
-        return self.domain.quotient.orbit_volume.at(self.edges[0])
+    def _axis(self, axis: object, what: str) -> int:
+        """``axis`` as an index of the axes of this mesh: an integer of ``0 .. ndim - 1``; a negative index does not read from the end."""
+        if isinstance(axis, bool) or not isinstance(axis, (int, np.integer)):
+            raise TypeError(f"StructuredMesh.{what}: the axis is an integer, got {type(axis).__name__} {axis!r}")
+        if not 0 <= axis < self.ndim:
+            raise ValueError(f"StructuredMesh.{what}: the axis is one of 0 .. {self.ndim - 1}, got {axis}")
+        return int(axis)
+
+    def edges_along(self, axis: int) -> np.ndarray:
+        """The cell edges along ``axis``, strictly increasing, the two ends of the box included (read-only)."""
+        return self._edges[self._axis(axis, "edges_along")]
+
+    def widths_along(self, axis: int) -> np.ndarray:
+        """The cell widths along ``axis``, differences of its edges (read-only). The measure of a cell is :meth:`axis_measure`, which is the width only on an axis whose orbit volume is a width."""
+        return self._widths[self._axis(axis, "widths_along")]
+
+    def centres_along(self, axis: int) -> np.ndarray:
+        """The cell centres along ``axis``, midpoints of its edges (read-only)."""
+        return self._centres[self._axis(axis, "centres_along")]
+
+    def axis_measure(self, axis: int) -> "DiscreteMeasure":
+        r"""The discrete measure of one axis: atoms at its cell centres, weights the stored cell measures of that axis, on :math:`\mathbb{R}`.
+
+        A derived read: the stored content is the array of weights (:attr:`measures`); the centres are determined by the cells, so storing the measure would hold them twice.
+        """
+        from orpheus.geometry.manifold import RealSpace
+        from orpheus.numerics.measure import DiscreteMeasure
+
+        a = self._axis(axis, "axis_measure")
+        return DiscreteMeasure(nodes=self._centres[a], weights=self.measures[a], support=RealSpace(1))
+
+    @functools.cached_property
+    def is_exact(self) -> bool:
+        r"""Whether no cell straddles a cut of the domain's regions, so that every cell lies in one region and a regionwise quantity integrates over a cell as its
+        region's value times the cell's measure.
+
+        Decided by the cuts, never by sampling. A cut of an axis level is an edge of that axis or it is inside a cell (the comparison is bitwise: an edge one ulp from the cut
+        is not the cut). A cut of a radial level (a distance from a point) is straddled by a cell box when the box reaches strictly nearer and strictly farther than the cut, decided
+        exactly where the float comparison is within rounding of a tie (:meth:`Box.reaches_below <orpheus.geometry.region_partition.Box.reaches_below>`). A mesh of the mesher is exact; the
+        cells of a pin cell over concentric rings are not.
+        """
+        for factor in self.domain.regions.factors:
+            level = factor.level
+            if level.is_axis:
+                if not np.all(np.isin(np.asarray(factor.cuts, dtype=float), self._edges[level.axes[0]])):
+                    return False
+            elif self._straddles_a_distance(level, factor.cuts):
+                return False
+        return True
+
+    def _straddles_a_distance(self, level: "Level", cuts: tuple[float, ...]) -> bool:
+        """Whether some cell box straddles a distance ``cut`` from the centre of the radial ``level``."""
+        axes, centre = level.axes, level.centre
+        assert centre is not None  # type narrowing: a radial level has its centre
+        low = np.zeros(self.shape)
+        high = np.zeros(self.shape)
+        for k, a in enumerate(axes):
+            shape = [1] * self.ndim
+            shape[a] = -1
+            lo, hi, c = self._edges[a][:-1].reshape(shape), self._edges[a][1:].reshape(shape), centre[k]
+            low = low + (np.clip(c, lo, hi) - c) ** 2
+            high = high + np.maximum(np.abs(lo - c), np.abs(hi - c)) ** 2
+        for cut in cuts:
+            squared = float(cut) ** 2
+            margin = 1e-12 * squared
+            if np.any((low < squared - margin) & (high > squared + margin)):
+                return True
+            ambiguous = (np.abs(low - squared) <= margin) | (np.abs(high - squared) <= margin)
+            for index in zip(*np.nonzero(ambiguous)):
+                box = Box(tuple(float(self._edges[a][i]) for a, i in enumerate(index)), tuple(float(self._edges[a][i + 1]) for a, i in enumerate(index)))
+                if box.reaches_below(axes, centre, float(cut)) and box.reaches_beyond(axes, centre, float(cut)):
+                    return True
+        return False
 
     @property
-    def region_ids(self) -> np.ndarray:
-        """The region of the domain each cell's centre lies in, shape :attr:`shape`."""
-        points = np.stack(np.meshgrid(*self.centres, indexing="ij"), axis=-1)
-        return self.domain.regions.locate(points)
+    def areas(self) -> np.ndarray:
+        """The area of the level set at each edge of a body of one axis (:meth:`OrbitVolume.at`), derived on each read; not defined above one axis.
+
+        SCOPE-BOUNDARY[guard] the face measures of a mesh of more than one axis are not built: a refusal stands where they would be read.
+        machinery: one array of face measures per axis and side (the density of the axis at its edges times the cell measures of the other axes)
+        ruling: the orchestrator, 2026-12-19, on the review of the structured mesh (the refusal stays an unconditional raise: under ``-O`` the area of axis 0 alone would be a wrong array)
+        revisit: when a reader asks the area of a face of a mesh of two or three axes
+        """
+        if self.ndim != 1:
+            raise ValueError(f"StructuredMesh.areas: the area of a face is read on a body of one axis, this mesh has {self.ndim}")
+        return self.domain.quotient.axis_volume(0).at(self._edges[0])
 
     def per_cell(self, region_values: "np.typing.ArrayLike") -> np.ndarray:
         """A per-region table read out to the cells."""
@@ -785,24 +863,25 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         return StructuredMesh(distinct, self.cells, self.measures)
 
     @property
-    def volume_measure(self) -> DiscreteMeasure:
+    def volume_measure(self) -> "DiscreteMeasure":
         r"""The cell-volume :class:`~orpheus.numerics.measure.DiscreteMeasure` :math:`\mu_V = \sum_i V_i\,\delta_{c_i}`.
 
         The atoms are the cell centres :math:`c_i`, in C order (``np.meshgrid(..., indexing="ij")`` flattened, the order of ``volumes.ravel()``), each
         carrying the stored cell volume :math:`V_i` as its weight; the support is :math:`\mathbb{R}^d`. On one axis the nodes are the array of the
-        centres, shape ``(N,)``; on more they are the ``(N, d)`` stack of the centre tuples. Integrating a cell-centred field against it is the sum
-        :math:`\sum_i V_i f_i`, the midpoint rule over the cells and not the integral of :meth:`cell_integrals`.
+        centres, shape ``(N,)``; on more they are the ``(N, d)`` stack of the centre tuples. The weights are the outer product of the weights of
+        :meth:`axis_measure`, bit for bit. Integrating a cell-centred field against it is the sum :math:`\sum_i V_i f_i`, the midpoint rule over the cells
+        and not the integral of :meth:`cell_integrals`.
         """
         from orpheus.geometry.manifold import RealSpace
         from orpheus.numerics.measure import DiscreteMeasure
 
         if self.ndim == 1:
-            nodes = self.centres[0]
+            nodes = self._centres[0]
         else:
-            nodes = np.stack([c.ravel() for c in np.meshgrid(*self.centres, indexing="ij")], axis=-1)
+            nodes = np.stack([c.ravel() for c in np.meshgrid(*self._centres, indexing="ij")], axis=-1)
         return DiscreteMeasure(nodes=nodes, weights=self.volumes.ravel(), support=RealSpace(self.ndim))
 
-    def indicator_basis(self) -> IndicatorBasis:
+    def indicator_basis(self) -> "IndicatorBasis":
         r"""The mesh's cells as a piecewise-constant :class:`~orpheus.numerics.basis.IndicatorBasis` on :math:`\mathbb{R}^d`.
 
         The trial side of a homogenisation frame: the span of the cell indicators :math:`\{\mathbf{1}_R\}` is the space of functions piecewise constant
@@ -813,7 +892,7 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         from orpheus.geometry.manifold import RealSpace
         from orpheus.numerics.basis.indicator_basis import IndicatorBasis
 
-        return IndicatorBasis(edges_per_axis=tuple(np.asarray(e, dtype=float) for e in self.edges), partition_of=RealSpace(self.ndim))
+        return IndicatorBasis(edges_per_axis=tuple(np.asarray(e, dtype=float) for e in self._edges), partition_of=RealSpace(self.ndim))
 
     def cell_integrals(self, weight: MeshFreeFunction) -> np.ndarray:
         r"""The weight integrated over each cell: ``[g, ...]`` is :math:`\int_{V_i} w_g\,dV`, shape ``(G, *shape)``.
@@ -825,7 +904,9 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
 
         * A :class:`~orpheus.numerics.mesh_free_function.RegionwiseConstant` is read through the domain's regions (:meth:`per_cell`; its rows are the
           regions, so its region count must be the domain's) times the stored cell volumes, on any number of axes. The stored volume is the cell's
-          measure (it can sit a few ulp from :math:`c(T(r_{i+1}) - T(r_i))`).
+          measure (it can sit a few ulp from :math:`c(T(r_{i+1}) - T(r_i))`). It is the integral only when no cell straddles a region cut
+          (:attr:`is_exact`); a mesh whose cells do not refine the regions is refused, because the value a staircase gives (the region of the cell's
+          centre times its whole measure) is not the integral (`[M]` 6.45 percent off on a slab cut at 0.9 against a region cut at 1, 2.55 percent on a sphere).
         * A :class:`~orpheus.numerics.mesh_free_function.Symbolic` weight is integrated in :math:`r` by SymPy on a body of one axis: one antiderivative
           per group (continuous for a ``Piecewise``, so a step inside a cell is integrated exactly), evaluated at the cells' edges as the binary
           rationals they are, then converted to a double and scaled by :math:`c` (two roundings, at most 2.7e-16 relative). A weight that depends on
@@ -836,7 +917,12 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         condition, ``Heaviside``, ``Abs``, ``Max``, ``Min``, ``sign``) is admitted only with an argument polynomial in :math:`r`, and a floor-type jump is
         refused; any other failure of the integration is refused naming the weight.
 
-        ELEGANCE-DEBT[guard] #569: retires when ``Symbolic`` owns the second axis's coordinate (z, or x and y), so a weight can be integrated over a 2-D
+        SCOPE-BOUNDARY[guard] the integral of a regionwise function over a cell cut by a region boundary: the arm refuses it.
+        machinery: the measure of a cell's part in each region (the cell box cut by the region partition, for cuts that are axis levels and radial levels)
+        ruling: the orchestrator, 2026-12-19, on the review of the structured mesh (an unconditional refusal: under ``-O`` the staircase would be returned as the integral)
+        revisit: when a reader integrates a regionwise weight over cells that do not refine the regions
+
+        ELEGANCE-DEBT[guard] #824: retires when ``Symbolic`` owns the second axis's coordinate (z, or x and y), so a weight can be integrated over a 2-D
         cell. The one refusal stands here, where the missing code goes, so no reader branches on the mesh's type.
         """
         match weight:
@@ -846,22 +932,27 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
                         f"StructuredMesh.cell_integrals: the weight has {weight.n_regions} region(s); "
                         f"the domain has {len(self.domain.materials)}"
                     )
+                if not self.is_exact:
+                    raise NotImplementedError(
+                        "StructuredMesh.cell_integrals: a regionwise weight over a cell cut by a region boundary has no integral here "
+                        "(the cells do not refine the regions; is_exact says so)"
+                    )
                 return np.moveaxis(self.per_cell(weight.values), -1, 0) * self.volumes
             case Symbolic():
                 if self.ndim != 1:
                     raise NotImplementedError(
                         f"StructuredMesh.cell_integrals: a symbolic weight over a {self.ndim}-D cell needs the second "
-                        "coordinate of the weight (#569)"
+                        "coordinate of the weight (#824)"
                     )
                 import sympy
 
-                volume = self.domain.quotient.orbit_volume
+                volume = self.domain.quotient.axis_volume(0)
                 r = Symbolic.r
                 measure = sympy.diff(r ** volume.exponent, r)
-                edges = [sympy.Rational(float(e)) for e in self.edges[0]]
+                edges = [sympy.Rational(float(e)) for e in self._edges[0]]
                 integrals = np.empty((weight.n_groups, self.shape[0]))
                 scalar_weight = weight.without(Symbolic.mu, Symbolic.phi)
-                scalar_weight.steps((float(self.edges[0][0]), float(self.edges[0][-1])))  # the scope edge, refused here
+                scalar_weight.steps((float(self._edges[0][0]), float(self._edges[0][-1])))  # the scope edge, refused here
                 for g, w in enumerate(scalar_weight.expressions):
                     try:
                         antiderivative = sympy.integrate(w * measure, r)
