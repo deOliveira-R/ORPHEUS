@@ -738,7 +738,7 @@ from the widths at each read would give a second spelling of one quantity.
 
 .. _domain-structured-mesh:
 
-The mesh: a refinement of the domain, with a stored measure per axis
+The mesh: a second partition of the domain's box, with a stored measure per axis
 --------------------------------------------------------------------
 
 A :class:`~orpheus.mesh.structured.StructuredMesh` is a domain, a second partition of the same box (the cells) and one array of cell measures per axis.
@@ -766,7 +766,7 @@ their own edges. The constructor keeps what it is given and checks each stored m
 the scale of the compared quantity (:ref:`mesh-contract-band-unit`: the spacing of :math:`c\,T(r_{j+1})` on a radial axis, of the larger end of the axis on a
 translation axis; 7 on a slab, 9 on a cylinder, 11 on a sphere); ``StructuredMesh.over(domain, cells)`` derives the measures for a mesh that no interval rule
 placed. `[M]` On the mesher's meshes built from ``CellEdges`` the stored measures are the integrated ones (0 ulp), and from ``Refined`` rules the largest deviation
-measured is 2.0 (slab), 6.0 (cylinder) and 6.0 (sphere) ulp in the band's own unit.
+measured is 1.812 (slab), 6.0 (cylinder) and 6.0 (sphere) ulp in the band's own unit.
 
 **The verbs.** ``indicator_basis`` (the cells as a piecewise-constant basis), ``volume_measure`` (atoms at the cell centres, weights the stored volumes),
 ``cell_integrals`` (a weight integrated against the continuous measure, not the midpoint rule), ``per_cell`` and ``with_distinct_cell_ids`` are members of
@@ -777,7 +777,7 @@ no member of the mesh bears the name ``edges``, ``widths``, ``centres`` or ``cen
 and diffusion operators of that geometry are not built, so
 :func:`~orpheus.transport.mesh.curvilinear_scope.refuse_curvilinear_2d` states that refusal: it raises ``NotImplementedError`` (an
 unconditional ``raise``, so it holds under ``python -O``) for a mesh of two axes whose orbit space is curved, and the message names the scope boundary
-``rz-mesh``. A plane folded by mirrors is flat and is admitted. No posing calls the function yet; the postings keep their own refusals until they are posed over
+``rz-mesh``. A plane folded by mirrors is flat and is admitted. No posing calls the function yet; the posings keep their own refusals until they are posed over
 the structured mesh.
 
 .. _domain-history:

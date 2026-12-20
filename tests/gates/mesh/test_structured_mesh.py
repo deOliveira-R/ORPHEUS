@@ -1098,3 +1098,21 @@ def test_the_band_of_a_translation_axis_carries_the_constant_of_the_axis_on_a_mi
     measures[0] *= 1.5
     with pytest.raises(ValueError, match="ulp off"):
         StructuredMesh(domain, cells, (measures, np.diff(ey)))
+
+
+def test_the_regions_and_the_materials_of_the_cells_are_derived_from_one_locate_of_the_centres() -> None:
+    """One call of ``RegionPartition.locate`` per construction (the materials are the domain's table read at the region ids), and a mesh whose centre falls in a hole of the domain
+    is refused when it is built."""
+    from orpheus.geometry.region_partition import RegionPartition
+    from orpheus.mesh.structured import StructuredMesh
+
+    calls = []
+    original = RegionPartition.locate
+    RegionPartition.locate = lambda self, points: (calls.append(1), original(self, points))[1]  # type: ignore[method-assign]
+    try:
+        _plane_mesh([0.0, 1.0, 2.0], [0.0, 1.0, 3.0], [0, 1, 1, 0])
+    finally:
+        RegionPartition.locate = original  # type: ignore[method-assign]
+    assert len(calls) == 1
+    with pytest.raises(ValueError, match="lies in no region"):
+        StructuredMesh.over(_hole_domain(0.5), _cells_of(np.array([0.0, 1.0, 2.0, 3.0]), np.array([0.0, 1.0, 2.0, 3.0])))

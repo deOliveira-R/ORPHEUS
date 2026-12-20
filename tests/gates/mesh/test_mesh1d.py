@@ -232,14 +232,15 @@ class TestTheVolumeLaw:
             # [M] 2026-09-29, macOS libm: the elegance review's sphere case,
             # and the worst of 4000 random equal-volume intervals per
             # coordinate (scales 1e-3 to 1e3, n < 3000; the test-architect's
-            # scratchpad probe worst.py).
+            # scratchpad probe worst.py). The slab's figure is in the unit of its
+            # box ends (3.08 in the unit of the cell's own edge).
             pytest.param(CoordSystem.SPHERICAL, 0.06675753124937545, 0.9507586186918889, 2400, 7.50390625,
                          id="sphere-elegance-review"),
             pytest.param(CoordSystem.SPHERICAL, 43.0446014117623, 81.72750086937991, 2677, 7.4599609375,
                          id="sphere-search"),
             pytest.param(CoordSystem.CYLINDRICAL, 5.8405877264467225, 23.15910405796302, 997, 6.623046875,
                          id="cylinder-search"),
-            pytest.param(CoordSystem.CARTESIAN, 7.132951756503764e-05, 0.0027791855266102957, 2827, 3.08203125,
+            pytest.param(CoordSystem.CARTESIAN, 7.132951756503764e-05, 0.0027791855266102957, 2827, 1.11474609375,
                          id="slab-search"),
         ],
     )
@@ -248,17 +249,16 @@ class TestTheVolumeLaw:
         partition with the largest measured gap builds (the type must not
         refuse correct output). The gap is re-measured here and must stay
         within 1 ulp of the recorded one (a libm with another ``cbrt`` can
-        move it), or the row has lost its witness. The slab's worst, 3.08
-        ulp, sits well inside its band of 7: the derivation is conservative
+        move it), or the row has lost its witness. The slab's worst, in
+        the unit of its box ends, sits well inside its band of 7: the derivation is conservative
         there (no root, one rounding of the share)."""
         from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
 
         geometry = Domain.uniform_boundary(coord, (a, b), (0,), 0)
         mesh = Mesher(geometry).partition(CellsByCount.uniform_volume(n)).mesh
-        unit = np.spacing(coord.measure_constant * coord.measure_coordinate(mesh.edges[1:]))
+        unit, band = structured_module._measure_band(mesh.edges, _EXPONENT[coord], coord.measure_constant)
         gap = float(np.max(np.abs(mesh.volumes - coord.measure(mesh.edges)) / unit))
-        _, band = structured_module._measure_band(mesh.edges, _EXPONENT[coord], coord.measure_constant)
         assert gap <= band
         assert gap >= measured - 1.0, f"the recorded worst case ({measured} ulp) now reads {gap} ulp"
 
