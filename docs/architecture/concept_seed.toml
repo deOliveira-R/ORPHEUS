@@ -335,7 +335,7 @@ fingerprint = "blake2b:b002fb5efb55b8fd3b1d117c42c81f2f9de8929c8b6978c92d6a6d9d8
 
 [[seed]]
 class = "orpheus/sn/mesh/reduced_operator.py::ReducedStreamingOperator"
-fingerprint = "blake2b:26b6f5a0ca671a655959ea555be12f9c529fac7e0fa0d313c5d80b94a73d0ab5"
+fingerprint = "blake2b:fe5d8016b404dc93fad21d40e9327b3ffea2f006cb673e1258250321b1f870f1"
 
 [[seed]]
 class = "orpheus/sn/operators/boundary.py::RadialCharacteristicBoundaryOperator"
