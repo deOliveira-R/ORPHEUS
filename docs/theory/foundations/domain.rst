@@ -777,8 +777,22 @@ no member of the mesh bears the name ``edges``, ``widths``, ``centres`` or ``cen
 and diffusion operators of that geometry are not built, so
 :func:`~orpheus.transport.mesh.curvilinear_scope.refuse_curvilinear_2d` states that refusal: it raises ``NotImplementedError`` (an
 unconditional ``raise``, so it holds under ``python -O``) for a mesh of two axes whose orbit space is curved, and the message names the scope boundary
-``rz-mesh``. A plane folded by mirrors is flat and is admitted. No posing calls the function yet; the posings keep their own refusals until they are posed over
-the structured mesh.
+``rz-mesh``. A plane folded by mirrors is flat and is admitted. The data carrier of the methods (:class:`~orpheus.transport.mesh.material_mesh.MaterialMesh`, and
+through it the SN problem and the diffusion mesh) calls it once, where it takes its mesh, and so does the cylindrical streaming stencil.
+
+**What a carrier holds.** :class:`~orpheus.transport.mesh.material_mesh.MaterialMesh`, :class:`~orpheus.sn.problem.SNProblem`,
+:class:`~orpheus.diffusion.augmented_mesh.DiffusionMesh` and the reduced streaming operator take the mesh they are given through
+:func:`~orpheus.mesh.legacy_adapter.structured_of` once, at construction, and read the :class:`~orpheus.mesh.structured.StructuredMesh` it returns and nothing
+else: the cell volumes, edges, widths and measures are the mesh's verbs; the material of each cell is the mesh's ``cell_materials`` itself (the carrier stores no second
+map, and the cross-section field it mints holds that same array); the face roles are the roles of the mesh's domain; the coordinate word is read once from the
+domain (:func:`~orpheus.geometry.domain.coordinate_word`). A carrier asks no class of its mesh. The method protocol
+(:class:`~orpheus.transport.method.TransportMethod`) no longer declares ``axes``: the shared boundary body asks the faces that carry a trace
+(:func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`, the faces of the domain less the inner face of a radial axis, #511).
+
+Two members are interim and retire when the old mesh classes do (step 5 of the flip of the consumers): the door ``structured_of`` upgrades an old
+:class:`~orpheus.mesh.structured.Mesh1D`, :class:`~orpheus.mesh.structured.Mesh2D` or an axis tuple with its cell table, and the carrier's public ``mesh``
+returns the object it was given, which no code of the carrier reads. The axis tuple ``axes`` of a carrier is derived from the mesh on first read for the readers that
+still take one.
 
 .. _domain-history:
 

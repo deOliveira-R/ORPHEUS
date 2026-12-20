@@ -1145,7 +1145,7 @@ The construction path is direct: an
 :class:`~orpheus.sn.problem.SNProblem` promotes straight to a
 :class:`~orpheus.diffusion.augmented_mesh.DiffusionMesh`
 (``DiffusionMesh.from_material_mesh(problem)`` — an SNProblem *is a*
-MaterialMesh), so :math:`A_{\rm diff}` assembles over the **same** axes,
+MaterialMesh), so :math:`A_{\rm diff}` assembles over the **same** structured mesh,
 materials, and declared boundary conditions as the SN sweep it accelerates. The
 SN\ :math:`\to`\ diffusion boundary restriction is the :math:`\ell = 0`
 half-range moment of the angular trace under the shared

@@ -29,6 +29,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from collections.abc import Mapping
+
+from orpheus.geometry.deck import FaceRole
 from orpheus.geometry.face import Face
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.domain import Domain, coordinate_word, orbit_space_of
@@ -230,7 +233,7 @@ def _cells_of(edges_per_axis: tuple[np.ndarray, ...]) -> RegionPartition:
 
 
 def _structured_of_table(
-    coord: CoordSystem, edges_per_axis: tuple[np.ndarray, ...], table: np.ndarray, roles: "dict[Face, object]",
+    coord: CoordSystem, edges_per_axis: tuple[np.ndarray, ...], table: np.ndarray, roles: "Mapping[Face, FaceRole]",
 ) -> StructuredMesh:
     """The mesh of the cells cut by ``edges_per_axis`` over the coarsest domain carrying ``table``, one material per cell (the integrated measures)."""
     cells = _cells_of(edges_per_axis)

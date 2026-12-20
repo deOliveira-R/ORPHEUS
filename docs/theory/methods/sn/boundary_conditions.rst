@@ -646,9 +646,8 @@ so the partner is correct at any dimension by construction
    the tree), so read the *declared spaces*, never the output shape. Full
    derivation at :ref:`bc-domain-narrowing`.
 
-A slab :class:`SNProblem` has no y-axis in its
-:attr:`~orpheus.sn.problem.SNProblem.axes` tuple, so
-:func:`~orpheus.mesh.axis.face_labels` emits no y-label and :attr:`SNProblem.bc`
+A slab :class:`SNProblem` has no y-axis in its mesh (one axis), so
+:attr:`~orpheus.transport.mesh.material_mesh.MaterialMesh.face_labels` lists no y-label and :attr:`SNProblem.bc`
 has no y-entry: ``slab.bc["ymin"]`` is a :class:`KeyError`, not a no-op
 (:ref:`bc-face-name-carve-what-retired`).
 

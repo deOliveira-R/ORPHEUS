@@ -16,7 +16,7 @@ import pytest
 
 pytestmark = pytest.mark.foundation
 
-ROOT = pathlib.Path(__file__).resolve().parents[3] / "orpheus"
+ROOT = pathlib.Path(__file__).resolve().parents[4] / "orpheus"
 
 #: The modules whose classes are carriers: their own code reads the structured mesh.
 CARRIER_MODULES = (
@@ -217,7 +217,7 @@ def test_the_traced_faces_of_the_mesh_are_the_traced_faces_of_its_axes() -> None
     until step 4; the carrier's ``face_labels`` reads the domain), faces and order."""
     from orpheus.mesh.axis import face_labels
     from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
-    from orpheus.transport.phase_spaces import trace_face_labels
+    from orpheus.transport.mesh.material_mesh import trace_face_labels
 
     cases = _face_cases()
     assert len(cases) == 6

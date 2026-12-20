@@ -47,7 +47,7 @@ from __future__ import annotations
 import functools
 
 from functools import cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from collections.abc import Mapping
 
@@ -74,7 +74,6 @@ from orpheus.mesh.structured import StructuredMesh
 from orpheus.transport.boundary_conditions.admission import FaceSite
 from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
 from orpheus.transport.mesh.material_xs_field import MaterialXSField
-from orpheus.transport.phase_spaces import trace_face_labels
 
 if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
@@ -123,6 +122,18 @@ def _axis_key(mesh: StructuredMesh, coord: CoordSystem, axis: int) -> tuple:
     if coord is not CoordSystem.CARTESIAN:
         return ("RadialAxisMesh", edges.tobytes(), _RADIAL_CHART[coord], roles[Face(axis, +1)], roles.get(Face(axis, -1)), "outer")
     return ("AxisMesh", edges.tobytes(), roles[Face(axis, -1)], roles[Face(axis, +1)], "min", "max")
+
+
+def trace_face_labels(mesh: StructuredMesh) -> tuple[Face, ...]:
+    r"""The faces of ``mesh`` that carry a trace, axis by axis with the lower face first: the faces of its domain, less the inner face of a radial axis.
+
+    The inner face of a hollow radial body is a tag the domain lists and the trace does not (the radial axis has no inner-surface trace, #511); the pole of a solid radial
+    axis is on a wall of the orbit space and is not a face of the domain at all. A radial axis is one whose orbit volume has an exponent above 1
+    (:meth:`FlatQuotient.axis_volume <orpheus.geometry.manifold.FlatQuotient.axis_volume>`). This is the order of the angular and scalar traces' summands and of the faces of
+    :func:`~orpheus.transport.phase_spaces.trace_faces`.
+    """
+    quotient = mesh.domain.quotient
+    return tuple(face for face in mesh.domain.faces if not (face.sign < 0 and quotient.axis_volume(face.axis).exponent > 1))
 
 
 class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, regions, xsfield, digest, hub
@@ -191,6 +202,8 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         refuse_curvilinear_2d(structured)
         self._structured: StructuredMesh = structured
         self._given_mesh = given
+        #: The mesh this carrier was given, as it was given (see the class docstring: an interim that retires with the old mesh classes; the carrier never reads it).
+        self.mesh: Any = given
         # ``materials`` is REQUIRED: a MaterialMesh without materials has no ``ng`` and no XS field, an illegal state; it is parsed at THIS boundary into the stage-1
         # :class:`~orpheus.data.materials.Materials` declaration (a bare ``{id: Mixture}`` dict is admitted and normalized once).
         self.materials: "Materials" = Materials.of(materials)
@@ -213,11 +226,6 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
     def structured(self) -> StructuredMesh:
         """The mesh this carrier reads."""
         return self._structured
-
-    @property
-    def mesh(self) -> object:
-        """The mesh this carrier was given, as it was given (see the class docstring: an interim that retires with the old mesh classes)."""
-        return self._given_mesh
 
     @property
     def mat_map(self) -> np.ndarray:
@@ -662,7 +670,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
 
     @property
     def face_labels(self) -> "tuple[Face, ...]":
-        r"""Canonical boundary-face inventory: the faces that carry a trace (:func:`~orpheus.transport.phase_spaces.trace_face_labels`).
+        r"""Canonical boundary-face inventory: the faces that carry a trace (:func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`).
 
         Cartesian 1-D returns 2 labels; spherical / cylindrical 1-D returns 1 label (the pole is NOT a face); 2-D Cartesian returns 4 labels; 3-D Cartesian 6.
         The iteration order is the canonical concatenation order for :meth:`AngularFlux.to_flat` (C3) and the canonical iteration order for

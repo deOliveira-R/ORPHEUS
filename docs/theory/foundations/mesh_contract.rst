@@ -19,7 +19,12 @@ enters the pipeline. Four objects take part, each in its own place:
   it;
 * the **mesh**, :class:`~orpheus.mesh.structured.Mesh1D`, which holds the
   coordinate system, the cells, the material of each cell and the role on
-  each boundary face, and no geometry.
+  each boundary face, and no geometry. The carriers of the methods
+  (:class:`~orpheus.transport.mesh.material_mesh.MaterialMesh` and what is built on it)
+  read the mesh as a :class:`~orpheus.mesh.structured.StructuredMesh`
+  (:ref:`domain-structured-mesh`): the one door
+  :func:`~orpheus.mesh.legacy_adapter.structured_of` makes it of a
+  ``Mesh1D`` or ``Mesh2D``, and retires with them.
 
 A session reads like this:
 
