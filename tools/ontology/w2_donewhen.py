@@ -208,7 +208,10 @@ def scan_a1(ctx: Context) -> Any:
     H = harness()
     concrete = H.concrete_class_names()
     missing = sorted(concrete - set(ctx.verdicts))
-    census = [("concrete", len(concrete)), ("numerics", len(H.numerics_class_names()))]
+    readings = H.class_readings(ctx.population)
+    census = [("concrete", len(concrete)), ("numerics", len(H.numerics_class_names())),
+              ("with off-square objects", sum(1 for _, k, _ in readings.values() if k)),
+              ("off the square, objects", sum(k for _, k, _ in readings.values()))]
     census += [(f"all:{k}", n) for k, n in H.verdict_counts(ctx.verdicts).items()]
     census += [(f"numerics:{k}", n) for k, n in H.verdict_counts(ctx.verdicts, H.numerics_class_names()).items()]
     return _reading(len(concrete) - len(missing), missing, census)
@@ -218,7 +221,9 @@ def render_a1(r: Any) -> str:
     sizes = dict(r.census)
     return (f"{r.count} of {sizes['concrete']} concrete classes reached, not reached: {', '.join(r.members) if r.members else 'none'}; "
             f"all {sum(n for k, n in r.census if k.startswith('all:'))}: {_counts(r.census, 'all:')}; "
-            f"numerics/ {sizes['numerics']}: {_counts(r.census, 'numerics:')}")
+            f"numerics/ {sizes['numerics']}: {_counts(r.census, 'numerics:')}; "
+            f"on-square verdicts, off-square alone when no object is on the square; {sizes['with off-square objects']} classes have objects off the square "
+            f"({sizes['off the square, objects']} objects)")
 
 
 def control_a1(ctx: Context) -> Any:

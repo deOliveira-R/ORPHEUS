@@ -130,7 +130,23 @@ def test_the_verdict_of_every_class_is_the_ledger_row():
     numerics = H.numerics_class_names()
     assert len(numerics) == 31
     assert H.verdict_counts(verdicts(), numerics) == H.ledger_counts(numerics)
-    assert "wrong space" not in counts  # the ten classes that read it rested on ends off the square (A0-R4)
+    readings = H.class_readings(population())
+    assert sum(1 for v, k, n in readings.values() if v is H.Verdict.OFF_SQUARE) == counts["off-square"]
+    assert all(k == n for v, k, n in readings.values() if v is H.Verdict.OFF_SQUARE) and all(k < n for v, k, n in readings.values() if v is not H.Verdict.OFF_SQUARE)
+
+
+def test_a_class_with_one_off_square_and_one_wrong_variance_object_reads_wrong_variance_one_of_two_off(monkeypatch):
+    """A0-R10: the class reading is the verdict over its on-square objects and ``k of N`` off the square; the worst of all would read off-square."""
+    hub = population().hubs["homog"]
+    fs = hub.spaces
+    ax = H.Axis.on_finite_set("planted_label", (2,), H.DiagonalMetric(H.np.ones(2)))
+    foreign = H.TensorSpace.of_axes(H.Factor(ax, H.Variance(H.Kind.FUNCTION, H.VarianceChart.DENSITY), H.Subquotient.whole(2)))
+    ops = [H._synth("MultiplicationOperator", foreign, fs["source"]), H._synth("MultiplicationOperator", fs["source"], fs["flux"])]
+    insts = tuple(H.Instance("MultiplicationOperator", f"p{i}", "planted", False, "homog", op) for i, op in enumerate(ops))
+    planted = H.Population(insts, len(insts), False, (), population().hubs, {"planted": H.Seed(ops[0], "homog")})
+    assert H.class_readings(planted) == {"MultiplicationOperator": (H.Verdict.WRONG_VARIANCE, 1, 2)}
+    monkeypatch.setattr(H, "class_readings", lambda pop: {"MultiplicationOperator": (min(H.verdict(i.op, hub)[0] for i in pop.instances), 1, 2)})
+    assert H.class_readings(planted)["MultiplicationOperator"][0] is H.Verdict.OFF_SQUARE
 
 
 def test_three_classes_are_reached_only_through_the_adjoint_form():

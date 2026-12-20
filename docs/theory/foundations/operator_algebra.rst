@@ -11150,17 +11150,16 @@ set of the shortcut table below.
 The readings today
 ------------------
 
-At the tip ``84916318c``, of the 69 concrete classes, 14 read FITS, 18 wrong variance, 27 off-square, 9 no ends and 1 undecided;
-of the 31 defined in ``numerics/``, 7 read FITS, 1 wrong variance, 14 off-square, 8 no ends and 1 undecided. No class reads
-wrong space: the ten classes that read it before the verdict was typed rested on ends off the square, and read off-square
-now. The class reads the worst of its objects, so an off-square object of a class hides the reading of its on-square objects;
-the harness reads the verdict of each object and keeps the worst for its class. The 18 classes that read wrong variance
-are the transport, diffusion, streaming and sweep atoms, the four ``direct_`` seeds' classes and the flattened operator; the
-transport wave re-binds the atoms, and this page does not count the atoms as a defect of the operator algebra. The 27 off-square
-classes are those with an object whose end carries a head axis (the frame, harmonic, Legendre and window classes, whose role is
-off the square by definition) or a ``cells`` and ``corner`` index (the coupled, Green, matrix-inverse and radial-characteristic
-classes among them) and the wrappers, among them the operator sum, the operator product, the adjoint, the inverse and the dual,
-which are the operator algebra and whose laws are pinned by the planted atom and not by this table. Nine classes read no ends:
+A class reads as a pair: the worst verdict over its objects on the square, and ``k of N`` objects off it; it reads
+*off-square* alone only when every one of its objects is off. At the tip ``84916318c``, of the 69 concrete classes, 14 read FITS, 25
+wrong variance, 4 wrong space, 12 off-square, 9 no ends and 5 undecided; of the 31 defined in ``numerics/``, 7 read FITS, 5 wrong
+variance, 4 wrong space, 2 off-square, 8 no ends and 5 undecided. Twenty-seven classes have objects off the square (960
+objects): the frame, harmonic, Legendre and window classes, whose role is off the square by definition, and the objects whose ends
+carry a ``cells`` and ``corner`` index, among them the coupled, Green, matrix-inverse, radial-characteristic and wrapper classes
+(the operator sum, the operator product, the adjoint, the inverse and the dual, which are the operator algebra and whose laws are pinned by
+the planted atom). The classes that read wrong variance are the transport, diffusion, streaming and sweep atoms, the four ``direct_``
+seeds' classes and the flattened operator; the transport wave re-binds the atoms, and this page does not count the atoms as a
+defect of the operator algebra. Nine classes read no ends:
 ``ConstantMultiplier``, ``DiagonalOperator``, ``IdentityOperator``, ``PointwiseOperator`` and ``ZeroOperator``, whose ends are the
 space of a field or are placed by a neighbour, and ``RadialCharacteristicReconstruction``, ``RankOneOperator``,
 ``TensorProductOperator`` and ``TraceRestrictionOperator``, which await ends from no neighbour; the second four are the ones the

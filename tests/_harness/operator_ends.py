@@ -72,7 +72,7 @@ NO_ROLE = "no role"   # the role of a dual space that no space of the hub is
 class Verdict(enum.IntEnum):
     """The verdicts, worst first: the order of the members is the order in which ``verdict`` asks, once the question can be put
     (an instance with no end, or built outside a hub, or of a class the ledger does not know, is answered before the first
-    member), and the order in which a class reads its worst instance."""
+    member), and the order in which a class reads its worst object on the square."""
     OFF_SQUARE = 0       # an end has a leaf on an axis the hub's four spaces do not carry
     WRONG_SPACE = 1      # the ends are on the square's axes but no space of the hub carries them (or a Riesz leg's law fails)
     WRONG_VARIANCE = 2   # the ends are spaces of the hub, but not the ones the end pattern asks
@@ -219,7 +219,7 @@ def _sf() -> Arrow:
 
 
 #: What the ledger holds for one class: the end pattern of an atom (``None`` for a wrapper, whose pattern is its law applied to
-#: its operands) and the verdict the class reads at the tip, the worst over its objects. One row per concrete class: a unit that
+#: its operands) and the verdict the class reads at the tip, the worst over its objects on the square (``OFF_SQUARE`` when none is). One row per concrete class: a unit that
 #: adds, moves or retires a class edits that row and no other place.
 LedgerRow = tuple["EndPattern | None", Verdict]
 
@@ -227,7 +227,7 @@ CLASS_LEDGER: dict[str, LedgerRow] = {}   # filled below, after the laws it name
 
 # LEDGER-BEGIN
 CLASS_LEDGER.update({
-    'AdjointOperator': (None, Verdict.OFF_SQUARE),
+    'AdjointOperator': (None, Verdict.WRONG_VARIANCE),
     'AxisPullbackOperator': (Same(), Verdict.FITS),
     'AxisRetractionOperator': (Same(), Verdict.FITS),
     'AxisSectionOperator': (Same(), Verdict.FITS),
@@ -236,22 +236,22 @@ CLASS_LEDGER.update({
     'BulkLift': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'CompositeBound': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'ConstantMultiplier': (Free(), Verdict.NO_ENDS),
-    'CoupledOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'CoupledOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'CoupledSubstitutionOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),
     'CrossGramInverse': (Outside('head (coefficient) space'), Verdict.UNDECIDED),
     'DSACorrection': (Same(), Verdict.FITS),
     'DiagonalOperator': (Free(), Verdict.NO_ENDS),
     'DiffusionBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'FissionMomentOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
-    'FissionOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'FissionOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'FlattenedOperator': (None, Verdict.WRONG_VARIANCE),
-    'FrameAnalysis': (Outside('head (coefficient) space'), Verdict.OFF_SQUARE),
-    'FrameReconstruction': (Outside('head (coefficient) space'), Verdict.OFF_SQUARE),
-    'GreenOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),
+    'FrameAnalysis': (Outside('head (coefficient) space'), Verdict.UNDECIDED),
+    'FrameReconstruction': (Outside('head (coefficient) space'), Verdict.UNDECIDED),
+    'GreenOperator': (Arrow('source', 'flux'), Verdict.WRONG_SPACE),
     'HarmonicAnalysisOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
     'HarmonicReconstructionOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
     'IdentityOperator': (Free(), Verdict.NO_ENDS),
-    'InverseOperator': (None, Verdict.OFF_SQUARE),
+    'InverseOperator': (None, Verdict.WRONG_VARIANCE),
     'IsotropicEmissionOperator': (Same(), Verdict.FITS),
     'IsotropicFission': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'IsotropicN2N': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
@@ -260,11 +260,11 @@ CLASS_LEDGER.update({
     'KernelProjectionGauge': (Same(), Verdict.FITS),
     'LeakageOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'LegendreMomentTransfer': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
-    'MatrixInverseOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),
+    'MatrixInverseOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),
     'MultiplicationOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'N2NOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
-    'OperatorProduct': (None, Verdict.OFF_SQUARE),
-    'OperatorSum': (None, Verdict.OFF_SQUARE),
+    'N2NOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'OperatorProduct': (None, Verdict.WRONG_SPACE),
+    'OperatorSum': (None, Verdict.WRONG_SPACE),
     'PartialCurrentOperator': (Same(), Verdict.FITS),
     'PermutationOperator': (Same(), Verdict.FITS),
     'PointwiseOperator': (Free(), Verdict.NO_ENDS),
@@ -276,12 +276,12 @@ CLASS_LEDGER.update({
     'RankOneOperator': (Free(), Verdict.NO_ENDS),
     'RankOneReemission': (Same(), Verdict.FITS),
     'RealizedSum': (Same(), Verdict.FITS),
-    'RieszLowerOperator': (Partner(True), Verdict.OFF_SQUARE),
-    'RieszRaiseOperator': (Partner(False), Verdict.OFF_SQUARE),
+    'RieszLowerOperator': (Partner(True), Verdict.UNDECIDED),
+    'RieszRaiseOperator': (Partner(False), Verdict.UNDECIDED),
     'SNBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'SNMaskedBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'ScaledOrdinatePermutation': (Same(), Verdict.FITS),
-    'ScatteringOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'ScatteringOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'ScheduledInvertibleOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
     'SparseAssembledOperator': (Free(), Verdict.FITS),
     'StreamingCollisionOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
@@ -295,7 +295,7 @@ CLASS_LEDGER.update({
     'ZeroMap': (Same(), Verdict.FITS),
     'ZeroMorphism': (Free(), Verdict.FITS),
     'ZeroOperator': (Free(), Verdict.NO_ENDS),
-    '_DualOperator': (None, Verdict.OFF_SQUARE),
+    '_DualOperator': (None, Verdict.WRONG_SPACE),
 })
 # LEDGER-END
 
@@ -889,14 +889,25 @@ def verdict(op: Any, hub: Hub | None) -> tuple[Verdict, str]:
     return pattern.reading(d, c, rd, rc)
 
 
-def class_verdicts(population: Population) -> dict[str, Verdict]:
-    """The worst verdict over the objects of each class, in the order of ``Verdict``."""
-    worst: dict[str, Verdict] = {}
+def class_readings(population: Population) -> dict[str, tuple[Verdict, int, int]]:
+    """The reading of each class as a pair: the worst verdict over its objects ON the square, and ``k of N`` objects off the square. A
+    class reads ``OFF_SQUARE`` alone only when every object is off it (``k == N``)."""
+    on: dict[str, Verdict] = {}
+    off: collections.Counter[str] = collections.Counter()
+    total: collections.Counter[str] = collections.Counter()
     for inst in population.instances:
         v, _ = verdict(inst.op, population.hubs.get(inst.hub) if inst.hub is not None else None)
-        if inst.cls not in worst or v < worst[inst.cls]:
-            worst[inst.cls] = v
-    return worst
+        total[inst.cls] += 1
+        if v is Verdict.OFF_SQUARE:
+            off[inst.cls] += 1
+        elif inst.cls not in on or v < on[inst.cls]:
+            on[inst.cls] = v
+    return {cls: (on.get(cls, Verdict.OFF_SQUARE), off[cls], total[cls]) for cls in total}
+
+
+def class_verdicts(population: Population) -> dict[str, Verdict]:
+    """The verdict of each class over its on-square objects (``OFF_SQUARE`` when none is on the square)."""
+    return {cls: reading[0] for cls, reading in class_readings(population).items()}
 
 
 def verdict_counts(verdicts: Mapping[str, Verdict], names: frozenset[str] | None = None) -> dict[str, int]:
@@ -1558,6 +1569,7 @@ def measure_record(population: Population) -> dict[str, Any]:
         "objects": len(population.instances), "structural": population.n_structural, "derived": population.n_derived,
         "capped": population.capped, "depth_cut": population.depth_cut, "across": across_pairing(population)["n"],
         "refusals": dict(sorted(population.refusals.items())),
+        "off_square": {c: k for c, (_, k, _) in sorted(class_readings(population).items()) if k},
         "seed_failures": sorted(f"{label} -> {exc}" for label, exc in population.seed_failures),
         "per_class": dict(sorted(per_class.items())),
     }
@@ -1571,9 +1583,11 @@ def render_record(record: Mapping[str, Any]) -> list[str]:
              f"REC-refused | {sum(record['refusals'].values())} derived forms refused: "
              + ", ".join(f"{reason} {n}" for reason, n in record["refusals"].items()) + " | RECORD",
              f"REC-seeds | {len(record['seed_failures'])} seeds did not build | RECORD"]
+    lines.append(f"REC-off-square | {sum(record['off_square'].values())} objects of {len(record['off_square'])} classes are off the square | RECORD")
     lines.append(f"REC-across | {record['across']} of {record['objects']} objects have codomain == domain.dual() | RECORD")
     lines += [f"REC-seed-failure | {text} | RECORD" for text in record["seed_failures"]]
-    lines += [f"REC-class | {name} {count} | RECORD" for name, count in record["per_class"].items()]
+    lines += [f"REC-class | {name} {count}" + (f" ({record['off_square'][name]} off the square)" if name in record["off_square"] else "") + " | RECORD"
+              for name, count in record["per_class"].items()]
     return lines
 
 
@@ -1584,6 +1598,8 @@ def record_source(record: Mapping[str, Any]) -> str:
            f"    \"depth_cut\": {record['depth_cut']}, \"across\": {record['across']},",
            "    \"refusals\": {"]
     out += [f"        {reason!r}: {n}," for reason, n in record["refusals"].items()]
+    out += ["    },", "    \"off_square\": {"]
+    out += [f"        {name!r}: {k}," for name, k in record["off_square"].items()]
     out += ["    },", "    \"seed_failures\": ["]
     out += [f"        {text!r}," for text in record["seed_failures"]]
     out += ["    ],", "    \"per_class\": {"]
@@ -1642,6 +1658,35 @@ RECORD: dict[str, Any] = {
         'inverse() LinAlgError': 8,
         'inverse() NotInvertible': 101,
         'inverse() ValueError': 2,
+    },
+    "off_square": {
+        'AdjointOperator': 156,
+        'BulkAnalysisOperator': 2,
+        'CoupledOperator': 12,
+        'CoupledSubstitutionOperator': 12,
+        'FissionMomentOperator': 6,
+        'FissionOperator': 6,
+        'FrameAnalysis': 6,
+        'FrameReconstruction': 6,
+        'GreenOperator': 8,
+        'HarmonicAnalysisOperator': 18,
+        'HarmonicReconstructionOperator': 18,
+        'InverseOperator': 2,
+        'LegendreMomentTransfer': 38,
+        'MatrixInverseOperator': 2,
+        'N2NOperator': 6,
+        'OperatorProduct': 4,
+        'OperatorSum': 20,
+        'RadialCharacteristicBoundaryOperator': 2,
+        'RadialCharacteristicEmission': 4,
+        'RadialCharacteristicOperator': 2,
+        'RadialCharacteristicSeeding': 2,
+        'RieszLowerOperator': 110,
+        'RieszRaiseOperator': 120,
+        'ScatteringOperator': 6,
+        'SystemRestrictionOperator': 2,
+        'WindowedSweep': 2,
+        '_DualOperator': 388,
     },
     "seed_failures": [
         'N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[2][1] -> ValueError',

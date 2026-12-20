@@ -35,7 +35,7 @@ SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
 #: The printed table before A1: DW-A2, A3, A4, A5, A12 MISSED, DW-A1 MET (a record of the tip's reading), the owned rows OWNED.
 PINNED_ROWS = (
-    'DW-A1 | 69 of 69 concrete classes reached, not reached: none; all 69: off-square 27, wrong variance 18, no ends 9, undecided 1, FITS 14; numerics/ 31: off-square 14, wrong variance 1, no ends 8, undecided 1, FITS 7 | MET',
+    'DW-A1 | 69 of 69 concrete classes reached, not reached: none; all 69: off-square 12, wrong space 4, wrong variance 25, no ends 9, undecided 5, FITS 14; numerics/ 31: off-square 2, wrong space 4, wrong variance 5, no ends 8, undecided 5, FITS 7; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects) | MET',
     'DW-A2 | 4 of 9 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator, TraceRestrictionOperator | MISSED',
     'DW-A3 | hand-assigning 8: CoupledOperator, CrossGramInverse, OperatorSum, PermutationOperator, SparseAssembledOperator, SystemRestrictionOperator, TraceRestrictionOperator, ZeroMorphism; subclasses of StoredEndsOperator in numerics/ 0 | MISSED',
     'DW-A4 | I + A: built, apply raised ValueError; Ab + I: built, applies; 0 + A: built, applies; I + B: built, applies | MISSED',
@@ -240,7 +240,7 @@ def test_the_sum_law_control_needs_both_refusals_and_both_builds():
 # ── the record's rewriting ────────────────────────────────────────────────────────────────────────────────────────────
 
 
-SAMPLE = {"objects": 3, "structural": 1, "derived": 2, "capped": False, "depth_cut": 4, "across": 1, "refusals": {"H MissingAdjoint": 2},
+SAMPLE = {"objects": 3, "structural": 1, "derived": 2, "capped": False, "depth_cut": 4, "across": 1, "refusals": {"H MissingAdjoint": 2}, "off_square": {"X": 1},
           "seed_failures": ["a -> E"], "per_class": {"X": 3}}
 
 
@@ -296,5 +296,5 @@ def test_the_docs_carry_the_recorded_counts_and_the_verdict_counts():
     r = H.RECORD
     assert f"has {r['objects']} objects, {r['structural']} structural and {r['derived']} reached through a derived form" in flat
     counts = H.ledger_counts()
-    assert (f"{counts['FITS']} read FITS, {counts['wrong variance']} wrong variance, {counts['off-square']} off-square, "
-            f"{counts['no ends']} no ends and {counts['undecided']} undecided") in flat
+    assert (f"{counts['FITS']} read FITS, {counts['wrong variance']} wrong variance, {counts['wrong space']} wrong space, "
+            f"{counts['off-square']} off-square, {counts['no ends']} no ends and {counts['undecided']} undecided") in flat
