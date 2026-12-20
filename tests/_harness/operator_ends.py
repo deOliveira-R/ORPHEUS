@@ -1,7 +1,7 @@
 r"""The instruments of the ends census (W2a, unit A0): one walker, one verdict function, one ledger of end patterns and wrapper laws, one shortcut table.
 
 Nothing here is a gate. ``tools/ontology/w2_donewhen.py`` prints the rows of the done-when from these instruments, and
-``tests/gates/numerics/test_operator_ends.py`` and ``tests/gates/tools/test_w2_donewhen.py`` read them. The module imports no
+``tests/gates/tools/test_operator_ends.py`` and ``tests/gates/tools/test_w2_donewhen.py`` read them. The module imports no
 builder of ``tests/_harness`` (the builders of unit A1 are not here) and names no path outside the tracked tree.
 
 What is hard and what is a record
@@ -11,12 +11,14 @@ What is hard and what is a record
 class of ``LinearOperator``), the ledger ``CLASS_LEDGER`` (one row per class: its end pattern, or ``None`` for a wrapper whose law is
 in ``WRAPPER_LAWS``, and the verdict the class reads at the tip; every count and every set of the done-when is derived from it),
 the planted controls (``planted_verdicts``, ``wrapper_readings``), the shortcut table's leaking set (``LEAKING_ROWS`` of the gate).
-A unit that adds, moves or retires a class edits its row of the ledger and no other place.
+A unit that adds, moves or retires a class edits its row of the ledger; the counts it moves are read from the ledger by the gates, and
+it also edits the one pinned DW-A1 line and the one docs sentence of counts, and re-records. The ledger's pattern column is an input with no second source
+(each row names the file and class of the declaration it is read against).
 
-*Record* (the object counts of the population, between the two ``RECORD`` markers below): the fixtures this module reads by import
+*Record* (the object counts of the population, in the file ``operator_ends_record.json`` beside this module): the fixtures this module reads by import
 are rewritten by later units of another lane, so a count that rests on them is the tip's reading and not a law. The walker keys by
 ``id()`` (66 of the 79 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
-cycle. One command re-records it, in place, and prints the lines that moved::
+cycle. One command re-records the file and prints the lines that moved::
 
     ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py --record
 
@@ -30,6 +32,8 @@ import dataclasses
 import enum
 import functools
 import inspect
+import json
+import pathlib
 import re
 from collections.abc import Callable, Iterator, Mapping
 from typing import Any
@@ -72,9 +76,10 @@ NO_ROLE = "no role"   # the role of a dual space that no space of the hub is
 class Verdict(enum.IntEnum):
     """The verdicts, worst first: the order of the members is the order in which ``verdict`` asks, once the question can be put
     (an instance with no end, or built outside a hub, or of a class the ledger does not know, is answered before the first
-    member), and the order in which a class reads its worst object on the square."""
+    member), and the order in which a class reads its worst object on the square. An object with no hub does not set a class's
+    verdict (it is counted beside the class); ``UNDECIDED`` is a class's reading only when no object of it has a hub."""
     OFF_SQUARE = 0       # an end has a leaf on an axis the hub's four spaces do not carry
-    WRONG_SPACE = 1      # the ends are on the square's axes but no space of the hub carries them (or a Riesz leg's law fails)
+    WRONG_SPACE = 1      # the ends are on the square's axes but no space of the hub carries them (a Riesz leg that fails its law reads WRONG_VARIANCE, not this)
     WRONG_VARIANCE = 2   # the ends are spaces of the hub, but not the ones the end pattern asks
     NO_ENDS = 3          # an end is ``None``
     UNDECIDED = 4        # no hub, no ledger row, or a role outside the square
@@ -186,7 +191,7 @@ class Free(EndPattern):
     """Any two ends (the identity, the zero, a scalar, a diagonal): both ends present and on the square."""
 
     def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
-        return Verdict.FITS, "free role: both ends present"
+        return Verdict.FITS, "free role: both ends present (vacuous: any two ends fit)"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -219,83 +224,83 @@ def _sf() -> Arrow:
 
 
 #: What the ledger holds for one class: the end pattern of an atom (``None`` for a wrapper, whose pattern is its law applied to
-#: its operands) and the verdict the class reads at the tip, the worst over its objects on the square (``OFF_SQUARE`` when none is). One row per concrete class: a unit that
-#: adds, moves or retires a class edits that row and no other place.
+#: its operands) and the verdict the class reads at the tip, the worst over its hub-keyed objects on the square (``OFF_SQUARE`` when none is). One row
+#: per concrete class; a unit that adds, moves or retires a class edits that row (and see the module docstring for what else moves).
 LedgerRow = tuple["EndPattern | None", Verdict]
 
 CLASS_LEDGER: dict[str, LedgerRow] = {}   # filled below, after the laws it names
 
 # LEDGER-BEGIN
 CLASS_LEDGER.update({
-    'AdjointOperator': (None, Verdict.WRONG_VARIANCE),
-    'AxisPullbackOperator': (Same(), Verdict.FITS),
-    'AxisRetractionOperator': (Same(), Verdict.FITS),
-    'AxisSectionOperator': (Same(), Verdict.FITS),
-    'BoundOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'BulkAnalysisOperator': (Outside('window (moment) head'), Verdict.OFF_SQUARE),
-    'BulkLift': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'CompositeBound': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'ConstantMultiplier': (Free(), Verdict.NO_ENDS),
-    'CoupledOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'CoupledSubstitutionOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),
-    'CrossGramInverse': (Outside('head (coefficient) space'), Verdict.UNDECIDED),
-    'DSACorrection': (Same(), Verdict.FITS),
-    'DiagonalOperator': (Free(), Verdict.NO_ENDS),
-    'DiffusionBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'FissionMomentOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
-    'FissionOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'FlattenedOperator': (None, Verdict.WRONG_VARIANCE),
-    'FrameAnalysis': (Outside('head (coefficient) space'), Verdict.UNDECIDED),
-    'FrameReconstruction': (Outside('head (coefficient) space'), Verdict.UNDECIDED),
-    'GreenOperator': (Arrow('source', 'flux'), Verdict.WRONG_SPACE),
-    'HarmonicAnalysisOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
-    'HarmonicReconstructionOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
-    'IdentityOperator': (Free(), Verdict.NO_ENDS),
-    'InverseOperator': (None, Verdict.WRONG_VARIANCE),
-    'IsotropicEmissionOperator': (Same(), Verdict.FITS),
-    'IsotropicFission': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'IsotropicN2N': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'IsotropicScattering': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'IsotropicTransfer': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'KernelProjectionGauge': (Same(), Verdict.FITS),
-    'LeakageOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'LegendreMomentTransfer': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
-    'MatrixInverseOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),
-    'MultiplicationOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'N2NOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'OperatorProduct': (None, Verdict.WRONG_SPACE),
-    'OperatorSum': (None, Verdict.WRONG_SPACE),
-    'PartialCurrentOperator': (Same(), Verdict.FITS),
-    'PermutationOperator': (Same(), Verdict.FITS),
-    'PointwiseOperator': (Free(), Verdict.NO_ENDS),
-    'RadialCharacteristicBoundaryOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
-    'RadialCharacteristicEmission': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
-    'RadialCharacteristicOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
-    'RadialCharacteristicReconstruction': (Outside('head (moment) space'), Verdict.NO_ENDS),
-    'RadialCharacteristicSeeding': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
-    'RankOneOperator': (Free(), Verdict.NO_ENDS),
-    'RankOneReemission': (Same(), Verdict.FITS),
-    'RealizedSum': (Same(), Verdict.FITS),
-    'RieszLowerOperator': (Partner(True), Verdict.UNDECIDED),
-    'RieszRaiseOperator': (Partner(False), Verdict.UNDECIDED),
-    'SNBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'SNMaskedBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'ScaledOrdinatePermutation': (Same(), Verdict.FITS),
-    'ScatteringOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'ScheduledInvertibleOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'SparseAssembledOperator': (Free(), Verdict.FITS),
-    'StreamingCollisionOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'StreamingOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'SweepOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),
-    'SystemRestrictionOperator': (Same(), Verdict.OFF_SQUARE),
-    'TensorProductOperator': (None, Verdict.NO_ENDS),
-    'TraceRestrictionOperator': (Same(), Verdict.NO_ENDS),
-    'TransferOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
-    'WindowedSweep': (Outside('window (moment) head'), Verdict.OFF_SQUARE),
-    'ZeroMap': (Same(), Verdict.FITS),
-    'ZeroMorphism': (Free(), Verdict.FITS),
-    'ZeroOperator': (Free(), Verdict.NO_ENDS),
-    '_DualOperator': (None, Verdict.WRONG_SPACE),
+    'AdjointOperator': (None, Verdict.WRONG_VARIANCE),  # orpheus/numerics/operator.py::AdjointOperator
+    'AxisPullbackOperator': (Same(), Verdict.FITS),  # orpheus/numerics/axis_marginal.py::AxisPullbackOperator
+    'AxisRetractionOperator': (Same(), Verdict.FITS),  # orpheus/numerics/axis_marginal.py::AxisRetractionOperator
+    'AxisSectionOperator': (Same(), Verdict.FITS),  # orpheus/numerics/axis_marginal.py::AxisSectionOperator
+    'BoundOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/bound_operator.py::BoundOperator
+    'BulkAnalysisOperator': (Outside('window (moment) head'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/windowing.py::BulkAnalysisOperator
+    'BulkLift': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/lift.py::BulkLift
+    'CompositeBound': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/lift.py::CompositeBound
+    'ConstantMultiplier': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::ConstantMultiplier
+    'CoupledOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/numerics/coupled_system.py::CoupledOperator
+    'CoupledSubstitutionOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),  # orpheus/numerics/coupled_system.py::CoupledSubstitutionOperator
+    'CrossGramInverse': (Outside('head (coefficient) space'), Verdict.UNDECIDED),  # orpheus/numerics/frame_faces.py::CrossGramInverse
+    'DSACorrection': (Same(), Verdict.FITS),  # orpheus/sn/acceleration/dsa.py::DSACorrection
+    'DiagonalOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/elementary_operators.py::DiagonalOperator
+    'DiffusionBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/diffusion/operators.py::DiffusionBoundaryOperator
+    'FissionMomentOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),  # orpheus/transport/operators/fission.py::FissionMomentOperator
+    'FissionOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/fission.py::FissionOperator
+    'FlattenedOperator': (None, Verdict.WRONG_VARIANCE),  # orpheus/numerics/flat_operator.py::FlattenedOperator
+    'FrameAnalysis': (Outside('head (coefficient) space'), Verdict.OFF_SQUARE),  # orpheus/numerics/frame_faces.py::FrameAnalysis
+    'FrameReconstruction': (Outside('head (coefficient) space'), Verdict.OFF_SQUARE),  # orpheus/numerics/frame_faces.py::FrameReconstruction
+    'GreenOperator': (Arrow('source', 'flux'), Verdict.WRONG_SPACE),  # orpheus/numerics/green_operator.py::GreenOperator
+    'HarmonicAnalysisOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),  # orpheus/transport/frames/harmonic_frame.py::HarmonicAnalysisOperator
+    'HarmonicReconstructionOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),  # orpheus/transport/frames/harmonic_frame.py::HarmonicReconstructionOperator
+    'IdentityOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::IdentityOperator
+    'InverseOperator': (None, Verdict.WRONG_VARIANCE),  # orpheus/numerics/operator.py::InverseOperator
+    'IsotropicEmissionOperator': (Same(), Verdict.FITS),  # orpheus/sn/boundary/angular.py::IsotropicEmissionOperator
+    'IsotropicFission': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/isotropic_transfer.py::IsotropicFission
+    'IsotropicN2N': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/isotropic_transfer.py::IsotropicN2N
+    'IsotropicScattering': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/isotropic_transfer.py::IsotropicScattering
+    'IsotropicTransfer': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/isotropic_transfer.py::IsotropicTransfer
+    'KernelProjectionGauge': (Same(), Verdict.FITS),  # orpheus/numerics/kernel_projection_gauge.py::KernelProjectionGauge
+    'LeakageOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/diffusion/operators.py::LeakageOperator
+    'LegendreMomentTransfer': (Outside('head (moment) space'), Verdict.OFF_SQUARE),  # orpheus/transport/operators/transfer.py::LegendreMomentTransfer
+    'MatrixInverseOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),  # orpheus/numerics/matrix_inverse_operator.py::MatrixInverseOperator
+    'MultiplicationOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/multiplication_operator.py::MultiplicationOperator
+    'N2NOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/n2n.py::N2NOperator
+    'OperatorProduct': (None, Verdict.WRONG_SPACE),  # orpheus/numerics/operator.py::OperatorProduct
+    'OperatorSum': (None, Verdict.WRONG_SPACE),  # orpheus/numerics/operator.py::OperatorSum
+    'PartialCurrentOperator': (Same(), Verdict.FITS),  # orpheus/sn/boundary/angular.py::PartialCurrentOperator
+    'PermutationOperator': (Same(), Verdict.FITS),  # orpheus/numerics/elementary_operators.py::PermutationOperator
+    'PointwiseOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::PointwiseOperator
+    'RadialCharacteristicBoundaryOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/boundary.py::RadialCharacteristicBoundaryOperator
+    'RadialCharacteristicEmission': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/radial_characteristic.py::RadialCharacteristicEmission
+    'RadialCharacteristicOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/radial_characteristic.py::RadialCharacteristicOperator
+    'RadialCharacteristicReconstruction': (Outside('head (moment) space'), Verdict.NO_ENDS),  # orpheus/sn/operators/radial_characteristic.py::RadialCharacteristicReconstruction
+    'RadialCharacteristicSeeding': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/radial_characteristic.py::RadialCharacteristicSeeding
+    'RankOneOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/elementary_operators.py::RankOneOperator
+    'RankOneReemission': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::RankOneReemission
+    'RealizedSum': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::RealizedSum
+    'RieszLowerOperator': (Partner(True), Verdict.FITS),  # orpheus/numerics/operator.py::RieszLowerOperator
+    'RieszRaiseOperator': (Partner(False), Verdict.FITS),  # orpheus/numerics/operator.py::RieszRaiseOperator
+    'SNBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/boundary.py::SNBoundaryOperator
+    'SNMaskedBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/boundary.py::SNMaskedBoundaryOperator
+    'ScaledOrdinatePermutation': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::ScaledOrdinatePermutation
+    'ScatteringOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/scattering.py::ScatteringOperator
+    'ScheduledInvertibleOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/scheduled_invertible.py::ScheduledInvertibleOperator
+    'SparseAssembledOperator': (Free(), Verdict.FITS),  # orpheus/numerics/assembled_operator.py::SparseAssembledOperator
+    'StreamingCollisionOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/streaming.py::StreamingCollisionOperator
+    'StreamingOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/streaming.py::StreamingOperator
+    'SweepOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/sweep_operator.py::SweepOperator
+    'SystemRestrictionOperator': (Same(), Verdict.OFF_SQUARE),  # orpheus/numerics/coupled_system.py::SystemRestrictionOperator
+    'TensorProductOperator': (None, Verdict.NO_ENDS),  # orpheus/numerics/operator.py::TensorProductOperator
+    'TraceRestrictionOperator': (Same(), Verdict.NO_ENDS),  # orpheus/numerics/elementary_operators.py::TraceRestrictionOperator
+    'TransferOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/transfer.py::TransferOperator
+    'WindowedSweep': (Outside('window (moment) head'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/windowing.py::WindowedSweep
+    'ZeroMap': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::ZeroMap
+    'ZeroMorphism': (Free(), Verdict.FITS),  # orpheus/numerics/operator.py::ZeroMorphism
+    'ZeroOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::ZeroOperator
+    '_DualOperator': (None, Verdict.WRONG_SPACE),  # orpheus/numerics/operator.py::_DualOperator
 })
 # LEDGER-END
 
@@ -610,7 +615,7 @@ def seeds() -> dict[str, Seed]:
 
     r = _attempt("assemble(diffusion loss)", lambda: assemble(ds.loss))
     if r is not None:
-        put("diffusion.assembled_loss", r, "diffusion")
+        put("diffusion.assembled_loss", r, "diffusion", fixture=False)
     for k in ("sn_slab", "sn_box", "sn_box_p1", "sn_slab_anisotropic"):
         if k in problems:
             f = _attempt(f"{k}.fission.full_fission_kernel", lambda: problems[k].fission.full_fission_kernel)
@@ -728,8 +733,10 @@ class Hub:
 @dataclasses.dataclass(frozen=True)
 class Seed:
     """What the walk starts from: the object, the hub whose spaces it is built on (``None``: it belongs to no hub, and every
-    instance reached from it reads ``undecided``), and whether the hub's fixture built it (a seed built here is asserted to stand
-    on the hub's own spaces: ``seed_misfits``)."""
+    object reached from it is counted beside its class and sets no verdict), and whether the hub's fixture built it (a seed built here is asserted to stand
+    on the hub's own spaces: ``seed_misfits``). The window seeds and the cached members are read from the fixture's operators and stand on
+    moment spaces, off the square by construction, so they stay ``fixture=True``: the assertion has teeth for the five seeds the harness builds
+    from spaces and for ``diffusion.assembled_loss``."""
     obj: Any
     hub: str | None
     fixture: bool = True
@@ -890,19 +897,32 @@ def verdict(op: Any, hub: Hub | None) -> tuple[Verdict, str]:
 
 
 def class_readings(population: Population) -> dict[str, tuple[Verdict, int, int]]:
-    """The reading of each class as a pair: the worst verdict over its objects ON the square, and ``k of N`` objects off the square. A
-    class reads ``OFF_SQUARE`` alone only when every object is off it (``k == N``)."""
+    """The reading of each class as ``(verdict, k, N)``: the worst verdict over its hub-keyed objects on the square, and ``k`` of its ``N``
+    objects off the square. An object with no hub is counted in ``N`` and sets nothing: a class reads ``OFF_SQUARE`` when every hub-keyed
+    object is off the square, and reads as its hub-less objects only when it has no hub-keyed one (``hubless_counts`` says how many)."""
     on: dict[str, Verdict] = {}
+    anyhub: set[str] = set()
+    fallback: dict[str, Verdict] = {}
     off: collections.Counter[str] = collections.Counter()
     total: collections.Counter[str] = collections.Counter()
     for inst in population.instances:
         v, _ = verdict(inst.op, population.hubs.get(inst.hub) if inst.hub is not None else None)
         total[inst.cls] += 1
+        if inst.hub is None:
+            if inst.cls not in fallback or v < fallback[inst.cls]:
+                fallback[inst.cls] = v
+            continue
+        anyhub.add(inst.cls)
         if v is Verdict.OFF_SQUARE:
             off[inst.cls] += 1
         elif inst.cls not in on or v < on[inst.cls]:
             on[inst.cls] = v
-    return {cls: (on.get(cls, Verdict.OFF_SQUARE), off[cls], total[cls]) for cls in total}
+    return {cls: ((on.get(cls, Verdict.OFF_SQUARE) if cls in anyhub else fallback[cls]), off[cls], total[cls]) for cls in total}
+
+
+def hubless_counts(population: Population) -> dict[str, int]:
+    """The objects of each class built outside every hub (they are counted beside the class and do not set its verdict)."""
+    return dict(sorted(collections.Counter(i.cls for i in population.instances if i.hub is None).items()))
 
 
 def class_verdicts(population: Population) -> dict[str, Verdict]:
@@ -980,6 +1000,16 @@ def wrapper_readings(population: Population) -> dict[str, Verdict]:
     return {name: verdict(op, hub)[0] for name, op in forms.items()}
 
 
+def riesz_direction(population: Population) -> dict[str, int]:
+    """How many Riesz-leg objects are judged (hub-keyed, on the square), and on how many the lowering law and the raising law both hold. The
+    dual is an involution (``V.dual().dual() is V``) and no space says which of ``V`` and ``V.dual()`` is the primal one, so the two laws are
+    one relation and the direction of a leg is not judged: ``both_ways == judged``. A measurement for wave W3, not a verdict."""
+    legs = [i for i in population.instances if i.cls in ("RieszLowerOperator", "RieszRaiseOperator")]
+    judged = [i for i in legs if i.hub is not None and verdict(i.op, population.hubs[i.hub])[0] is not Verdict.OFF_SQUARE]
+    both = [i for i in judged if i.op.codomain == i.op.domain.dual() and i.op.domain == i.op.codomain.dual()]
+    return {"legs": len(legs), "judged": len(judged), "both_ways": len(both)}
+
+
 # ── the measurement: where the dual of a role's space is not a space of the hub ──────────────────────────────────────────
 
 
@@ -994,8 +1024,8 @@ def riesz_census(population: Population) -> dict[str, Any]:
 
 
 # ── the shortcut table: the 27 sites of the shortcut census, each on a full-rank and a singular space ─────────────────
-# A shortcut returns a stored object where a round trip would compute it. Twenty of the 27 sites compare two matrices of ``V -> W``
-# and are read on three blocks by ``block_readings``, the one definition of the columns: the whole chart (every coordinate, kernel
+# A shortcut returns a stored object where a round trip would compute it. Seventeen of the 27 sites compare two matrices of ``V -> W``
+# and are read on three blocks by ``block_readings`` (S4 reads a round-trip residual on the same blocks, S7 a definition defect), the one definition of the columns: the whole chart (every coordinate, kernel
 # ones included), the two-sided live block ``P_W (.) P_V`` (where a computed double adjoint equals ``A`` whether or not ``A`` leaks
 # the kernel, so it cannot see a leak) and the CODOMAIN-SIDE live block ``P_W (.)`` (every input, the output on the live coordinates
 # of the codomain), which reads the leak ``|P_W A (I - P_V)|``. The projectors come from each end's ``Subquotient.live``
@@ -1570,6 +1600,7 @@ def measure_record(population: Population) -> dict[str, Any]:
         "capped": population.capped, "depth_cut": population.depth_cut, "across": across_pairing(population)["n"],
         "refusals": dict(sorted(population.refusals.items())),
         "off_square": {c: k for c, (_, k, _) in sorted(class_readings(population).items()) if k},
+        "hubless": hubless_counts(population),
         "seed_failures": sorted(f"{label} -> {exc}" for label, exc in population.seed_failures),
         "per_class": dict(sorted(per_class.items())),
     }
@@ -1584,6 +1615,7 @@ def render_record(record: Mapping[str, Any]) -> list[str]:
              + ", ".join(f"{reason} {n}" for reason, n in record["refusals"].items()) + " | RECORD",
              f"REC-seeds | {len(record['seed_failures'])} seeds did not build | RECORD"]
     lines.append(f"REC-off-square | {sum(record['off_square'].values())} objects of {len(record['off_square'])} classes are off the square | RECORD")
+    lines.append(f"REC-hubless | {sum(record['hubless'].values())} objects of {len(record['hubless'])} classes are built outside every hub | RECORD")
     lines.append(f"REC-across | {record['across']} of {record['objects']} objects have codomain == domain.dual() | RECORD")
     lines += [f"REC-seed-failure | {text} | RECORD" for text in record["seed_failures"]]
     lines += [f"REC-class | {name} {count}" + (f" ({record['off_square'][name]} off the square)" if name in record["off_square"] else "") + " | RECORD"
@@ -1591,21 +1623,9 @@ def render_record(record: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-def record_source(record: Mapping[str, Any]) -> str:
-    """The Python text of ``RECORD = {...}``, one reading per line, as ``--record`` writes it between the markers."""
-    out = ["RECORD: dict[str, Any] = {",
-           f"    \"objects\": {record['objects']}, \"structural\": {record['structural']}, \"derived\": {record['derived']}, \"capped\": {record['capped']},",
-           f"    \"depth_cut\": {record['depth_cut']}, \"across\": {record['across']},",
-           "    \"refusals\": {"]
-    out += [f"        {reason!r}: {n}," for reason, n in record["refusals"].items()]
-    out += ["    },", "    \"off_square\": {"]
-    out += [f"        {name!r}: {k}," for name, k in record["off_square"].items()]
-    out += ["    },", "    \"seed_failures\": ["]
-    out += [f"        {text!r}," for text in record["seed_failures"]]
-    out += ["    ],", "    \"per_class\": {"]
-    out += [f"        {name!r}: {count}," for name, count in record["per_class"].items()]
-    out += ["    },", "}"]
-    return "\n".join(out) + "\n"
+def record_text(record: Mapping[str, Any]) -> str:
+    """The text of the record file: JSON, one reading per line of the object, as ``--record`` writes it."""
+    return json.dumps(record, indent=1) + "\n"
 
 
 def record_delta(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]:
@@ -1615,165 +1635,23 @@ def record_delta(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]:
         a, b = old.get(key), new.get(key)
         if isinstance(a, dict) and isinstance(b, dict):
             lines += [f"{key}[{k}]: {a.get(k)} -> {b.get(k)}" for k in sorted(set(a) | set(b), key=str) if a.get(k) != b.get(k)]
+        elif isinstance(a, list) and isinstance(b, list):
+            lines += [f"{key}: - {x}" for x in a if x not in b] + [f"{key}: + {x}" for x in b if x not in a]
         elif a != b:
             lines.append(f"{key}: {a} -> {b}")
     return lines
 
 
 def write_record(record: Mapping[str, Any], path: str) -> list[str]:
-    """Rewrite the text between the two markers of ``path`` (this module) with ``record``; return the delta against the old record."""
-    if not isinstance(path, str) or not path.endswith(".py"):
-        raise ValueError(f"write_record: path must be the name of a .py file, got {path!r}")
-    text = open(path, encoding="utf-8").read()
-    pattern = re.compile(r"(# RECORD-BEGIN\n)(.*?)(# RECORD-END\n)", re.S)
-    found = pattern.findall(text)
-    if len(found) != 1:
-        raise ValueError(f"write_record: {path} does not carry exactly one RECORD block")
-    scope: dict[str, Any] = {"Any": Any}
-    exec(found[0][1], scope)
-    delta = record_delta(scope["RECORD"], record)
-    new = pattern.sub(lambda m: m.group(1) + record_source(record) + m.group(3), text)
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(new)
+    """Rewrite the record file ``path`` with ``record``; return the lines that moved against the file it replaces."""
+    if not isinstance(path, str) or not path.endswith(".json"):
+        raise ValueError(f"write_record: path must be the name of a .json file, got {path!r}")
+    old = json.loads(pathlib.Path(path).read_text(encoding="utf-8")) if pathlib.Path(path).exists() else {}
+    delta = record_delta(old, record)
+    pathlib.Path(path).write_text(record_text(record), encoding="utf-8")
     return delta
 
 
-# RECORD-BEGIN\n).*?(# RECORD-END\n)", re.S)
-    if len(pattern.findall(text)) != 1:
-        raise ValueError(f"write_record: {path} does not carry exactly one RECORD block")
-    new = pattern.sub(lambda m: m.group(1) + record_source(record) + m.group(2), text)
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(new)
-
-
-# ── the record: the instance counts of the population (re-recorded by the script's --record) ─────────────────────────
-# RECORD-BEGIN
-RECORD: dict[str, Any] = {
-    "objects": 3095, "structural": 516, "derived": 2579, "capped": False,
-    "depth_cut": 408, "across": 834,
-    "refusals": {
-        'H MissingAdjoint': 43,
-        'dual() MissingAdjoint': 12,
-        'inverse() AttributeError': 268,
-        'inverse() LinAlgError': 8,
-        'inverse() NotInvertible': 101,
-        'inverse() ValueError': 2,
-    },
-    "off_square": {
-        'AdjointOperator': 156,
-        'BulkAnalysisOperator': 2,
-        'CoupledOperator': 12,
-        'CoupledSubstitutionOperator': 12,
-        'FissionMomentOperator': 6,
-        'FissionOperator': 6,
-        'FrameAnalysis': 6,
-        'FrameReconstruction': 6,
-        'GreenOperator': 8,
-        'HarmonicAnalysisOperator': 18,
-        'HarmonicReconstructionOperator': 18,
-        'InverseOperator': 2,
-        'LegendreMomentTransfer': 38,
-        'MatrixInverseOperator': 2,
-        'N2NOperator': 6,
-        'OperatorProduct': 4,
-        'OperatorSum': 20,
-        'RadialCharacteristicBoundaryOperator': 2,
-        'RadialCharacteristicEmission': 4,
-        'RadialCharacteristicOperator': 2,
-        'RadialCharacteristicSeeding': 2,
-        'RieszLowerOperator': 110,
-        'RieszRaiseOperator': 120,
-        'ScatteringOperator': 6,
-        'SystemRestrictionOperator': 2,
-        'WindowedSweep': 2,
-        '_DualOperator': 388,
-    },
-    "seed_failures": [
-        'N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
-        'N2NOperator.kernel @ sn_box_p1.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
-        'N2NOperator.kernel @ sn_cylinder.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
-        'N2NOperator.kernel @ sn_slab.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
-        'N2NOperator.kernel @ sn_slab_anisotropic.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
-        'N2NOperator.kernel @ sn_sphere.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
-        'ScatteringOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
-        'ScatteringOperator.kernel @ sn_cylinder.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
-        'ScatteringOperator.kernel @ sn_slab.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
-        'ScatteringOperator.kernel @ sn_sphere.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
-        'sn_box.DSACorrection.from_problem -> NotImplementedError',
-        'sn_box_p1.DSACorrection.from_problem -> NotImplementedError',
-        'sn_cylinder.DSACorrection.from_problem -> NotImplementedError',
-        'sn_sphere.DSACorrection.from_problem -> NotImplementedError',
-    ],
-    "per_class": {
-        'AdjointOperator': 419,
-        'AxisPullbackOperator': 6,
-        'AxisRetractionOperator': 6,
-        'AxisSectionOperator': 6,
-        'BoundOperator': 1,
-        'BulkAnalysisOperator': 2,
-        'BulkLift': 2,
-        'CompositeBound': 1,
-        'ConstantMultiplier': 1,
-        'CoupledOperator': 20,
-        'CoupledSubstitutionOperator': 12,
-        'CrossGramInverse': 1,
-        'DSACorrection': 2,
-        'DiagonalOperator': 8,
-        'DiffusionBoundaryOperator': 1,
-        'FissionMomentOperator': 6,
-        'FissionOperator': 12,
-        'FlattenedOperator': 2,
-        'FrameAnalysis': 7,
-        'FrameReconstruction': 7,
-        'GreenOperator': 22,
-        'HarmonicAnalysisOperator': 18,
-        'HarmonicReconstructionOperator': 18,
-        'IdentityOperator': 36,
-        'InverseOperator': 18,
-        'IsotropicEmissionOperator': 4,
-        'IsotropicFission': 14,
-        'IsotropicN2N': 14,
-        'IsotropicScattering': 14,
-        'IsotropicTransfer': 2,
-        'KernelProjectionGauge': 1,
-        'LeakageOperator': 1,
-        'LegendreMomentTransfer': 38,
-        'MatrixInverseOperator': 7,
-        'MultiplicationOperator': 8,
-        'N2NOperator': 12,
-        'OperatorProduct': 54,
-        'OperatorSum': 126,
-        'PartialCurrentOperator': 4,
-        'PermutationOperator': 57,
-        'PointwiseOperator': 1,
-        'RadialCharacteristicBoundaryOperator': 2,
-        'RadialCharacteristicEmission': 4,
-        'RadialCharacteristicOperator': 2,
-        'RadialCharacteristicReconstruction': 4,
-        'RadialCharacteristicSeeding': 2,
-        'RankOneOperator': 9,
-        'RankOneReemission': 3,
-        'RealizedSum': 1,
-        'RieszLowerOperator': 417,
-        'RieszRaiseOperator': 417,
-        'SNBoundaryOperator': 6,
-        'SNMaskedBoundaryOperator': 4,
-        'ScaledOrdinatePermutation': 9,
-        'ScatteringOperator': 12,
-        'ScheduledInvertibleOperator': 2,
-        'SparseAssembledOperator': 1,
-        'StreamingCollisionOperator': 6,
-        'StreamingOperator': 6,
-        'SweepOperator': 24,
-        'SystemRestrictionOperator': 2,
-        'TensorProductOperator': 53,
-        'TraceRestrictionOperator': 1,
-        'TransferOperator': 1,
-        'WindowedSweep': 2,
-        'ZeroMap': 4,
-        'ZeroMorphism': 18,
-        'ZeroOperator': 1,
-        '_DualOperator': 1091,
-    },
-}
-# RECORD-END
+#: The record file beside this module: the object counts of the tip, re-recorded by the script's ``--record``.
+RECORD_FILE = pathlib.Path(__file__).with_name("operator_ends_record.json")
+RECORD: dict[str, Any] = json.loads(RECORD_FILE.read_text(encoding="utf-8"))

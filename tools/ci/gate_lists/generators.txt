@@ -16,3 +16,4 @@ tests/gates/test_vv_harness_audit.py
 tests/gates/tools/test_gate_compare.py
 tests/gates/tools/test_w6_donewhen.py
 tests/gates/tools/test_w2_donewhen.py
+tests/gates/tools/test_operator_ends.py

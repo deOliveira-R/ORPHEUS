@@ -11097,18 +11097,21 @@ frame, a moment or a window. A wrapper has no row of its own pattern; it has a l
 :math:`A` goes :math:`W \to V`, its adjoint ``.H`` (the composite of the Riesz leg up, the dual and the Riesz leg down) goes
 :math:`W \to V` as well, the ends swapping and nothing being dualised, and its dual goes :math:`W^{*} \to V^{*}`, each dual
 end read from the spaces' own ``dual()`` and never from a table of the hub. A product chains its factors and refuses a middle
-that does not match; a sum reads as its first term that says more than "any two ends".
+that does not match; a sum reads as its first ``Arrow`` term and, with none, as its first term.
 
 The verdict of one object is one of seven words, ordered worst first, and the order of the checks is the order of the words
 once the question can be put (an object with an end that is ``None`` reads *no ends*, or *unplaced*; one with no hub reads
 *undecided*; one of a class with no row in the ledger reads *undecided*; these three are answered first). *off-square*: an
 end has a leaf on an axis the hub's four spaces do not carry (a Legendre or harmonic head, a ``cells`` and ``corner`` index);
 it is read first and for every pattern. *wrong space*: the ends are on the axes of the square but no space of the hub carries
-them, or a Riesz leg fails its own law. *wrong variance*: the ends are spaces of the hub but not the ones the pattern asks. *no
+them. *wrong variance*: the ends are spaces of the hub but not the ones the pattern asks. *no
 ends*, *undecided* and *unplaced* as above, the last read only for a class under the canonical-map head, which does not exist
 yet. *FITS*. The verdict is read per axis label, kind and chart, not per space: the hub's table says which roles carry each
-(kind, chart) on each label, and an end reads the roles consistent with all its leaves. A Riesz leg is judged by its own law,
-``codomain == domain.dual()`` for the lowering leg and ``domain == codomain.dual()`` for the raising one, and not by the table.
+(kind, chart) on each label, and an end reads the roles consistent with all its leaves. A Riesz leg that fails its own law reads *wrong variance*. A Riesz leg is judged by its own law,
+``codomain == domain.dual()`` for the lowering leg and ``domain == codomain.dual()`` for the raising one, and not by the table. The dual is an
+involution and no space says which of a space and its dual is the primal one, so the two statements are one relation and a leg bound the wrong
+way round also reads FITS: the direction of a leg is a limit of the instrument, printed as a census row (``CENSUS-riesz-direction``) as input to
+the question of kinds of wave W3. A ``Free`` pattern reads FITS vacuously: any two ends fit it.
 
 The population
 --------------
@@ -11116,24 +11119,25 @@ The population
 The population is a walk. It starts from the seeds, follows every attribute of an ``orpheus`` object and every container, and
 collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 66 of the 79 operator classes define no
 equality, and the identity of the object is also the guard against a cycle, so what is counted are objects and not distinct
-operators (36 identity objects stand on one pair of ends). It then asks each object found for its adjoint, its inverse and its
+operators (36 identity objects stand on one pair of ends, ``None`` and ``None``). It then asks each object found for its adjoint, its inverse and its
 dual, and walks the answers (one pass; the walk reports it if its node cap is hit, and reports the walks stopped at its depth
 cap of 14, and the number of derived forms the operators refuse, by reason). The classes are the mechanical walk of the
 subclasses of ``LinearOperator`` under ``orpheus/``: 79 classes, 69 of them concrete, 31 of those defined in ``numerics/``. The
 walk reaches 69 of the 69 concrete classes.
 
-A seed carries the hub whose spaces it is built on, and that is a fact the gates assert: every object a hub-keyed seed holds has
-its ends among the end spaces the hub's own fixture builds. The seeds are the problems of the W1 fixtures (which call mesh
-constructors, ``Mesher``, ``Mesh2D`` and ``DiffusionMesh``, themselves), the solver and the splitting built from them, the frame
-operators, and a few operators that no production path builds. The realized-sum seed is made of the slab fixture's own boundary
-operators and the four ``direct_`` seeds (a bound, a composite bound, a transfer and an isotropic transfer) are built on the
-slab's spaces, so all five are keyed to the slab hub. A seed that belongs to no hub is keyed to none and its objects read
-*undecided*; four classes are judged only through such seeds (``ConstantMultiplier``, ``CrossGramInverse``,
-``PointwiseOperator`` and ``TraceRestrictionOperator``). The hubs that a mesh rewrite will add (the box with a mixed wall, the
-slab with both faces reflective, the diffusion slab with albedo-one walls) are owed after it. The population at the tip
-``84916318c`` has 3095 objects, 516 structural and 2579 reached through a derived form. The mesh-built hubs hold 1098 objects in
-the exploratory walk of 4171, which is where the difference comes from: the realized-sum seed contributes 22 objects to the 3073
-of the fixtures alone, and the earlier attribution of the 1098 to the realized-sum seed was wrong.
+A seed carries the hub whose spaces it is built on, and that is a fact the gates assert for the seeds the harness builds from spaces: every
+object such a seed holds has its ends among the end spaces the hub's own fixture builds (the assertion cannot fail for a seed the fixture
+builds, which defines those end spaces). The seeds are the problems of the W1 fixtures (which call mesh constructors, ``Mesher``,
+``Mesh2D`` and ``DiffusionMesh``, themselves), the solver and the splitting built from them, the frame operators, and a few operators that no
+production path builds. The realized-sum seed is made of the slab fixture's own boundary operators and the four ``direct_`` seeds (a bound,
+a composite bound, a transfer and an isotropic transfer) are built on the slab's spaces, so all five are keyed to the slab hub. A seed that
+belongs to no hub is keyed to none: its objects are counted beside their class and set no verdict, and a class reads *undecided* only when it
+has no object on a hub. 47 objects of 14 classes are built outside every hub; four classes are judged only through such seeds
+(``ConstantMultiplier``, ``CrossGramInverse``, ``PointwiseOperator`` and ``TraceRestrictionOperator``). The hubs that a mesh rewrite will add
+(the box with a mixed wall, the slab with both faces reflective, the diffusion slab with albedo-one walls) are not seeded until the mesh
+rewrite lands; the opening of the wave measured their object counts on 2026-12-19 in a walk outside the tracked tree, and that figure is not
+reproduced here. The population, read on the ``orpheus/`` tree of the base ``84916318c`` (which this unit does not change), has 3095 objects,
+516 structural and 2579 reached through a derived form; the realized-sum seed contributes 22 objects to the 3073 of the fixtures alone.
 
 The object counts are a record and not a law: the fixtures the instruments read are rewritten by later units, so each count is
 the reading of the tip it was taken at. The script prints them, the literal ``RECORD`` of the harness holds them, and one command
@@ -11150,16 +11154,19 @@ set of the shortcut table below.
 The readings today
 ------------------
 
-A class reads as a pair: the worst verdict over its objects on the square, and ``k of N`` objects off it; it reads
-*off-square* alone only when every one of its objects is off. At the tip ``84916318c``, of the 69 concrete classes, 14 read FITS, 25
-wrong variance, 4 wrong space, 12 off-square, 9 no ends and 5 undecided; of the 31 defined in ``numerics/``, 7 read FITS, 5 wrong
-variance, 4 wrong space, 2 off-square, 8 no ends and 5 undecided. Twenty-seven classes have objects off the square (960
-objects): the frame, harmonic, Legendre and window classes, whose role is off the square by definition, and the objects whose ends
-carry a ``cells`` and ``corner`` index, among them the coupled, Green, matrix-inverse, radial-characteristic and wrapper classes
-(the operator sum, the operator product, the adjoint, the inverse and the dual, which are the operator algebra and whose laws are pinned by
-the planted atom). The classes that read wrong variance are the transport, diffusion, streaming and sweep atoms, the four ``direct_``
-seeds' classes and the flattened operator; the transport wave re-binds the atoms, and this page does not count the atoms as a
-defect of the operator algebra. Nine classes read no ends:
+A class reads as a pair: the worst verdict over its objects on the square that stand on a hub, and ``k of N`` objects off the square; it
+reads *off-square* alone only when every one of its hub-keyed objects is off. Objects built outside every hub are counted beside the class and
+do not set its verdict. On the ``orpheus/`` tree of the base ``84916318c``, of the 69 concrete classes, 16 read FITS, 25 wrong variance, 4 wrong space,
+14 off-square, 9 no ends and 1 undecided; of the 31 defined in ``numerics/``, 9 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 8 no
+ends and 1 undecided. Twenty-seven classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
+square lacks: a Legendre or harmonic moment axis (the frame, harmonic, Legendre and window classes, whose role is off the square by
+definition, and the moment-space objects of the fission, scattering, N2N, Riesz-leg, adjoint and dual classes) or a ``cells`` and ``corner``
+index (the coupled, Green, matrix-inverse and radial-characteristic classes and the objects of the operator sum, product, adjoint, inverse
+and dual on them). The wrapper classes (the operator sum, the operator product, the adjoint, the inverse and the dual) are the operator
+algebra: their laws are pinned by the planted atoms. The classes that read wrong variance are the transport, diffusion, streaming and sweep atoms, the four ``direct_``
+seeds' classes, the flattened operator and the adjoint and the inverse wrappers; this page does not count the atoms as a defect of the operator
+algebra. An end that stands on a restricted trace space (the boundary operators) or a moment space is judged by its labels, kinds and charts and
+not by equality with a space of the hub. Nine classes read no ends:
 ``ConstantMultiplier``, ``DiagonalOperator``, ``IdentityOperator``, ``PointwiseOperator`` and ``ZeroOperator``, whose ends are the
 space of a field or are placed by a neighbour, and ``RadialCharacteristicReconstruction``, ``RankOneOperator``,
 ``TensorProductOperator`` and ``TraceRestrictionOperator``, which await ends from no neighbour; the second four are the ones the

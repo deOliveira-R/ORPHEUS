@@ -16,7 +16,7 @@ module level imports only the standard library: the core is imported by ``_core`
 inside the functions that read it, after the entry has put the tree at ``sys.path[0]``.
 
 Hard and record. The rows (the classes reached, the verdict of each, the planted controls, the leaking set of the shortcut table)
-are pinned by ``tests/gates/tools/test_w2_donewhen.py`` and ``tests/gates/numerics/test_operator_ends.py``. The OBJECT counts of the
+are pinned by ``tests/gates/tools/test_w2_donewhen.py`` and ``tests/gates/tools/test_operator_ends.py``. The OBJECT counts of the
 population (the walker keys by ``id()``, so an object is counted once whatever its content) are a record: the fixtures the harness
 reads by import are rewritten by later units of another lane. They are printed as ``REC`` lines and held by the literal ``RECORD``
 of the harness, which one command re-records in place and prints the lines that moved (a unit that moves them runs it and commits
@@ -29,14 +29,12 @@ from __future__ import annotations
 import ast
 import dataclasses
 import functools
-import importlib
 import pathlib
 import re
 import sys
 from collections.abc import Iterator
 from typing import Any
 
-HARNESS = "tests._harness.operator_ends"
 NUMERICS = "orpheus/numerics"
 SCAN_ROOTS = ("orpheus", "tests", "tools")
 ASSIGNED = frozenset({"_domain", "_codomain"})
@@ -70,7 +68,9 @@ def _core() -> Any:
 
 def harness() -> Any:
     """The instrument module, imported at first use (the tree is on ``sys.path`` by then)."""
-    return importlib.import_module(HARNESS)
+    import tests._harness.operator_ends as module
+
+    return module
 
 
 # ── the AST readers (DW-A3, DW-A5) ────────────────────────────────────────────────────────────────────────────────────
@@ -211,7 +211,8 @@ def scan_a1(ctx: Context) -> Any:
     readings = H.class_readings(ctx.population)
     census = [("concrete", len(concrete)), ("numerics", len(H.numerics_class_names())),
               ("with off-square objects", sum(1 for _, k, _ in readings.values() if k)),
-              ("off the square, objects", sum(k for _, k, _ in readings.values()))]
+              ("off the square, objects", sum(k for _, k, _ in readings.values())),
+              ("hub-less objects", sum(H.hubless_counts(ctx.population).values())), ("hub-less classes", len(H.hubless_counts(ctx.population)))]
     census += [(f"all:{k}", n) for k, n in H.verdict_counts(ctx.verdicts).items()]
     census += [(f"numerics:{k}", n) for k, n in H.verdict_counts(ctx.verdicts, H.numerics_class_names()).items()]
     return _reading(len(concrete) - len(missing), missing, census)
@@ -223,7 +224,8 @@ def render_a1(r: Any) -> str:
             f"all {sum(n for k, n in r.census if k.startswith('all:'))}: {_counts(r.census, 'all:')}; "
             f"numerics/ {sizes['numerics']}: {_counts(r.census, 'numerics:')}; "
             f"on-square verdicts, off-square alone when no object is on the square; {sizes['with off-square objects']} classes have objects off the square "
-            f"({sizes['off the square, objects']} objects)")
+            f"({sizes['off the square, objects']} objects); {sizes['hub-less objects']} objects of {sizes['hub-less classes']} classes are built outside every hub "
+            "and set no verdict")
 
 
 def control_a1(ctx: Context) -> Any:
@@ -489,6 +491,9 @@ def run(root: pathlib.Path, rows: tuple[Any, ...] | None = None, population: Any
     lines.append(f"CENSUS-riesz-duals | flux.dual() is not the response space on {len(census['broken'])} of {census['hubs']} hubs "
                  f"({', '.join(census['broken'])}); {census['legs_on_broken']} of {census['legs']} Riesz-leg objects stand on them "
                  "| MEASURED")
+    direction = H.riesz_direction(population)
+    lines.append(f"CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: {direction['judged']} of {direction['legs']} Riesz-leg objects are judged by "
+                 f"their law, and {direction['both_ways']} of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED")
     lines += H.render_record(H.measure_record(ctx.population))
     lines += [f"CONTROL FAILED {row_id}" for row_id in lost]
     return lines, _core().exit_code(lost, red)
@@ -505,8 +510,8 @@ def enter(argv: list[str]) -> int:
     def read(root: pathlib.Path) -> int:
         if argv == ["--record"]:
             H = harness()
-            delta = H.write_record(H.measure_record(H.build_population()), H.__file__)
-            print(f"re-recorded the RECORD block of {H.__file__}")
+            delta = H.write_record(H.measure_record(H.build_population()), str(H.RECORD_FILE))
+            print(f"re-recorded {H.RECORD_FILE}")
             print("\n".join(f"  moved: {line}" for line in delta) if delta else "  nothing moved")
             return 0
         if argv:

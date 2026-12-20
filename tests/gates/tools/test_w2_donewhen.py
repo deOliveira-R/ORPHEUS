@@ -6,7 +6,7 @@ broken: a planted control is invisible). Exit 0 against 1 is never asserted: a u
 the script in the same commit, and which of 0 and 1 the script returns follows from the literal.
 
 Hard and record: PINNED_ROWS is hard (the classes, the verdict counts, the sets named by the rows, the status of each row);
-the instance counts are a record, held by the literal RECORD of tests/_harness/operator_ends.py and re-recorded by
+the instance counts are a record, held by the file tests/_harness/operator_ends_record.json and re-recorded by
 python -I tools/ontology/w2_donewhen.py --record, so a unit that changes the fixtures re-records in its own commit.
 
 Interpreter class U. Helpers raise. The population and the shortcut table are built once and passed to run.
@@ -35,7 +35,7 @@ SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
 #: The printed table before A1: DW-A2, A3, A4, A5, A12 MISSED, DW-A1 MET (a record of the tip's reading), the owned rows OWNED.
 PINNED_ROWS = (
-    'DW-A1 | 69 of 69 concrete classes reached, not reached: none; all 69: off-square 12, wrong space 4, wrong variance 25, no ends 9, undecided 5, FITS 14; numerics/ 31: off-square 2, wrong space 4, wrong variance 5, no ends 8, undecided 5, FITS 7; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects) | MET',
+    'DW-A1 | 69 of 69 concrete classes reached, not reached: none; all 69: off-square 14, wrong space 4, wrong variance 25, no ends 9, undecided 1, FITS 16; numerics/ 31: off-square 4, wrong space 4, wrong variance 5, no ends 8, undecided 1, FITS 9; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects); 47 objects of 14 classes are built outside every hub and set no verdict | MET',
     'DW-A2 | 4 of 9 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator, TraceRestrictionOperator | MISSED',
     'DW-A3 | hand-assigning 8: CoupledOperator, CrossGramInverse, OperatorSum, PermutationOperator, SparseAssembledOperator, SystemRestrictionOperator, TraceRestrictionOperator, ZeroMorphism; subclasses of StoredEndsOperator in numerics/ 0 | MISSED',
     'DW-A4 | I + A: built, apply raised ValueError; Ab + I: built, applies; 0 + A: built, applies; I + B: built, applies | MISSED',
@@ -49,6 +49,7 @@ PINNED_ROWS = (
     'DW-A12 | 0 classes under concept canonical_map (CanonicalMap does not exist) | MISSED',
 )
 #: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).
+PINNED_DIRECTION = 'CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: 596 of 834 Riesz-leg objects are judged by their law, and 596 of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED'
 PINNED_CENSUS = 'CENSUS-riesz-duals | flux.dual() is not the response space on 6 of 8 hubs (sn_box, sn_box_p1, sn_cylinder, sn_slab, sn_slab_anisotropic, sn_sphere); 792 of 826 Riesz-leg objects stand on them | MEASURED'
 
 
@@ -82,7 +83,7 @@ def test_the_printed_table_is_the_pinned_literal():
     assert code in (0, 1), (code, lines[-5:])
     assert not [l for l in lines if l.startswith("CONTROL FAILED")], lines
     assert [l for l in lines if l.startswith("DW-")] == list(PINNED_ROWS)
-    assert [l for l in lines if l.startswith("CENSUS-")] == [PINNED_CENSUS]
+    assert [l for l in lines if l.startswith("CENSUS-")] == [PINNED_CENSUS, PINNED_DIRECTION]
 
 
 def test_the_script_reads_the_tree_it_was_given():
@@ -99,10 +100,10 @@ def test_the_record_lines_are_the_recorded_counts():
 
 
 def test_the_record_composition_is_what_the_fixtures_and_the_realized_sum_seed_give():
-    """RECORD (the composition at the tip): 69 of 69 concrete classes are reached; the per-class counts sum to the objects."""
+    """RECORD (the composition at the tip): every concrete class is reached; the per-class counts sum to the objects."""
     assert sum(H.RECORD["per_class"].values()) == H.RECORD["objects"]
     assert set(H.RECORD["per_class"]) == H.concrete_class_names()
-    assert len(H.RECORD["per_class"]) == 69
+    assert len(H.RECORD["per_class"]) == len(H.concrete_class_names())
 
 
 def test_the_script_exits_2_when_a_planted_control_is_invisible(monkeypatch):
@@ -241,26 +242,30 @@ def test_the_sum_law_control_needs_both_refusals_and_both_builds():
 
 
 SAMPLE = {"objects": 3, "structural": 1, "derived": 2, "capped": False, "depth_cut": 4, "across": 1, "refusals": {"H MissingAdjoint": 2}, "off_square": {"X": 1},
-          "seed_failures": ["a -> E"], "per_class": {"X": 3}}
+          "hubless": {"Y": 1}, "seed_failures": ["a -> E"], "per_class": {"X": 3}}
 
 
-def test_the_record_is_written_between_its_markers_and_read_back(tmp_path):
-    """--record rewrites the text between the two markers and nothing else; the block reads back as the record written."""
-    text = (ROOT / "tests" / "_harness" / "operator_ends.py").read_text(encoding="utf-8")
-    copy = tmp_path / "operator_ends_copy.py"
-    copy.write_text(text, encoding="utf-8")
+def test_the_record_file_is_rewritten_and_read_back_and_the_moved_lines_are_returned(tmp_path):
+    """--record rewrites the data file beside the harness; it reads back as the record written and the lines that moved are returned."""
+    import json
+
+    copy = tmp_path / "record.json"
+    copy.write_text(H.RECORD_FILE.read_text(encoding="utf-8"), encoding="utf-8")
     delta = H.write_record(SAMPLE, str(copy))
-    assert "objects: 3095 -> 3" in " ".join(delta) or any(line.startswith("objects:") for line in delta)
-    new = copy.read_text(encoding="utf-8")
-    tree = ast.parse(new)
-    block = [n for n in tree.body if isinstance(n, ast.AnnAssign) and getattr(n.target, "id", "") == "RECORD"]
-    assert len(block) == 1 and ast.literal_eval(block[0].value) == SAMPLE
-    before = text.split("# RECORD-BEGIN\n")[0], text.split("# RECORD-END\n")[1]
-    assert (new.split("# RECORD-BEGIN\n")[0], new.split("# RECORD-END\n")[1]) == before
-    bare = tmp_path / "bare.py"
-    bare.write_text("x = 1\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="exactly one RECORD block"):
-        H.write_record(SAMPLE, str(bare))
+    assert json.loads(copy.read_text(encoding="utf-8")) == SAMPLE
+    assert f"objects: {H.RECORD['objects']} -> 3" in delta and "seed_failures: + a -> E" in delta
+    assert H.write_record(SAMPLE, str(copy)) == []
+    with pytest.raises(ValueError, match=".json file"):
+        H.write_record(SAMPLE, str(tmp_path / "notes.txt"))
+    assert json.loads(H.RECORD_FILE.read_text(encoding="utf-8")) == H.RECORD
+
+
+def test_a_control_with_the_right_count_and_the_wrong_members_is_not_found():
+    """The shared core's ``control_found`` reads the members as well as the count (a control that only counted would let a lost arm pass)."""
+    mod = script()
+    rows = tuple(dataclasses.replace(r, control=lambda ctx: mod._reading(3, ["x", "y", "z"])) if r.id == "DW-A5" else r for r in mod.build_rows())
+    lines, code = mod.run(ROOT, rows=rows, population=_population(), shortcuts=_shortcuts())
+    assert code == 2 and "CONTROL FAILED DW-A5" in lines
 
 
 # ── the imports and the names ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -283,7 +288,7 @@ def test_the_script_and_the_harness_name_no_path_outside_the_tracked_tree():
 
     assert hits(f"x = 'a/{needle}/b'") == 1
     for rel in ("tools/ontology/w2_donewhen.py", "tools/ontology/donewhen.py", "tests/_harness/operator_ends.py",
-                "tests/gates/numerics/test_operator_ends.py", "tests/gates/tools/test_w2_donewhen.py"):
+                "tests/gates/tools/test_operator_ends.py", "tests/gates/tools/test_w2_donewhen.py"):
         assert hits((ROOT / rel).read_text(encoding="utf-8")) == 0, rel
 
 
@@ -295,6 +300,11 @@ def test_the_docs_carry_the_recorded_counts_and_the_verdict_counts():
     flat = " ".join(section.split())
     r = H.RECORD
     assert f"has {r['objects']} objects, {r['structural']} structural and {r['derived']} reached through a derived form" in flat
+    census = H.riesz_census(_population())
+    assert f"{census['legs_on_broken']} of the {census['legs']} Riesz-leg objects" in flat and len(census["broken"]) == 6 and census["hubs"] == 8
+    readings = H.class_readings(_population())
+    assert f"{sum(1 for r in readings.values() if r[1])} classes have objects off the square ({sum(r[1] for r in readings.values())}" in flat.replace("Twenty-seven", "27")
+    assert f"{sum(H.hubless_counts(_population()).values())} objects of {len(H.hubless_counts(_population()))} classes are built outside every hub" in flat
     counts = H.ledger_counts()
     assert (f"{counts['FITS']} read FITS, {counts['wrong variance']} wrong variance, {counts['wrong space']} wrong space, "
             f"{counts['off-square']} off-square, {counts['no ends']} no ends and {counts['undecided']} undecided") in flat
