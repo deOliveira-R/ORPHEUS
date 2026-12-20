@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24068**
+Total tests collected: **24191**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2302, 9.6%
-   L1, 3048, 12.7%
+   L0, 2302, 9.5%
+   L1, 3048, 12.6%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 18134, 75.3%
+   foundation, 18257, 75.5%
    unmarked, 499, 2.1%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23490
+   explicit, 23613
    class-name, 46
    func-name, 0
    case, 33
@@ -367,6 +367,7 @@ Module × level grid
    frames/test_moment_space_is_read_off_the_frame, 0, 0, 0, 0, 34, 0
    geometry/test_angular_chart, 0, 0, 0, 0, 8, 0
    geometry/test_axis_table, 0, 0, 0, 0, 3, 0
+   geometry/test_axis_volume, 0, 0, 0, 0, 28, 0
    geometry/test_chart_retired, 0, 0, 0, 0, 0, 4
    geometry/test_chord, 53, 0, 0, 0, 30, 0
    geometry/test_chord_lengths_between, 5, 0, 0, 0, 10, 0
@@ -451,7 +452,7 @@ Module × level grid
    memo/test_traced_memo_validation, 0, 0, 0, 0, 27, 0
    mesh/test_angular_bulk_space, 0, 0, 0, 0, 24, 0
    mesh/test_axis_adapter_laws, 0, 0, 0, 0, 18, 0
-   mesh/test_content_identity_mesh, 0, 0, 0, 0, 40, 0
+   mesh/test_content_identity_mesh, 0, 0, 0, 0, 46, 0
    mesh/test_cylindrical_quadrature_admission, 0, 0, 0, 0, 16, 0
    mesh/test_face_roles, 0, 0, 0, 0, 56, 0
    mesh/test_factories, 0, 0, 0, 0, 4, 0
@@ -484,6 +485,7 @@ Module × level grid
    mesh/test_sigma_datum, 0, 0, 0, 0, 20, 0
    mesh/test_spatial_moment_field_space_on_the_problem, 0, 0, 0, 0, 3, 0
    mesh/test_spatial_moment_tail_on_the_problem, 0, 0, 0, 0, 7, 0
+   mesh/test_structured_mesh, 0, 0, 0, 0, 83, 0
    mesh/test_the_mints_are_the_raw_constructors, 0, 0, 0, 0, 13, 0
    mesh/test_trace_face_shapes, 0, 0, 0, 0, 8, 0
    mesh/test_volume_measure, 0, 0, 0, 0, 10, 0
@@ -811,7 +813,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 589, 0
+   test_layer_imports, 0, 0, 0, 0, 590, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -857,6 +859,7 @@ Module × level grid
    transport/test_bulk_lift, 0, 0, 0, 0, 21, 0
    transport/test_composite, 0, 0, 0, 0, 16, 0
    transport/test_content_identity_transport, 0, 0, 0, 0, 110, 0
+   transport/test_curvilinear_scope, 0, 0, 0, 0, 5, 0
    transport/test_energy_leaves_as_matrix, 0, 0, 0, 0, 2, 0
    transport/test_field_units, 0, 0, 0, 0, 43, 0
    transport/test_full_field, 0, 0, 0, 0, 17, 0

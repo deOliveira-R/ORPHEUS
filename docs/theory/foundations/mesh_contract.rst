@@ -100,6 +100,20 @@ step stored measures in a free-standing value and was refuted on exactly
 that point (:ref:`mesh-contract-refuted`).
 
 
+.. _mesh-contract-band-unit:
+
+The band of a stored measure, at the scale of the compared quantity
+-------------------------------------------------------------------
+
+A stored cell measure is the share :math:`m/n` of its interval and not the shell between its realised edges, so the constructor checks it against the shell within
+:math:`2p + 5` ulp (7 on a slab, 9 on a cylinder, 11 on a sphere; the derivation is the docstring of ``_measure_band``, one function for the one-dimensional mesh and the
+structured mesh). The unit is the ulp at the scale of the quantity compared, and the scale depends on the axis. On a radial axis, a half line whose edges are never
+negative, the rounding of an edge is at its own magnitude and the unit is the spacing of :math:`c\,T(r_{j+1})`. On a translation axis the edges are placed affinely, so the
+rounding of an edge is at the magnitude of the interval's ends whatever the edge's own size, and the unit is the spacing of :math:`c\max(|T(r_0)|, |T(r_N)|)`. The spacing of
+the cell's own right edge was the first reading and was wrong on a slab that reaches negative edges or 0 (ERR-133). `[M]` The measured gap in that
+unit is at most 3.5 over wholly negative, zero-crossing and centred slabs of up to 2000 cells, 2.24 over positive slabs and 0.92 over a slab far from zero.
+
+
 The mesh: cells, a region label per cell, a role per boundary face
 ------------------------------------------------------------------
 

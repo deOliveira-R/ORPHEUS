@@ -357,20 +357,24 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
 
     # -- verbs --------------------------------------------------------------------------------------------------------
 
-    def material_at(self, points: object) -> np.ndarray:
-        """The material id at each point ``(..., k)`` of the orbit space (coordinates of :math:`\\Sigma` in the chamber).
+    def region_at(self, points: object) -> np.ndarray:
+        """The region id at each point ``(..., k)`` of the orbit space: the one admission of a point to the domain's support.
 
-        Admission is asked once, here, of the closed box: a point outside it raises ``ValueError``, and so does a point of
-        the box that no region holds (inside a hole).
+        Asked once, here, of the closed box: a point outside it raises ``ValueError``, and so does a point of the box that lies outside the domain's support (in a hole, or beyond
+        a bounded end of a level), which no region holds.
         """
         p = np.asarray(points, dtype=float)
         inside = self.box.contains(p)
         if not np.all(inside):
-            raise ValueError(f"Domain.material_at: {int(np.size(inside) - np.count_nonzero(inside))} point(s) lie outside the closed box {self.box.lower!r} to {self.box.upper!r}")
+            raise ValueError(f"Domain.region_at: {int(np.size(inside) - np.count_nonzero(inside))} point(s) lie outside the closed box {self.box.lower!r} to {self.box.upper!r}")
         codes = self.regions.locate(p)
         if np.any(codes == self.regions.outside):
-            raise ValueError("Domain.material_at: a point of the box lies in no region (inside a hole of a level)")
-        return np.asarray(self.materials, dtype=int)[codes]
+            raise ValueError("Domain.region_at: a point of the box lies in no region: outside the domain's support (in a hole, or beyond a bounded end)")
+        return codes
+
+    def material_at(self, points: object) -> np.ndarray:
+        """The material id at each point ``(..., k)`` of the orbit space (coordinates of :math:`\\Sigma` in the chamber): the material of the region :meth:`region_at` admits."""
+        return np.asarray(self.materials, dtype=int)[self.region_at(points)]
 
     def one_axis_factor(self) -> LevelCuts:
         r"""The one axis factor of a domain of one axis (a box of dimension 1, one factor, an axis) cut at its breakpoints, or a refusal: the one

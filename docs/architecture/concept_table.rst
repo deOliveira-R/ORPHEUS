@@ -97,11 +97,11 @@ Summary
    * - quantity
      - count
    * - classes
-     - 703
+     - 704
    * - concepts
      - 90
    * - classes by role: ``head``
-     - 66
+     - 67
    * - classes by role: ``arm``
      - 130
    * - classes by role: ``weld``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
-     - 90
+     - 91
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -131,13 +131,13 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 66
+     - 67
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
      - 2
    * - concepts with head status ``missing``
-     - 14
+     - 13
 
 The concepts
 ------------
@@ -798,8 +798,8 @@ The concepts
      - mesh
      - W6
      - O23
-     - missing
-     - weld 3, part 9, component 1, interface 3, twin 2
+     - ``StructuredMesh`` (``orpheus/mesh/structured.py``)
+     - head 1, weld 3, part 9, component 1, interface 3, twin 2
      - - :ref:`architecture-layering <architecture-layering>`
    * - :ref:`multiplier <concept-multiplier>`
      - Multiplier
@@ -2378,6 +2378,10 @@ merge
 mesh
 ~~~~
 
+.. rubric:: head
+
+- ``StructuredMesh`` (``orpheus/mesh/structured.py``) ``set``
+
 .. rubric:: weld
 
 - ``Mesh1D`` (``orpheus/mesh/structured.py``) ``set`` [welded: mesh, regions]
@@ -3272,8 +3276,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 14
      - W2 2, W3 5, W4 2, W5 3, W7 2
    * - ``edge``
-     - 42
-     - W2 7, W4 5, W5 23, W6 4, W7 3
+     - 44
+     - W2 7, W4 5, W5 23, W6 6, W7 3
    * - ``cycle``
      - 3
      - W1 1, W2 2, W3 1, W4 2, W5 2, W6 2, W7 1, W8a 2
@@ -3323,6 +3327,8 @@ edge
 - ``orpheus/mesh/structured.py::Mesh1D -> orpheus/numerics/mesh_free_function.py::Symbolic [top]``
 - ``orpheus/mesh/structured.py::Mesh2D -> orpheus/numerics/mesh_free_function.py::RegionwiseConstant [top]``
 - ``orpheus/mesh/structured.py::Mesh2D -> orpheus/numerics/mesh_free_function.py::Symbolic [top]``
+- ``orpheus/mesh/structured.py::StructuredMesh -> orpheus/numerics/mesh_free_function.py::RegionwiseConstant [top]``
+- ``orpheus/mesh/structured.py::StructuredMesh -> orpheus/numerics/mesh_free_function.py::Symbolic [top]``
 - ``orpheus/numerics/fredholm.py::Gauge -> orpheus/numerics/evidence.py::Asserted [top]``
 - ``orpheus/numerics/fredholm.py::Gauge -> orpheus/numerics/evidence.py::Measured [top]``
 - ``orpheus/numerics/fredholm.py::Gauge -> orpheus/numerics/evidence.py::NotApplicable [top]``

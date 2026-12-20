@@ -187,7 +187,7 @@ def test_g2_mutations():
     cat = {c.id: c for c in w.concepts}
     assert isinstance(cat["algorithm"].head, ct().table.MissingHead), "precondition of the control"
     heads = [c.id for c in w.concepts if isinstance(c.head, ct().table.ClassHead)]
-    assert len(heads) == 66, "control: 66 class-head concepts, one head each"  # 65 until U7a added geometry.domain.Domain; 64 until U1 added geometry.face.Face
+    assert len(heads) == 67, "control: 67 class-head concepts, one head each"  # 66 until U9a added mesh.structured.StructuredMesh as the head of mesh; 65 until U7a added geometry.domain.Domain; 64 until U1 added geometry.face.Face
 
 
 # --- G3 ---------------------------------------------------------------------------------------------------------

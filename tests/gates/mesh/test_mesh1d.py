@@ -21,8 +21,8 @@ lived in ``geometry/test_geometry.py``, re-posed here). Every test is
 ``foundation``; claim kind THEOREM unless marked RECORD.
 
 The volume law. Each stored volume must be the coordinate system's measure of
-its cell, ``c (T(r_{j+1}) - T(r_j))``, within ``_volume_ulps(coord)`` ulp of
-``c T(r_{j+1})``: an equal share ``m/n`` and the shell between the realised
+its cell, ``c (T(r_{j+1}) - T(r_j))``, within ``_measure_band`` ulp of
+``c T(r_{j+1})`` (of ``c`` times the larger end of the axis on a slab): an equal share ``m/n`` and the shell between the realised
 edges differ by the rounding of ``T``, ``T^-1`` and the share. The control is a
 volume from the WRONG coordinate system, about 1e15 ulp off.
 """
@@ -80,10 +80,12 @@ _ONE_ULP_ABOVE_ONE = float(np.nextafter(1.0, 2.0))
 
 
 def _off_by(coord: CoordSystem, edges, j: int, k: float) -> np.ndarray:
-    """The measure of the cells with volume ``j`` moved by ``k`` ulp of ``c T(r_{j+1})``."""
+    """The measure of the cells with volume ``j`` moved by ``k`` ulp at the scale of the compared quantity: of ``c T(r_{j+1})`` on a radial axis, of ``c`` times the larger end
+    of the axis on a slab (the unit of the band, written here by hand: the edges of a slab are placed at the magnitude of its ends)."""
     e = np.asarray(edges, dtype=float)
     v = coord.measure(e).copy()
-    unit = float(np.spacing(coord.measure_constant * e[j + 1] ** _EXPONENT[coord]))
+    scale = max(abs(e[0]), abs(e[-1])) if coord is _SLAB else e[j + 1] ** _EXPONENT[coord]
+    unit = float(np.spacing(coord.measure_constant * scale))
     v[j] += k * unit
     return v
 
@@ -196,12 +198,12 @@ class TestConstructionLaws:
 
 class TestTheVolumeLaw:
     r"""S3.8 (c) re-posed: each stored volume is the coordinate system's
-    measure of its cell within ``_volume_ulps(coord) = 2p + 5`` ulp of
-    ``c T(r_{j+1})`` (``p`` the measure exponent: 7 on a slab, 9 on a
+    measure of its cell within ``_measure_band``'s ``2p + 5`` ulp of
+    ``c T(r_{j+1})`` (the larger end of the axis on a slab) (``p`` the measure exponent: 7 on a slab, 9 on a
     cylinder, 11 on a sphere).
 
     Claim kind: THEOREM with a DERIVED tolerance (the rounding count in
-    ``_volume_ulps``'s docstring: ``p + 1.5`` ulp per edge, two edges, about
+    ``_measure_band``'s docstring: ``p + 1.5`` ulp per edge, two edges, about
     2 for the subtraction, the constant and the share). Checked two ways:
     the band is two-edged at ``band -+ 1`` ulp (the addition of ``k`` ulp to
     a volume rounds by at most half an ulp, so ``band - 1`` is inside and
@@ -214,9 +216,9 @@ class TestTheVolumeLaw:
     @pytest.mark.rests_on(_ONE_MEASURE)
     @pytest.mark.parametrize("coord", [_SLAB, _CYLINDER, _SPHERE], ids=lambda c: c.name.lower())
     def test_the_band(self, coord):
-        band = structured_module._volume_ulps(coord)
-        assert band == 2 * _EXPONENT[coord] + 5
         edges = (0.3, 0.9, 2.0)
+        _, band = structured_module._measure_band(np.asarray(edges), _EXPONENT[coord], coord.measure_constant)
+        assert band == 2 * _EXPONENT[coord] + 5
         _mesh(coord=coord, edges=edges, volumes=_off_by(coord, edges, 1, band - 1.0))
         _mesh(coord=coord, edges=edges, volumes=_off_by(coord, edges, 1, -(band - 1.0)))
         with pytest.raises(ValueError, match="measure of the cell"):
@@ -230,14 +232,15 @@ class TestTheVolumeLaw:
             # [M] 2026-09-29, macOS libm: the elegance review's sphere case,
             # and the worst of 4000 random equal-volume intervals per
             # coordinate (scales 1e-3 to 1e3, n < 3000; the test-architect's
-            # scratchpad probe worst.py).
+            # scratchpad probe worst.py). The slab's figure is in the unit of its
+            # box ends (3.08 in the unit of the cell's own edge).
             pytest.param(CoordSystem.SPHERICAL, 0.06675753124937545, 0.9507586186918889, 2400, 7.50390625,
                          id="sphere-elegance-review"),
             pytest.param(CoordSystem.SPHERICAL, 43.0446014117623, 81.72750086937991, 2677, 7.4599609375,
                          id="sphere-search"),
             pytest.param(CoordSystem.CYLINDRICAL, 5.8405877264467225, 23.15910405796302, 997, 6.623046875,
                          id="cylinder-search"),
-            pytest.param(CoordSystem.CARTESIAN, 7.132951756503764e-05, 0.0027791855266102957, 2827, 3.08203125,
+            pytest.param(CoordSystem.CARTESIAN, 7.132951756503764e-05, 0.0027791855266102957, 2827, 1.11474609375,
                          id="slab-search"),
         ],
     )
@@ -246,19 +249,24 @@ class TestTheVolumeLaw:
         partition with the largest measured gap builds (the type must not
         refuse correct output). The gap is re-measured here and must stay
         within 1 ulp of the recorded one (a libm with another ``cbrt`` can
-        move it), or the row has lost its witness. The slab's worst, 3.08
-        ulp, sits well inside its band of 7: the derivation is conservative
+        move it), or the row has lost its witness. The slab's worst, in
+        the unit of its box ends, sits well inside its band of 7: the derivation is conservative
         there (no root, one rounding of the share)."""
         from orpheus.geometry import Domain
         from orpheus.mesh import CellsByCount, Mesher
 
         geometry = Domain.uniform_boundary(coord, (a, b), (0,), 0)
         mesh = Mesher(geometry).partition(CellsByCount.uniform_volume(n)).mesh
-        unit = np.spacing(coord.measure_constant * coord.measure_coordinate(mesh.edges[1:]))
+        unit, band = structured_module._measure_band(mesh.edges, _EXPONENT[coord], coord.measure_constant)
         gap = float(np.max(np.abs(mesh.volumes - coord.measure(mesh.edges)) / unit))
-        band = structured_module._volume_ulps(coord)
         assert gap <= band
         assert gap >= measured - 1.0, f"the recorded worst case ({measured} ulp) now reads {gap} ulp"
+        if coord is CoordSystem.CARTESIAN:
+            # the slab has no root, so its figure is a hand value: the unit of a translation axis is the spacing of its larger end, one unit for every cell
+            hand_unit = np.spacing(max(abs(a), abs(b)))
+            assert np.array_equal(unit, np.full(mesh.N, hand_unit))
+            hand_gap = float(np.max(np.abs(mesh.volumes - np.diff(mesh.edges)) / hand_unit))
+            assert hand_gap == pytest.approx(measured, abs=0.25), f"the slab's worst case is {measured} ulp of its end, read {hand_gap}"
 
     @pytest.mark.parametrize(
         "coord, wrong",
