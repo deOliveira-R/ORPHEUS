@@ -746,7 +746,7 @@ The cells are a product of bounded intervals, one factor per axis of the box in 
 orbit space, not a cell) is refused. The cells need not refine the domain's regions edge for edge: the material of a cell is the domain's material at
 the cell's centre, a quantity the mesh derives once at construction (``cell_materials``, with the region of each cell, ``region_ids``) and never stores a
 second time as a free map, and ``is_exact`` says whether no cell straddles a region cut (a cut of an axis is an edge of the cells, bit for bit; a distance cut is
-straddled by a cell box that reaches strictly nearer and strictly farther). The integral of a regionwise function over a cell is its region's value times the
+straddled by a cell box that reaches strictly nearer and strictly farther; the bounded ends of a radial level are read too, so a cell over a hole of the domain or beyond its support makes the mesh not exact). The integral of a regionwise function over a cell is its region's value times the
 cell's measure only when the cell lies in one region, so ``cell_integrals`` refuses a regionwise weight on a mesh that is not exact. A body whose
 materials are a free colouring, one per cell, is the domain whose regions are its cells; a constant fill is a domain of one region.
 
