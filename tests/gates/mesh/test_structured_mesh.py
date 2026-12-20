@@ -1131,7 +1131,7 @@ def _ends_mesh(box_x: tuple, edges_x: list, lower: float, upper):
     return StructuredMesh.over(Domain(space, RegionPartition((ring,), box), (0,), _roles_of(space, box)), _cells_of(np.array(edges_x), np.array([0.0, 4.0])))
 
 
-def test_a_hole_or_an_outer_end_that_intrudes_by_one_ulp_makes_the_mesh_not_exact_and_one_that_touches_it_does_not() -> None:
+def test_a_hole_or_an_outer_end_that_intrudes_by_one_ulp_makes_the_mesh_not_exact_and_one_that_touches_the_box_is_refused() -> None:
     """The exact tie at a bounded end (an end that touches the box is refused by the partition, so the tie that is reachable is the one-ulp intrusion), on the distance from the origin. The box [1, 3] x [0, 4] in the cells [1, 2], [2, 3]: the nearest point of the box is (1, 0), at the distance
     1, so a lower end of 1.0 is refused as idle (no hole) and a lower end one ulp above puts a hole of one ulp in the first cell (not exact, though the float comparison of the squared
     distances is within rounding of a tie). The box [0, 3] x [0, 4] in the cells [0, 1.5], [1.5, 3]: the farthest point is (3, 4), at the distance 5, so an upper end of 5.0 is idle and
@@ -1139,6 +1139,10 @@ def test_a_hole_or_an_outer_end_that_intrudes_by_one_ulp_makes_the_mesh_not_exac
     one_up = float(np.nextafter(1.0, 2.0))
     assert _ends_mesh((1.0, 3.0), [1.0, 2.0, 3.0], one_up, None).is_exact is False
     assert _ends_mesh((0.0, 3.0), [0.0, 1.5, 3.0], 0.0, float(np.nextafter(5.0, 0.0))).is_exact is False
+    with pytest.raises(ValueError, match=r"lower end Bounded\(1\.0\), which no point of the box lies below"):
+        _ends_mesh((1.0, 3.0), [1.0, 2.0, 3.0], 1.0, None)
+    with pytest.raises(ValueError, match=r"upper end Bounded\(5\.0\), which no point of the box passes"):
+        _ends_mesh((0.0, 3.0), [0.0, 1.5, 3.0], 0.0, 5.0)
 
 
 def test_a_centre_beyond_a_bounded_upper_end_is_refused_by_the_domains_admission_and_not_restated_in_the_mesh() -> None:
