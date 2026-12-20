@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24331**
+Total tests collected: **24371**
 
 V&V level distribution
 ----------------------
@@ -18,12 +18,12 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2324, 9.6%
+   L0, 2361, 9.7%
    L1, 3040, 12.5%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18383, 75.6%
-   unmarked, 499, 2.1%
+   foundation, 18386, 75.4%
+   unmarked, 499, 2.0%
 
 Tagging source
 --------------
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23753
+   explicit, 23793
    class-name, 46
    func-name, 0
    case, 33
@@ -516,7 +516,7 @@ Module × level grid
    numerics/test_advertised_degree_is_measured, 0, 0, 0, 0, 41, 0
    numerics/test_angular_symmetry, 0, 0, 0, 0, 39, 1
    numerics/test_assembled_operator, 0, 0, 0, 0, 21, 0
-   numerics/test_assembly_functor, 0, 0, 0, 0, 36, 0
+   numerics/test_assembly_functor, 0, 0, 0, 0, 39, 0
    numerics/test_axis, 0, 0, 0, 0, 18, 0
    numerics/test_axis_generator, 0, 0, 0, 0, 48, 0
    numerics/test_axis_identity, 0, 0, 0, 0, 20, 0
@@ -524,6 +524,7 @@ Module × level grid
    numerics/test_axis_marginal_lift, 0, 0, 0, 0, 315, 0
    numerics/test_axis_metric_is_a_derived_object, 0, 0, 0, 0, 11, 0
    numerics/test_basis_domain, 0, 0, 0, 0, 24, 0
+   numerics/test_canonical_maps, 34, 0, 0, 0, 0, 0
    numerics/test_concept_order, 0, 0, 0, 0, 0, 8
    numerics/test_content_identity_axis, 0, 0, 0, 0, 87, 0
    numerics/test_content_identity_mesh_free, 0, 0, 0, 0, 14, 0
@@ -573,7 +574,7 @@ Module × level grid
    numerics/test_layout_typed_key, 0, 0, 0, 0, 5, 0
    numerics/test_legendre_basis, 0, 0, 0, 0, 34, 0
    numerics/test_level_symmetric_nodes, 0, 0, 0, 0, 55, 0
-   numerics/test_linear_combination, 41, 0, 0, 0, 0, 0
+   numerics/test_linear_combination, 42, 0, 0, 0, 0, 0
    numerics/test_matrix_carrier_membership, 0, 0, 0, 0, 23, 0
    numerics/test_matrix_inverse_operator, 0, 0, 0, 0, 34, 0
    numerics/test_measure, 0, 17, 0, 0, 51, 0
@@ -620,7 +621,7 @@ Module × level grid
    numerics/test_spatial_quotient_measures, 0, 0, 0, 0, 0, 8
    numerics/test_spherical_harmonic_basis, 4, 7, 0, 0, 8, 0
    numerics/test_spherical_harmonic_space, 0, 8, 0, 0, 6, 0
-   numerics/test_stored_ends_operator, 22, 0, 0, 0, 0, 0
+   numerics/test_stored_ends_operator, 24, 0, 0, 0, 0, 0
    numerics/test_strategy_mints_green, 0, 0, 0, 0, 16, 0
    numerics/test_symbolic_steps, 0, 0, 0, 0, 4, 0
    numerics/test_symbolic_without_values, 0, 0, 0, 0, 2, 0
