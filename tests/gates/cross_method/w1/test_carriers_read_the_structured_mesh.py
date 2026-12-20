@@ -87,12 +87,8 @@ def _stored_material_map(tree: ast.AST) -> int:
 
 
 def _reads_of_the_given_mesh(tree: ast.AST) -> int:
-    """The loads of ``self.mesh`` (the public member that returns the object a carrier was given)."""
-    return sum(
-        1
-        for n in ast.walk(tree)
-        if isinstance(n, ast.Attribute) and n.attr == "mesh" and isinstance(n.ctx, ast.Load) and isinstance(n.value, ast.Name) and n.value.id == "self"
-    )
+    """The loads of an attribute ``mesh`` or ``_given_mesh`` on any receiver (the public member that holds the object a carrier was given, and the private slot that hands it on)."""
+    return sum(1 for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in ("mesh", "_given_mesh") and isinstance(n.ctx, ast.Load))
 
 
 _PLANTED = {
@@ -100,7 +96,7 @@ _PLANTED = {
     "union": "def f(mesh: Mesh1D | Mesh2D | None):\n    pass\n",
     "union-string": 'def f(mesh: "Mesh1D | Mesh2D"):\n    pass\n',
     "stored map": "class A:\n    def __init__(self, m):\n        self.mat_map = m\n",
-    "given mesh": "class A:\n    def f(self):\n        return self.mesh.volumes\n",
+    "given mesh": "class A:\n    def f(self, other):\n        return other._given_mesh.volumes\n",
 }
 
 
@@ -124,11 +120,30 @@ def test_no_carrier_stores_a_material_map() -> None:
     assert {m: _stored_material_map(_tree(m)) for m in CARRIER_MODULES} == dict.fromkeys(CARRIER_MODULES, 0)
 
 
+def test_the_one_field_that_holds_a_material_map_is_the_cross_section_fields_by_reference() -> None:
+    """``MaterialXSField`` takes ``mat_map`` as a field (a test requires it to be built with no mesh); it is the one class-level field of a material map in the five carrier
+    modules, and the runtime row above ties it to the mesh's ``cell_materials`` by ``is``."""
+    fields = {
+        (m, n.target.id)
+        for m in CARRIER_MODULES
+        for n in ast.walk(_tree(m))
+        if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id in ("mat_map", "mat_ids")
+    }
+    assert fields == {("transport/mesh/material_xs_field.py", "mat_map")}
+
+
 def test_a_carrier_never_reads_its_public_mesh() -> None:
     """The public ``mesh`` returns the object the carrier was given and is for the readers that still read old members off it; no carrier method reads it. The one
     read in the carrier modules is the reduced operator's hand of its given mesh to the door, in ``__post_init__``."""
     reads = {m: _reads_of_the_given_mesh(_tree(m)) for m in CARRIER_MODULES}
-    assert reads == {**dict.fromkeys(CARRIER_MODULES, 0), "sn/mesh/reduced_operator.py": 1}
+    # the pass-through sites of the given object (a respelling, a promotion), and the reduced operator's hand of it to the door
+    assert reads == {
+        "transport/mesh/material_mesh.py": 1,
+        "transport/mesh/material_xs_field.py": 0,
+        "sn/problem.py": 2,
+        "diffusion/augmented_mesh.py": 2,
+        "sn/mesh/reduced_operator.py": 1,
+    }
 
 
 def test_the_door_is_called_by_constructors_only() -> None:

@@ -331,7 +331,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
 
     def __post_init__(self) -> None:
         self.structured = structured_of(self.mesh)
-        self._areas = self.structured.areas if self.structured.ndim == 1 else np.empty(0)
+        self._areas = self.structured.areas
 
     # ── The spatial chart — DERIVED, not stored (P4.1b, 2026-08-27) ──
     #
