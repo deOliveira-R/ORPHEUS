@@ -32,6 +32,7 @@ from orpheus.transport.boundary_conditions import BoundaryConditions, bind
 from orpheus.transport.method import realize_boundary
 from orpheus.mesh import Axis1D
 from orpheus.transport.method import MethodMesh
+from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport import phase_spaces
 from .boundary.realized_operators import RealizedBoundary
@@ -618,6 +619,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         """
         axes = tuple(axes)
         structured = structured_of(axes, mat_map)
+        refuse_curvilinear_2d(structured)
         given = legacy_mesh_from_axes(axes, mat_map=mat_map) if len(axes) <= 2 else None
         obj = cls.__new__(cls)
         obj._init_core(
@@ -631,7 +633,6 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             sigma_t_cell=sigma_t_cell,
             boundary_conditions=boundary_conditions,
         )
-        obj.__dict__["axes"] = axes  # the caller's axis objects are the carrier's derived ``axes`` (the cache of the interim member, seeded)
         return obj
 
     @classmethod
@@ -1233,7 +1234,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         field allocation share ONE cached instance at every scheme
         width.
         """
-        return self.scheme.trial_space(self.angular_bulk_space, self.axes)
+        return self.scheme.trial_space_over(self.angular_bulk_space, self._structured)
 
     def moment_space(
         self, L: int, *, spatial_moments: int = 1,

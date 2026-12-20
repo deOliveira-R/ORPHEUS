@@ -332,7 +332,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
         normaliser of :math:`W`, the roles); the group is held exactly by :meth:`symmetry`, which moves the linear parts."""
         box = self.box
         k = box.dimension
-        merged, merged_materials = _coarsest_colouring(self.regions, self.materials)
+        merged, merged_materials = self.regions.coarsest_under(self.materials)
         weyl = self.quotient.section.weyl
         centre = np.array([float(c) for c in box.centre])
         found: list[RigidMotion] = []
@@ -535,7 +535,7 @@ class Domain(ContentIdentity):  # concept: domain | role: head | kind: set
             raise ValueError(f"Domain.carrying: the cell table has shape {table.shape}, the cells have shape {cells.shape}")
         if table.size != int(np.prod(cells.shape)):
             raise ValueError(f"Domain.carrying: the cell table has {table.size} entries, the cells number {int(np.prod(cells.shape))}")
-        regions, materials = _coarsest_colouring(cells, tuple(parse_integer(m, "Domain.carrying cell_materials", "a material id") for m in table.ravel()))
+        regions, materials = cells.coarsest_under(tuple(parse_integer(m, "Domain.carrying cell_materials", "a material id") for m in table.ravel()))
         return cls(quotient, regions, materials, FrozenMapping(roles))
 
     @classmethod
@@ -587,19 +587,6 @@ def _face_image(face: Face, Q: np.ndarray) -> Face:
     column = Q[:, face.axis]
     b = int(np.argmax(np.abs(column)))
     return Face(b, 1 if face.sign * column[b] > 0 else -1)
-
-
-def _coarsest_colouring(regions: RegionPartition, materials: tuple[int, ...]) -> tuple[RegionPartition, tuple[int, ...]]:
-    """The coarsest product partition that carries the same material function: a cut of a factor is removed when the
-    materials on its two sides agree on every slice of the other factors."""
-    m = np.asarray(materials).reshape(regions.shape)
-    factors = list(regions.factors)
-    for i, f in enumerate(regions.factors):
-        keep = [j for j in range(len(f.cuts)) if not np.array_equal(np.take(m, j, axis=i), np.take(m, j + 1, axis=i))]
-        blocks = np.split(m, [j + 1 for j in keep], axis=i)
-        m = np.concatenate([np.take(b, [0], axis=i) for b in blocks], axis=i)
-        factors[i] = LevelCuts(f.level, tuple(f.cuts[j] for j in keep), f.lower, f.upper)
-    return RegionPartition(tuple(factors), regions.box), tuple(int(x) for x in m.ravel())
 
 
 def _why_faces_differ(quotient: Quotient, box: Box, given: tuple[Face, ...]) -> str:

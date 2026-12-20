@@ -242,13 +242,40 @@ def _structured_of_table(
 
 
 def _structured_of_mesh1d(mesh: Mesh1D) -> StructuredMesh:
-    """A ``Mesh1D`` keeps its regions: a region is a maximal run of one label, so two adjacent intervals of one material stay two regions, and its stored measures."""
+    """A ``Mesh1D`` keeps its regions: a region is a maximal run of one label, so two adjacent intervals of one material stay two regions, and its stored measures.
+
+    A region of a domain is one connected interval of its cuts, numbered in geometric order, and a regionwise field is indexed by that number. A ``Mesh1D`` whose
+    region label of a cell is not the number of its run (a permuted order, or one label on two separated runs) colours its regions a second time beside the
+    material, which the domain does not carry: it has no faithful upgrade and is refused, naming the first cell whose label is not its run number.
+
+    ELEGANCE-DEBT[door] #646: retires with :func:`structured_of`, at step 5 of the flip of the consumers (U9b); a regionwise field of such a mesh is re-posed per region.
+    """
     edges = np.asarray(mesh.edges, dtype=float)
     ids = np.asarray(mesh.region_ids)
     starts = np.flatnonzero(np.r_[True, ids[1:] != ids[:-1]])
+    run_numbers = np.cumsum(np.r_[False, ids[1:] != ids[:-1]])
+    if (off := np.flatnonzero(ids != run_numbers)).size:
+        j = int(off[0])
+        raise ValueError(
+            f"structured_of: the Mesh1D's region label {int(ids[j])} of cell {j} is not its run number {int(run_numbers[j])}: a region of the domain is one interval numbered in "
+            "geometric order, so a regionwise field of this mesh has no faithful upgrade and must be re-posed per region"
+        )
     breakpoints = [float(edges[0]), *(float(edges[j]) for j in starts[1:]), float(edges[-1])]
     domain = Domain.interval(mesh.coord, breakpoints, [int(mesh.mat_ids[j]) for j in starts], dict(mesh.face_roles))
-    return StructuredMesh(domain, _cells_of((edges,)), (np.asarray(mesh.volumes),))
+    structured = StructuredMesh(domain, _cells_of((edges,)), (np.asarray(mesh.volumes),))
+    structured.__dict__["areas"] = mesh.areas  # the old mesh's own array, so the face areas stay one object through the door
+    return structured
+
+
+def _chart_of_axes(axes: "tuple[AxisMesh | RadialAxisMesh, ...]") -> CoordSystem:
+    """The coordinate word of an axis tuple: :func:`~orpheus.mesh.axis.coord_system`, except that a radial cylindrical axis beside a Cartesian one is the cylindrical word
+    on two axes, the (r, z) mesh, which the carriers refuse by :func:`~orpheus.transport.mesh.curvilinear_scope.refuse_curvilinear_2d` (one refusal, one spelling)."""
+    try:
+        return coord_system(axes)
+    except NotImplementedError:
+        if len(axes) == 2 and axes[0].coord is AxisCoord.RADIAL_CYLINDRICAL and axes[1].coord is AxisCoord.CARTESIAN:
+            return CoordSystem.CYLINDRICAL
+        raise
 
 
 def structured_of(mesh, cell_materials: np.ndarray | None = None) -> StructuredMesh:
@@ -259,7 +286,7 @@ def structured_of(mesh, cell_materials: np.ndarray | None = None) -> StructuredM
     * A :class:`~orpheus.mesh.structured.Mesh2D`, or a tuple of :class:`~orpheus.mesh.axis.AxisMesh` / :class:`~orpheus.mesh.axis.RadialAxisMesh` with a cell table
       (``cell_materials``, one material per cell; all zeros when omitted), holds no region: its domain is the coarsest one carrying the table
       (:meth:`~orpheus.geometry.domain.Domain.carrying`) and its measures are the integrated ones. A tuple of two or more axes that is not Cartesian is refused as
-      :func:`~orpheus.mesh.axis.coord_system` refuses it.
+      :func:`~orpheus.mesh.axis.coord_system` refuses it, except the (r, z) pair, which is the cylindrical mesh of two axes that the carriers refuse.
     * A mesh that is already structured holds its cell materials, so none is given beside it.
 
     ELEGANCE-DEBT[door] #646: retires when no carrier or test builder is given an old mesh or an axis tuple, at step 5 of the flip of the consumers (U9b); this module goes with it.
@@ -280,7 +307,8 @@ def structured_of(mesh, cell_materials: np.ndarray | None = None) -> StructuredM
         table = np.zeros(cells_shape, dtype=int) if cell_materials is None else np.asarray(cell_materials, dtype=int)
         if table.shape != cells_shape:
             raise ValueError(f"structured_of: the cell table has shape {table.shape}, the cells have shape {cells_shape}")
-        return _structured_of_table(coord_system(mesh), edges, table, roles_of_axes(mesh))
+        chart = _chart_of_axes(mesh)
+        return _structured_of_table(chart, edges, table, roles_of_axes(mesh, chart))
     raise TypeError(f"structured_of: a Mesh1D, a Mesh2D, a StructuredMesh or a non-empty tuple of axes, got {type(mesh).__name__}")
 
 

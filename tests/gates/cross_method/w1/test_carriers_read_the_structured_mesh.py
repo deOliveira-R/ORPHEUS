@@ -87,8 +87,24 @@ def _stored_material_map(tree: ast.AST) -> int:
 
 
 def _reads_of_the_given_mesh(tree: ast.AST) -> int:
-    """The loads of an attribute ``mesh`` or ``_given_mesh`` on any receiver (the public member that holds the object a carrier was given, and the private slot that hands it on)."""
-    return sum(1 for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr in ("mesh", "_given_mesh") and isinstance(n.ctx, ast.Load))
+    """The reads of the object a carrier was given: a load of ``.mesh`` or ``._given_mesh`` on any receiver, and every use of a local bound from one, that is not a
+    hand-off (the value of a keyword ``given=``, or the argument of the door ``structured_of``)."""
+    reads = 0
+    for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name != "mesh"):  # ``mesh`` is the view of the slot itself
+        handed: set[int] = set()
+        for call in (n for n in ast.walk(fn) if isinstance(n, ast.Call)):
+            handed |= {id(k.value) for k in call.keywords if k.arg == "given"}
+            if isinstance(call.func, ast.Name) and call.func.id == "structured_of":
+                handed |= {id(a) for a in call.args}
+        loads = [n for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr in ("mesh", "_given_mesh") and isinstance(n.ctx, ast.Load)]
+        locals_: set[str] = set()
+        for assign in (n for n in ast.walk(fn) if isinstance(n, ast.Assign)):
+            if any(a in loads for a in ast.walk(assign.value)) and all(isinstance(t, ast.Name) for t in assign.targets):
+                locals_ |= {t.id for t in assign.targets if isinstance(t, ast.Name)}
+                handed |= {id(a) for a in ast.walk(assign.value)}
+        reads += sum(1 for n in loads if id(n) not in handed)
+        reads += sum(1 for n in ast.walk(fn) if isinstance(n, ast.Name) and n.id in locals_ and isinstance(n.ctx, ast.Load) and id(n) not in handed)
+    return reads
 
 
 _PLANTED = {
@@ -97,11 +113,12 @@ _PLANTED = {
     "union-string": 'def f(mesh: "Mesh1D | Mesh2D"):\n    pass\n',
     "stored map": "class A:\n    def __init__(self, m):\n        self.mat_map = m\n",
     "given mesh": "class A:\n    def f(self, other):\n        return other._given_mesh.volumes\n",
+    "given mesh through a local": "class A:\n    def f(self, other):\n        g = other.mesh\n        return g.volumes\n",
 }
 
 
 @pytest.mark.parametrize(("scan", "kind"), [(_isinstance_on_old_mesh, "isinstance"), (_union_over_old_mesh, "union"), (_union_over_old_mesh, "union-string"),
-                                            (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh")])
+                                            (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh"), (_reads_of_the_given_mesh, "given mesh through a local")])
 def test_each_scanner_finds_a_planted_violation(scan, kind: str) -> None:
     """The positive control of the four scans below: a known violation of each kind is counted once."""
     assert scan(ast.parse(_PLANTED[kind])) == 1
@@ -132,18 +149,12 @@ def test_the_one_field_that_holds_a_material_map_is_the_cross_section_fields_by_
     assert fields == {("transport/mesh/material_xs_field.py", "mat_map")}
 
 
-def test_a_carrier_never_reads_its_public_mesh() -> None:
-    """The public ``mesh`` returns the object the carrier was given and is for the readers that still read old members off it; no carrier method reads it. The one
-    read in the carrier modules is the reduced operator's hand of its given mesh to the door, in ``__post_init__``."""
-    reads = {m: _reads_of_the_given_mesh(_tree(m)) for m in CARRIER_MODULES}
-    # the pass-through sites of the given object (a respelling, a promotion), and the reduced operator's hand of it to the door
-    assert reads == {
-        "transport/mesh/material_mesh.py": 1,
-        "transport/mesh/material_xs_field.py": 0,
-        "sn/problem.py": 2,
-        "diffusion/augmented_mesh.py": 2,
-        "sn/mesh/reduced_operator.py": 1,
-    }
+def test_no_carrier_code_reads_the_object_it_was_given() -> None:
+    """The object a carrier was given is held (``mesh``, a read-only view of one slot) and handed on (``given=`` of a respelling or a promotion, the argument of the
+    door), never read: no module of the carriers, nor the readers of a carrier that took the structured mesh, reads it, directly or through a local."""
+    modules = (*CARRIER_MODULES, "sn/solution.py", "sn/solver.py", "sn/acceleration/dsa.py", "sn/coupled_system.py", "transport/fields/_bases.py", "transport/phase_spaces.py")
+    assert len(modules) == 11
+    assert {m: _reads_of_the_given_mesh(_tree(m)) for m in modules} == dict.fromkeys(modules, 0)
 
 
 def test_the_door_is_called_by_constructors_only() -> None:
@@ -350,3 +361,165 @@ def test_r46_the_identity_key_of_an_axis_is_the_hand_written_tuple() -> None:
     hollow = _face_cases()["hollow cylinder"]
     assert _axis_key(hollow, CoordSystem.CYLINDRICAL, 0) == ("RadialAxisMesh", np.asarray(hollow.edges_along(0)).tobytes(), AxisCoord.RADIAL_CYLINDRICAL, 1, 2, "outer")
     assert MaterialMesh is not None
+
+
+# ── the rows of the amend round (R56 to R61) ────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _layered_sphere():
+    from orpheus.geometry import CoordSystem, Domain
+    from orpheus.geometry.face import Face
+    from orpheus.mesh import CellsByCount, Mesher
+
+    domain = Domain.from_thicknesses(coord=CoordSystem.SPHERICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
+    return Mesher(domain).partition(tuple(CellsByCount.uniform_width(n) for n in (2, 4, 2))).mesh
+
+
+def _solved_both_ways():
+    import warnings
+
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn import solve_sn
+    from orpheus.transport.boundary_conditions import WallCondition
+
+    old = _layered_sphere()
+    mixtures = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
+    out = []
+    for given in (old, structured_of(old)):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            out.append(solve_sn(mixtures, given, Quadrature.gauss_legendre(n_ordinates=4), keff_tol=1e-10, flux_tol=1e-9, max_inner=200, inner_tol=1e-11,
+                                boundary_conditions={0: WallCondition.specular(1.0)}))
+    return out
+
+
+def test_r57_one_layered_problem_reads_the_same_regionwise_integral_given_the_old_mesh_and_its_upgrade() -> None:
+    """``Solution.read`` reads the structured mesh the problem holds: the A|B|A sphere posed as its ``Mesh1D`` and as the upgrade reads each regionwise integral and
+    each symbolic integral bit for bit (the region labels are run numbers, so the door numbers them as the old mesh did), and the regions are told apart."""
+    from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
+    from orpheus.numerics.observable import FluxIntegral
+
+    old, new = _solved_both_ways()
+    reads = []
+    for k in range(3):
+        table = np.zeros((3, 2))
+        table[k, 0] = 1.0
+        reads.append(FluxIntegral(RegionwiseConstant(table)))
+    reads.append(FluxIntegral(Symbolic.of(1, 0)))
+    values = [(old.read(r).value, new.read(r).value) for r in reads]
+    assert all(a == b for a, b in values), values
+    assert len({a for a, _ in values[:3]}) == 3, "the three regions read as fewer than three"
+
+
+def test_r57_the_two_and_three_axis_reads_are_refused_by_the_problems_dimension() -> None:
+    """The refusals the old read had are kept by the problem's dimension: 2-D under ``#569``, 3-D saying the problem holds no mesh it can read."""
+    import warnings
+
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.mesh import AxisMesh
+    from orpheus.numerics.mesh_free_function import Symbolic
+    from orpheus.numerics.observable import FluxIntegral
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.sn import solve_sn
+
+    for n_axes, quadrature, fragment, kind in ((2, Quadrature.level_symmetric(sn_order=4), "#569", NotImplementedError), (3, Quadrature.level_symmetric(sn_order=4), "holds no mesh", ValueError)):
+        axes = tuple(AxisMesh(edges=np.linspace(0.0, 0.5 + 0.25 * a, 3), role_low=MirrorDeck(), role_high=MirrorDeck()) for a in range(n_axes))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            sol = solve_sn({0: get_mixture("A", "2g")}, axes, quadrature, keff_tol=1e-8, inner_tol=1e-9)
+        with pytest.raises(kind, match=fragment):
+            sol.read(FluxIntegral(Symbolic.of(1, 0)))
+
+
+def test_the_areas_are_one_read_only_array_and_the_reduced_operator_reads_that_array() -> None:
+    """R59: ``StructuredMesh.areas`` is derived once and read-only; the problem's ``areas`` and the reduced operator's ``face_areas`` are that array (``is``)."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.problem import SNProblem
+
+    mesh = _layered_sphere()
+    for given in (mesh, structured_of(mesh)):
+        problem = SNProblem(given, Quadrature.gauss_legendre(n_ordinates=4), {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions={0: __import__("orpheus.transport.boundary_conditions", fromlist=["WallCondition"]).WallCondition.vacuum()})
+        areas = problem.structured.areas
+        assert areas is problem.structured.areas and areas is problem.areas and areas is problem.reduced.face_areas
+        assert not areas.flags.writeable
+        with pytest.raises(ValueError, match="read-only"):
+            areas[0] = 1.0
+    assert np.array_equal(structured_of(mesh).areas, mesh.areas)
+
+
+def test_the_public_mesh_is_read_only() -> None:
+    """The given object is one slot held behind a read-only member: assigning ``mesh`` is refused and the respelling still hands the original on."""
+    old = _slab_mesh()
+    for carrier in _carriers(old).values():
+        with pytest.raises(AttributeError):
+            carrier.mesh = "x"
+        assert carrier.with_cross_sections(carrier.sigma_t_cell * 1.0).mesh is old
+
+
+def test_solve_sn_is_given_a_list_of_axes_as_it_was_at_the_base() -> None:
+    """The entry admits a sequence of axes (a list, as the base did), not a tuple only."""
+    import warnings
+
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.mesh import AxisMesh
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn import solve_sn
+
+    axes = [AxisMesh(edges=np.linspace(0.0, 1.0, 5), role_low=MirrorDeck(), role_high=MirrorDeck())]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        by_list = solve_sn({0: get_mixture("A", "2g")}, axes, Quadrature.gauss_legendre(n_ordinates=4), keff_tol=1e-8, inner_tol=1e-9)
+        by_tuple = solve_sn({0: get_mixture("A", "2g")}, tuple(axes), Quadrature.gauss_legendre(n_ordinates=4), keff_tol=1e-8, inner_tol=1e-9)
+    assert by_list.outcome.keff == by_tuple.outcome.keff
+
+
+def test_the_dsa_guard_refuses_a_two_dimensional_cartesian_problem_at_its_own_arm() -> None:
+    """The guard's ``ndim`` arm has a witness: a 2-D Cartesian problem is refused by the guard (``1-D Cartesian slab only``), not by a check further down."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.mesh import AxisMesh
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.acceleration import DSALowOrderSystem
+    from orpheus.sn.problem import SNProblem
+
+    axes = tuple(AxisMesh(edges=np.linspace(0.0, 1.0, 4), role_low=MirrorDeck(), role_high=MirrorDeck()) for _ in range(2))
+    problem = SNProblem.from_axes(axes, Quadrature.level_symmetric(sn_order=4), {0: get_mixture("A", "2g")})
+    with pytest.raises(NotImplementedError, match="1-D Cartesian slab only"):
+        DSALowOrderSystem.from_problem(problem)
+
+
+def test_the_from_axes_legacy_mesh_and_the_structured_mesh_agree_bit_for_bit() -> None:
+    """``SNProblem.from_axes`` derives the mesh it hands to old readers (``problem.mesh``) and the structured mesh it reads from one input: the volumes and the edges are equal bit for bit."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.mesh import AxisMesh
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.problem import SNProblem
+
+    axes = tuple(AxisMesh(edges=np.linspace(0.0, 1.0 + a, 4 + a), role_low=MirrorDeck(), role_high=MirrorDeck()) for a in range(2))
+    problem = SNProblem.from_axes(axes, Quadrature.level_symmetric(sn_order=4), {0: get_mixture("A", "2g")})
+    assert np.array_equal(np.asarray(problem.mesh.volumes), problem.structured.volumes)
+    assert all(np.array_equal(problem.structured.edges_along(a), axes[a].edges) for a in range(2))
+
+
+def test_the_scheme_reads_a_mesh_as_it_read_the_axes() -> None:
+    """``moment_axis_over`` and ``trial_space_over`` read the mesh's axis count and curvature: the same axis as the axis-tuple form on a slab, and the same refusal on a sphere."""
+    from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
+    from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
+
+    ld = LinearDiscontinuous()
+    slab = _face_cases()["slab"]
+    assert ld.moment_axis_over(slab) == ld.moment_axis(axes_of_structured(slab))
+    sphere = _face_cases()["sphere"]
+    with pytest.raises(NotImplementedError, match="spherical") as over:
+        ld.moment_axis_over(sphere)
+    with pytest.raises(NotImplementedError, match="spherical") as axes:
+        ld.moment_axis(axes_of_structured(sphere))
+    assert str(over.value) == str(axes.value)
+    assert structured_of(sphere) is sphere

@@ -119,7 +119,6 @@ if TYPE_CHECKING:
     from orpheus.data.energy_grid import EnergyGrid, WithinGroupSpectrum
     from orpheus.numerics.convergence import IterationRecord
     from orpheus.data.macro_xs.mixture import Mixture
-    from orpheus.mesh import Mesh1D, Mesh2D
     from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
     from orpheus.transport.fields.scalar_flux import ScalarFlux
     from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -444,7 +443,7 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
         only); a flux integral reads
         :math:`\sum_{g,i}\phi_{g,i}\int_{V_i} w_g\,dV`, the cell-average flux
         paired with the weight's cell integrals
-        (:meth:`~orpheus.mesh.structured.Mesh1D.cell_integrals`), exact for
+        (:meth:`~orpheus.mesh.structured.StructuredMesh.cell_integrals`), exact for
         the piecewise-constant answer and in the solution's own gauge; a
         ratio reads the quotient of its operands' readings
         (:meth:`~orpheus.numerics.observable.Ratio.quotient`); a point value
@@ -453,6 +452,9 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
         mesh, every flux integral (#569). A reading is
         :class:`~orpheus.numerics.evidence.Measured`: a self-report that
         verification puts on trial, never a guarantee.
+
+        The cell integrals are those of the problem's structured mesh. ELEGANCE-DEBT[guard] #824: the refusals of a flux integral on a mesh of two or more axes
+        stand until the structured mesh integrates a weight over a 2-D or 3-D cell, and retire with it.
 
         Declared limits. The answer is read as its cell averages under every
         spatial scheme: a linear-discontinuous answer's slopes are not read,
@@ -471,9 +473,16 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
                     raise ValueError(
                         f"Solution.read: the weight has {weight.n_groups} groups; the answer has {n_groups}"
                     )
-                mesh = self.problem.mesh
-                if mesh is None:
-                    raise ValueError("Solution.read: the problem holds no mesh, so a flux integral has no cells to read")
+                mesh = self.problem.structured
+                if mesh.ndim == 2:
+                    raise NotImplementedError(
+                        "Solution.read: a flux integral over a 2-D mesh is not built: its cell integrals need the region labels of a 2-D weight (#569) "
+                        "and the second coordinate of a symbolic weight (#824)"
+                    )
+                if mesh.ndim > 2:
+                    raise ValueError(
+                        f"Solution.read: the problem holds no mesh a flux integral can read: the cell integrals of a mesh of {mesh.ndim} axes are not built (#824)"
+                    )
                 integrals = mesh.cell_integrals(weight)
                 phi = self.problem.bulk_space
                 return Measured(phi.dual().member(integrals).evaluate(self.scalar_flux))
@@ -488,7 +497,7 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
 
     def homogenize(
         self,
-        coarse: "Mesh1D | Mesh2D",
+        coarse: object,
         *,
         adjoint: "AdjointSolution | None" = None,
     ) -> "MaterialMesh":
@@ -555,7 +564,7 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
 
         Parameters
         ----------
-        coarse : Mesh1D or Mesh2D
+        coarse : a mesh (a StructuredMesh, or an old Mesh1D or Mesh2D)
             The coarse target mesh (any dimension matching the fine mesh).
             Must share this solution's outer boundary on every axis; its
             internal cell edges must align with fine-cell edges (each coarse

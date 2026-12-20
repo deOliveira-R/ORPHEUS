@@ -327,11 +327,11 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     (``AngularRedistribution.quadrature``, dead 2026-08-29) was the §4ter
     weld: "the class needs the MEASURE and is handed the REDISTRIBUTION"."""
     structured: StructuredMesh = field(init=False, repr=False, compare=False)
-    _areas: np.ndarray = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        # ELEGANCE-DEBT[door-operator] #646: the operator takes the door itself (once, here) because the tests build it from old meshes; it retires when they build it from structured meshes, at step 2.
         self.structured = structured_of(self.mesh)
-        self._areas = self.structured.areas
+        refuse_curvilinear_2d(self.structured)
 
     # ── The spatial chart — DERIVED, not stored (P4.1b, 2026-08-27) ──
     #
@@ -362,10 +362,9 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     def face_areas(self) -> np.ndarray:
         r"""Face areas :math:`A_{i\pm1/2}`, ``(nx+1,)`` — the mesh's own.
 
-        The structured mesh derives its areas on each read, so the operator reads them once in
-        ``__post_init__`` (the mesh is frozen): the same array object on every read, not a recompute and not a copy.
+        The structured mesh holds its areas once (read-only), so this is the same array object on every read, not a recompute and not a copy.
         """
-        return self._areas
+        return self.structured.areas
 
     @cached_property
     def delta_A(self) -> np.ndarray:
@@ -383,7 +382,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
         does.  Deriving it here means what later moves is a derivation
         rather than an array.
         """
-        return np.diff(self._areas)
+        return np.diff(self.structured.areas)
 
     # Issue #236 Step C retired ``tau_mm`` / ``tau_mm_per_level``: the
     # Morel–Montry angular weight is owned by the angular closure
@@ -571,15 +570,11 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
 # Factory: slab
 # ═══════════════════════════════════════════════════════════════════════
 
-def _structured_chart(mesh: object, word: CoordSystem, factory: str) -> StructuredMesh:
-    """The structured mesh of ``mesh`` (through the door, once), refused unless it is a body of one axis of the chart ``word``.
-
-    A two-dimensional curvilinear mesh is refused first, by the one door of that refusal."""
-    structured = structured_of(mesh)
-    refuse_curvilinear_2d(structured)
-    if (found := coordinate_word(structured.domain)) is not word:
+def _on_chart(operator: "ReducedStreamingOperator", word: CoordSystem, factory: str) -> "ReducedStreamingOperator":
+    """``operator``, refused unless its mesh is a body of one axis of the chart ``word`` (a two-dimensional curvilinear mesh is refused first, at its construction)."""
+    if (found := coordinate_word(operator.structured.domain)) is not word:
         raise ValueError(f"{factory} requires {word.name} mesh, got {found!r}")
-    return structured
+    return operator
 
 
 def slab_streaming(
@@ -616,11 +611,14 @@ def slab_streaming(
         <orpheus.numerics.axis.Axis.of_quadrature>`); only ``mu_x`` and
         ``weights`` are read at extraction time.
     """
-    _structured_chart(mesh, CoordSystem.CARTESIAN, "slab_streaming")
-    return ReducedStreamingOperator(
-        mesh=mesh,
-        angular=angular_redistribution(angular_measure, CoordSystem.CARTESIAN),
-        angular_axis=Axis.of_quadrature(angular_measure),
+    return _on_chart(
+        ReducedStreamingOperator(
+            mesh=mesh,
+            angular=angular_redistribution(angular_measure, CoordSystem.CARTESIAN),
+            angular_axis=Axis.of_quadrature(angular_measure),
+        ),
+        CoordSystem.CARTESIAN,
+        "slab_streaming",
     )
 
 
@@ -655,7 +653,6 @@ def spherical_streaming(
     angular_measure :
         Quadrature with ``mu_x``, ``weights``, ``n_ordinates``.
     """
-    _structured_chart(mesh, CoordSystem.SPHERICAL, "spherical_streaming")
 
     # Cell face areas: A_{i+1/2} = 4πr² at each edge — sourced from the
     # mesh, which routes through ``OrbitVolume.at``.
@@ -679,10 +676,14 @@ def spherical_streaming(
     # is carried by the ANGULAR factor as
     # ``angular.mu_start_per_level[0]``, not by this packet.
 
-    return ReducedStreamingOperator(
-        mesh=mesh,
-        angular=angular_redistribution(angular_measure, CoordSystem.SPHERICAL),
-        angular_axis=Axis.of_quadrature(angular_measure),
+    return _on_chart(
+        ReducedStreamingOperator(
+            mesh=mesh,
+            angular=angular_redistribution(angular_measure, CoordSystem.SPHERICAL),
+            angular_axis=Axis.of_quadrature(angular_measure),
+        ),
+        CoordSystem.SPHERICAL,
+        "spherical_streaming",
     )
 
 
@@ -734,7 +735,6 @@ def cylindrical_streaming(
         Quadrature with ``mu_x`` (radial η), ``mu_z`` (axial),
         ``weights``, ``level_indices``.
     """
-    _structured_chart(mesh, CoordSystem.CYLINDRICAL, "cylindrical_streaming")
     # A direct read: the factory takes a ``Quadrature``, whose ``levels`` are
     # derived from its points (None on a rule without polar levels).
     if angular_measure.levels is None:
@@ -776,10 +776,14 @@ def cylindrical_streaming(
     # factory keeps the GEOMETRY data only.  (The cylinder [½, 1] absorber
     # that used to live alongside that producer retired at Q5.6.4 — there
     # is one τ, unclamped, on both arms.)
-    return ReducedStreamingOperator(
-        mesh=mesh,
-        angular=angular_redistribution(angular_measure, CoordSystem.CYLINDRICAL),
-        angular_axis=Axis.of_quadrature(angular_measure),
+    return _on_chart(
+        ReducedStreamingOperator(
+            mesh=mesh,
+            angular=angular_redistribution(angular_measure, CoordSystem.CYLINDRICAL),
+            angular_axis=Axis.of_quadrature(angular_measure),
+        ),
+        CoordSystem.CYLINDRICAL,
+        "cylindrical_streaming",
     )
 
 

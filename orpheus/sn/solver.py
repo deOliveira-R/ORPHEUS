@@ -45,7 +45,6 @@ import numpy as np
 from scipy.sparse.linalg import gmres
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.mesh import Mesh1D, Mesh2D
 from orpheus.transport.boundary_conditions import BoundaryConditions
 from orpheus.numerics.convergence import (
     IterationRecord,
@@ -140,7 +139,7 @@ def _refuse_a_boundary_source(problem: "SNProblem", entry: str) -> None:
 
 
 def _as_problem(
-    geometry: "Mesh1D | Mesh2D | tuple[Axis1D, ...]",
+    geometry: "object",
     quadrature: "Quadrature",
     materials: "dict[int, Mixture]",
     mat_map: "np.ndarray | None" = None,
@@ -152,8 +151,8 @@ def _as_problem(
     r"""Normalize the entry-surface geometry declaration into an SNProblem.
 
     The single inbound seam for both ``solve_sn`` entries (C5.5,
-    #225): ``geometry`` is a legacy :class:`Mesh1D` / :class:`Mesh2D`
-    (the d≤2 user-facing declaration) or an axis tuple — the
+    #225): ``geometry`` is a mesh the door :func:`~orpheus.mesh.legacy_adapter.structured_of` takes (a :class:`StructuredMesh`, or a legacy :class:`Mesh1D` /
+    :class:`Mesh2D`: the d≤2 user-facing declaration) or a sequence of axes — the
     axis-native surface and the ONLY 3-D entry
     (:meth:`SNProblem.from_axes`). Both representations declare a law on
     every boundary face, and the declaration is taken verbatim: there is no
@@ -164,7 +163,7 @@ def _as_problem(
     conditions declared for the tags the faces carry (empty by default; a tagged
     carrier with no condition is refused, naming each tag).
     """
-    if not isinstance(geometry, tuple):
+    if not isinstance(geometry, Sequence):
         if mat_map is not None:
             raise ValueError(
                 "mat_map is the axes-entry material channel; a legacy "
@@ -176,7 +175,7 @@ def _as_problem(
             scattering_order=scattering_order, boundary_conditions=boundary_conditions,
         )
     return SNProblem.from_axes(
-        geometry, quadrature, materials, mat_map=mat_map, scheme=scheme,
+        tuple(geometry), quadrature, materials, mat_map=mat_map, scheme=scheme,
         scattering_order=scattering_order, boundary_conditions=boundary_conditions,
     )
 
@@ -2119,7 +2118,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
 
 def solve_sn(
     materials: dict[int, Mixture],
-    mesh: "Mesh1D | Mesh2D | tuple[Axis1D, ...]",
+    mesh: "object",
     quadrature: Quadrature,
     inner_solver: str = "source_iteration",
     scattering_order: int = 0,
@@ -2156,7 +2155,7 @@ def solve_sn(
     Parameters
     ----------
     materials : dict mapping material ID to Mixture.
-    mesh : Mesh1D or Mesh2D (base geometry).
+    mesh : a mesh the door takes (a StructuredMesh, or an old Mesh1D or Mesh2D) or a sequence of axes (base geometry).
     quadrature : Quadrature
         Explicitly chosen by the caller — Gauss-Legendre for slab,
         level-symmetric / product quadrature for curvilinear 1-D,
@@ -2515,7 +2514,7 @@ def _adjoint_posing_parts(problem: SNProblem):
 
 def solve_sn_adjoint(
     materials: dict[int, Mixture],
-    mesh: "Mesh1D | Mesh2D | tuple[Axis1D, ...]",
+    mesh: "object",
     quadrature: Quadrature,
     scattering_order: int = 0,
     max_outer: int = 500,
@@ -2685,7 +2684,7 @@ def solve_sn_adjoint(
 
 def solve_sn_adjoint_fixed_source(
     materials: dict[int, Mixture],
-    mesh: "Mesh1D | Mesh2D | tuple[Axis1D, ...]",
+    mesh: "object",
     quadrature: Quadrature,
     detector_response: "np.ndarray | FullField",
     scattering_order: int = 0,
@@ -3108,7 +3107,7 @@ def _lift_external_source_to_moments(
 
 def solve_sn_fixed_source(
     materials: dict[int, Mixture],
-    mesh: "Mesh1D | Mesh2D | tuple[Axis1D, ...]",
+    mesh: "object",
     quadrature: Quadrature,
     external_source: "np.ndarray | TimedFullField",
     scattering_order: int = 0,
@@ -3403,7 +3402,7 @@ class SupercriticalSourceProblem(ValueError):  # concept: posing | role: annex |
 
 def solve_sn_multiplying_source(
     materials: dict[int, Mixture],
-    mesh: "Mesh1D | Mesh2D | tuple[Axis1D, ...]",
+    mesh: "object",
     quadrature: Quadrature,
     external_source: "np.ndarray | TimedFullField",
     scattering_order: int = 0,

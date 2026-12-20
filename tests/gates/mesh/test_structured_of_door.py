@@ -155,13 +155,35 @@ def test_a_structured_mesh_is_returned_as_it_is_and_what_is_not_a_mesh_is_refuse
         structured_of((AxisMesh(np.array([0.0, 1.0, 2.0]), 1, 2),), np.zeros(3, dtype=int))
 
 
-def test_an_rz_axis_tuple_is_refused_by_the_door_as_it_always_was() -> None:
+def test_an_rz_axis_tuple_upgrades_to_the_cylindrical_mesh_of_two_axes_and_the_carriers_refuse_it() -> None:
+    """The (r, z) pair is the cylindrical word on two axes: the door builds it, and the one refusal (:func:`refuse_curvilinear_2d`) names ``rz-mesh``; any other
+    non-Cartesian multi-axis tuple is still refused by ``coord_system``."""
     from orpheus.mesh.axis import AxisCoord, AxisMesh, RadialAxisMesh
     from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
 
     axes = (RadialAxisMesh(np.array([0.0, 1.0, 2.0]), AxisCoord.RADIAL_CYLINDRICAL, 1), AxisMesh(np.array([0.0, 1.0, 2.0]), 2, 3))
+    with pytest.raises(NotImplementedError, match=r"SCOPE-BOUNDARY\[rz-mesh\] 2-D non-Cartesian"):
+        refuse_curvilinear_2d(structured_of(axes))
+    spherical = (RadialAxisMesh(np.array([0.0, 1.0, 2.0]), AxisCoord.RADIAL_SPHERICAL, 1), AxisMesh(np.array([0.0, 1.0, 2.0]), 2, 3))
     with pytest.raises(NotImplementedError, match="all-Cartesian"):
-        structured_of(axes)
+        structured_of(spherical)
+
+
+@pytest.mark.parametrize("labels, first", [((1, 1, 0, 0), 0), ((0, 1, 1, 0), 3), ((0, 0, 1, 0), 3)])
+def test_a_mesh1d_whose_labels_are_not_its_run_numbers_has_no_upgrade(labels, first: int) -> None:
+    """R56: a permuted order and one label on two separated runs colour the regions a second time beside the material; the door refuses them (an unconditional
+    ``ValueError`` naming the first cell whose label is not its run number), where it upgraded them to a different region numbering."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.structured import Mesh1D
+
+    edges = np.array([0.0, 0.5, 1.0, 1.5, 2.0])
+    mesh = Mesh1D(CoordSystem.CARTESIAN, edges, np.diff(edges), np.array(labels), (3, 4), {Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()})
+    with pytest.raises(ValueError, match=rf"region label {labels[first]} of cell {first} is not its run number"):
+        structured_of(mesh)
 
 
 def test_the_comparison_reads_one_ulp_as_a_difference() -> None:

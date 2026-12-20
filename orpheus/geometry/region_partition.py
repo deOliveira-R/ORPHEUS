@@ -416,6 +416,21 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
                     raise ValueError(f"the upper end {f.upper.value!r} of the factor on axis {a} is not the box edge {self.box.upper[a]!r}")
         object.__setattr__(self, "factors", factors)
 
+    def coarsest_under(self, colouring: "tuple[int, ...]") -> "tuple[RegionPartition, tuple[int, ...]]":
+        """The coarsest product partition on which ``colouring`` (one label per region, in C order) is constant on each region, with the labels it carries.
+
+        A cut of a factor is kept only where the labels on its two sides differ on some slice of the other factors; the result is unique, because the removal of a cut
+        that no slice sees does not change which other cuts are seen. A colouring of one label is the partition with no cut.
+        """
+        m = np.asarray(colouring).reshape(self.shape)
+        factors = list(self.factors)
+        for i, f in enumerate(self.factors):
+            keep = [j for j in range(len(f.cuts)) if not np.array_equal(np.take(m, j, axis=i), np.take(m, j + 1, axis=i))]
+            blocks = np.split(m, [j + 1 for j in keep], axis=i)
+            m = np.concatenate([np.take(b, [0], axis=i) for b in blocks], axis=i)
+            factors[i] = LevelCuts(f.level, tuple(f.cuts[j] for j in keep), f.lower, f.upper)
+        return RegionPartition(tuple(factors), self.box), tuple(int(x) for x in m.ravel())
+
     def _refuse_an_empty_ring(self, factor: LevelCuts, centre: tuple[float, ...]) -> None:
         r"""Refuse a radial factor with an interval that holds no point of the box: one law for its cuts and its ends.
 

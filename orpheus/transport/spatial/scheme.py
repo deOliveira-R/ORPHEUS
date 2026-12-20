@@ -103,6 +103,19 @@ if TYPE_CHECKING:  # pragma: no cover
     from orpheus.numerics.basis.interval_legendre_basis import TensorProductBasis
     from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.mesh import Axis1D
+    from orpheus.mesh.structured import StructuredMesh
+
+
+def _curved_words_of(mesh: "StructuredMesh") -> list[str]:
+    """The coordinate word of ``mesh`` as a one-element list when some axis of its orbit space is curved (orbit-volume exponent above 1), else empty."""
+    from orpheus.geometry import CoordSystem
+    from orpheus.geometry.domain import coordinate_word
+    from orpheus.mesh.axis import AxisCoord
+
+    quotient = mesh.domain.quotient
+    curved = any(quotient.axis_volume(a).exponent > 1 for a in range(mesh.ndim))
+    chart = {CoordSystem.SPHERICAL: AxisCoord.RADIAL_SPHERICAL, CoordSystem.CYLINDRICAL: AxisCoord.RADIAL_CYLINDRICAL}
+    return [chart[coordinate_word(mesh.domain)].value] if curved else []
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1734,12 +1747,16 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
         Single-moment schemes are unaffected on every chart: the cell
         average's mass is :math:`V/V = 1` whatever the measure.
         """
-        curved = [ax for ax in axes if not ax.has_constant_volume_element]
-        if self.is_multi_moment and curved:
-            kinds = ", ".join(sorted({ax.coord.value for ax in curved}))
+        kinds = sorted({ax.coord.value for ax in axes if not ax.has_constant_volume_element})
+        self._refuse_a_curved_moment_mass(kinds)
+
+    def _refuse_a_curved_moment_mass(self, kinds: "list[str]") -> None:
+        """Refuse the moment mass of a multi-moment closure on the curved charts ``kinds`` (none: nothing to refuse); the one spelling of the refusal."""
+        if self.is_multi_moment and kinds:
+            kinds_text = ", ".join(kinds)
             raise NotImplementedError(
                 f"{type(self).__name__} has no moment mass on a "
-                f"{kinds} axis: the true M/V there is cell-dependent "
+                f"{kinds_text} axis: the true M/V there is cell-dependent "
                 "AND non-diagonal (a spherical pole cell wants "
                 "[[1, 0.5], [0.5, 0.4]]), which a per-axis Axis weight "
                 "vector cannot express.  Returning the Cartesian diagonal "
@@ -1786,7 +1803,23 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
         :meth:`_assert_moment_mass_is_expressible`: the machinery that retires
         that refusal is a frame face for contravariant coefficients, the trial
         coefficient space dressed by the cell Gram (#612).
+
+        ELEGANCE-DEBT[axes-scheme] #646: the axis-tuple form is read by the tests that pass an axis tuple; it retires with them at step 2, and :meth:`moment_axis_over` is the form the carriers read.
         """
+        self._require_a_moment_axis()
+        self._assert_moment_mass_is_expressible(axes)
+        return self._moment_axis_of(len(axes))
+
+    def moment_axis_over(self, mesh: "StructuredMesh") -> "Axis":
+        r"""The within-cell spatial-moment axis of ``mesh``: :meth:`moment_axis`, reading the mesh's axis count and the curvature of its orbit space.
+
+        A mesh is curved along an axis whose orbit volume has an exponent above 1 (:meth:`FlatQuotient.axis_volume <orpheus.geometry.manifold.FlatQuotient.axis_volume>`).
+        """
+        self._require_a_moment_axis()
+        self._refuse_a_curved_moment_mass(_curved_words_of(mesh))
+        return self._moment_axis_of(mesh.ndim)
+
+    def _require_a_moment_axis(self) -> None:
         if not self.is_multi_moment:
             raise NotImplementedError(
                 f"{type(self).__name__} has no moment axis "
@@ -1794,10 +1827,25 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
                 "appends no factor at width 1, so there is no moment axis "
                 "to mint."
             )
+
+    def _moment_axis_of(self, ndim: int) -> "Axis":
         from orpheus.numerics.axis import Axis
 
-        self._assert_moment_mass_is_expressible(axes)
-        return Axis.of_basis(self.cell_basis(len(axes)))
+        return Axis.of_basis(self.cell_basis(ndim))
+
+    def trial_space_over(self, space: "TensorSpace", mesh: "StructuredMesh") -> "TensorSpace":
+        r"""``space`` in this closure's within-cell basis over ``mesh``: :meth:`trial_space`, reading the mesh and not an axis tuple.
+
+        A space whose spatial shape is not ``mesh.shape`` is refused with :class:`ValueError`.
+        """
+        if not self.is_multi_moment:
+            return space
+        spatial = space.axis("spatial").shape
+        if spatial != mesh.shape:
+            raise ValueError(
+                f"{type(self).__name__}.trial_space_over: the space's spatial axis has shape {spatial}, but the mesh has shape {mesh.shape}; pass the mesh the space was built over."
+            )
+        return space.with_axis(Factor.whole_on(self.moment_axis_over(mesh), Kind.MEASURE, VarianceChart.DENSITY))
 
     def trial_space(self, space: "TensorSpace", axes: "tuple[Axis1D, ...]") -> "TensorSpace":
         r"""``space`` in this closure's within-cell basis: :math:`V \otimes V_{\rm moment}`, or ``space`` itself.
@@ -1814,6 +1862,8 @@ class DiscretizationSchemeBase(RegistryMixin, ABC):  # concept: scheme | role: w
         shape is not :func:`~orpheus.mesh.axis.spatial_shape` of ``axes`` is refused with :class:`ValueError`. This is
         the declared edge of machinery not built yet: when a space's spatial axis carries its own chart, ``axes`` is
         read off ``space`` and the second argument, with this refusal, retires.
+
+        ELEGANCE-DEBT[axes-scheme] #646: the axis-tuple form is read by the tests that pass an axis tuple; it retires with them at step 2, and :meth:`trial_space_over` is the form the carriers read.
         """
         if not self.is_multi_moment:
             return space

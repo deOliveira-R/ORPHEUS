@@ -384,14 +384,15 @@ def box_of_axes(axes: tuple[Axis1D, ...]) -> "Box":
     return Box(tuple(float(axis.edges[0]) for axis in axes), tuple(float(axis.edges[-1]) for axis in axes))
 
 
-def roles_of_axes(axes: tuple[Axis1D, ...]) -> "dict[Face, FaceRole]":
+def roles_of_axes(axes: tuple[Axis1D, ...], chart: "CoordSystem | None" = None) -> "dict[Face, FaceRole]":
     """The role of every boundary face of an axis tuple, keyed by the faces of the domain rule and in their order.
 
     The faces are :func:`~orpheus.geometry.domain.face_inventory` of the tuple's box (:func:`box_of_axes`) in the orbit space
     its coordinate system poses, the one rule of the faces of a box: the pole of a solid radial axis is on a wall and has no
     role, the inner face of a hollow one does. Each face's role is read from its axis: the inner tag of a hollow
     :class:`RadialAxisMesh` (``role_inner``, #511: the radial axis has no inner-surface trace) or the role of the endpoint
-    the face is (:func:`face_of_endpoint`). An axis tuple whose declared ends are not those faces is refused.
+    the face is (:func:`face_of_endpoint`). An axis tuple whose declared ends are not those faces is refused. ``chart`` is the coordinate word the tuple poses when it is not
+    the one :func:`coord_system` reads (the (r, z) pair of the door).
     """
     from orpheus.geometry.domain import face_inventory, orbit_space_of
 
@@ -402,7 +403,7 @@ def roles_of_axes(axes: tuple[Axis1D, ...]) -> "dict[Face, FaceRole]":
         for endpoint, role in axis.roles.items():
             declared[face_of_endpoint(i, endpoint)] = role
     box = box_of_axes(axes)
-    inventory = face_inventory(orbit_space_of(coord_system(axes), len(axes)), box)
+    inventory = face_inventory(orbit_space_of(coord_system(axes) if chart is None else chart, len(axes)), box)
     if set(declared) != set(inventory):
         raise ValueError(
             f"the axes declare roles on the faces {[f.name for f in sorted(declared)]}, not on the faces "
@@ -465,7 +466,7 @@ def coord_system(axes: tuple[Axis1D, ...]):
     non_cartesian = [ax.coord for ax in axes if ax.coord is not AxisCoord.CARTESIAN]
     if non_cartesian:
         raise NotImplementedError(
-            f"coord_system: {len(axes)}-D non-Cartesian axes: multi-axis meshes must be all-Cartesian; "
+            f"coord_system: multi-axis meshes must be all-Cartesian; "
             f"got non-Cartesian axis coords {non_cartesian!r}"
         )
     return CoordSystem.CARTESIAN

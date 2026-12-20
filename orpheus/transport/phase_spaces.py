@@ -57,10 +57,8 @@ def trace_faces(mesh) -> tuple[FaceSpec, ...]:
     cell centres of the transverse axes, ascending, as points of the mesh's orbit space (``mesh.orbit_space``), which every face
     carries as its ``space`` and whose section is the frame of its normal.
 
-    SCOPE-BOUNDARY[face-adapter] the faces are read from the mesh's axes by this function; the mesh is not yet posed on a domain whose faces it would read.
-    machinery: the faces of a domain (:attr:`~orpheus.geometry.domain.Domain.faces`) carried by the mesh posed on it
-    ruling: ``.claude/plans/ontology_w1_spec.md`` section 4, contract 2 (amended at the opening of N06); the faces became typed values at the retirement of the face names
-    revisit: when the mesh is posed on a domain
+    ELEGANCE-DEBT[axes-trace] #646: the faces are read from the mesh's axes by this function, a twin of :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`
+    (gated equal); it retires when the CP, MoC and MC meshes read a structured mesh, at step 4 of the flip of the consumers (U9b).
     """
     out = []
     space = mesh.orbit_space

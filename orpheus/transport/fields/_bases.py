@@ -453,7 +453,7 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
                 "— moment-tailed fields live on a transport-method "
                 "mesh (the scheme binds at augmentation)."
             )
-        axis = scheme.moment_axis(mesh.axes)
+        axis = scheme.moment_axis_over(mesh.structured)
         if axis.shape != (n_moments,):
             raise ValueError(
                 f"spatial_moments={spatial_moments_per_axis} requests "
@@ -461,7 +461,7 @@ class BulkField(RolePair, Field):  # concept: member | role: weld | kind: elemen
                 f"masses {axis.shape[0]} — the moment tail is the "
                 "scheme's basis, so only its own width is mintable."
             )
-        return scheme.trial_space(space, mesh.axes)
+        return scheme.trial_space_over(space, mesh.structured)
 
     @staticmethod
     def _spatial_moment_tail_of(space: TensorSpace) -> tuple[int, ...]:

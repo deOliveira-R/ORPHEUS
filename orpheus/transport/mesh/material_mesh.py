@@ -202,8 +202,6 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         refuse_curvilinear_2d(structured)
         self._structured: StructuredMesh = structured
         self._given_mesh = given
-        #: The mesh this carrier was given, as it was given (see the class docstring: an interim that retires with the old mesh classes; the carrier never reads it).
-        self.mesh: Any = given
         # ``materials`` is REQUIRED: a MaterialMesh without materials has no ``ng`` and no XS field, an illegal state; it is parsed at THIS boundary into the stage-1
         # :class:`~orpheus.data.materials.Materials` declaration (a bare ``{id: Mixture}`` dict is admitted and normalized once).
         self.materials: "Materials" = Materials.of(materials)
@@ -226,6 +224,14 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
     def structured(self) -> StructuredMesh:
         """The mesh this carrier reads."""
         return self._structured
+
+    @property
+    def mesh(self) -> Any:
+        """The mesh this carrier was given, as it was given: a read-only view of the one slot that holds it. No code of the carrier reads it.
+
+        ELEGANCE-DEBT[given-mesh] #646: retires with the old mesh classes at step 5 of the flip of the consumers (U9b), where the mesh is the structured mesh.
+        """
+        return self._given_mesh
 
     @property
     def mat_map(self) -> np.ndarray:

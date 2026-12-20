@@ -221,6 +221,7 @@ class Mesh1D(ContentIdentity):  # concept: mesh | role: weld | kind: set | welde
         widths = np.diff(edges)
         centers = 0.5 * (edges[:-1] + edges[1:])
         areas = orbit_space_of(self.coord, 1).orbit_volume.at(edges)
+        areas.flags.writeable = False
         for name, value in (
             ("edges", edges), ("volumes", volumes), ("region_ids", region_ids),
             ("region_materials", region_materials), ("face_roles", face_roles), ("widths", widths), ("centers", centers),
@@ -854,9 +855,9 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
             return True
         return isinstance(factor.upper, Bounded) and crossed(factor.upper.value, False, True)
 
-    @property
+    @functools.cached_property
     def areas(self) -> np.ndarray:
-        """The area of the level set at each edge of a body of one axis (:meth:`OrbitVolume.at`), derived on each read; not defined above one axis.
+        """The area of the level set at each edge of a body of one axis (:meth:`OrbitVolume.at`), derived on the first read and read-only (one array, as :attr:`is_exact` is one value); not defined above one axis.
 
         SCOPE-BOUNDARY[guard] the face measures of a mesh of more than one axis are not built: a refusal stands where they would be read.
         machinery: one array of face measures per axis and side (the density of the axis at its edges times the cell measures of the other axes)
@@ -865,7 +866,9 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         """
         if self.ndim != 1:
             raise ValueError(f"StructuredMesh.areas: the area of a face is read on a body of one axis, this mesh has {self.ndim}")
-        return self.domain.quotient.axis_volume(0).at(self._edges[0])
+        areas = np.array(self.domain.quotient.axis_volume(0).at(self._edges[0]))
+        areas.setflags(write=False)
+        return areas
 
     def per_cell(self, region_values: "np.typing.ArrayLike") -> np.ndarray:
         """A per-region table read out to the cells."""
