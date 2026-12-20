@@ -739,7 +739,7 @@ from the widths at each read would give a second spelling of one quantity.
 .. _domain-structured-mesh:
 
 The mesh: a second partition of the domain's box, with a stored measure per axis
---------------------------------------------------------------------
+--------------------------------------------------------------------------------
 
 A :class:`~orpheus.mesh.structured.StructuredMesh` is a domain, a second partition of the same box (the cells) and one array of cell measures per axis.
 The cells are a product of bounded intervals, one factor per axis of the box in order, so a cell is a box and a distance level (a region of a radial
