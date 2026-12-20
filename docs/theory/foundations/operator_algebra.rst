@@ -11075,6 +11075,104 @@ postings that build its right-hand side.
 
 
 
+.. _ends-census:
+
+The ends census
+===============
+
+What it measures
+----------------
+
+An operator is a map between two spaces, and the mathematics assigns it those spaces: the ends of an operator are the space
+where its input lives (the domain) and the space where its output lives (the codomain). The ends census asks, for every
+concrete class of :class:`~orpheus.numerics.operator.LinearOperator`, whether its instances declare both ends and whether
+the ends they declare are the ones the mathematics assigns. It is read by one script, ``tools/ontology/w2_donewhen.py``, on
+the instruments of ``tests/_harness/operator_ends.py``: one walker, one verdict function, one table of the role each atom
+class plays, and one table of the stored shortcuts.
+
+The verdict of one instance is one of six words, in the order in which the worst of them wins for a class: *wrong space* (an
+end carries no axis of the four spaces of its hub), *wrong variance* (the ends are on the right axes with the wrong kind or
+chart for the role the class plays, for instance a transport atom whose codomain is its own domain), *no ends* (an end is
+undeclared), *undecided* (the instance sits outside every hub, or its role lies outside the flux, source, importance and
+response square), *unplaced* (an identity or a zero that awaits its ends from a neighbour; read only for a class under the
+canonical-map head, which does not exist yet, so the word is not read today) and *FITS*. The role table has five values:
+``arrow`` (declared ``a -> b`` on two of the four spaces), ``same``, ``partner``, ``free`` and ``outside``; it has no scalar
+value, because the identity and the zero read ``free``.
+
+The population
+--------------
+
+The population is a walk. It starts from the seeds (the problems of the W1 fixtures, their derived members, the solver and
+the splitting built from them, the frame operators, a few operators that no production path builds, and the mesh-free
+realized-sum seed), follows every attribute of an ``orpheus`` object and every container, and collects each
+:class:`~orpheus.numerics.operator.LinearOperator` once. It then asks each instance found for its adjoint, its inverse and
+its dual, and walks the answers (one pass; the walk reports it if its node cap is hit). The classes are the mechanical walk of
+the subclasses of ``LinearOperator`` under ``orpheus/``: 79 classes, 69 of them concrete, 31 of those defined in
+``numerics/``. The walk reaches 69 of the 69 concrete classes.
+
+The seeds are mesh-free: no seed calls a mesh constructor, so the hubs that need one (the box with a mixed wall, the slab with
+both faces reflective, the diffusion slab with albedo-one walls, which the exploratory instrument built) are not in the
+population; they are owed after the mesh rewrite. The population at this tip has 3095 instances, 516 structural and 2579
+reached through a derived form. The mesh-built hubs hold 1098 instances in the exploratory walk of 4171, which is where the
+difference comes from: the realized-sum seed contributes 22 instances to the 3073 of the fixtures alone, and the earlier
+attribution of the 1098 to the realized-sum seed was wrong. The realized-sum seed is judged on the slab hub's four spaces,
+because the trace spaces of a quadrature on the slab's face are what that hub's spaces carry; judged with no hub it would
+read *undecided* and take four classes from FITS with it.
+
+The instance counts are a record and not a law: the fixtures the instruments read are rewritten by later units, so each
+count is the reading of the tip it was taken at. The script prints them, the literal ``RECORD`` of the harness holds them,
+and one command re-records them in place::
+
+    ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py --record
+
+What is pinned hard is what survives a change of fixtures: the classes the walk reaches, the verdict of each, the three
+planted controls of the verdict function (an atom declared on the wrong space, on the dual of its own domain, and with a
+literal ``None`` end), the keys of the role table, and the leaking set of the shortcut table below.
+
+The readings today
+------------------
+
+Of the 69 concrete classes, 15 read FITS, 22 wrong variance, 10 wrong space, 9 no ends and 13 undecided; of the 31 defined in
+``numerics/``, 8 read FITS, 6 wrong variance, 6 wrong space, 8 no ends and 3 undecided. The 22 classes that read wrong
+variance are transport and sweep atoms whose ends the transport wave re-binds; this page does not count them as a defect of
+the operator algebra. Nine classes read no ends: ``ConstantMultiplier``, ``DiagonalOperator``, ``IdentityOperator``,
+``PointwiseOperator`` and ``ZeroOperator``, whose ends are the space of a field or are placed by a neighbour, and
+``RadialCharacteristicReconstruction``, ``RankOneOperator``, ``TensorProductOperator`` and ``TraceRestrictionOperator``,
+which await ends from no neighbour; the second four are the ones the script counts as awaiting no ends.
+
+Three more rows are read from the tree. Eight classes of ``numerics/`` assign ``self._domain`` or ``self._codomain`` by hand
+(read by parsing the sources), and none is a subclass of the stored-ends base, which does not exist yet. The sum of the
+identity with an operator that is not an endomorphism builds today: ``I + A`` for ``A`` from one space to a different one
+builds as a sum and raises only when applied, and ``Ab + I`` for an operator from a space to its dual builds and applies
+silently. ``ConstantMultiplier`` has one definition and two readers in the tests. The concept of the canonical maps, under
+which the identity and the zero will sit, has no class yet.
+
+The shortcut table
+------------------
+
+A shortcut returns a stored object where a round trip would compute it: ``A.H.H`` is ``A``. It is exact when the stored
+object and the computed one agree on the quotient of the space by the kernel of its metric. Twenty-seven sites of the code
+are read, each on a space of full rank and on singular spaces, three ways: on the whole chart, on the two-sided live block
+(inputs and outputs restricted to the coordinates the metric sees), and on the codomain-side live block, which restricts the
+output only and measures the leak :math:`P_W A (I - P_V)` of an operator that sends a kernel direction into the live ones.
+The two-sided block cannot see a leak, because it restricts the input too, so the computed double adjoint equals the
+operator there whether or not the operator leaks; the codomain-side block is the reading that does. On the singular space the
+codomain-side block reads inexact at five sites: the double adjoint, the swap of the adjoint and the inverse, and the three
+posings that inherit the double adjoint. The stored pullback pair of the axis retraction is read and recorded and is excluded
+from every target.
+
+What it cannot see
+------------------
+
+The census reads the ends an instance declares, and not whether the operator acts as its ends say; the apply test of the
+exploratory instrument is not ported. A class reads FITS if every instance that was found reads FITS, so a class that the
+seeds reach only through a well-formed instance reads FITS whatever the other instances of the same class would read. The
+role table is an input and not a finding: a class missing from it reads undecided. The walk reaches what the seeds reach and
+the derived forms of what it reaches in one pass, so an operator that only a mesh-built hub holds is not in the population, and
+an instance that only a derivation of a derivation holds is not found. The role of an instance is judged against the four
+spaces of the hub its seed names, so an instance built outside every hub is undecided and says nothing about its ends.
+
+
 .. _operator-algebra-history:
 
 Development history
