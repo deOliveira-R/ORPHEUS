@@ -33,11 +33,11 @@ pytestmark = pytest.mark.foundation
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
-#: The printed table before A1: DW-A2, A3, A4, A5, A12 MISSED, DW-A1 MET (a record of the tip's reading), the owned rows OWNED.
+#: The printed table after A1: DW-A1, A2, A3 MET, A4, A5, A12 MISSED, the owned rows OWNED.
 PINNED_ROWS = (
-    'DW-A1 | 69 of 69 concrete classes reached, not reached: none; all 69: off-square 14, wrong space 4, wrong variance 25, no ends 9, undecided 1, FITS 16; numerics/ 31: off-square 4, wrong space 4, wrong variance 5, no ends 8, undecided 1, FITS 9; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects); 47 objects of 14 classes are built outside every hub and set no verdict | MET',
-    'DW-A2 | 4 of 9 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator, TraceRestrictionOperator | MISSED',
-    'DW-A3 | hand-assigning 8: CoupledOperator, CrossGramInverse, OperatorSum, PermutationOperator, SparseAssembledOperator, SystemRestrictionOperator, TraceRestrictionOperator, ZeroMorphism; subclasses of StoredEndsOperator in numerics/ 0 | MISSED',
+    'DW-A1 | 67 of 67 concrete classes reached, not reached: none; all 67: off-square 14, wrong space 4, wrong variance 23, no ends 8, undecided 2, FITS 16; numerics/ 31: off-square 4, wrong space 4, wrong variance 5, no ends 7, undecided 2, FITS 9; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects); 51 objects of 14 classes are built outside every hub and set no verdict | MET',
+    'DW-A2 | 3 of 8 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator | MET',
+    'DW-A3 | hand-assigning 3: CoupledOperator, OperatorSum, SystemRestrictionOperator; subclasses of StoredEndsOperator in numerics/ 5: CrossGramInverse, PermutationOperator, SparseAssembledOperator, TraceRestrictionOperator, ZeroMorphism | MET',
     'DW-A4 | I + A: built, apply raised ValueError; Ab + I: built, applies; 0 + A: built, applies; I + B: built, applies | MISSED',
     'DW-A5 | ConstantMultiplier: 1 class definition, 2 isinstance readers (orpheus/, tests/, tools/) | MISSED',
     'DW-A6 | SA-6 and NM-3: the strict xfail rows that the one adjoint flips (owned by the prototype, not read here) | OWNED',
@@ -49,7 +49,7 @@ PINNED_ROWS = (
     'DW-A12 | 0 classes under concept canonical_map (CanonicalMap does not exist) | MISSED',
 )
 #: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).
-PINNED_DIRECTION = 'CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: 596 of 834 Riesz-leg objects are judged by their law, and 596 of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED'
+PINNED_DIRECTION = 'CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: 596 of 836 Riesz-leg objects are judged by their law, and 596 of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED'
 PINNED_CENSUS = 'CENSUS-riesz-duals | flux.dual() is not the response space on 6 of 8 hubs (sn_box, sn_box_p1, sn_cylinder, sn_slab, sn_slab_anisotropic, sn_sphere); 792 of 826 Riesz-leg objects stand on them | MEASURED'
 
 
@@ -125,13 +125,13 @@ def test_each_row_has_a_control_that_the_tree_does_not_supply():
 
 
 def test_a_script_that_prints_met_for_a_missed_row_is_not_the_pinned_table():
-    """Mutation (5), in-process: DW-A2's reading is read as at target; the printed line differs from the literal."""
+    """Mutation (5), in-process: DW-A4's reading is read as at target; the printed line differs from the literal."""
     mod = script()
-    rows = tuple(dataclasses.replace(r, target=lambda reading: True) if r.id == "DW-A2" else r for r in mod.build_rows())
+    rows = tuple(dataclasses.replace(r, target=lambda reading: True) if r.id == "DW-A4" else r for r in mod.build_rows())
     lines, _ = mod.run(ROOT, rows=rows, population=_population(), shortcuts=_shortcuts())
     printed = [l for l in lines if l.startswith("DW-")]
     assert printed != list(PINNED_ROWS)
-    assert [p for p, q in zip(printed, PINNED_ROWS) if p != q] == [PINNED_ROWS[1].replace("| MISSED", "| MET")]
+    assert [p for p, q in zip(printed, PINNED_ROWS) if p != q] == [PINNED_ROWS[3].replace("| MISSED", "| MET")]
 
 
 def test_the_script_exits_2_with_no_tree_and_with_a_tree_that_is_not_one():

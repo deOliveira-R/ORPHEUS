@@ -234,13 +234,13 @@ def test_the_inflow_tier_keeps_the_ordinates_that_point_inward_and_the_outflow_t
     assert np.all(mu_x(_kept(_tiers(quad, trace, Face(0, +1))["outflow"])) > 0.0)
 
 
-def test_the_restriction_constructor_by_indices_still_constructs_unbound():
+def test_the_restriction_constructor_by_indices_requires_its_ends():
     from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 
     quad, trace = _setup("product(4,4)")
     kept = _kept(_tiers(quad, trace, Face(0, -1))["outflow"])
-    bare = TraceRestrictionOperator(kept, n_total=int(quad.n_ordinates))
-    assert bare.domain is None and bare.codomain is None
+    with pytest.raises(TypeError, match="missing 2 required keyword-only arguments: 'domain' and 'codomain'"):
+        TraceRestrictionOperator(kept, n_total=int(quad.n_ordinates))
 
 
 @pytest.mark.parametrize("indices", [(3, 1, 5), (1, 3, 3), (-1, 2), ()], ids=["unsorted", "repeated", "negative", "empty"])

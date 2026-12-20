@@ -32,7 +32,7 @@ one, so it belongs to the algebra.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, TypeVar, cast
+from typing import TYPE_CHECKING, Optional, TypeVar, cast, overload
 
 import numpy as np
 
@@ -43,6 +43,7 @@ from orpheus.numerics.operator import (
     MissingAdjoint,
     NotInvertible,
     PointwiseOperator,
+    StoredEndsOperator,
     TensorProductOperator,
     adjointable,
 )
@@ -67,7 +68,7 @@ __all__ = [
 ]
 
 
-class PermutationOperator(LinearOperator):  # concept: restrict | role: arm | kind: morphism.operator
+class PermutationOperator(StoredEndsOperator):  # concept: restrict | role: arm | kind: morphism.operator
     r"""Index permutation along a configurable axis: :math:`(P x)_i = x_{\pi(i)}`.
 
     For a permutation :math:`\pi : \{0, \ldots, N-1\} \to \{0, \ldots, N-1\}`
@@ -127,8 +128,8 @@ class PermutationOperator(LinearOperator):  # concept: restrict | role: arm | ki
     axis
         Tensor axis along which the permutation acts. The operator
         broadcasts on every other axis.
-    domain, codomain : FunctionSpace, optional
-        The spaces this permutation maps between. For the SN deck
+    domain, codomain : FunctionSpace
+        The spaces this permutation (both required keywords) maps between. For the SN deck
         transformation — a specular mirror realized as a **length-1 chain**
         (campaign step G6.3, issue **#330**) — these are
         :math:`\Gamma_+(f)` and :math:`\Gamma_-(f)`, and binding them is
@@ -153,8 +154,8 @@ class PermutationOperator(LinearOperator):  # concept: restrict | role: arm | ki
     def __init__(
         self, perm: np.ndarray, axis: int = 0,
         *,
-        domain: Optional[FunctionSpace] = None,
-        codomain: Optional[FunctionSpace] = None,
+        domain: FunctionSpace,
+        codomain: FunctionSpace,
     ) -> None:
         perm = np.asarray(perm, dtype=np.intp)
         if perm.ndim != 1:
@@ -176,22 +177,16 @@ class PermutationOperator(LinearOperator):  # concept: restrict | role: arm | ki
         self.inverse_perm = np.argsort(perm)
         self.axis = int(axis)
         self.n = n
-        self._domain = checked_space_extent(
-            domain, n, axis=self.axis,
-            owner="PermutationOperator", role="domain",
+        super().__init__(
+            domain=checked_space_extent(
+                domain, n, axis=self.axis,
+                owner="PermutationOperator", role="domain",
+            ),
+            codomain=checked_space_extent(
+                codomain, n, axis=self.axis,
+                owner="PermutationOperator", role="codomain",
+            ),
         )
-        self._codomain = checked_space_extent(
-            codomain, n, axis=self.axis,
-            owner="PermutationOperator", role="codomain",
-        )
-
-    @property
-    def domain(self) -> Optional[FunctionSpace]:
-        return self._domain
-
-    @property
-    def codomain(self) -> Optional[FunctionSpace]:
-        return self._codomain
 
     def apply(self, x: np.ndarray) -> np.ndarray:
         return np.take(x, self.perm, axis=self.axis)
@@ -229,12 +224,20 @@ class PermutationOperator(LinearOperator):  # concept: restrict | role: arm | ki
         """
         return PermutationOperator(
             self.inverse_perm, axis=self.axis,
-            domain=self._codomain, codomain=self._domain,
+            domain=self.codomain, codomain=self.domain,
         )
 
     @property
     def is_adjointable(self) -> bool:
         return True
+
+
+@overload
+def checked_space_extent(space: _S, expected: int, *, axis: int = 0, owner: str, role: str) -> _S: ...
+
+
+@overload
+def checked_space_extent(space: None, expected: int, *, axis: int = 0, owner: str, role: str) -> None: ...
 
 
 def checked_space_extent(
@@ -301,7 +304,7 @@ def checked_space_extent(
     return space
 
 
-class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm | kind: morphism.operator
+class TraceRestrictionOperator(StoredEndsOperator):  # concept: restrict | role: arm | kind: morphism.operator
     r"""Restriction onto an index subset along an axis:
     :math:`(\gamma_S x)_i = x_{S(i)}`.
 
@@ -403,14 +406,13 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
     axis : int
         Axis to gather along. Trailing axes broadcast, so this composes as
         a :class:`~orpheus.numerics.operator.TensorProductOperator` factor.
-    domain : FunctionSpace, optional
-    codomain : TensorSpace, optional
-        The spaces this restriction maps between — for a boundary trace,
+    domain : FunctionSpace
+    codomain : TensorSpace
+        The spaces this restriction maps between (both required keywords) — for a boundary trace,
         :math:`\gamma_\pm : \Gamma(f) \to \Gamma_\pm(f)`. Binding them is what
         makes ``.H`` the **Hilbert** adjoint :math:`G_V^{-1}\gamma^{\mathsf T}G_W`
         rather than the bare Euclidean transpose, and what lets ``@`` refuse a
-        mis-composed chain; unbound, both metric applications are silently
-        skipped (campaign step G6.3, issue **#330**).
+        mis-composed chain (campaign step G6.3, issue **#330**).
 
         ⭐ **Checked against** ``n_total`` **and** ``indices`` **at
         construction**, so the space and the length cannot disagree. That
@@ -430,8 +432,8 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
     def __init__(
         self, indices: np.ndarray, n_total: int, axis: int = 0,
         *,
-        domain: Optional[FunctionSpace] = None,
-        codomain: Optional[TensorSpace] = None,
+        domain: FunctionSpace,
+        codomain: TensorSpace,
     ) -> None:
         idx = np.asarray(indices, dtype=np.intp)
         if idx.ndim != 1:
@@ -466,10 +468,9 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         self.indices = idx
         self.n_total = n_total
         self.axis = int(axis)
-        self._domain = self._checked_space(domain, n_total, "domain")
-        self._codomain = self._checked_space(codomain, idx.size, "codomain")
-        if self._codomain is not None:
-            self._check_codomain_rows(self._codomain)
+        checked_codomain = self._checked_space(codomain, idx.size, "codomain")
+        super().__init__(domain=self._checked_space(domain, n_total, "domain"), codomain=checked_codomain)
+        self._check_codomain_rows(checked_codomain)
 
     @classmethod
     def onto(cls, view: "TensorSpace", summand: "TensorSpace") -> "TraceRestrictionOperator":
@@ -502,9 +503,7 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         slot = summand.labels.index("angular")
         return cls(np.asarray(indices, dtype=np.intp), summand.shape[slot], axis=slot, domain=summand, codomain=view)
 
-    def _checked_space(
-        self, space: Optional[_S], expected: int, role: str,
-    ) -> Optional[_S]:
+    def _checked_space(self, space: _S, expected: int, role: str) -> _S:
         """Refuse a space whose extent along :attr:`axis` contradicts the length."""
         return checked_space_extent(
             space, expected,
@@ -538,23 +537,13 @@ class TraceRestrictionOperator(LinearOperator):  # concept: restrict | role: arm
         """
         if "angular" in codomain.labels:
             declared = codomain.axis("angular").restriction
-            parent = self._domain.axis("angular").index_set_key if isinstance(self._domain, TensorSpace) and "angular" in self._domain.labels else None
+            parent = self.domain.axis("angular").index_set_key if isinstance(self.domain, TensorSpace) and "angular" in self.domain.labels else None
             if declared is not None and (declared.indices != tuple(int(i) for i in self.indices) or (parent is not None and declared.parent_key != parent)):
                 raise ValueError(
                     f"TraceRestrictionOperator: the bound codomain {codomain!r} keeps the angular rows {list(declared.indices)} of its parent "
                     f"axis, but this gather reads rows {self.indices.tolist()} of the domain's angular axis — same extent, different rows "
                     f"or the rows of another angular axis. The view's positions_of would answer a row order the gather does not emit (ERR-077)."
                 )
-
-    @property
-    def domain(self) -> Optional[FunctionSpace]:
-        r""":math:`\Gamma(f)` — the full space restricted FROM, when bound."""
-        return self._domain
-
-    @property
-    def codomain(self) -> Optional[TensorSpace]:
-        r""":math:`\Gamma_\pm(f)` — the subspace restricted ONTO, when bound."""
-        return self._codomain
 
     @property
     def n_restricted(self) -> int:

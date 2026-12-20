@@ -23,6 +23,7 @@ import pytest
 
 from orpheus.numerics.elementary_operators import DiagonalOperator, PermutationOperator
 from orpheus.numerics.operator import IdentityOperator, InverseOperator, NotInvertible, OperatorSum, TensorProductOperator
+from tests._harness.operator_spaces import permutation_on
 
 pytestmark = pytest.mark.foundation
 
@@ -45,7 +46,7 @@ _X54 = _RNG.standard_normal((5, 4))
 def _rows():
     """(name, A, closed_form_inverse, x, nulp) registry — §12.1."""
     diag = DiagonalOperator(_C7, shape=(7,), spans=(0,))
-    perm = PermutationOperator(_P7)
+    perm = permutation_on(_P7)
     return [
         ("diagonal", diag, lambda q: q / _C7, _X7, 2),
         ("identity", IdentityOperator(), lambda q: q, _X7, 0),
@@ -70,7 +71,7 @@ def _rows():
         (
             "tensor_diag_perm",
             TensorProductOperator(
-                (DiagonalOperator(_C5, shape=(5, 4), spans=(0,)), PermutationOperator(_P4, axis=1))
+                (DiagonalOperator(_C5, shape=(5, 4), spans=(0,)), permutation_on(_P4, axis=1))
             ),
             lambda q: np.take(q / _C5[:, None], np.argsort(_P4), axis=1),
             _X54,
@@ -132,7 +133,7 @@ def test_i2_scaled():
 
 def test_i2_product_reversed():
     """(AB)⁻¹ = B⁻¹A⁻¹ on a NON-commuting pair (§12.2 — order-swap teeth)."""
-    D, P = DiagonalOperator(_C7, shape=(7,), spans=(0,)), PermutationOperator(_P7)
+    D, P = DiagonalOperator(_C7, shape=(7,), spans=(0,)), permutation_on(_P7)
     lhs = (D @ P).inverse().apply(_X7)
     rhs = P.inverse().apply(D.inverse().apply(_X7))
     np.testing.assert_array_almost_equal_nulp(lhs, rhs, nulp=2)
@@ -142,7 +143,7 @@ def test_i2_involution_per_type():
     """(A⁻¹)⁻¹ = A, in each type's OWN strongest form (§12.0/§12.2)."""
     D = DiagonalOperator(_C7, shape=(7,), spans=(0,))
     assert D.inverse().inverse() is D  # InverseOperator: OBJECT identity
-    P = PermutationOperator(_P7)
+    P = permutation_on(_P7)
     np.testing.assert_array_equal(P.inverse().inverse().perm, P.perm)  # exact
     sc = _ALPHA * D
     np.testing.assert_array_almost_equal_nulp(  # Scaled: action (1/(1/α))
@@ -180,7 +181,7 @@ def test_a_sum_has_no_inverse_its_split_has_a_green():
     own forward."""
     from orpheus.numerics.green_operator import GreenOperator
 
-    D, N = DiagonalOperator(_C7, shape=(7,), spans=(0,)), 0.25 * PermutationOperator(_P7)
+    D, N = DiagonalOperator(_C7, shape=(7,), spans=(0,)), 0.25 * permutation_on(_P7)
     s = D - N
     with pytest.raises(NotInvertible, match="GreenOperator\\(M, N\\)"):
         s.inverse()
@@ -217,7 +218,7 @@ def test_product_inverse_accepts_seeded_apply():
     ``InverseOperator``'s mixin ``apply(x, /, *, initial_guess=None)``).
     The equality is the designed-green accept-and-ignore proof — the seed
     changes nothing, exactly like the exact leaves."""
-    D, P = DiagonalOperator(_C7, shape=(7,), spans=(0,)), PermutationOperator(_P7)
+    D, P = DiagonalOperator(_C7, shape=(7,), spans=(0,)), permutation_on(_P7)
     inv = (D @ P).inverse()
     q = _RNG.standard_normal(7)
     out = inv.apply(q, initial_guess=q)  # <-- TypeError pre-#285
@@ -233,7 +234,7 @@ def test_product_inverse_value_and_involution():
     reddens. Reference spelled through the factors' canonical inverses
     (carve P4: Permutation.solve retired; ``P.inverse().apply`` is the
     SAME integer gather, bit-identical)."""
-    D, P = DiagonalOperator(_C7, shape=(7,), spans=(0,)), PermutationOperator(_P7)
+    D, P = DiagonalOperator(_C7, shape=(7,), spans=(0,)), permutation_on(_P7)
     prod = D @ P
     inv = prod.inverse()
     assert type(inv) is InverseOperator  # the generic member, not a raw product
@@ -250,7 +251,7 @@ def test_algebra_closed_inverses_unchanged():
     inverse is a first-class FORWARD in the same closed family (a perm's
     inverse IS a perm). #285 does NOT route these through InverseOperator
     (documented in ``OperatorProduct.inverse``; not gated for seed)."""
-    assert type(PermutationOperator(_P7).inverse()) is PermutationOperator
+    assert type(permutation_on(_P7).inverse()) is PermutationOperator
     assert type(IdentityOperator().inverse()) is IdentityOperator
     # S2: (2D)⁻¹ is the one-term combination ½·D⁻¹ (ruling 51), equal to the
     # same combination spelled directly (the inverse arrow keyed by its inner).

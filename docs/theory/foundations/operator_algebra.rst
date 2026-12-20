@@ -702,17 +702,23 @@ question (``scratch/_definitions/round2/domain_census2.py``, which
 separates the homonyms).
 
 **Where it is realised.** The contract is the two abstract properties of
-:class:`~orpheus.numerics.operator.LinearOperator`. The transport layer's
-concrete base is
+:class:`~orpheus.numerics.operator.LinearOperator`. The one mechanism that
+stores the two ends is
+:class:`~orpheus.numerics.operator.StoredEndsOperator`, an abstract
+dataclass whose two ends are **keyword-only, mandatory and write-once**
+(``TraceRestrictionOperator``, ``PermutationOperator``,
+``SparseAssembledOperator``, ``CrossGramInverse`` and ``ZeroMorphism`` of
+``numerics/`` are its leaves, and a construction with an end missing
+raises ``TypeError``); the transport layer's concrete base is
 :class:`~orpheus.transport.operators.bound_operator.BoundOperator`, a
-dataclass whose two ends are **keyword-only, mandatory and write-once**:
-keyword-only so that both ends are NAMED at every exact-constructor site,
+subclass of it that adds the per-end energy-extent check below.
+The ends are keyword-only so that both ends are NAMED at every exact-constructor site,
 which makes the domain/codomain swap (the ERR-002 / ERR-076 family, which
 type-checks and yields a well-formed *reversed* arrow only a reciprocity
 gate would catch) unspellable without a visible mistake; write-once so
 that ``op.domain = other`` cannot re-bind an arrow after construction
 (``dataclasses.replace`` builds a new binding and re-runs every
-admission). The base also supplies a per-end energy-extent admission,
+admission). The transport subclass also supplies a per-end energy-extent admission,
 which the multiplication and isotropic-transfer bindings call (`[M]`
 2026-09-22: 3 call sites in 2 modules; the transfer, scattering,
 :math:`(n,2n)`, fission and lift bindings do not call it).
@@ -11117,27 +11123,27 @@ The population
 --------------
 
 The population is a walk. It starts from the seeds, follows every attribute of an ``orpheus`` object and every container, and
-collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 66 of the 79 operator classes define no
+collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 67 of the 80 operator classes define no
 equality, and the identity of the object is also the guard against a cycle, so what is counted are objects and not distinct
 operators (36 identity objects stand on one pair of ends, ``None`` and ``None``). It then asks each object found for its adjoint, its inverse and its
 dual, and walks the answers (one pass; the walk reports it if its node cap is hit, and reports the walks stopped at its depth
 cap of 14, and the number of derived forms the operators refuse, by reason). The classes are the mechanical walk of the
-subclasses of ``LinearOperator`` under ``orpheus/``: 79 classes, 69 of them concrete, 31 of those defined in ``numerics/``. The
-walk reaches 69 of the 69 concrete classes.
+subclasses of ``LinearOperator`` under ``orpheus/``: 80 classes, 67 of them concrete, 31 of those defined in ``numerics/``. The
+walk reaches 67 of the 67 concrete classes.
 
 A seed carries the hub whose spaces it is built on, and that is a fact the gates assert for the seeds the harness builds from spaces: every
 object such a seed holds has its ends among the end spaces the hub's own fixture builds (the assertion cannot fail for a seed the fixture
 builds, which defines those end spaces). The seeds are the problems of the W1 fixtures (which call mesh constructors, ``Mesher``,
 ``Mesh2D`` and ``DiffusionMesh``, themselves), the solver and the splitting built from them, the frame operators, and a few operators that no
-production path builds. The realized-sum seed is made of the slab fixture's own boundary operators and the four ``direct_`` seeds (a bound,
-a composite bound, a transfer and an isotropic transfer) are built on the slab's spaces, so all five are keyed to the slab hub. A seed that
+production path builds. The realized-sum seed is made of the slab fixture's own boundary operators and the two ``direct_`` seeds (a transfer
+and an isotropic transfer) are built on the slab's spaces, so all three are keyed to the slab hub. A seed that
 belongs to no hub is keyed to none: its objects are counted beside their class and set no verdict, and a class reads *undecided* only when it
-has no object on a hub. 47 objects of 14 classes are built outside every hub; four classes are judged only through such seeds
+has no object on a hub. 51 objects of 14 classes are built outside every hub; four classes are judged only through such seeds
 (``ConstantMultiplier``, ``CrossGramInverse``, ``PointwiseOperator`` and ``TraceRestrictionOperator``). The hubs that a mesh rewrite will add
 (the box with a mixed wall, the slab with both faces reflective, the diffusion slab with albedo-one walls) are not seeded until the mesh
 rewrite lands; the opening of the wave measured their object counts on 2026-12-19 in a walk outside the tracked tree, and that figure is not
-reproduced here. The population, read on the ``orpheus/`` tree of the base ``84916318c`` (which this unit does not change), has 3095 objects,
-516 structural and 2579 reached through a derived form; the realized-sum seed contributes 22 objects to the 3073 of the fixtures alone.
+reproduced here. The population, read on the ``orpheus/`` tree after the stored-ends unit (A1), has 3097 objects,
+514 structural and 2583 reached through a derived form; the realized-sum seed contributes 22 objects to the 3075 of the fixtures alone.
 
 The object counts are a record and not a law: the fixtures the instruments read are rewritten by later units, so each count is
 the reading of the tip it was taken at. The script prints them, the literal ``RECORD`` of the harness holds them, and one command
@@ -11156,21 +11162,21 @@ The readings today
 
 A class reads as a pair: the worst verdict over its objects on the square that stand on a hub, and ``k of N`` objects off the square; it
 reads *off-square* alone only when every one of its hub-keyed objects is off. Objects built outside every hub are counted beside the class and
-do not set its verdict. On the ``orpheus/`` tree of the base ``84916318c``, of the 69 concrete classes, 16 read FITS, 25 wrong variance, 4 wrong space,
-14 off-square, 9 no ends and 1 undecided; of the 31 defined in ``numerics/``, 9 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 8 no
-ends and 1 undecided. Twenty-seven classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
+do not set its verdict. On the ``orpheus/`` tree after unit A1, of the 67 concrete classes, 16 read FITS, 23 wrong variance, 4 wrong space,
+14 off-square, 8 no ends and 2 undecided; of the 31 defined in ``numerics/``, 9 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 7 no
+ends and 2 undecided. Twenty-seven classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
 square lacks: a Legendre or harmonic moment axis (the frame, harmonic, Legendre and window classes, whose role is off the square by
 definition, and the moment-space objects of the fission, scattering, N2N, Riesz-leg, adjoint and dual classes) or a ``cells`` and ``corner``
 index (the coupled, Green, matrix-inverse and radial-characteristic classes and the objects of the operator sum, product, adjoint, inverse
 and dual on them). The wrapper classes (the operator sum, the operator product, the adjoint, the inverse and the dual) are the operator
-algebra: their laws are pinned by the planted atoms. The classes that read wrong variance are the transport, diffusion, streaming and sweep atoms, the four ``direct_``
+algebra: their laws are pinned by the planted atoms. The classes that read wrong variance are the transport, diffusion, streaming and sweep atoms, the two ``direct_``
 seeds' classes, the flattened operator and the adjoint and the inverse wrappers; this page does not count the atoms as a defect of the operator
 algebra. An end that stands on a restricted trace space (the boundary operators) or a moment space is judged by its labels, kinds and charts and
-not by equality with a space of the hub. Nine classes read no ends:
+not by equality with a space of the hub. Eight classes read no ends:
 ``ConstantMultiplier``, ``DiagonalOperator``, ``IdentityOperator``, ``PointwiseOperator`` and ``ZeroOperator``, whose ends are the
-space of a field or are placed by a neighbour, and ``RadialCharacteristicReconstruction``, ``RankOneOperator``,
-``TensorProductOperator`` and ``TraceRestrictionOperator``, which await ends from no neighbour; the second four are the ones the
-script counts as awaiting no ends.
+space of a field or are placed by a neighbour, and ``RadialCharacteristicReconstruction``, ``RankOneOperator`` and
+``TensorProductOperator``, which await ends from no neighbour; the second three are the ones the
+script counts as awaiting no ends. ``TraceRestrictionOperator`` takes both ends as required keywords and reads *undecided*, being built outside every hub.
 
 One measurement is printed beside the rows and is not a verdict on any leg. On six of the eight hubs (every SN hub: the slab, the
 sphere, the cylinder, the box and the two variants of scattering order one) ``flux.dual()`` is not the hub's response space: on the slab the
@@ -11179,8 +11185,11 @@ flux does not land on the response. The Riesz legs are judged by their own law, 
 the 826 Riesz-leg objects stand on those six hubs. It is an input to the question of kinds of wave W3. On the diffusion and the
 homogeneous hub the duals are the partners.
 
-Three more rows are read from the tree. Eight classes of ``numerics/`` assign ``self._domain`` or ``self._codomain`` by hand
-(read by parsing the sources), and none is a subclass of the stored-ends base, which does not exist yet. The sum of the identity
+Three more rows are read from the tree. Three classes assign ``self._domain`` or ``self._codomain`` by hand
+(read by parsing the sources): ``CoupledOperator`` and ``SystemRestrictionOperator``, which wave W2b re-spells, and ``OperatorSum``, whose ends are stored because
+they are the pair agreed over everything that entered the sum, an absorbed zero included, and not a function of its surviving terms. The five
+other classes that held their ends by hand, ``CrossGramInverse``, ``PermutationOperator``, ``SparseAssembledOperator``, ``TraceRestrictionOperator`` and
+``ZeroMorphism``, are subclasses of :class:`~orpheus.numerics.operator.StoredEndsOperator`, the one mechanism: two required keyword-only ends, each write-once. The sum of the identity
 with an operator that is not an endomorphism builds today: ``I + A`` for ``A`` from one space to a different one builds as a sum
 and raises only when applied, and ``Ab + I`` for an operator from a space to its dual builds and applies silently.
 ``ConstantMultiplier`` has one definition and two readers in the tests. The concept of the canonical maps, under which the

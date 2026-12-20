@@ -49,6 +49,7 @@ from orpheus.numerics.factor import Factor, Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
+from tests._harness.operator_spaces import assembled_on
 
 pytestmark = [pytest.mark.foundation]
 
@@ -245,7 +246,7 @@ class TestAdmission:
 
 class TestTheUnboundChart:
     def test_a_one_d_operand_and_its_payload(self) -> None:
-        op = _sao(_M46, None, None)
+        op = assembled_on(_M46)
         x = np.linspace(-1.0, 1.0, 6)
         assert op.apply(x).shape == (4,)
         X = np.stack([x, 2.0 * x], axis=-1)
@@ -254,7 +255,7 @@ class TestTheUnboundChart:
 
     def test_an_operand_that_only_ravels_to_the_length_is_refused(self) -> None:
         """HEAD ravels a (3, 2) operand into a 6-column matrix; ℝ⁶'s members are 1-D."""
-        op = _sao(_M46, None, None)
+        op = assembled_on(_M46)
         with pytest.raises(NotInCoordinateSpace):
             op.apply(np.ones((3, 2)))
         with pytest.raises(NotInCoordinateSpace):
@@ -340,7 +341,7 @@ class TestHalfPosedIsRefused:
     def test_the_sparse_carrier(self, missing: str) -> None:
         V = weighted_group()
         ends = {"domain": None, "codomain": V} if missing == "domain" else {"domain": V, "codomain": None}
-        with pytest.raises(ValueError, match=r"SparseAssembledOperator\(.*posed on both ends or on neither"):
+        with pytest.raises(TypeError, match=rf"SparseAssembledOperator\.{missing} is a mandatory end"):
             _sao(_M22, **ends)
 
     @pytest.mark.parametrize("missing", ["codomain", "domain"])

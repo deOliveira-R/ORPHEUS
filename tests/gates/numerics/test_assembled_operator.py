@@ -40,6 +40,7 @@ from orpheus.numerics.assembled_operator import (
 from orpheus.numerics.coordinate_space import NotInCoordinateSpace
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.operator import IdentityOperator, MatrixTooLarge
+from tests._harness.operator_spaces import assembled_on
 
 pytestmark = [pytest.mark.foundation]
 
@@ -59,7 +60,7 @@ def _leaf_a() -> SparseAssembledOperator:
             [0.5, 0.0, 8.0],
         ]
     )
-    return SparseAssembledOperator(sparse.csr_array(dense))
+    return assembled_on(sparse.csr_array(dense))
 
 
 def _leaf_b() -> SparseAssembledOperator:
@@ -70,7 +71,7 @@ def _leaf_b() -> SparseAssembledOperator:
             [0.0, 0.0, -4.0],
         ]
     )
-    return SparseAssembledOperator(sparse.csr_array(dense))
+    return assembled_on(sparse.csr_array(dense))
 
 
 # ── The carrier contract ───────────────────────────────────────────────
@@ -98,7 +99,7 @@ class TestSparseAssembledOperator:
         cols = np.array([0, 0, 1])
         vals = np.array([1.5, 2.5, -1.0])
         coo = sparse.coo_array((vals, (rows, cols)), shape=(2, 2))
-        op = SparseAssembledOperator(coo)
+        op = assembled_on(coo)
         np.testing.assert_array_equal(
             op.as_matrix(), np.array([[4.0, 0.0], [0.0, -1.0]])
         )

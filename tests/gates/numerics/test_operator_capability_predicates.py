@@ -41,6 +41,7 @@ from tests._harness.predicates import (
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from tests._harness.operator_spaces import permutation_on
 
 pytestmark = pytest.mark.foundation
 
@@ -154,7 +155,7 @@ def test_sum_predicates_recursive_and_faithful():
 
 def test_product_predicates_recursive_and_faithful():
     """``(AB)`` invertible/adjointable iff BOTH factors."""
-    p_both = DiagonalOperator(_C, shape=(3,), spans=(0,)) @ PermutationOperator(np.array([1, 0, 2]))
+    p_both = DiagonalOperator(_C, shape=(3,), spans=(0,)) @ permutation_on(np.array([1, 0, 2]))
     assert p_both.is_invertible is True and p_both.is_adjointable is True
 
     p_singular = DiagonalOperator(_CZ, shape=(3,), spans=(0,)) @ IdentityOperator()  # one factor singular

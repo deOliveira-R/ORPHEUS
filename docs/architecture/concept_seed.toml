@@ -199,7 +199,7 @@ fingerprint = "blake2b:0756ac4d5623d3addd3c662b9145f94c4732cb32c9fbba464b50a6131
 
 [[seed]]
 class = "orpheus/numerics/frame_faces.py::CrossGramInverse"
-fingerprint = "blake2b:81efc9dfc700e251e34fe3980d79f54630cb5abb4835d4c3e284db87ceb440bb"
+fingerprint = "blake2b:f4043dfff3612d8762ce3e758de21efea371515d422b204a2a66198ba3693655"
 
 [[seed]]
 class = "orpheus/numerics/functional.py::InnerProductFunctional"

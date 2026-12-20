@@ -122,6 +122,7 @@ from orpheus.sn.loss_representation.sweep_graph import (
 from orpheus.sn.loss_representation.sweep_schedule import _octant_sweep
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from orpheus.transport.spatial._ubld import octant_moment_frame_signs
+from tests._harness.operator_spaces import assembled_on
 
 if TYPE_CHECKING:
     from orpheus.sn.problem import SNProblem
@@ -386,7 +387,7 @@ def assemble_ordinate_blocks(
         for g in range(ng):
             vals = _to_global_frame(diag[g].ravel(), rows, cols)
             blocks.append(
-                SparseAssembledOperator(
+                assembled_on(
                     sparse.coo_array(
                         (vals, (rows.copy(), cols.copy())),
                         shape=(n_dof, n_dof),
@@ -438,7 +439,7 @@ def assemble_ordinate_blocks(
         cols = np.concatenate(all_cols)
         vals = _to_global_frame(np.concatenate(all_vals), rows, cols)
         blocks.append(
-            SparseAssembledOperator(
+            assembled_on(
                 sparse.coo_array(
                     (vals, (rows, cols)), shape=(n_dof, n_dof),
                 )

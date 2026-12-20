@@ -485,9 +485,6 @@ class = "orpheus/sn/splitting.py::Splitting"
 [[misplaced]]
 class = "orpheus/specification/exterior.py::WallAmplitudes"
 
-[[misplaced]]
-class = "orpheus/transport/operators/bound_operator.py::BoundOperator"
-
 [[edge]]
 src = "orpheus/homogeneous/solver.py::HomogeneousProblem"
 dst = "orpheus/numerics/pencil.py::OperatorPencil"

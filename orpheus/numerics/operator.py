@@ -67,8 +67,9 @@ surface is METHOD ABSENCE, not an advertising flag. See
 
 from __future__ import annotations
 
-from abc import ABCMeta, abstractmethod
+from abc import ABCMeta, abstractmethod, update_abstractmethods
 from collections.abc import Hashable, Iterable
+from dataclasses import dataclass, field
 from functools import cached_property
 from typing import (
     final,
@@ -124,6 +125,7 @@ _Word = TypeVar("_Word")  # a term of the left fold (an operator, narrowed or no
 
 __all__ = [
     "LinearOperator",
+    "StoredEndsOperator",
     "ZeroMorphism",
     "ZeroOperator",
     "SupportsInverse",
@@ -945,6 +947,77 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         return f"<{cls} domain={d_name} codomain={c_name}{axes}>"
 
 
+@dataclass(eq=False, repr=False)
+class StoredEndsOperator(
+    LinearOperator[Domain, Codomain], Generic[Domain, Codomain],
+):  # concept: ends | role: head | kind: morphism.operator
+    r"""An operator that stores its two ends: an arrow :math:`V \to W` holding both spaces.
+
+    The ends are the two keyword-only fields ``domain`` and ``codomain``, both mandatory, so a
+    construction names both and the swap of the two (which type-checks and builds a well-formed
+    reversed arrow) cannot be spelled silently. Each end is a
+    :class:`~orpheus.numerics.space.FunctionSpace`: an end that is ``None`` is refused with a
+    ``TypeError``, and an end is **write-once**, so an arrow's end cannot be re-bound after
+    construction (``dataclasses.replace`` builds a new instance through ``__init__``, which is
+    the respelling). The base declares ``apply`` abstract, so it is never built bare.
+
+    A subclass is either a dataclass, which inherits the generated keyword-only ``__init__``
+    and puts its own datum before the ends, or a class with a hand-written ``__init__`` that
+    calls ``super().__init__(domain=domain, codomain=codomain)`` first.
+    """
+
+    #: The function space this operator consumes: mandatory, keyword-only.
+    domain: "FunctionSpace" = field(kw_only=True)  # pyright: ignore[reportIncompatibleMethodOverride]
+
+    #: The function space this operator produces: mandatory, keyword-only.
+    codomain: "FunctionSpace" = field(kw_only=True)  # pyright: ignore[reportIncompatibleMethodOverride]
+
+    @abstractmethod
+    def apply(self, x: Domain, /) -> Codomain:
+        r"""Return :math:`L\,x`; every stored-ends operator defines its own action."""
+
+
+def _write_once_end(name: str) -> property:
+    r"""A write-once property realizing one arrow end of :class:`StoredEndsOperator`.
+
+    It is installed AFTER the ``@dataclass`` decorator has run, the one order that satisfies
+    the three parties. ``dataclass`` collects ``domain`` and ``codomain`` from the class-body
+    field sentinels and generates the keyword-only mandatory ``__init__``, then deletes the
+    no-default sentinels and re-runs :func:`abc.update_abstractmethods`, which would re-expose
+    :class:`LinearOperator`'s abstract properties and make every leaf uninstantiable. The
+    abstract property is also a data descriptor, so it would shadow the instance attribute
+    ``__init__`` writes. Installing THIS concrete property afterwards closes both: the
+    generated ``self.domain = ...`` lands in the setter below (the first write passes, a
+    ``None`` or a second write refuses), and the second :func:`abc.update_abstractmethods`
+    call re-derives the abstract set, ``{apply}``, from the class.
+    """
+    storage = "_" + name
+
+    def fget(self: "StoredEndsOperator") -> "FunctionSpace":
+        return getattr(self, storage)
+
+    def fset(self: "StoredEndsOperator", value: "FunctionSpace") -> None:
+        if value is None:
+            raise TypeError(
+                f"{type(self).__name__}.{name} is a mandatory end, a FunctionSpace; got None."
+            )
+        if hasattr(self, storage):
+            raise AttributeError(
+                f"{type(self).__name__}.{name} is write-once: an arrow's end cannot be "
+                f"re-bound after construction; build a new operator "
+                f"(dataclasses.replace re-runs the admissions)."
+            )
+        object.__setattr__(self, storage, value)
+
+    fget.__doc__ = f"The operator's {name}: a mandatory, write-once end."
+    return property(fget, fset)
+
+
+StoredEndsOperator.domain = _write_once_end("domain")  # type: ignore[assignment]
+StoredEndsOperator.codomain = _write_once_end("codomain")  # type: ignore[assignment]
+update_abstractmethods(StoredEndsOperator)
+
+
 # ───────────────────────────────────────────────────────────────────────
 # Narrowing targets + checked bridges (#226 — Design C)
 # ───────────────────────────────────────────────────────────────────────
@@ -1739,6 +1812,15 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
     terms and the ends (``A + B == B + A``); the insertion order is kept only
     for the floating-point fold of :meth:`apply`.
 
+    The two ends are STORED and not derived from the terms: a sum is an element of the hom-set
+    agreed over everything that ENTERED it (an absorbed zero, a cancelled term, a flattened inner
+    sum), so a spaceless term plus a placed zero is a one-term sum on the zero's spaces, which no
+    function of the surviving terms returns.
+
+    ELEGANCE-DEBT[ends] #330 (W2a): the ends are the hand-held ``_domain`` and ``_codomain``; this retires
+    with A2's placement (W2-U7), when *unplaced* becomes a state of the identity and the zero and
+    the sum takes the one mechanism, :class:`StoredEndsOperator`.
+
     Minted by :func:`linear_combination` — every ``+``, ``-``, ``α *`` routes
     there — which normalises; constructing the class directly is reserved to
     that function (its terms must already be collected).
@@ -2405,7 +2487,7 @@ class ZeroOperator(ConstantMultiplier[Domain]):  # concept: multiplier | role: a
     # is_invertible inherits the base ``False`` — the zero map is singular.
 
 
-class ZeroMorphism(LinearOperator):  # concept: ends | role: arm | kind: morphism.operator
+class ZeroMorphism(StoredEndsOperator):  # concept: ends | role: arm | kind: morphism.operator
     r"""The zero MAP between two DECLARED spaces:
     :math:`0 : \mathcal D \to \mathcal C`.
 
@@ -2463,30 +2545,21 @@ class ZeroMorphism(LinearOperator):  # concept: ends | role: arm | kind: morphis
                 " endomorphic zero at the operand's own space use"
                 " ZeroOperator()."
             )
-        self._domain = domain
-        self._codomain = codomain
-
-    @property
-    def domain(self) -> "FunctionSpace":
-        return self._domain
-
-    @property
-    def codomain(self) -> "FunctionSpace":
-        return self._codomain
+        super().__init__(domain=domain, codomain=codomain)
 
     def apply(self, x: object, /) -> "np.ndarray":
         r"""The zero of the CODOMAIN — bound structural axes + the
         operand's payload tail, in the operand's dtype."""
         arr = np.asarray(x)
-        payload = arr.shape[len(self._domain.shape):]
-        return np.zeros(self._codomain.shape + payload, dtype=arr.dtype)
+        payload = arr.shape[len(self.domain.shape):]
+        return np.zeros(self.codomain.shape + payload, dtype=arr.dtype)
 
     def apply_transpose(self, y: object, /) -> "np.ndarray":
         r"""The zero of the DOMAIN (the transpose lands there), payload
         riding through as in :meth:`apply`."""
         arr = np.asarray(y)
-        payload = arr.shape[len(self._codomain.shape):]
-        return np.zeros(self._domain.shape + payload, dtype=arr.dtype)
+        payload = arr.shape[len(self.codomain.shape):]
+        return np.zeros(self.domain.shape + payload, dtype=arr.dtype)
 
     @property
     def is_adjointable(self) -> bool:
@@ -2495,7 +2568,7 @@ class ZeroMorphism(LinearOperator):  # concept: ends | role: arm | kind: morphis
     def adjoint(self) -> "ZeroMorphism":
         r"""``0^* : \mathcal C \to \mathcal D`` — the swapped pair's zero
         map (metric-free: the zero is self-dual up to the swap)."""
-        return ZeroMorphism(domain=self._codomain, codomain=self._domain)
+        return ZeroMorphism(domain=self.codomain, codomain=self.domain)
 
     # is_invertible inherits ``False``; no ``inverse()`` is declared —
     # the same Design-C surface as the endomorphic ZeroOperator.

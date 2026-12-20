@@ -29,12 +29,13 @@ from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from tests._harness.operator_spaces import permutation_on
 
 
 @pytest.mark.l0
 def test_apply_correctness_axis0():
     """L0: known perm [2, 0, 1] on [10, 20, 30] returns [30, 10, 20]."""
-    P = PermutationOperator(np.array([2, 0, 1]))
+    P = permutation_on(np.array([2, 0, 1]))
     x = np.array([10, 20, 30])
     np.testing.assert_array_equal(P.apply(x), np.array([30, 10, 20]))
 
@@ -43,7 +44,7 @@ def test_apply_correctness_axis0():
 def test_apply_transpose_round_trip():
     """L0: ``apply_transpose(apply(x)) == x`` via the inverse permutation."""
     perm = np.array([3, 1, 4, 0, 2])
-    P = PermutationOperator(perm)
+    P = permutation_on(perm)
     x = np.array([7.0, -1.5, 11.0, 0.25, 4.5])
     np.testing.assert_array_equal(P.apply_transpose(P.apply(x)), x)
     # And the other direction: apply(apply_transpose(x)) == x.
@@ -70,7 +71,7 @@ def test_the_square_of_a_pair_swap_is_the_identity():
     """
     x = np.array([1.0, 2.0, 3.0, 4.0])
 
-    pair_swap = PermutationOperator(np.array([1, 0, 3, 2]))
+    pair_swap = permutation_on(np.array([1, 0, 3, 2]))
     np.testing.assert_array_equal((pair_swap @ pair_swap).apply(x), x)
     # An involution is its own inverse, so the transpose gathers the same
     # rows as the forward — the property the retired flag advertised.
@@ -78,7 +79,7 @@ def test_the_square_of_a_pair_swap_is_the_identity():
         pair_swap.apply(x), pair_swap.apply_transpose(x)
     )
 
-    three_cycle = PermutationOperator(np.array([2, 0, 1]))
+    three_cycle = permutation_on(np.array([2, 0, 1]))
     y = np.array([1.0, 2.0, 3.0])
     assert not np.array_equal((three_cycle @ three_cycle).apply(y), y), (
         "a 3-cycle squared is the OTHER 3-cycle, not the identity — if this "
@@ -101,7 +102,7 @@ def test_invertible_adjointable_and_solve_retired():
     retired at carve P4 (algebra-closed inverse) — the retirement pin
     keeps a resurrected twin path from shipping silently.
     """
-    P = PermutationOperator(np.array([1, 0, 2]))
+    P = permutation_on(np.array([1, 0, 2]))
     assert P.is_invertible
     assert P.is_adjointable
     assert not hasattr(P, "solve")  # retired at carve P4
@@ -123,7 +124,7 @@ def test_inverse_apply_is_inverse_of_apply():
     indexing, bit-identical.
     """
     perm = np.array([3, 1, 4, 0, 2])
-    P = PermutationOperator(perm)
+    P = permutation_on(perm)
     x = np.array([7.0, -1.5, 11.0, 0.25, 4.5])
     # inverse().apply(apply(x)) == x — inverse round-trip.
     np.testing.assert_array_equal(P.inverse().apply(P.apply(x)), x)
@@ -143,8 +144,8 @@ def test_composition_is_function_composition():
     """
     perm1 = np.array([2, 0, 1])  # cycles (10, 20, 30) -> (30, 10, 20)
     perm2 = np.array([1, 2, 0])  # cycles (10, 20, 30) -> (20, 30, 10)
-    P1 = PermutationOperator(perm1)
-    P2 = PermutationOperator(perm2)
+    P1 = permutation_on(perm1)
+    P2 = permutation_on(perm2)
     x = np.array([10, 20, 30])
     composed = (P1 @ P2).apply(x)
     expected = P1.apply(P2.apply(x))
@@ -155,7 +156,7 @@ def test_composition_is_function_composition():
 def test_axis_nonzero_apply_2d():
     """L0: shape ``(3, 4)``, axis=1, perm=[3, 0, 2, 1] reorders each row."""
     perm = np.array([3, 0, 2, 1])
-    P = PermutationOperator(perm, axis=1)
+    P = permutation_on(perm, axis=1)
     x = np.array(
         [
             [1, 2, 3, 4],
@@ -178,21 +179,21 @@ def test_axis_nonzero_apply_2d():
 def test_invalid_perm_duplicate_raises():
     """L0: non-permutation (duplicate entry) is rejected at construction."""
     with pytest.raises(ValueError, match="permutation"):
-        PermutationOperator(np.array([0, 0, 1]))
+        permutation_on(np.array([0, 0, 1]))
 
 
 @pytest.mark.l0
 def test_invalid_perm_out_of_range_raises():
     """L0: out-of-range entries are rejected at construction."""
     with pytest.raises(ValueError, match="permutation"):
-        PermutationOperator(np.array([0, 1, 3]))
+        permutation_on(np.array([0, 1, 3]))
 
 
 @pytest.mark.l0
 def test_invalid_perm_2d_raises():
     """L0: non-1-D perm input is rejected."""
     with pytest.raises(ValueError, match="1-D"):
-        PermutationOperator(np.array([[0, 1], [1, 0]]))
+        permutation_on(np.array([[0, 1], [1, 0]]))
 
 
 @pytest.mark.l0
@@ -210,21 +211,21 @@ def test_a_bound_space_whose_extent_contradicts_the_perm_is_refused(end):
     lives in ``tests/gates/sn/operators/test_specular_deck_chain.py``.
     """
     perm = np.array([1, 0, 3, 2])
+    right = TensorSpace.declared("matching", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
     wrong = TensorSpace.declared("too-long", (5,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
     with pytest.raises(ValueError, match="along axis 0"):
-        PermutationOperator(perm, axis=0, **{end: wrong})
+        PermutationOperator(perm, axis=0, **{"domain": right, "codomain": right, end: wrong})
 
     # Positive leg: the matching extent constructs, so the row above is
     # about the DISAGREEMENT and not about binding being rejected at all.
-    right = TensorSpace.declared("matching", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))
-    bound = PermutationOperator(perm, axis=0, **{end: right})
+    bound = PermutationOperator(perm, axis=0, domain=right, codomain=right)
     assert getattr(bound, end) is right
 
 
 @pytest.mark.l0
 def test_compose_with_identity():
     """L0: ``(P @ Identity).apply(x) == P.apply(x)``."""
-    P = PermutationOperator(np.array([2, 0, 1]))
+    P = permutation_on(np.array([2, 0, 1]))
     I = IdentityOperator()
     x = np.array([10, 20, 30])
     np.testing.assert_array_equal((P @ I).apply(x), P.apply(x))

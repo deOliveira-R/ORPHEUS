@@ -81,7 +81,7 @@ chosen by the consumer).
 from __future__ import annotations
 
 from functools import reduce
-from typing import TYPE_CHECKING, Callable, Optional, Protocol, cast
+from typing import TYPE_CHECKING, Callable, Protocol, cast
 
 import numpy as np
 from scipy import sparse
@@ -92,6 +92,7 @@ from orpheus.numerics.operator import (
     MatrixTooLarge,
     OperatorProduct,
     OperatorSum,
+    StoredEndsOperator,
     _check_dimension,
     _left_fold,
     _resolve_basis_shape,
@@ -156,7 +157,7 @@ def assemblable(op: "LinearOperator") -> "TypeGuard[SupportsAssembly]":
     return op.is_assemblable
 
 
-class SparseAssembledOperator(LinearOperator):  # concept: ends | role: arm | kind: morphism.operator
+class SparseAssembledOperator(StoredEndsOperator):  # concept: ends | role: arm | kind: morphism.operator
     r"""A structurally-assembled sparse matrix, conforming to the operator algebra.
 
     (Deliberately unparameterized — the ndarray-carrier family convention,
@@ -171,10 +172,11 @@ class SparseAssembledOperator(LinearOperator):  # concept: ends | role: arm | ki
         Converted once to CSR at construction; the conversion SUMS
         duplicate entries (the FEM scatter semantics an emitter relies on
         for shared-face / shared-diagonal contributions).
-    domain, codomain : FunctionSpace, optional
-        The spaces the matrix maps between, from the emitting operator: both
-        or neither (:func:`~orpheus.numerics.space.admit_matrix`). Posed, the
-        matrix must be ``(codomain.n_coordinates, domain.n_coordinates)``.
+    domain, codomain : FunctionSpace
+        The spaces the matrix maps between, from the emitting operator; both
+        are required keywords. The matrix must be
+        ``(codomain.n_coordinates, domain.n_coordinates)``
+        (:func:`~orpheus.numerics.space.admit_matrix`).
 
     Notes
     -----
@@ -182,10 +184,7 @@ class SparseAssembledOperator(LinearOperator):  # concept: ends | role: arm | ki
     :meth:`apply` / :meth:`apply_transpose` are one definition
     (:func:`~orpheus.numerics.space.act_on_flat_coordinates`) with the ends
     swapped: ``apply`` takes a member of ``domain`` and returns an element of
-    ``codomain``'s exact shape, ``apply_transpose`` the reverse (#683). An
-    unposed carrier acts between the matrix's own coordinate spaces
-    :math:`\mathbb R^{\text{cols}} \to \mathbb R^{\text{rows}}`, whose
-    members are 1-D. A trailing payload rides through on either arm.
+    ``codomain``'s exact shape, ``apply_transpose`` the reverse (#683). A trailing payload rides through on either arm.
     The matrix is exposed as :attr:`matrix` (CSR) — consumers that need
     structure (the walk-order triangularity gates, the DSA moment reduction
     ``R·A·P``) read it directly.
@@ -195,9 +194,10 @@ class SparseAssembledOperator(LinearOperator):  # concept: ends | role: arm | ki
         self,
         matrix: "sparse.sparray | sparse.spmatrix",
         *,
-        domain: "Optional[FunctionSpace]" = None,
-        codomain: "Optional[FunctionSpace]" = None,
+        domain: "FunctionSpace",
+        codomain: "FunctionSpace",
     ) -> None:
+        super().__init__(domain=domain, codomain=codomain)
         #: The assembled matrix, CSR-canonicalized (duplicates summed).
         self.matrix: "sparse.csr_array" = sparse.csr_array(matrix)
         # The ONE scipy-boundary seam: scipy 1.17's inline annotations
@@ -207,18 +207,8 @@ class SparseAssembledOperator(LinearOperator):  # concept: ends | role: arm | ki
         # dimension read below consumes the well-typed frozen tuple.
         rows, cols = cast("tuple[int, int]", self.matrix.shape)
         self._shape: tuple[int, int] = (int(rows), int(cols))
-        self._domain = domain
-        self._codomain = codomain
         #: The charts the matrix acts between: its two ends, or ℝ^cols → ℝ^rows unposed.
         self._source, self._target = admit_matrix(self._shape, domain, codomain, owner=repr(self))
-
-    @property
-    def domain(self) -> "Optional[FunctionSpace]":
-        return self._domain
-
-    @property
-    def codomain(self) -> "Optional[FunctionSpace]":
-        return self._codomain
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -302,7 +292,9 @@ def assemble(op: "LinearOperator") -> SparseAssembledOperator:
     An assembled operator is its own assembly. Otherwise the raw emission
     (:func:`_emit`) is wrapped once, posed on ``op``'s ends, which admit it
     (:func:`~orpheus.numerics.space.admit_matrix`): the carrier acts on the
-    same members ``op`` does.
+    same members ``op`` does. An operand with no ends is posed on the
+    coordinate spaces of the matrix's own shape, and an operand with one end
+    is refused.
 
     Raises
     ------
@@ -311,7 +303,9 @@ def assemble(op: "LinearOperator") -> SparseAssembledOperator:
     """
     if isinstance(op, SparseAssembledOperator):
         return op
-    return SparseAssembledOperator(_emit(op), domain=op.domain, codomain=op.codomain)
+    matrix = _emit(op)
+    source, target = admit_matrix(cast("tuple[int, int]", matrix.shape), op.domain, op.codomain, owner=type(op).__name__)
+    return SparseAssembledOperator(matrix, domain=source, codomain=target)
 
 
 def _emit(op: "LinearOperator", law: str = "assemble") -> "sparse.csr_array":

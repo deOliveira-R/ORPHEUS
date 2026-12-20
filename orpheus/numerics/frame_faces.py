@@ -58,7 +58,7 @@ from orpheus.numerics.declaration import Coord
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DiagonalMetric, NoForm
-from orpheus.numerics.operator import LinearOperator, NotInvertible
+from orpheus.numerics.operator import LinearOperator, NotInvertible, StoredEndsOperator
 from orpheus.numerics.projection import AnalysisOperator, ReconstructionOperator
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.space import FunctionSpace, Member, TensorSpace
@@ -166,7 +166,7 @@ def angular_frame(measure: DiscreteMeasure, L: int) -> GalerkinFrame:
     )
 
 
-class CrossGramInverse(LinearOperator):  # concept: faces | role: twin | kind: morphism.operator
+class CrossGramInverse(StoredEndsOperator):  # concept: faces | role: twin | kind: morphism.operator
     r"""The row-sum-collapsed inverse cross Gram :math:`G^{-1}` of a frame, as
     a typed arrow ``test_space → basis_space`` (CS4c step 6 item 6.2c-ii).
 
@@ -195,8 +195,7 @@ class CrossGramInverse(LinearOperator):  # concept: faces | role: twin | kind: m
         self, diagonal: NDArray, *, domain: FunctionSpace, codomain: FunctionSpace,
     ) -> None:
         self._metric = DiagonalMetric(np.asarray(diagonal, dtype=float))
-        self._domain = domain
-        self._codomain = codomain
+        super().__init__(domain=domain, codomain=codomain)
 
     @classmethod
     def of(cls, frame: FrameBase) -> "CrossGramInverse":
@@ -296,28 +295,20 @@ class CrossGramInverse(LinearOperator):  # concept: faces | role: twin | kind: m
         r"""The cross Gram's row sums :math:`(M R\,\mathbf 1)` this arrow inverts."""
         return self._metric.weights
 
-    @property
-    def domain(self) -> FunctionSpace:
-        return self._domain
-
-    @property
-    def codomain(self) -> FunctionSpace:
-        return self._codomain
-
     def apply(self, x: "NDArray | Member") -> NDArray:
-        return self._metric.apply_inverse(self._domain.leading_coordinates_of(x))
+        return self._metric.apply_inverse(self.domain.leading_coordinates_of(x))
 
     def apply_transpose(self, x: "NDArray | Member") -> NDArray:
         # Self-adjoint: a real diagonal is its own transpose (and the two
         # ends share one shape); the transpose acts on the codomain.
-        return self._metric.apply_inverse(self._codomain.leading_coordinates_of(x))
+        return self._metric.apply_inverse(self.codomain.leading_coordinates_of(x))
 
     @property
     def is_adjointable(self) -> bool:
         return True
 
     def __repr__(self) -> str:
-        return f"CrossGramInverse({self._domain!r} → {self._codomain!r})"
+        return f"CrossGramInverse({self.domain!r} → {self.codomain!r})"
 
 
 def basis_space(frame: FrameBase) -> TensorSpace:

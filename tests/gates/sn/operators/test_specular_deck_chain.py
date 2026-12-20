@@ -172,14 +172,16 @@ def _fixture(case: str):
     return quad, trace, method_space, gamma_out, kernel, axis, face
 
 
-def _unbound_twin(kernel: PermutationOperator) -> PermutationOperator:
-    """The same permutation with NO spaces — the control for every gate here.
+def _copied_twin(kernel: PermutationOperator) -> PermutationOperator:
+    """The same permutation on the same two spaces — the control for every gate here.
 
     Built from a COPY of the array, so the twin shares no state with
-    production: any difference in behaviour is attributable to the binding
-    alone and not to aliasing.
+    production: any difference in behaviour is attributable to aliasing
+    and not to the binding, which the twin repeats.
     """
-    return PermutationOperator(np.asarray(kernel.perm).copy(), axis=kernel.axis)
+    return PermutationOperator(
+        np.asarray(kernel.perm).copy(), axis=kernel.axis, domain=kernel.domain, codomain=kernel.codomain,
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -230,18 +232,16 @@ class TestTheSquareDoesNotExist:
         assert back_then_forward.codomain is kernel.domain
 
     @pytest.mark.parametrize("case", list(_CASES))
-    def test_the_unbound_twin_composes_with_itself(self, case: str) -> None:
-        """Control: the refusal comes from the BINDING, not from the class.
+    def test_a_permutation_without_its_ends_is_refused(self, case: str) -> None:
+        """Control: the ends are required, so no permutation exists without the binding that ``P @ P`` reads.
 
-        The same permutation array, unbound, squares without complaint. So
-        ``P @ P`` raising is a statement about the spaces this operator was
-        given, not about permutations in general — which is the distinction
-        the retired flag could not draw.
+        The same permutation array built with no ends raises ``TypeError`` naming both missing
+        keyword-only arguments, so ``P @ P`` raising is always a statement about the spaces this operator was
+        given, not about permutations in general.
         """
         _, _, _, _, kernel, _, _ = _fixture(case)
-        twin = _unbound_twin(kernel)
-        squared = twin @ twin
-        assert squared.domain is None and squared.codomain is None
+        with pytest.raises(TypeError, match="missing 2 required keyword-only arguments: 'domain' and 'codomain'"):
+            PermutationOperator(np.asarray(kernel.perm).copy(), axis=kernel.axis)
 
     def test_the_raw_index_test_says_involution_on_four_of_five(self) -> None:
         r"""⭐ The activation guard for this whole class — and it is reddenable.
@@ -396,15 +396,15 @@ class TestTheInverseSwapsItsEnds:
         np.testing.assert_array_equal(round_trip.perm, kernel.perm)
 
     @pytest.mark.parametrize("case", list(_CASES))
-    def test_the_unbound_twins_inverse_stays_unbound(self, case: str) -> None:
+    def test_a_permutation_with_one_end_is_refused(self, case: str) -> None:
         """Negative leg: the swap is produced by the binding, not the method.
 
-        An ``inverse()`` that fabricated spaces from nowhere would pass the
-        two rows above and fail this one.
+        A permutation with the codomain missing raises ``TypeError`` naming the one missing keyword-only
+        argument, so an ``inverse()`` has nothing to swap but two given ends.
         """
         _, _, _, _, kernel, _, _ = _fixture(case)
-        inverse = _unbound_twin(kernel).inverse()
-        assert inverse.domain is None and inverse.codomain is None
+        with pytest.raises(TypeError, match="missing 1 required keyword-only argument: 'codomain'"):
+            PermutationOperator(np.asarray(kernel.perm).copy(), axis=kernel.axis, domain=kernel.domain)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -413,7 +413,7 @@ class TestTheInverseSwapsItsEnds:
 
 
 class TestTheBindingIsFreeOfArithmetic:
-    """Bound production against a genuinely unbound twin, bit-for-bit.
+    """Bound production against a twin built from a copy of the array, bit-for-bit.
 
     The comparison is against an operator built from a **copy** of the
     permutation array, not against production re-read — the campaign has
@@ -422,12 +422,12 @@ class TestTheBindingIsFreeOfArithmetic:
     """
 
     @pytest.mark.parametrize("case", list(_CASES))
-    def test_apply_and_transpose_are_bit_identical_to_the_unbound_twin(
+    def test_apply_and_transpose_are_bit_identical_to_the_copied_twin(
         self, case: str
     ) -> None:
-        """Binding adds metadata; every gathered row is the same row."""
+        """The twin shares no array with production; every gathered row is the same row."""
         _, _, _, _, kernel, _, _ = _fixture(case)
-        twin = _unbound_twin(kernel)
+        twin = _copied_twin(kernel)
         assert twin is not kernel and twin.perm is not kernel.perm
         rng = np.random.default_rng(20260805)
         x = rng.standard_normal((kernel.n, _NG))
@@ -570,21 +570,22 @@ class TestTheHilbertAdjointCarriesTheMetric:
 # ─────────────────────────────────────────────────────────────────────
 
 
-def test_the_unbound_twin_is_the_control_of_every_refusal() -> None:
+def test_the_squared_permutation_on_one_space_is_the_control_of_every_refusal() -> None:
     r"""The positive control of the module's refusals (G6.5, re-posed at wave 2 S2b).
 
     Until G6.5 a trace-less method space yielded a silently UNBOUND arrow (the ERR-076 shape); G6.5 made the deck arm refuse it
     (``BoundaryError``, "without the bound half-trace spaces"). At wave 2 the refusal is retired with its subject:
     ``ScaledOrdinatePermutation`` carries its ``trace`` as a required field and reads both half-spaces off the trace ladder, so the
-    unbound arrow is unspellable (nothing to refuse). What stays is the control half: the SAME permutation with no spaces composes with
+    unbound arrow is unspellable (nothing to refuse). What stays is the control half: the construction with no ends is refused, and the SAME permutation built on one bound space composes with
     itself, so every refusal in this module is attributable to the bound spaces, never to the permutation.
     """
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     with_trace = face_method_space(quad, (Face(0, -1), Face(0, +1)), _NG)
     bound = _mirror_kernel(quad, with_trace, axis="x", face=Face(0, -1), domain_face=Face(0, -1))
-    unbound_twin = PermutationOperator(np.asarray(bound.perm).copy(), axis=0)
-    assert unbound_twin.domain is None
-    assert (unbound_twin @ unbound_twin).domain is None
+    with pytest.raises(TypeError, match="missing 2 required keyword-only arguments: 'domain' and 'codomain'"):
+        PermutationOperator(np.asarray(bound.perm).copy(), axis=0)
+    square = PermutationOperator(np.asarray(bound.perm).copy(), axis=0, domain=bound.domain, codomain=bound.domain)
+    assert (square @ square).domain == bound.domain
 
 
 def test_the_realized_operator_carries_the_binding() -> None:

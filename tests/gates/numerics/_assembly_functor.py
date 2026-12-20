@@ -18,10 +18,11 @@ from orpheus.numerics.assembled_operator import MissingAssembly, SparseAssembled
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.operator import FusedAtom, IdentityOperator, LinearOperator
+from tests._harness.operator_spaces import assembled_on
 
 
 def leaf(dense_matrix: np.ndarray) -> SparseAssembledOperator:
-    return SparseAssembledOperator(sparse.csr_array(dense_matrix))
+    return assembled_on(sparse.csr_array(dense_matrix))
 
 
 def integer(seed: int) -> np.ndarray:

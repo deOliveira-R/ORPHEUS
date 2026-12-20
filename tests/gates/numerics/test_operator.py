@@ -531,6 +531,7 @@ from orpheus.numerics.operator import IncompatibleOperatorComposition
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
+from tests._harness.operator_spaces import permutation_on
 
 
 def test_call_aliases_apply(matrix_full, vector):
@@ -801,7 +802,7 @@ def _reroute_fixtures():
     q = rng.standard_normal(7)
     D1 = DiagonalOperator(np.array([2.0, 0.5, 4.0, 1.25, 8.0, 0.25, 5.0]), shape=(7,), spans=(0,))
     D2 = DiagonalOperator(np.array([3.0, 0.75, 1.5, 6.0, 0.375, 2.25, 9.0]), shape=(7,), spans=(0,))
-    P3 = PermutationOperator(np.array([2, 0, 1, 4, 5, 3, 6]))  # NON-involution
+    P3 = permutation_on(np.array([2, 0, 1, 4, 5, 3, 6]))  # NON-involution
     DS = DiagonalOperator(np.full(7, 0.3), shape=(7,), spans=(0,))
     return q, D1, D2, P3, DS
 

@@ -97,13 +97,13 @@ Summary
    * - quantity
      - count
    * - classes
-     - 704
+     - 705
    * - concepts
      - 90
    * - classes by role: ``head``
      - 67
    * - classes by role: ``arm``
-     - 130
+     - 131
    * - classes by role: ``weld``
      - 72
    * - classes by role: ``part``
@@ -125,7 +125,7 @@ Summary
    * - classes by kind: ``element``
      - 208
    * - classes by kind: ``morphism``
-     - 198
+     - 199
    * - classes by kind: ``record``
      - 161
    * - classes by kind: ``apparatus``
@@ -499,8 +499,8 @@ The concepts
      - numerics
      - W2
      - O23
-     - ``BoundOperator`` (``orpheus/transport/operators/bound_operator.py``)
-     - head 1, arm 5, weld 1, interface 2, annex 2
+     - ``StoredEndsOperator`` (``orpheus/numerics/operator.py``)
+     - head 1, arm 6, weld 1, interface 2, annex 2
      - - :ref:`cs4c-ends-select-the-body <cs4c-ends-select-the-body>`
        - :ref:`bound-operator <bound-operator>`
    * - :ref:`face <concept-face>`
@@ -1781,13 +1781,14 @@ ends
 
 .. rubric:: head
 
-- ``BoundOperator`` (``orpheus/transport/operators/bound_operator.py``) ``morphism.operator``
+- ``StoredEndsOperator`` (``orpheus/numerics/operator.py``) ``morphism.operator``
 
 .. rubric:: arm
 
 - ``SparseAssembledOperator`` (``orpheus/numerics/assembled_operator.py``) ``morphism.operator``
 - ``FlattenedOperator`` (``orpheus/numerics/flat_operator.py``) ``morphism.operator``
 - ``ZeroMorphism`` (``orpheus/numerics/operator.py``) ``morphism.operator``
+- ``BoundOperator`` (``orpheus/transport/operators/bound_operator.py``) ``morphism.operator``
 - ``IntegralKernelOperator`` (``orpheus/transport/operators/integral_kernel_operator.py``) ``morphism.operator``
 - ``CompositeBound`` (``orpheus/transport/operators/lift.py``) ``morphism.operator``
 
@@ -3273,8 +3274,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - 5
      - W1 2, W6 3
    * - ``misplaced``
-     - 14
-     - W2 2, W3 5, W4 2, W5 3, W7 2
+     - 13
+     - W2 1, W3 5, W4 2, W5 3, W7 2
    * - ``edge``
      - 44
      - W2 7, W4 5, W5 23, W6 6, W7 3
@@ -3316,7 +3317,6 @@ misplaced
 - ``orpheus/sn/solution.py::SolutionBase``
 - ``orpheus/sn/splitting.py::Splitting``
 - ``orpheus/specification/exterior.py::WallAmplitudes``
-- ``orpheus/transport/operators/bound_operator.py::BoundOperator``
 
 edge
 ~~~~
