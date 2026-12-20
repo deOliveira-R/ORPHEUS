@@ -266,27 +266,39 @@ The structured mesh
 :class:`~orpheus.mesh.structured.StructuredMesh` is a
 :class:`~orpheus.geometry.domain.Domain`, a second partition of its box
 (the cells: one bounded interval per axis) and one array of cell
-measures per axis. It is a refinement of the domain's region partition
-with a stored measure per axis: the material of a cell is the domain's
-at the cell's centre, the cell volume is the outer product of the axis
-measures (the shell of the orbit volume on a radial axis, the width on
-any other), and the edges, widths, centres and volumes are derived once
-at construction. The measures are stored content: of 960 meshes of the
+measures per axis. The cells need not refine the domain's regions: the
+material of a cell is the domain's at the cell's centre, and
+:attr:`~orpheus.mesh.structured.StructuredMesh.is_exact` says whether no
+cell straddles a region cut (the cells of the
+:class:`~orpheus.mesh.mesher.Mesher` never do; the cells of a pin cell
+over concentric rings do). The cell volume is the outer product of the
+axis measures (the shell of the orbit volume on a radial axis, the width
+on any other), and the volumes, the material and the region of each cell
+are derived once at construction. The per-axis reads are methods of the
+axis (``edges_along``, ``widths_along``, ``centres_along``,
+``axis_measure``), so that a read written for the one-dimensional mesh's
+``edges`` raises ``AttributeError`` and does not mean an array.
+
+The measures are stored content: of 960 meshes of the
 :class:`~orpheus.mesh.mesher.Mesher`, 581 hold volumes that differ
 bitwise from the integrated shell of their own edges (the equal-volume
 share is not the shell), and the constructor checks each stored
-measure against the integrated one within :math:`2p + 5` ulp rather than
-recomputing it; :meth:`~orpheus.mesh.structured.StructuredMesh.over`
-derives them for a mesh no interval rule placed. The member verbs
-``indicator_basis``, ``volume_measure``, ``cell_integrals``, ``per_cell``
-and ``with_distinct_cell_ids`` are members of the class; the theory is
-on :ref:`domain-structured-mesh`.
+measure against the integrated one within :math:`2p + 5` ulp, at the scale
+of the compared quantity, rather than recomputing it
+(:ref:`mesh-contract-band-unit`);
+:meth:`~orpheus.mesh.structured.StructuredMesh.over` derives them for a
+mesh no interval rule placed. The member verbs ``indicator_basis``,
+``volume_measure``, ``cell_integrals``, ``per_cell`` and
+``with_distinct_cell_ids`` are members of the class; the theory is on
+:ref:`domain-structured-mesh`.
 
 A mesh on the :math:`(r, z)` orbit space of the cylinder builds. The
 operators that would stream through it are not built, and
 :func:`~orpheus.transport.mesh.curvilinear_scope.refuse_curvilinear_2d`
-is the one door that refuses it, raising ``NotImplementedError`` under
-both interpreters (scope boundary ``rz-mesh``).
+states that refusal for a mesh whose orbit space is curved (a mesh on a
+plane folded by mirrors is flat and is admitted), raising
+``NotImplementedError`` under both interpreters (scope boundary
+``rz-mesh``). No posing calls it yet.
 
 .. automodule:: orpheus.transport.mesh.curvilinear_scope
    :members:
