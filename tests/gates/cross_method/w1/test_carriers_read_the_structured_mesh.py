@@ -97,7 +97,9 @@ def _reads_of_the_given_mesh(tree: ast.AST) -> int:
             if isinstance(call.func, ast.Name) and call.func.id == "structured_of":
                 handed |= {id(a) for a in call.args}
         loads = [n for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr in ("mesh", "_given_mesh") and isinstance(n.ctx, ast.Load)]
-        locals_: set[str] = set()
+        locals_: set[str] = {a.arg for a in fn.args.args + fn.args.kwonlyargs if a.arg == "given"}  # a parameter ``given`` IS the object given
+        for store in (n for n in ast.walk(fn) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "_given_mesh" for t in n.targets)):
+            handed |= {id(a) for a in ast.walk(store.value)}  # the one slot that holds it
         for assign in (n for n in ast.walk(fn) if isinstance(n, ast.Assign)):
             if any(a in loads for a in ast.walk(assign.value)) and all(isinstance(t, ast.Name) for t in assign.targets):
                 locals_ |= {t.id for t in assign.targets if isinstance(t, ast.Name)}
@@ -114,11 +116,12 @@ _PLANTED = {
     "stored map": "class A:\n    def __init__(self, m):\n        self.mat_map = m\n",
     "given mesh": "class A:\n    def f(self, other):\n        return other._given_mesh.volumes\n",
     "given mesh through a local": "class A:\n    def f(self, other):\n        g = other.mesh\n        return g.volumes\n",
+    "given mesh as a parameter": "class A:\n    def f(self, given):\n        return slab_streaming(given, 4)\n",
 }
 
 
 @pytest.mark.parametrize(("scan", "kind"), [(_isinstance_on_old_mesh, "isinstance"), (_union_over_old_mesh, "union"), (_union_over_old_mesh, "union-string"),
-                                            (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh"), (_reads_of_the_given_mesh, "given mesh through a local")])
+                                            (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh"), (_reads_of_the_given_mesh, "given mesh through a local"), (_reads_of_the_given_mesh, "given mesh as a parameter")])
 def test_each_scanner_finds_a_planted_violation(scan, kind: str) -> None:
     """The positive control of the four scans below: a known violation of each kind is counted once."""
     assert scan(ast.parse(_PLANTED[kind])) == 1
