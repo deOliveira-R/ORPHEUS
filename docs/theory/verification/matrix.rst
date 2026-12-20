@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24221**
+Total tests collected: **24348**
 
 V&V level distribution
 ----------------------
@@ -19,11 +19,11 @@ V&V level distribution
    :widths: 15, 10, 10
 
    L0, 2302, 9.5%
-   L1, 3048, 12.6%
-   L2, 85, 0.4%
+   L1, 3048, 12.5%
+   L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18287, 75.5%
-   unmarked, 499, 2.1%
+   foundation, 18414, 75.6%
+   unmarked, 499, 2.0%
 
 Tagging source
 --------------
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23643
+   explicit, 23770
    class-name, 46
    func-name, 0
    case, 33
@@ -846,7 +846,9 @@ Module × level grid
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
+   tools/test_operator_ends, 0, 0, 0, 0, 102, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
+   tools/test_w2_donewhen, 0, 0, 0, 0, 24, 0
    tools/test_w6_donewhen, 0, 0, 0, 0, 11, 0
    tools/test_write_guards, 0, 0, 0, 0, 22, 0
    transport/test_absorbing_chain_predictor, 15, 0, 0, 0, 0, 0
@@ -910,7 +912,7 @@ Module × level grid
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
    w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
    w1/test_carrier_protocol, 0, 0, 0, 0, 6, 0
-   w1/test_carriers_read_the_structured_mesh, 0, 0, 0, 0, 20, 0
+   w1/test_carriers_read_the_structured_mesh, 0, 0, 0, 0, 21, 0
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 5, 0
