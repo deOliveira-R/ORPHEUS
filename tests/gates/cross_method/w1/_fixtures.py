@@ -1,6 +1,6 @@
 r"""The fixtures of the bit-identity harness: five problem families at three group counts, and 21 dense-metric Gram families.
 
-Not a test module (no ``test_`` prefix), and it imports no other test module: what the harness needs from the gates is copied
+Not a test module (no ``test_`` prefix), and it imports no gate module (only ``tests/_harness``): what the harness needs from the gates is copied
 here, each copy with a comment naming its source ``file:line``. A copied literal or function is a definition the harness
 owns, so a later edit of a gate cannot move the stored bytes. Nothing here is a copy of an algorithm of ``orpheus``: every
 problem is built through the public constructors, and the constructor call of each is the text returned beside the object.
@@ -21,10 +21,10 @@ import numpy as np
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
 from orpheus.diffusion import DiffusionMesh, DiffusionSolver
 from orpheus.geometry import CoordSystem, Domain
+from tests._harness.exterior import conditions_for
 from tests._harness.faces import by_face
 from orpheus.geometry.deck import DeckTransformation, MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
-from orpheus.mesh.axis import roles_of_axes
 from orpheus.numerics.declaration import Coord, Declaration, Spanned
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.values.content import content_digest
@@ -117,14 +117,7 @@ def declare_sides(*sides: Any) -> tuple[tuple[Any, ...], dict[int, Any]]:
     return tuple(roles), conditions
 
 
-def conditions_for(carrier: Any, table: dict[int, Any]) -> dict[int, Any]:
-    """The entries of ``table`` for the tags ``carrier``'s faces carry (``tests/gates/_exterior.py:51`` and ``:57``)."""
-    roles = carrier.face_roles if hasattr(carrier, "face_roles") else roles_of_axes(tuple(carrier))
-    tags = tuple(sorted({int(role) for role in roles.values() if not isinstance(role, DeckTransformation)}))
-    missing = [tag for tag in tags if tag not in table]
-    if missing:
-        raise KeyError(f"the table declares {sorted(table)} but the carrier's faces carry the tags {list(tags)}: no condition for {missing}")
-    return {tag: table[tag] for tag in tags}
+# ``conditions_for`` is the one definition of ``tests/_harness/exterior.py`` (imported above): it was a copy here, of ``tests/gates/_exterior.py:51`` and ``:57``.
 
 
 # tests/gates/numerics/test_quotient_metric.py:93 and :96. The rotation runs through LAPACK, so the copied code reproduces the

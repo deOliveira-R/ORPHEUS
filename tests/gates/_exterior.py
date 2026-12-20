@@ -18,13 +18,12 @@ it never invents a condition for a tag.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 from orpheus.geometry.deck import DeckTransformation
-from orpheus.mesh.axis import roles_of_axes
+from tests._harness.exterior import conditions_for, tags_of_carrier
 
-__all__ = ["conditions_for", "declare_sides", "tags_of_carrier"]
+__all__ = ["conditions_for", "declare_sides", "tags_of_carrier"]  # the two selectors are re-exported from tests/_harness/exterior.py, their one definition
 
 
 def declare_sides(*sides: Any) -> tuple[tuple[Any, ...], dict[int, Any]]:
@@ -46,25 +45,3 @@ def declare_sides(*sides: Any) -> tuple[tuple[Any, ...], dict[int, Any]]:
             conditions[tag] = side
         roles.append(tag)
     return tuple(roles), conditions
-
-
-def tags_of_carrier(carrier: Any) -> tuple[int, ...]:
-    """The integer tags the faces of ``carrier`` carry, ascending: a mesh or problem (``face_roles``) or a tuple of axes."""
-    roles = carrier.face_roles if hasattr(carrier, "face_roles") else roles_of_axes(tuple(carrier))
-    return tuple(sorted({int(role) for role in roles.values() if not isinstance(role, DeckTransformation)}))
-
-
-def conditions_for(carrier: Any, table: Mapping[int, Any]) -> dict[int, Any]:
-    """The entries of ``table`` for the tags ``carrier``'s faces carry (empty for a deck-only carrier).
-
-    Raises
-    ------
-    KeyError
-        A tag the carrier carries has no entry in ``table`` (the table is the file's declaration of what its tags mean; a missing
-        tag is a file that built a face this table does not describe, never a tag to be filled in).
-    """
-    tags = tags_of_carrier(carrier)
-    missing = [tag for tag in tags if tag not in table]
-    if missing:
-        raise KeyError(f"the table declares {sorted(table)} but the carrier's faces carry the tags {list(tags)}: no condition for {missing}")
-    return {tag: table[tag] for tag in tags}
