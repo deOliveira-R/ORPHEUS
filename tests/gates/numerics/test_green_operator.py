@@ -63,6 +63,7 @@ from orpheus.numerics.iteration import SourceIteration
 from orpheus.numerics.elementary_operators import DiagonalOperator, PermutationOperator
 from orpheus.numerics.operator import ZeroOperator
 from orpheus.numerics.operator import NotInvertible
+from tests._harness.operator_spaces import permutation_on
 
 pytestmark = pytest.mark.foundation
 
@@ -88,7 +89,7 @@ def _split():
     lagged part ``N = αP`` (non-symmetric), the forward ``A`` and its dense
     matrix."""
     D = DiagonalOperator(_D_DIAG, shape=(4,), spans=(0,))
-    N = _ALPHA * PermutationOperator(_P4)
+    N = _ALPHA * permutation_on(_P4)
     A = D - N
     A_dense = np.diag(_D_DIAG) - _ALPHA * _perm_matrix(_P4)
     return D, N, A, A_dense
@@ -160,7 +161,7 @@ def test_g_neumann_partial_sums():
     D, N, _, A_dense = _split()
     green = _green_of(D, N)
     D_inv = DiagonalOperator(_D_DIAG, shape=(4,), spans=(0,)).inverse()
-    N = _ALPHA * PermutationOperator(_P4)  # rebuilt independently of the Green's
+    N = _ALPHA * permutation_on(_P4)  # rebuilt independently of the Green's
 
     term = D_inv.apply(_Q)          # k = 0
     acc = term.copy()
@@ -193,7 +194,7 @@ def test_g_reciprocity_euclidean_transposed_operands():
     split derivation on a DIFFERENT operand config without a second dense
     oracle; ``A`` is non-symmetric so the identity is not vacuous."""
     D, N, _, _ = _split()
-    N_T = _ALPHA * PermutationOperator(np.argsort(_P4))
+    N_T = _ALPHA * permutation_on(np.argsort(_P4))
     gA, gAT = _green_of(D, N), _green_of(DiagonalOperator(_D_DIAG, shape=(4,), spans=(0,)), N_T)
     for seed in (1, 2, 3):
         rng = np.random.default_rng(seed)
@@ -212,7 +213,7 @@ def test_three_term_split_hands_each_lagged_term_as_a_gain():
     dense LU. RE-POSED at S2 from the left-spine flatten of ``(D − N₁) − N₂``
     (the walk is gone, ruling 50)."""
     D = DiagonalOperator(_D_DIAG, shape=(4,), spans=(0,))
-    N1 = PermutationOperator(_P4)
+    N1 = permutation_on(_P4)
     N2 = DiagonalOperator(np.full(4, 0.5), shape=(4,), spans=(0,))
     A_dense = (
         np.diag(_D_DIAG) - _perm_matrix(_P4) - np.diag(np.full(4, 0.5))
@@ -234,7 +235,7 @@ def test_divergent_split_raises_loudly_convergent_control_does_not():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         with pytest.raises(ConvergenceFailure, match="residual"):
-            GreenOperator(D, -8.0 * PermutationOperator(_P4), max_iter=200).apply(_Q)
+            GreenOperator(D, -8.0 * permutation_on(_P4), max_iter=200).apply(_Q)
     Dc, Nc, _, _ = _split()
     _green_of(Dc, Nc).apply(_Q)  # control: no raise
 

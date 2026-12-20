@@ -1,8 +1,8 @@
 r"""The instruments of the ends census (W2a, unit A0): one walker, one verdict function, one ledger of end patterns and wrapper laws, one shortcut table.
 
 Nothing here is a gate. ``tools/ontology/w2_donewhen.py`` prints the rows of the done-when from these instruments, and
-``tests/gates/tools/test_operator_ends.py`` and ``tests/gates/tools/test_w2_donewhen.py`` read them. The module imports no
-builder of ``tests/_harness`` (the builders of unit A1 are not here) and names no path outside the tracked tree.
+``tests/gates/tools/test_operator_ends.py`` and ``tests/gates/tools/test_w2_donewhen.py`` read them. The module imports no builder of ``tests/_harness``
+(the restriction seed is the outflow restriction of a face of the box hub, on the hub's own bulk and trace spaces) and names no path outside the tracked tree.
 
 What is hard and what is a record
 =================================
@@ -17,7 +17,7 @@ it also edits the one pinned DW-A1 line and the one docs sentence of counts, and
 
 *Record* (the object counts of the population, in the file ``operator_ends_record.json`` beside this module): the fixtures this module reads by import
 are rewritten by later units of another lane, so a count that rests on them is the tip's reading and not a law. The walker keys by
-``id()`` (66 of the 79 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
+``id()`` (67 of the 80 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
 cycle. One command re-records the file and prints the lines that moved::
 
     ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py --record
@@ -236,10 +236,8 @@ CLASS_LEDGER.update({
     'AxisPullbackOperator': (Same(), Verdict.FITS),  # orpheus/numerics/axis_marginal.py::AxisPullbackOperator
     'AxisRetractionOperator': (Same(), Verdict.FITS),  # orpheus/numerics/axis_marginal.py::AxisRetractionOperator
     'AxisSectionOperator': (Same(), Verdict.FITS),  # orpheus/numerics/axis_marginal.py::AxisSectionOperator
-    'BoundOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/bound_operator.py::BoundOperator
     'BulkAnalysisOperator': (Outside('window (moment) head'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/windowing.py::BulkAnalysisOperator
     'BulkLift': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/lift.py::BulkLift
-    'CompositeBound': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/lift.py::CompositeBound
     'ConstantMultiplier': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/operator.py::ConstantMultiplier
     'CoupledOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/numerics/coupled_system.py::CoupledOperator
     'CoupledSubstitutionOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),  # orpheus/numerics/coupled_system.py::CoupledSubstitutionOperator
@@ -294,7 +292,7 @@ CLASS_LEDGER.update({
     'SweepOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/sweep_operator.py::SweepOperator
     'SystemRestrictionOperator': (Same(), Verdict.OFF_SQUARE),  # orpheus/numerics/coupled_system.py::SystemRestrictionOperator
     'TensorProductOperator': (None, Verdict.NO_ENDS),  # orpheus/numerics/operator.py::TensorProductOperator
-    'TraceRestrictionOperator': (Same(), Verdict.NO_ENDS),  # orpheus/numerics/elementary_operators.py::TraceRestrictionOperator
+    'TraceRestrictionOperator': (Outside('restriction onto a subset of a trace space'), Verdict.UNDECIDED),  # orpheus/numerics/elementary_operators.py::TraceRestrictionOperator
     'TransferOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/transport/operators/transfer.py::TransferOperator
     'WindowedSweep': (Outside('window (moment) head'), Verdict.OFF_SQUARE),  # orpheus/sn/operators/windowing.py::WindowedSweep
     'ZeroMap': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::ZeroMap
@@ -519,7 +517,7 @@ def _walk_ops(root: Any) -> list[Any]:
 
 
 def seeds() -> dict[str, Seed]:
-    """The population's seeds, each carrying the hub whose spaces it is built on: the fixtures of the W1 harness, the four direct seeds
+    """The population's seeds, each carrying the hub whose spaces it is built on: the fixtures of the W1 harness, the direct seeds
     (built on the slab fixture's spaces, so keyed to the slab hub) and the ``RealizedSum`` seed (the slab fixture's own boundary
     operators). A seed that belongs to no hub (``None``) reads ``undecided``. The fixtures call mesh constructors (``Mesher``, ``Mesh2D``,
     ``DiffusionMesh``); the harness itself calls none."""
@@ -601,12 +599,16 @@ def seeds() -> dict[str, Seed]:
             r = _attempt(f"{name}()", cls)
             if r is not None:
                 put(key, r, None)
-    from orpheus.numerics.elementary_operators import RankOneOperator, TraceRestrictionOperator
+    from orpheus.numerics.elementary_operators import RankOneOperator
     from orpheus.numerics.functional import InnerProductFunctional
+    if "sn_box" in problems:
+        def outflow_restriction(p=problems["sn_box"]):
+            space = p.method_space
+            return space.restriction(next(iter(space.trace.summand_labels)), "outflow")
 
-    r = _attempt("TraceRestrictionOperator([1,3,4], n_total=6)", lambda: TraceRestrictionOperator(np.array([1, 3, 4]), n_total=6))
-    if r is not None:
-        put("gate_trace_restriction", r, None)
+        r = _attempt("sn_box.method_space.restriction(first face, outflow)", outflow_restriction)
+        if r is not None:
+            put("sn_box.restriction", r, "sn_box")
     r = _attempt("RankOneOperator(ell, InnerProductFunctional(r, axis=0))",
                  lambda: RankOneOperator(np.array([1.0, 2, 3]), InnerProductFunctional(np.array([4.0, 5, 6]), axis=0)))
     if r is not None:
@@ -650,22 +652,14 @@ def seeds() -> dict[str, Seed]:
                 r = _attempt(f"{type(op).__name__}._moment_transfer({skip})", lambda: op._moment_transfer(skip_l0=skip))
                 if r is not None:
                     put(f"{path}._moment_transfer[{skip}]", r, S[walker.root_of[id(op)]].hub)
-    # the four bases no production path builds: direct construction from the fields of a subclass instance
-    from orpheus.transport.operators.bound_operator import BoundOperator
+    # the bases no production path builds: direct construction from the fields of a subclass instance
     from orpheus.transport.operators.isotropic_transfer import IsotropicTransfer
-    from orpheus.transport.operators.lift import CompositeBound
     from orpheus.transport.operators.transfer import TransferOperator
 
-    ops = _walk_ops(problems["sn_slab"].system.loss)  # the four direct seeds are built on the slab's own spaces: keyed to the slab hub
+    ops = _walk_ops(problems["sn_slab"].system.loss)  # the direct seeds are built on the slab's own spaces: keyed to the slab hub
     sc = next((o for o in ops if type(o).__name__ == "ScatteringOperator"), None)
     iso = next((o for o in ops if type(o).__name__ == "IsotropicScattering"), None)
     if sc is not None:
-        r = _attempt("direct BoundOperator", lambda: BoundOperator(domain=sc.domain, codomain=sc.codomain))
-        if r is not None:
-            put("direct_BoundOperator", r, "sn_slab", fixture=False)
-        r = _attempt("direct CompositeBound", lambda: CompositeBound(domain=sc.domain, codomain=sc.codomain))
-        if r is not None:
-            put("direct_CompositeBound", r, "sn_slab", fixture=False)
         r = _attempt("direct TransferOperator", lambda: TransferOperator(
             sc.transfer, domain=sc.domain, codomain=sc.codomain, flux_analysis=sc.flux_analysis, source_reconstruction=sc.source_reconstruction))
         if r is not None:

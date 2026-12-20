@@ -1,14 +1,14 @@
 {
- "objects": 3095,
- "structural": 516,
- "derived": 2579,
+ "objects": 3139,
+ "structural": 521,
+ "derived": 2618,
  "capped": false,
  "depth_cut": 408,
- "across": 834,
+ "across": 850,
  "refusals": {
-  "H MissingAdjoint": 43,
-  "dual() MissingAdjoint": 12,
-  "inverse() AttributeError": 268,
+  "H MissingAdjoint": 40,
+  "dual() MissingAdjoint": 10,
+  "inverse() AttributeError": 273,
   "inverse() LinAlgError": 8,
   "inverse() NotInvertible": 101,
   "inverse() ValueError": 2
@@ -55,8 +55,7 @@
   "RankOneOperator": 1,
   "RieszLowerOperator": 4,
   "RieszRaiseOperator": 4,
-  "TraceRestrictionOperator": 1,
-  "_DualOperator": 18
+  "_DualOperator": 17
  },
  "seed_failures": [
   "N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[2][1] -> ValueError",
@@ -75,14 +74,12 @@
   "sn_sphere.DSACorrection.from_problem -> NotImplementedError"
  ],
  "per_class": {
-  "AdjointOperator": 419,
+  "AdjointOperator": 427,
   "AxisPullbackOperator": 6,
   "AxisRetractionOperator": 6,
   "AxisSectionOperator": 6,
-  "BoundOperator": 1,
   "BulkAnalysisOperator": 2,
   "BulkLift": 2,
-  "CompositeBound": 1,
   "ConstantMultiplier": 1,
   "CoupledOperator": 20,
   "CoupledSubstitutionOperator": 12,
@@ -124,8 +121,8 @@
   "RankOneOperator": 9,
   "RankOneReemission": 3,
   "RealizedSum": 1,
-  "RieszLowerOperator": 417,
-  "RieszRaiseOperator": 417,
+  "RieszLowerOperator": 425,
+  "RieszRaiseOperator": 425,
   "SNBoundaryOperator": 6,
   "SNMaskedBoundaryOperator": 4,
   "ScaledOrdinatePermutation": 9,
@@ -137,12 +134,12 @@
   "SweepOperator": 24,
   "SystemRestrictionOperator": 2,
   "TensorProductOperator": 53,
-  "TraceRestrictionOperator": 1,
+  "TraceRestrictionOperator": 8,
   "TransferOperator": 1,
   "WindowedSweep": 2,
   "ZeroMap": 4,
   "ZeroMorphism": 18,
   "ZeroOperator": 1,
-  "_DualOperator": 1091
+  "_DualOperator": 1106
  }
 }

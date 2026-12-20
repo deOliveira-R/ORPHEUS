@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24317**
+Total tests collected: **24331**
 
 V&V level distribution
 ----------------------
@@ -18,8 +18,8 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2302, 9.5%
-   L1, 3048, 12.5%
+   L0, 2324, 9.6%
+   L1, 3040, 12.5%
    L2, 85, 0.3%
    L3, 0, 0.0%
    foundation, 18383, 75.6%
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23739
+   explicit, 23753
    class-name, 46
    func-name, 0
    case, 33
@@ -620,6 +620,7 @@ Module × level grid
    numerics/test_spatial_quotient_measures, 0, 0, 0, 0, 0, 8
    numerics/test_spherical_harmonic_basis, 4, 7, 0, 0, 8, 0
    numerics/test_spherical_harmonic_space, 0, 8, 0, 0, 6, 0
+   numerics/test_stored_ends_operator, 22, 0, 0, 0, 0, 0
    numerics/test_strategy_mints_green, 0, 0, 0, 0, 16, 0
    numerics/test_symbolic_steps, 0, 0, 0, 0, 4, 0
    numerics/test_symbolic_without_values, 0, 0, 0, 0, 2, 0
@@ -694,7 +695,7 @@ Module × level grid
    operators/test_snmesh_realizer_wiring, 0, 10, 0, 0, 0, 0
    operators/test_solver_components, 27, 0, 0, 0, 0, 0
    operators/test_space_content_witnesses, 0, 0, 0, 0, 9, 0
-   operators/test_specular_deck_chain, 0, 80, 0, 0, 0, 0
+   operators/test_specular_deck_chain, 0, 72, 0, 0, 0, 0
    operators/test_step2_posed_fission_anchors, 0, 0, 0, 0, 18, 0
    operators/test_streaming_cell_transpose_relocation, 0, 0, 0, 0, 11, 0
    operators/test_streaming_collision_operator, 1, 10, 0, 0, 21, 0

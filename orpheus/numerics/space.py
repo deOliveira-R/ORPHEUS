@@ -1187,11 +1187,11 @@ def _counting_factor(f: Factor) -> Factor:
 
 
 def coordinate_space_of(shape: tuple[int, ...]) -> FunctionSpace:
-    r"""The coordinate space :math:`\mathbb R^{\text{shape}}` (Euclidean): what an UNPOSED matrix carrier acts on.
+    r"""The coordinate space :math:`\mathbb R^{\text{shape}}` (Euclidean): the chart of a shape, posed as a space by whoever means it.
 
-    A carrier posed on no space still acts between coordinate spaces; this is
-    that space, so a posed and an unposed carrier go through one
-    :func:`act_on_flat_coordinates`. Minted only by :func:`admit_matrix`.
+    :func:`admit_matrix` poses an UNPOSED matrix carrier of a caller that declares none (the matrix inverse) on it, so a posed and an unposed
+    carrier go through one :func:`act_on_flat_coordinates`; the operator builders of ``tests/_harness`` pose their test operators on it.
+    A stored-ends operator (:class:`~orpheus.numerics.operator.StoredEndsOperator`) is never posed on it by the library.
     """
     return TensorSpace.declared(
         "R^" + "x".join(str(d) for d in shape), tuple(int(d) for d in shape), Variance(Kind.FUNCTION, VarianceChart.DENSITY),

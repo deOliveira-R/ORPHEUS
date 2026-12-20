@@ -37,6 +37,7 @@ from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from tests._harness.operator_spaces import permutation_on
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -160,7 +161,7 @@ class TestTensorProductAdjoint:
         transpose is its inverse permutation."""
         w = np.array([2.0, 3.0])
         perm = np.array([1, 2, 0])
-        T = DiagonalOperator(w, shape=(2, 3), spans=(0,)) & PermutationOperator(perm, axis=1)
+        T = DiagonalOperator(w, shape=(2, 3), spans=(0,)) & permutation_on(perm, axis=1, shape=(2, 3))
         x = np.random.default_rng(137).standard_normal((2, 3))
         expected = np.take(w[:, None] * x, np.argsort(perm), axis=1)
         assert not np.allclose(expected, T.apply(x)), "the fixture is self-adjoint on x: blind"

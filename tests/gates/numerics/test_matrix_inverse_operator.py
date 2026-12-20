@@ -43,6 +43,7 @@ from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from tests._harness.operator_spaces import permutation_on
 
 pytestmark = pytest.mark.foundation
 
@@ -162,7 +163,7 @@ def test_as_matrix_permutation_exact():
     M-ASM-TRANSPOSE bite on this NON-symmetric 4-cycle.
     """
     np.testing.assert_array_equal(
-        PermutationOperator(_P4).as_matrix(basis_shape=(4,)), np.eye(4)[_P4, :],
+        permutation_on(_P4).as_matrix(basis_shape=(4,)), np.eye(4)[_P4, :],
         err_msg="as_matrix(Permutation) ≠ the gather matrix I[perm, :]",
     )
 
@@ -305,7 +306,7 @@ def test_minv_materialise_at_machine_grain_with_green_contrast():
     # as_matrix — n driver solves at driver-tol, NOT machine grain.
     from orpheus.numerics.green_operator import GreenOperator
 
-    N = 0.3 * PermutationOperator(_P4)
+    N = 0.3 * permutation_on(_P4)
     sum_op = A - N
     green = GreenOperator(A, N)  # S2: the Green of the named split (ruling 50)
     green_resid = np.abs(

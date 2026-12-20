@@ -163,7 +163,7 @@ def test_three_classes_are_reached_only_through_the_adjoint_form():
 
 
 def test_a_walker_that_skips_the_adjoint_form_loses_three_classes(monkeypatch):
-    """Mutation (2), in-process: with ``.H`` removed from the derived forms the reach falls to 66 of 69 (the three classes above)."""
+    """Mutation (2), in-process: with ``.H`` removed from the derived forms the reach falls to 64 of 67 (the three classes above)."""
     monkeypatch.setattr(H, "DERIVED_FORMS", tuple(f for f in H.DERIVED_FORMS if f[0] != "H"))
     reached = {i.cls for i in H.build_population().instances}
     assert H.concrete_class_names() - reached == ONLY_THROUGH_H
@@ -184,12 +184,12 @@ def test_the_realized_sum_seed_stands_on_the_slab_hubs_own_spaces():
     assert H.seed_misfits(population()) == []
 
 
-def test_the_four_direct_seeds_are_keyed_to_the_slab_hub_and_four_classes_read_through_no_hub(monkeypatch):
-    """A0-R5: the four ``direct_*`` seeds are built on the slab's spaces and keyed to the slab hub; the classes judged only through
-    seeds that belong to no hub are the four pinned."""
+def test_the_two_direct_seeds_are_keyed_to_the_slab_hub_and_three_classes_read_through_no_hub(monkeypatch):
+    """A0-R5: the two ``direct_*`` seeds are built on the slab's spaces and keyed to the slab hub; the classes judged only through
+    seeds that belong to no hub are the three pinned."""
     direct = {k: s for k, s in population().seeds.items() if k.startswith("direct_")}
-    assert len(direct) == 4 and all(s.hub == "sn_slab" and not s.fixture for s in direct.values())
-    assert H.hubless_only_classes(population()) == ["ConstantMultiplier", "CrossGramInverse", "PointwiseOperator", "TraceRestrictionOperator"]
+    assert len(direct) == 2 and all(s.hub == "sn_slab" and not s.fixture for s in direct.values())
+    assert H.hubless_only_classes(population()) == ["ConstantMultiplier", "CrossGramInverse", "PointwiseOperator"]
 
 
 def test_a_seed_keyed_to_the_wrong_hub_is_a_misfit(monkeypatch):
@@ -208,7 +208,7 @@ def test_a_seed_keyed_to_the_wrong_hub_is_a_misfit(monkeypatch):
 
 
 def test_without_the_realized_sum_seed_realized_sum_is_not_reached(monkeypatch):
-    """Mutation (3), in-process: delete the seed and RealizedSum is not reached (68 of 69)."""
+    """Mutation (3), in-process: delete the seed and RealizedSum is not reached (66 of 67)."""
     original = H.seeds
 
     def without() -> dict:
@@ -232,7 +232,7 @@ def test_the_walker_reports_a_cap_and_refuses_a_malformed_cap():
 
 
 def test_the_walker_keys_objects_by_identity_and_not_by_content():
-    """The walker counts objects: the same object met twice is one, two equal-by-content objects are two (66 of the 79 classes define
+    """The walker counts objects: the same object met twice is one, two equal-by-content objects are two (67 of the 80 classes define
     no equality, and ``id()`` is also the guard against a cycle)."""
     one, two = H.IdentityOperator(), H.IdentityOperator()
     walker = H.Walker()

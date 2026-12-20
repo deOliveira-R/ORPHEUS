@@ -10,8 +10,8 @@ the space's shape. A carrier holding a matrix :math:`M` realises a map
   returns an array of shape ``W.shape + payload``;
 * ``apply_transpose`` is the same definition with the ends swapped;
 * the matrix is admitted at construction only when it is
-  ``(W.n_coordinates, V.n_coordinates)``; an unbound end is
-  :math:`\mathbb R^{n}`, whose members are 1-D.
+  ``(W.n_coordinates, V.n_coordinates)``; the coordinate space
+  :math:`\mathbb R^{n}` (members are 1-D) is a space like another, posed by the caller.
 
 The independent reference on every value row is numpy on the chosen dense
 matrix (``M @ x.ravel()`` reshaped by the test, ``np.linalg.solve``), and the
@@ -49,6 +49,7 @@ from orpheus.numerics.factor import Factor, Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
+from tests._harness.operator_spaces import assembled_on
 
 pytestmark = [pytest.mark.foundation]
 
@@ -240,12 +241,12 @@ class TestAdmission:
             _sao(matrix, spaces[domain](), spaces[codomain]())
 
 
-# ── Rung 5: the unbound chart is ℝⁿ ────────────────────────────────────────
+# ── Rung 5: the coordinate space ℝⁿ, posed explicitly ────────────────────────────────────────
 
 
-class TestTheUnboundChart:
+class TestTheCoordinateSpaceChart:
     def test_a_one_d_operand_and_its_payload(self) -> None:
-        op = _sao(_M46, None, None)
+        op = assembled_on(_M46)
         x = np.linspace(-1.0, 1.0, 6)
         assert op.apply(x).shape == (4,)
         X = np.stack([x, 2.0 * x], axis=-1)
@@ -254,7 +255,7 @@ class TestTheUnboundChart:
 
     def test_an_operand_that_only_ravels_to_the_length_is_refused(self) -> None:
         """HEAD ravels a (3, 2) operand into a 6-column matrix; ℝ⁶'s members are 1-D."""
-        op = _sao(_M46, None, None)
+        op = assembled_on(_M46)
         with pytest.raises(NotInCoordinateSpace):
             op.apply(np.ones((3, 2)))
         with pytest.raises(NotInCoordinateSpace):
@@ -340,7 +341,7 @@ class TestHalfPosedIsRefused:
     def test_the_sparse_carrier(self, missing: str) -> None:
         V = weighted_group()
         ends = {"domain": None, "codomain": V} if missing == "domain" else {"domain": V, "codomain": None}
-        with pytest.raises(ValueError, match=r"SparseAssembledOperator\(.*posed on both ends or on neither"):
+        with pytest.raises(TypeError, match=rf"SparseAssembledOperator\.{missing} is a mandatory end"):
             _sao(_M22, **ends)
 
     @pytest.mark.parametrize("missing", ["codomain", "domain"])

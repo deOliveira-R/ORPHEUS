@@ -160,6 +160,9 @@ class HarmonicAnalysisOperator(
     and the within-cell spatial-moment width — are read ONCE, at mint time,
     from the frame's basis and the bound angular domain.
 
+    ELEGANCE-DEBT[ends] #330: the two ends are hand-held (``self._domain``, ``self._codomain``) beside the one mechanism
+    :class:`~orpheus.numerics.operator.StoredEndsOperator`; this retires when the class takes that base.
+
     ``apply`` admits exactly ``domain_carrier`` on the bound domain and its
     output rides the bound codomain. ``apply_transpose`` maps the codomain
     carrier back to the domain carrier (the representation transpose), and
@@ -238,6 +241,9 @@ class HarmonicReconstructionOperator(
     transpose, so ``is_adjointable`` is overridden ``True`` (mirroring the
     numerics ``FrameReconstruction``) and ``face.H`` is the physical
     :math:`R^* = W\,M` on the F-0 Parseval metrics.
+
+    ELEGANCE-DEBT[ends] #330: the two ends are hand-held, as on :class:`HarmonicAnalysisOperator`; this retires when the class takes
+    :class:`~orpheus.numerics.operator.StoredEndsOperator`.
     """
 
     def __init__(

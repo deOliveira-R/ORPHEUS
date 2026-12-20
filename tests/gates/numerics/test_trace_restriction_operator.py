@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+from tests._harness.operator_spaces import trace_restriction_on
 
 
 pytestmark = [pytest.mark.foundation]
@@ -39,7 +40,7 @@ def _as_matrix(op: TraceRestrictionOperator) -> np.ndarray:
 def test_gather_selects_exactly_the_indexed_rows() -> None:
     """:math:`(\\gamma_S x)_j = x_{S(j)}` — the definition itself."""
     x = np.arange(24.0).reshape(6, 4)
-    gamma = TraceRestrictionOperator(np.array([1, 3, 4]), n_total=6)
+    gamma = trace_restriction_on(np.array([1, 3, 4]), n_total=6)
     assert np.array_equal(gamma.apply(x), x[[1, 3, 4], :])
 
 
@@ -50,7 +51,7 @@ def test_scatter_is_the_exact_matrix_transpose_of_the_gather() -> None:
     algebra calls for :math:`\gamma^{\mathsf T}`, so it is checked against the
     dense transpose rather than against another call of the same code.
     """
-    gamma = TraceRestrictionOperator(np.array([0, 2, 5]), n_total=6)
+    gamma = trace_restriction_on(np.array([0, 2, 5]), n_total=6)
     G = _as_matrix(gamma)                       # (3, 6)
     I_restricted = np.eye(gamma.n_restricted)   # (3, 3)
     scattered = gamma.apply_transpose(I_restricted)   # (6, 3)
@@ -59,7 +60,7 @@ def test_scatter_is_the_exact_matrix_transpose_of_the_gather() -> None:
 
 def test_gather_after_scatter_is_the_identity_on_the_restricted_space() -> None:
     r""":math:`\gamma_S \circ \iota_S = I_m` — the pair is a section/retraction."""
-    gamma = TraceRestrictionOperator(np.array([1, 2, 5]), n_total=7)
+    gamma = trace_restriction_on(np.array([1, 2, 5]), n_total=7)
     y = np.array([[3.0, -1.0], [0.5, 2.0], [7.0, 7.0]])
     assert np.array_equal(gamma.apply(gamma.apply_transpose(y)), y)
 
@@ -71,7 +72,7 @@ def test_scatter_after_gather_is_an_idempotent_symmetric_projector() -> None:
     slice-write and a dense diagonal multiply); pinning its two defining
     properties here is what lets both spellings retire onto one composition.
     """
-    gamma = TraceRestrictionOperator(np.array([0, 3]), n_total=5)
+    gamma = trace_restriction_on(np.array([0, 3]), n_total=5)
     P = gamma.apply_transpose(_as_matrix(gamma))      # (5, 5)
     assert np.array_equal(P @ P, P), "projector is not idempotent"
     assert np.array_equal(P, P.T), "projector is not symmetric"
@@ -87,8 +88,8 @@ def test_disjoint_restrictions_annihilate_each_other() -> None:
     ``P_in ∘ P_out = 0`` — is this, and it holds for the structural reason
     that two disjoint index sets have nothing to hand each other.
     """
-    inflow = TraceRestrictionOperator(np.array([0, 1]), n_total=4)
-    outflow = TraceRestrictionOperator(np.array([2, 3]), n_total=4)
+    inflow = trace_restriction_on(np.array([0, 1]), n_total=4)
+    outflow = trace_restriction_on(np.array([2, 3]), n_total=4)
     y = np.array([[1.0], [2.0]])
     assert np.array_equal(
         outflow.apply(inflow.apply_transpose(y)), np.zeros((2, 1)),
@@ -107,9 +108,9 @@ def test_a_three_way_partition_resolves_the_identity() -> None:
     on ``outflow``.
     """
     n = 8
-    inflow = TraceRestrictionOperator(np.array([2, 6]), n_total=n)
-    outflow = TraceRestrictionOperator(np.array([0, 4]), n_total=n)
-    tangent = TraceRestrictionOperator(np.array([1, 3, 5, 7]), n_total=n)
+    inflow = trace_restriction_on(np.array([2, 6]), n_total=n)
+    outflow = trace_restriction_on(np.array([0, 4]), n_total=n)
+    tangent = trace_restriction_on(np.array([1, 3, 5, 7]), n_total=n)
 
     def projector(op: TraceRestrictionOperator) -> np.ndarray:
         return op.apply_transpose(_as_matrix(op))
@@ -133,13 +134,13 @@ def test_a_three_way_partition_resolves_the_identity() -> None:
 def test_composes_along_a_trailing_axis_leaving_others_untouched() -> None:
     """``axis`` selects the gathered axis; the rest broadcast."""
     x = np.arange(2 * 5 * 3.0).reshape(2, 5, 3)
-    gamma = TraceRestrictionOperator(np.array([1, 4]), n_total=5, axis=1)
+    gamma = trace_restriction_on(np.array([1, 4]), n_total=5, axis=1, shape=(2, 5, 3))
     assert np.array_equal(gamma.apply(x), x[:, [1, 4], :])
 
 
 def test_declares_adjointable_and_structurally_non_invertible() -> None:
     """A restriction discards rows: adjointable, never invertible."""
-    gamma = TraceRestrictionOperator(np.array([0, 2]), n_total=4)
+    gamma = trace_restriction_on(np.array([0, 2]), n_total=4)
     assert gamma.is_adjointable is True
     assert gamma.is_invertible is False
     assert not hasattr(gamma, "inverse")
@@ -159,7 +160,7 @@ def test_neither_direction_aliases_its_input() -> None:
     back into the input, which `assert_array_equal` on the input alone
     would miss if the two shared a buffer.
     """
-    gamma = TraceRestrictionOperator(np.array([0, 2]), n_total=4)
+    gamma = trace_restriction_on(np.array([0, 2]), n_total=4)
 
     x = np.array([1.0, 2.0, 3.0, 4.0])
     gathered = gamma.apply(x)
@@ -182,24 +183,24 @@ def test_neither_direction_aliases_its_input() -> None:
 def test_unsorted_indices_are_refused() -> None:
     """Sortedness is what makes ``Restriction.positions_of``'s ``searchsorted`` correct (the half-trace's ``to_local`` until 2026-11-29)."""
     with pytest.raises(ValueError, match="SORTED"):
-        TraceRestrictionOperator(np.array([3, 1, 2]), n_total=5)
+        trace_restriction_on(np.array([3, 1, 2]), n_total=5)
 
 
 def test_duplicate_indices_are_refused() -> None:
     """A repeated row breaks ``γ ∘ ι = I``: the scatter drops all but one."""
     with pytest.raises(ValueError, match="unique"):
-        TraceRestrictionOperator(np.array([1, 2, 2]), n_total=5)
+        trace_restriction_on(np.array([1, 2, 2]), n_total=5)
 
 
 @pytest.mark.parametrize("bad", [np.array([-1, 2]), np.array([0, 5])])
 def test_out_of_range_indices_are_refused(bad) -> None:
     with pytest.raises(ValueError, match=r"lie in"):
-        TraceRestrictionOperator(bad, n_total=5)
+        trace_restriction_on(bad, n_total=5)
 
 
 def test_non_1d_indices_are_refused() -> None:
     with pytest.raises(ValueError, match="1-D"):
-        TraceRestrictionOperator(np.zeros((2, 2), dtype=np.intp), n_total=5)
+        trace_restriction_on(np.zeros((2, 2), dtype=np.intp), n_total=5)
 
 
 def test_apply_refuses_an_input_of_the_wrong_length() -> None:
@@ -210,13 +211,13 @@ def test_apply_refuses_an_input_of_the_wrong_length() -> None:
     mode is what this refusal closes — and it is the negative test the
     domain-narrowing gates (RG-3b) are built on.
     """
-    gamma = TraceRestrictionOperator(np.array([0, 2]), n_total=4)
+    gamma = trace_restriction_on(np.array([0, 2]), n_total=4)
     with pytest.raises(ValueError, match="DOMAIN is the full space"):
         gamma.apply(np.ones((2, 3)))      # the RESTRICTED length, wrongly fed in
 
 
 def test_apply_transpose_refuses_an_input_of_the_wrong_length() -> None:
-    gamma = TraceRestrictionOperator(np.array([0, 2]), n_total=4)
+    gamma = trace_restriction_on(np.array([0, 2]), n_total=4)
     with pytest.raises(ValueError, match="DOMAIN is the restricted space"):
         gamma.apply_transpose(np.ones((4, 3)))   # the FULL length, wrongly fed in
 

@@ -15,6 +15,7 @@ from orpheus.numerics.green_operator import GreenOperator
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.operator import IdentityOperator, LinearOperator, MissingAdjoint, posed
 from tests.gates.numerics._adjointability import NUMERICS_REGISTRY, assert_doors, flat
+from tests._harness.operator_spaces import permutation_on
 
 pytestmark = pytest.mark.foundation
 
@@ -128,7 +129,7 @@ def test_a_converged_first_partial_sum_is_returned_unswept() -> None:
             return super().solve(b_vec)
 
     D = _CountingDiagonal(np.array([2.0, 3.0, 4.0, 5.0]), shape=(4,), spans=(0,))
-    gain = 3e-12 * PermutationOperator(np.array([1, 2, 3, 0]))
+    gain = 3e-12 * permutation_on(np.array([1, 2, 3, 0]))
     green = GreenOperator(D, gain, max_iter=10, tol=1e-10)
     green.apply(np.array([1.0, -2.0, 0.5, 3.0]))
     if calls[0] != 1:

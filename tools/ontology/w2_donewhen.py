@@ -38,7 +38,9 @@ from typing import Any
 NUMERICS = "orpheus/numerics"
 SCAN_ROOTS = ("orpheus", "tests", "tools")
 ASSIGNED = frozenset({"_domain", "_codomain"})
-TARGET_ASSIGNERS = frozenset({"CoupledOperator", "SystemRestrictionOperator"})
+#: The three classes that still hand-assign their ends after unit A1: the two of W2b, and the sum, whose ends are the pair agreed over everything that entered it
+#: (an absorbed zero included), so they are stored and are no function of its terms; it takes the one mechanism with the placement of unit A2.
+TARGET_ASSIGNERS = frozenset({"CoupledOperator", "SystemRestrictionOperator", "OperatorSum"})
 TARGET_STORED_ENDS = frozenset({"SparseAssembledOperator", "PermutationOperator", "TraceRestrictionOperator", "CrossGramInverse", "ZeroMorphism"})
 TARGET_NO_ENDS = frozenset({"RadialCharacteristicReconstruction", "TensorProductOperator", "RankOneOperator"})
 TARGET_CANONICAL = frozenset({"IdentityOperator", "ZeroOperator"})
