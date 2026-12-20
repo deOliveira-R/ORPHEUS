@@ -543,3 +543,16 @@ def test_an_rz_axis_tuple_is_refused_by_the_one_refusal_that_names_rz_mesh() -> 
         refuse_curvilinear_2d(structured_of(axes))
     with pytest.raises(NotImplementedError, match=r"SCOPE-BOUNDARY\[rz-mesh\] 2-D non-Cartesian"):
         SNProblem.from_axes(axes, Quadrature.folded_product(4, 6), {0: get_mixture("A", "2g")})
+
+
+def _axes_reads(tree: ast.AST) -> int:
+    """The loads of an attribute ``axes`` on any receiver (the old-vocabulary tuple a carrier derives for the tests that still pass one)."""
+    return sum(1 for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr == "axes" and isinstance(n.ctx, ast.Load))
+
+
+def test_no_carrier_code_reads_the_axes_derived_from_its_mesh() -> None:
+    """R58: the carriers and the readers that took the structured mesh read it, not its derived axis tuple (``trace_faces`` is step 4 and carries its own tag). The planted
+    control: a read of ``other.axes`` is counted once."""
+    assert _axes_reads(ast.parse("class A:\n    def f(self, other):\n        return other.axes\n")) == 1
+    modules = (*CARRIER_MODULES, "sn/solution.py", "sn/solver.py", "sn/coupled_system.py", "diffusion/operators.py")  # ``_bases.py`` reads ``space.axes``, a homonym
+    assert {m: _axes_reads(_tree(m)) for m in modules} == dict.fromkeys(modules, 0)
