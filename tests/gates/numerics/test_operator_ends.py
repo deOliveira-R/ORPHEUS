@@ -197,6 +197,10 @@ def test_the_sum_law_reading_distinguishes_a_refusal_from_a_sum_that_builds():
 # ── G0f: the shortcut table ────────────────────────────────────────────────────────────────────────────────────────────
 
 ROWS = H.shortcut_table()
+#: The rows that cannot be built, pinned: a site that starts to raise must not vanish from the table without a red (RECORD).
+NOT_TESTABLE = frozenset({("S19", "full rank"), ("S19", "singular"), ("S19", "singular, A keeps the kernel"),
+                          ("S24", "singular"), ("S24", "singular, A keeps the kernel"),
+                          ("S26", "full rank"), ("S26", "singular"), ("S26", "singular, A keeps the kernel")})
 TESTABLE = [r for r in ROWS if r.codomain_side is not None or r.defect_codomain_side is not None]
 
 
@@ -210,6 +214,13 @@ def test_a_shortcut_is_exact_on_the_codomain_side_live_block(row):
     """G0f: the stored object agrees with the computed one on the codomain-side live block, within the tolerance written beside it
     (``operator_ends.TOL``); the five rows of the singular space that leak are strict xfail."""
     assert row.exact_on("codomain_side") is True, (row.site, row.space, row.codomain_side, row.defect_codomain_side)
+
+
+def test_the_rows_that_cannot_be_built_are_the_pinned_ones():
+    """RECORD: 8 of the 83 rows read ``not testable`` (S19 and S26 have no production instance on these spaces; S24 has no face space with a kernel)."""
+    assert len(ROWS) == 83
+    assert {(r.site, r.space) for r in ROWS if r.note.startswith("not testable")} == NOT_TESTABLE
+    assert {(r.site, r.space) for r in ROWS if r.whole is None and r.defect_whole is None} == NOT_TESTABLE
 
 
 def test_the_leaking_set_is_exactly_the_pinned_one():
@@ -242,9 +253,14 @@ def test_a_wide_tolerance_turns_the_leaking_rows_into_passes():
 
 
 def test_the_codomain_side_of_a_leak_is_the_leak():
-    """The codomain-side deviation of S1 on the singular space is positive and the same under S21, S22, S23 (they inherit S1)."""
+    """The codomain-side deviation of S1 on the singular space is the leak ``|P_W A (I - P_V)|`` of its operator, read from the matrix
+    (the kernel column of ``A`` on the live rows, over the normaliser of the deviation), and the same under S21, S22, S23 (they inherit S1)."""
+    import numpy as np
+
+    live = [0, 1]  # the live coordinates of the weights (1, 1, 0)
+    leak = float(np.abs(H._MA[live, 2]).max() / max(1.0, np.abs(H._MA[live, :]).max()))
     reading = {r.site: r.codomain_side for r in ROWS if r.space == "singular"}
-    assert reading["S1"] > 1e-3
+    assert abs(reading["S1"] - leak) < 1e-12, (reading["S1"], leak)
     assert reading["S21"] == reading["S22"] == reading["S23"] == reading["S1"]
 
 

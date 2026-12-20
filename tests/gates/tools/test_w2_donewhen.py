@@ -69,7 +69,8 @@ def _subprocess_run() -> tuple[int, list[str]]:
     """The script as a user runs it: -I, from a directory outside the repository, the tree named by ORPHEUS_TREE."""
     with tempfile.TemporaryDirectory() as cwd:
         env = {**os.environ, "ORPHEUS_TREE": str(ROOT)}
-        done = subprocess.run([sys.executable, "-I", str(SCRIPT)], cwd=cwd, env=env, capture_output=True, text=True, timeout=900)
+        flags = [] if __debug__ else ["-O"]  # the script runs under the interpreter this session runs under
+        done = subprocess.run([sys.executable, *flags, "-I", str(SCRIPT)], cwd=cwd, env=env, capture_output=True, text=True, timeout=900)
     return done.returncode, done.stdout.splitlines()
 
 

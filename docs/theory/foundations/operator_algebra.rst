@@ -11112,7 +11112,7 @@ the subclasses of ``LinearOperator`` under ``orpheus/``: 79 classes, 69 of them 
 
 The seeds are mesh-free: no seed calls a mesh constructor, so the hubs that need one (the box with a mixed wall, the slab with
 both faces reflective, the diffusion slab with albedo-one walls, which the exploratory instrument built) are not in the
-population; they are owed after the mesh rewrite. The population at this tip has 3095 instances, 516 structural and 2579
+population; they are owed after the mesh rewrite. The population at the tip ``84916318c`` has 3095 instances, 516 structural and 2579
 reached through a derived form. The mesh-built hubs hold 1098 instances in the exploratory walk of 4171, which is where the
 difference comes from: the realized-sum seed contributes 22 instances to the 3073 of the fixtures alone, and the earlier
 attribution of the 1098 to the realized-sum seed was wrong. The realized-sum seed is judged on the slab hub's four spaces,
@@ -11132,10 +11132,11 @@ literal ``None`` end), the keys of the role table, and the leaking set of the sh
 The readings today
 ------------------
 
-Of the 69 concrete classes, 15 read FITS, 22 wrong variance, 10 wrong space, 9 no ends and 13 undecided; of the 31 defined in
+At the tip ``84916318c``, of the 69 concrete classes, 15 read FITS, 22 wrong variance, 10 wrong space, 9 no ends and 13 undecided; of the 31 defined in
 ``numerics/``, 8 read FITS, 6 wrong variance, 6 wrong space, 8 no ends and 3 undecided. The 22 classes that read wrong
-variance are transport and sweep atoms whose ends the transport wave re-binds; this page does not count them as a defect of
-the operator algebra. Nine classes read no ends: ``ConstantMultiplier``, ``DiagonalOperator``, ``IdentityOperator``,
+variance are the transport, diffusion, streaming and sweep atoms and, in ``numerics/``, the coupled and coupled-substitution
+operators, the matrix-inverse and Green operators, the flattened operator and the operator product; the transport wave
+re-binds the atoms, and this page does not count them as a defect of the operator algebra. Nine classes read no ends: ``ConstantMultiplier``, ``DiagonalOperator``, ``IdentityOperator``,
 ``PointwiseOperator`` and ``ZeroOperator``, whose ends are the space of a field or are placed by a neighbour, and
 ``RadialCharacteristicReconstruction``, ``RankOneOperator``, ``TensorProductOperator`` and ``TraceRestrictionOperator``,
 which await ends from no neighbour; the second four are the ones the script counts as awaiting no ends.
