@@ -624,3 +624,352 @@ def test_g9d_a_mesher_mesh_from_cell_edges_and_from_refined_is_a_structured_mesh
     if word != "slab":
         assert max(largest["Refined volume"], largest["Refined width"]) > 0.0
     assert max(largest.values()) < {"slab": 1.5, "cylinder": 3.0, "sphere": 3.0}[word]
+
+
+# ── the amend round: the band at the scale of the compared quantity, exactness, the axis verbs, the names ─────────────────
+
+
+def _slab_domain(lo: float, hi: float):
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.domain import Domain
+    from orpheus.geometry.face import Face
+
+    return Domain.interval(CoordSystem.CARTESIAN, [lo, hi], [0], {Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()})
+
+
+def _equal_share_cells(lo: float, hi: float, n: int):
+    """The edges and the stored equal shares of ``n`` cells of the slab ``[lo, hi]`` by the interval rule of the mesher (the rule's own output)."""
+    from orpheus.mesh.partition import CellsByCount
+
+    return CellsByCount.uniform_volume(n).cells(_slab_domain(lo, hi), (lo, hi))
+
+
+def _plane_free(ex, ey, measures):
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import TranslationDeck
+    from orpheus.geometry.domain import Domain, orbit_space_of
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.values.content import FrozenMapping
+
+    cells = _cells_of(np.asarray(ex, dtype=float), np.asarray(ey, dtype=float))
+    roles = FrozenMapping({Face(a, s): TranslationDeck() for a in (0, 1) for s in (-1, 1)})
+    return StructuredMesh(Domain(orbit_space_of(CoordSystem.CARTESIAN, 2), cells, (0,) * ((len(ex) - 1) * (len(ey) - 1)), roles), cells, measures)
+
+
+def _one_dimensional_mesh(lo: float, hi: float, edges, volumes):
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.structured import Mesh1D
+
+    e = np.asarray(edges, dtype=float)
+    return Mesh1D(
+        coord=CoordSystem.CARTESIAN, edges=e, volumes=np.asarray(volumes, dtype=float), region_ids=np.zeros(len(e) - 1, dtype=int),
+        region_materials=(0,), face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()},
+    )
+
+
+@pytest.mark.catches("ERR-133")
+def test_the_band_has_one_function_that_both_classes_call() -> None:
+    """The band of ``2p + 5`` ulp and its unit are stated by ONE function, ``_measure_band``, and ``Mesh1D`` and ``StructuredMesh`` both call it; the twin
+    ``_volume_ulps`` and ``_measure_ulps`` are gone. An AST read finds the one definition and the two callers."""
+    import ast as _ast
+    import orpheus.mesh.structured as module
+
+    tree = _ast.parse(pathlib.Path(module.__file__).read_text())
+    defined = {n.name for n in _ast.walk(tree) if isinstance(n, _ast.FunctionDef)}
+    assert "_measure_band" in defined and not defined & {"_volume_ulps", "_measure_ulps"}
+    callers = set()
+    for cls in (n for n in tree.body if isinstance(n, _ast.ClassDef)):
+        if any(isinstance(c, _ast.Call) and getattr(c.func, "id", "") == "_measure_band" for c in _ast.walk(cls)):
+            callers.add(cls.name)
+    assert callers == {"Mesh1D", "StructuredMesh"}
+    # the band of one slab, cylinder and sphere by hand: 2 p + 5
+    unit, band = module._measure_band(np.array([0.5, 1.0, 2.0]), 2, 3.0)
+    assert band == 9 and unit.shape == (2,)
+
+
+@pytest.mark.catches("ERR-133")
+def test_a_wrong_measure_on_a_wholly_negative_slab_refuses_on_both_classes() -> None:
+    """The slab [-2, -1] in 4 cells: a stored measure 100 times its width is not the measure of the cell. The unit is the spacing of the magnitude of the compared
+    quantity (np.spacing of a negative number is negative, so every positive measure was admitted); the exact measures build."""
+    from orpheus.mesh.structured import StructuredMesh
+
+    edges = np.linspace(-2.0, -1.0, 5)
+    domain = _slab_domain(-2.0, -1.0)
+    StructuredMesh(domain, _cells_of(edges), (np.diff(edges),))
+    with pytest.raises(ValueError, match="ulp off"):
+        StructuredMesh(domain, _cells_of(edges), (100.0 * np.diff(edges),))
+    _one_dimensional_mesh(-2.0, -1.0, edges, np.diff(edges))
+    with pytest.raises(ValueError, match="ulp off"):
+        _one_dimensional_mesh(-2.0, -1.0, edges, 100.0 * np.diff(edges))
+
+
+@pytest.mark.catches("ERR-133")
+@pytest.mark.parametrize("n", [10, 400])
+def test_a_legal_equal_volume_slab_across_zero_builds_on_both_classes(n: int) -> None:
+    """The slab [-3, 3] in 10 and in 400 equal cells, shares as the interval rule stores them (their edge 0 gives a unit of 5e-324 at a right edge of 0): the
+    stored measures are inside the band at the scale of the interval's ends, and both classes build them."""
+    from orpheus.mesh.structured import StructuredMesh
+
+    edges, shares = _equal_share_cells(-3.0, 3.0, n)
+    StructuredMesh(_slab_domain(-3.0, 3.0), _cells_of(edges), (shares,))
+    _one_dimensional_mesh(-3.0, 3.0, edges, shares)
+
+
+@pytest.mark.catches("ERR-133")
+def test_a_wrong_measure_on_a_box_centred_on_the_origin_refuses_and_the_right_ones_build() -> None:
+    """The plane box [-0.63, 0.63] x [-0.63, 0.63] in 3 x 3 cells: the widths build, and one measure of 5.0 on the first cell (the width is 0.42) refuses."""
+    edges = np.linspace(-0.63, 0.63, 4)
+    good = (np.diff(edges), np.diff(edges))
+    _plane_free(edges, edges, good)
+    bad = np.diff(edges).copy()
+    bad[0] = 5.0
+    with pytest.raises(ValueError, match="ulp off"):
+        _plane_free(edges, edges, (bad, np.diff(edges)))
+
+
+@pytest.mark.catches("ERR-133")
+def test_the_band_on_a_translated_slab_is_two_p_plus_five_ulp_of_the_ends_magnitude_and_is_two_edged() -> None:
+    """The slab [2, 4] in 4 cells: a measure 6 ulp (one band-step inside 7) of the end magnitude 4.0 off admits, 8 ulp refuses, on cell 0 whose own edge (2.5) has a
+    smaller spacing than the ends': the unit of a translation axis is the spacing of the larger end of the box, the scale the edges were placed at."""
+    from orpheus.mesh.structured import StructuredMesh
+
+    edges = np.linspace(2.0, 4.0, 5)
+    domain = _slab_domain(2.0, 4.0)
+    spacing = np.spacing(4.0)
+    for k, admitted in ((6.0, True), (-6.0, True), (8.0, False), (-8.0, False)):
+        moved = np.diff(edges).copy()
+        moved[0] += k * spacing
+        if admitted:
+            StructuredMesh(domain, _cells_of(edges), (moved,))
+        else:
+            with pytest.raises(ValueError, match="ulp off"):
+                StructuredMesh(domain, _cells_of(edges), (moved,))
+
+
+# ── exactness of the cells against the regions ────────────────────────────────────────────────────────────────────────────
+
+
+def test_is_exact_says_whether_a_cell_straddles_a_region_cut_by_hand_tables() -> None:
+    """The slab [0, 2] of regions cut at 1: cells cut at 0, 0.5, 1, 1.5, 2 hold every cut as an edge, so no cell straddles (exact); cells cut at 0, 0.9, 2 do
+    not (the cell [0.9, 2] holds the cut inside); and a cell edge one ulp above the cut 1.0 is NOT the cut (the comparison is bitwise): the cell [0.5, 1+ulp] straddles. The
+    pin cell (square cells over concentric rings, cut at the radii) is not exact: the cell that holds the circle of radius 0.9 straddles it. A mesh of the mesher is exact."""
+    from orpheus.mesh import CellsByCount, Mesher
+
+    assert _slab_mesh([0.0, 0.5, 1.0, 1.5, 2.0], [0, 1], [1.0]).is_exact is True
+    assert _slab_mesh([0.0, 0.9, 2.0], [0, 1], [1.0]).is_exact is False
+    assert _slab_mesh([0.0, 0.5, float(np.nextafter(1.0, 2.0)), 1.5, 2.0], [0, 1], [1.0]).is_exact is False
+    assert _slab_mesh([0.0, 0.5, 2.0]).is_exact is True  # a domain of one region has no cut
+
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import TranslationDeck
+    from orpheus.geometry.domain import Domain, orbit_space_of
+    from orpheus.geometry.face import Face
+    from orpheus.geometry.region_partition import Box, RegionPartition
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.values.content import FrozenMapping
+
+    pitch = 3.6
+    edges = np.linspace(0.0, pitch, 9)
+    domain = Domain(
+        orbit_space_of(CoordSystem.CARTESIAN, 2), RegionPartition.shells((0, 1), (pitch / 2, pitch / 2), (0.9, 1.1), Box((0.0, 0.0), (pitch, pitch))),
+        (2, 1, 0), FrozenMapping({Face(a, s): TranslationDeck() for a in (0, 1) for s in (-1, 1)}),
+    )
+    assert StructuredMesh.over(domain, _cells_of(edges, edges)).is_exact is False
+    sphere = _body("sphere")
+    assert Mesher(sphere).partition(CellsByCount.uniform_volume(3)).mesh.N == 6  # a mesher mesh: its interval cuts are cell edges by construction
+    assert StructuredMesh.over(sphere, _cells_of(np.array([0.0, 0.5, 1.0, 1.35, 1.7]))).is_exact is True
+
+
+def test_the_regionwise_integral_on_a_mesh_that_is_not_exact_is_refused_and_the_symbolic_one_is_the_exact_integral() -> None:
+    """The slab [0, 2] of regions (0, 1) cut at 1, cells cut at 0.9: the regionwise table (1, 3) would give the staircase (0.9, 3.3) for cell [0.9, 2] where the
+    integral is 0.1 + 3.0 = 3.1 (6.45 percent off); the arm refuses with ``NotImplementedError`` (an unconditional raise: under ``-O`` a wrong table is silent) that names the cell
+    cut by a region boundary. The symbolic weight of the same function (a Piecewise step) integrates exactly: (0.9, 3.1). The docstring carries a SCOPE-BOUNDARY with its three fields."""
+    import inspect
+
+    import sympy
+
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
+
+    mesh = _slab_mesh([0.0, 0.9, 2.0], [0, 1], [1.0])
+    with pytest.raises(NotImplementedError, match="cell cut by a region boundary"):
+        mesh.cell_integrals(RegionwiseConstant(np.array([[1.0], [3.0]])))
+    step = sympy.Piecewise((1, Symbolic.r < 1), (3, True))
+    np.testing.assert_allclose(mesh.cell_integrals(Symbolic.of(step, 0))[0], [0.9, 3.1], rtol=1e-14, atol=0.0)
+    doc = inspect.getdoc(StructuredMesh.cell_integrals).lower()
+    assert "scope-boundary[" in doc and all(field in doc for field in ("machinery:", "ruling:", "revisit:"))
+
+
+# ── the axis verbs and the names ──────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_the_per_axis_reads_are_methods_of_the_axis_and_no_attribute_bears_an_old_name() -> None:
+    """``edges_along``, ``widths_along`` and ``centres_along`` return the arrays of one axis (the slab cut at 0, 1, 3: edges (0, 1, 3), widths (1, 2), centres (0.5, 2); the
+    plane adds y cut at 0, 2: edges (0, 2)), read-only. The old names ``edges``, ``widths``, ``centres`` and ``centers`` are bound to nothing, so a stale read raises
+    ``AttributeError`` (``mesh.edges[-1]`` meant a float on the one-dimensional mesh and would silently mean an array). An AST read of the class finds no attribute, property,
+    method or ``__setattr__`` target of those names, and the same read finds ``edges`` on ``Mesh1D`` (the positive control)."""
+    import ast as _ast
+    import orpheus.mesh.structured as module
+
+    mesh = _plane_mesh([0.0, 1.0, 3.0], [0.0, 2.0], [0, 0])
+    assert mesh.edges_along(0).tolist() == [0.0, 1.0, 3.0] and mesh.edges_along(1).tolist() == [0.0, 2.0]
+    assert mesh.widths_along(0).tolist() == [1.0, 2.0] and mesh.centres_along(0).tolist() == [0.5, 2.0] and mesh.centres_along(1).tolist() == [1.0]
+    assert not mesh.edges_along(0).flags.writeable
+    for old in ("edges", "widths", "centres", "centers"):
+        with pytest.raises(AttributeError):
+            getattr(mesh, old)
+
+    def names(cls: "_ast.ClassDef") -> set[str]:
+        found: set[str] = set()
+        for node in _ast.walk(cls):
+            if isinstance(node, _ast.AnnAssign) and isinstance(node.target, _ast.Name):
+                found.add(node.target.id)
+            elif isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+                found.add(node.name)
+            elif isinstance(node, _ast.Assign):
+                found.update(t.id for t in node.targets if isinstance(t, _ast.Name))
+                found.update(t.attr for t in node.targets if isinstance(t, _ast.Attribute))
+            elif isinstance(node, _ast.Call) and getattr(node.func, "attr", "") == "__setattr__" and len(node.args) >= 2 and isinstance(node.args[1], _ast.Constant):
+                found.add(node.args[1].value)
+            elif isinstance(node, _ast.Constant) and isinstance(node.value, str) and node.value in ("edges", "widths", "centres", "centers"):
+                found.add(node.value)  # a name written as a string in a ``for name, value in (("edges", ...))`` store
+        return found
+
+    tree = _ast.parse(pathlib.Path(module.__file__).read_text())
+    classes = {n.name: n for n in tree.body if isinstance(n, _ast.ClassDef)}
+    assert "edges" in names(classes["Mesh1D"])
+    assert not names(classes["StructuredMesh"]) & {"edges", "widths", "centres", "centers"}
+
+
+@pytest.mark.parametrize("bad", [-1, 2, 7, True, 1.0, "0", None])
+def test_the_axis_of_a_per_axis_read_is_parsed(bad) -> None:
+    """The three per-axis reads and ``axis_measure`` take an integer axis of ``0 .. ndim - 1``; a negative index does not read from the end (``-1`` is refused, not the last
+    axis), and a bool, a float, a string and ``None`` are refused by name."""
+    mesh = _plane_mesh([0.0, 1.0, 3.0], [0.0, 2.0], [0, 0])
+    expected = ValueError if isinstance(bad, int) and not isinstance(bad, bool) else TypeError
+    for read in (mesh.edges_along, mesh.widths_along, mesh.centres_along, mesh.axis_measure):
+        with pytest.raises(expected, match="axis"):
+            read(bad)
+
+
+def test_the_axis_measure_is_the_centres_with_the_stored_weights_and_the_volume_weights_are_their_outer_product_bitwise() -> None:
+    """``axis_measure(a)`` is a derived read: the atoms are the cell centres of the axis and the weights the stored array of that axis (the same bytes), on
+    ``RealSpace(1)``. The weights of ``volume_measure`` are the outer product of the axis weights, folded left to right, bit for bit: on the slab, the cylinder, a 2-D box, the
+    (r, z) mesh of the cylinder and a 3-D box (the products written here by hand with ``np.multiply.outer``)."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck, TranslationDeck
+    from orpheus.geometry.domain import Domain, face_inventory, orbit_space_of
+    from orpheus.geometry.manifold import RealSpace
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.values.content import FrozenMapping
+
+    rng = np.random.default_rng(23)
+    meshes = [StructuredMesh.over(_body("slab"), _cells_of(np.sort(rng.uniform(0.0, 2.0, 6)) * 0 + np.linspace(0.0, 2.0, 7))), StructuredMesh.over(_body("cylinder"), _cells_of(np.array([0.0, 0.3, 0.9, 1.7])))]
+    for coord, d in ((CoordSystem.CARTESIAN, 2), (CoordSystem.CYLINDRICAL, 2), (CoordSystem.CARTESIAN, 3)):
+        axes = [np.concatenate([[0.0], np.cumsum(rng.uniform(0.1, 1.0, n))]) for n in (3, 4, 2)[:d]]
+        space = orbit_space_of(coord, d)
+        cells = _cells_of(*axes)
+        roles = FrozenMapping({face: k + 1 for k, face in enumerate(face_inventory(space, cells.box))})
+        meshes.append(StructuredMesh.over(Domain(space, cells, (0,) * int(np.prod([len(a) - 1 for a in axes])), roles), cells))
+    for mesh in meshes:
+        weights = [mesh.axis_measure(a).weights for a in range(mesh.ndim)]
+        for a in range(mesh.ndim):
+            axis = mesh.axis_measure(a)
+            assert axis.weights.tobytes() == mesh.measures[a].tobytes() and axis.nodes.tobytes() == mesh.centres_along(a).tobytes() and axis.support == RealSpace(1)
+        product = weights[0]
+        for w in weights[1:]:
+            product = np.multiply.outer(product, w)
+        assert mesh.volume_measure.weights.tobytes() == product.ravel().tobytes()
+
+
+# ── hand tables that outlive the retiring classes ────────────────────────────────────────────────────────────────────────
+
+
+def test_a_regionwise_table_is_read_through_the_regions_and_not_the_materials_on_a_curved_body() -> None:
+    """The cylinder [0, 3] of three regions A|B|A with materials (1, 0, 1), cells of one width 1 (one per region): the table rows (10, 20, 30) belong to the REGIONS
+    0, 1, 2, so the cell integrals are the rows times the shells :math:`\\pi (1, 3, 5)`: (10 pi, 60 pi, 150 pi). A reader of the materials would read rows (20, 10, 20); a
+    reader of the widths would drop the pi and the 3 and 5."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.domain import Domain
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.numerics.mesh_free_function import RegionwiseConstant
+
+    domain = Domain.interval(CoordSystem.CYLINDRICAL, [0.0, 1.0, 2.0, 3.0], [1, 0, 1], {Face(0, +1): 1})
+    mesh = StructuredMesh.over(domain, _cells_of(np.array([0.0, 1.0, 2.0, 3.0])))
+    out = mesh.cell_integrals(RegionwiseConstant(np.array([[10.0], [20.0], [30.0]])))
+    np.testing.assert_allclose(out, [[10.0 * np.pi, 60.0 * np.pi, 150.0 * np.pi]], rtol=4e-16, atol=0.0)
+    assert mesh.cell_materials.tolist() == [1, 0, 1] and mesh.region_ids.tolist() == [0, 1, 2]
+
+
+def test_the_two_dimensional_volume_measure_has_the_ij_node_order_by_hand() -> None:
+    """The plane of x cut at 0, 1, 3 and y cut at 0, 2, 3 (two cells along y): the atoms are (0.5, 1), (0.5, 2.5), (2, 1), (2, 2.5), the first axis slowest (``ij`` order),
+    of weights 2, 1, 4, 2 (an ``xy`` order would give (0.5, 1), (2, 1), (0.5, 2.5), (2, 2.5))."""
+    measure = _plane_mesh([0.0, 1.0, 3.0], [0.0, 2.0, 3.0], [0, 0, 0, 0]).volume_measure
+    assert measure.nodes.tolist() == [[0.5, 1.0], [0.5, 2.5], [2.0, 1.0], [2.0, 2.5]]
+    assert measure.weights.tolist() == [2.0, 1.0, 4.0, 2.0]
+
+
+# ── the facts the docstrings state, read at the object ───────────────────────────────────────────────────────────────────
+
+
+def test_region_ids_are_derived_at_construction_with_the_materials() -> None:
+    """``region_ids`` is read-only data derived with ``cell_materials`` when the mesh is built, not a property that locates the centres again on every read: two reads
+    are the same object, and the array is not writable."""
+    mesh = _slab_mesh([0.0, 0.5, 1.0, 1.5, 2.0], [0, 1], [1.0])
+    assert mesh.region_ids is mesh.region_ids and not mesh.region_ids.flags.writeable
+    assert mesh.region_ids.dtype == np.int_ and mesh.region_ids.tolist() == [0, 0, 1, 1]
+
+
+def test_the_areas_refusal_above_one_axis_is_a_tagged_scope_boundary_and_an_unconditional_raise() -> None:
+    """``areas`` of a mesh of two axes raises ``ValueError`` under both interpreters (under ``-O`` a missing refusal would return the area of axis 0 alone), and its
+    docstring carries a ``SCOPE-BOUNDARY`` with its machinery, ruling and revisit lines."""
+    import inspect
+
+    from orpheus.mesh.structured import StructuredMesh
+
+    with pytest.raises(ValueError, match="one axis"):
+        _plane_mesh([0.0, 1.0], [0.0, 1.0], [0]).areas
+    doc = inspect.getdoc(StructuredMesh.areas).lower()
+    assert "scope-boundary[" in doc and all(field in doc for field in ("machinery:", "ruling:", "revisit:"))
+
+
+def test_the_second_axis_symbolic_refusal_and_its_twin_cite_issue_824_and_the_edge_rows_stay() -> None:
+    """The ELEGANCE-DEBT tags of the refusal of a symbolic weight above one axis, on ``StructuredMesh`` and on ``Mesh2D``, cite the issue that prices it (#824) and not #569;
+    the refusal's message cites it; and the two debt-ledger edge rows of ``StructuredMesh`` (to ``RegionwiseConstant`` and ``Symbolic``) stand."""
+    import inspect
+    import tomllib
+
+    from orpheus.mesh.structured import Mesh2D, StructuredMesh
+    from orpheus.numerics.mesh_free_function import Symbolic
+
+    for cls in (StructuredMesh, Mesh2D):
+        doc = inspect.getdoc(cls.cell_integrals)
+        tag = doc[doc.index("ELEGANCE-DEBT[guard]"):][:40]
+        assert "#824" in tag and "#569" not in tag
+    with pytest.raises(NotImplementedError, match="#824"):
+        _plane_mesh([0.0, 1.0], [0.0, 1.0], [0]).cell_integrals(Symbolic.of(1, 1))
+    root = pathlib.Path(__file__).resolve().parents[3]
+    edges = tomllib.loads((root / "docs/architecture/concept_debt.toml").read_text())["edge"]
+    mine = {e["dst"].rsplit("::", 1)[1] for e in edges if e["src"].endswith("structured.py::StructuredMesh")}
+    assert mine == {"RegionwiseConstant", "Symbolic"}
+
+
+def test_the_members_that_keep_their_names_have_the_type_of_the_old_member_on_a_body_of_one_axis() -> None:
+    """``volumes``, ``region_ids`` and ``areas`` of the one-dimensional mesh were float, int and float arrays of one dimension; the successors read the same shape and
+    dtype on a body of one axis (``cell_materials`` is the successor of ``mat_ids`` and the flat read of the old two-dimensional ``mat_ids`` is its ``ravel``)."""
+    from orpheus.mesh import CellsByCount, Mesher
+
+    domain = _body("cylinder")
+    old = Mesher(domain).partition(CellsByCount.uniform_volume(4)).mesh
+    from orpheus.mesh.structured import StructuredMesh
+
+    new = StructuredMesh(domain, _cells_of(np.asarray(old.edges)), (np.asarray(old.volumes),))
+    for name, theirs in (("volumes", old.volumes), ("region_ids", old.region_ids), ("areas", old.areas)):
+        mine = getattr(new, name)
+        assert (mine.dtype, mine.ndim, mine.shape) == (theirs.dtype, theirs.ndim, theirs.shape), name
+    assert new.cell_materials.dtype == old.mat_ids.dtype and new.cell_materials.shape == old.mat_ids.shape
