@@ -523,3 +523,20 @@ def test_the_scheme_reads_a_mesh_as_it_read_the_axes() -> None:
         ld.moment_axis(axes_of_structured(sphere))
     assert str(over.value) == str(axes.value)
     assert structured_of(sphere) is sphere
+
+
+def test_an_rz_axis_tuple_is_refused_by_the_one_refusal_that_names_rz_mesh() -> None:
+    """The (r, z) axis tuple (its door builds the cylindrical mesh of two axes) is refused by ``refuse_curvilinear_2d``, at ``SNProblem.from_axes`` and at the door's
+    mesh, with the one message: ``SCOPE-BOUNDARY[rz-mesh] 2-D non-Cartesian``."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.mesh.axis import AxisCoord, AxisMesh, RadialAxisMesh
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.problem import SNProblem
+    from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
+
+    axes = (RadialAxisMesh(np.array([0.0, 1.0, 2.0]), AxisCoord.RADIAL_CYLINDRICAL, 1), AxisMesh(np.array([0.0, 1.0, 2.0]), 2, 3))
+    with pytest.raises(NotImplementedError, match=r"SCOPE-BOUNDARY\[rz-mesh\] 2-D non-Cartesian"):
+        refuse_curvilinear_2d(structured_of(axes))
+    with pytest.raises(NotImplementedError, match=r"SCOPE-BOUNDARY\[rz-mesh\] 2-D non-Cartesian"):
+        SNProblem.from_axes(axes, Quadrature.folded_product(4, 6), {0: get_mixture("A", "2g")})

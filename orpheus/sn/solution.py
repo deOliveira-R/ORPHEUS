@@ -121,6 +121,7 @@ if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
     from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
     from orpheus.transport.fields.scalar_flux import ScalarFlux
+    from orpheus.mesh.structured import StructuredMesh
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.radial_characteristic_field import (
         RadialCharacteristicField,
@@ -497,7 +498,7 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
 
     def homogenize(
         self,
-        coarse: object,
+        coarse: "StructuredMesh",
         *,
         adjoint: "AdjointSolution | None" = None,
     ) -> "MaterialMesh":
@@ -564,7 +565,7 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
 
         Parameters
         ----------
-        coarse : a mesh (a StructuredMesh, or an old Mesh1D or Mesh2D)
+        coarse : StructuredMesh (an old Mesh1D or Mesh2D answers the same members and is admitted)
             The coarse target mesh (any dimension matching the fine mesh).
             Must share this solution's outer boundary on every axis; its
             internal cell edges must align with fine-cell edges (each coarse

@@ -155,16 +155,14 @@ def test_a_structured_mesh_is_returned_as_it_is_and_what_is_not_a_mesh_is_refuse
         structured_of((AxisMesh(np.array([0.0, 1.0, 2.0]), 1, 2),), np.zeros(3, dtype=int))
 
 
-def test_an_rz_axis_tuple_upgrades_to_the_cylindrical_mesh_of_two_axes_and_the_carriers_refuse_it() -> None:
-    """The (r, z) pair is the cylindrical word on two axes: the door builds it, and the one refusal (:func:`refuse_curvilinear_2d`) names ``rz-mesh``; any other
+def test_an_rz_axis_tuple_upgrades_to_the_cylindrical_mesh_of_two_axes_and_a_spherical_pair_is_refused() -> None:
+    """The (r, z) pair is the cylindrical word on two axes, which the door builds (the carriers refuse it, in ``test_carriers_read_the_structured_mesh``); any other
     non-Cartesian multi-axis tuple is still refused by ``coord_system``."""
     from orpheus.mesh.axis import AxisCoord, AxisMesh, RadialAxisMesh
     from orpheus.mesh.legacy_adapter import structured_of
-    from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
 
     axes = (RadialAxisMesh(np.array([0.0, 1.0, 2.0]), AxisCoord.RADIAL_CYLINDRICAL, 1), AxisMesh(np.array([0.0, 1.0, 2.0]), 2, 3))
-    with pytest.raises(NotImplementedError, match=r"SCOPE-BOUNDARY\[rz-mesh\] 2-D non-Cartesian"):
-        refuse_curvilinear_2d(structured_of(axes))
+    assert structured_of(axes).ndim == 2
     spherical = (RadialAxisMesh(np.array([0.0, 1.0, 2.0]), AxisCoord.RADIAL_SPHERICAL, 1), AxisMesh(np.array([0.0, 1.0, 2.0]), 2, 3))
     with pytest.raises(NotImplementedError, match="all-Cartesian"):
         structured_of(spherical)
