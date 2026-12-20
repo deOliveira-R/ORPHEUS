@@ -1114,5 +1114,40 @@ def test_the_regions_and_the_materials_of_the_cells_are_derived_from_one_locate_
     finally:
         RegionPartition.locate = original  # type: ignore[method-assign]
     assert len(calls) == 1
-    with pytest.raises(ValueError, match="lies in no region"):
+    with pytest.raises(ValueError, match="outside the domain.s support"):
         StructuredMesh.over(_hole_domain(0.5), _cells_of(np.array([0.0, 1.0, 2.0, 3.0]), np.array([0.0, 1.0, 2.0, 3.0])))
+
+
+def _ends_mesh(box_x: tuple, edges_x: list, lower: float, upper):
+    """The plane box ``box_x`` x [0, 4] with one region, the points whose distance from the origin lies between ``lower`` and ``upper``; cells cut at ``edges_x`` along x."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.domain import Domain, orbit_space_of
+    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
+    from orpheus.mesh.structured import StructuredMesh
+
+    box = Box((box_x[0], 0.0), (box_x[1], 4.0))
+    ring = LevelCuts(Level.radial((0, 1), (0.0, 0.0)), (), Bounded(lower), Unbounded() if upper is None else Bounded(upper))
+    space = orbit_space_of(CoordSystem.CARTESIAN, 2)
+    return StructuredMesh.over(Domain(space, RegionPartition((ring,), box), (0,), _roles_of(space, box)), _cells_of(np.array(edges_x), np.array([0.0, 4.0])))
+
+
+def test_a_hole_or_an_outer_end_that_intrudes_by_one_ulp_makes_the_mesh_not_exact_and_one_that_touches_it_does_not() -> None:
+    """The exact tie at a bounded end (an end that touches the box is refused by the partition, so the tie that is reachable is the one-ulp intrusion), on the distance from the origin. The box [1, 3] x [0, 4] in the cells [1, 2], [2, 3]: the nearest point of the box is (1, 0), at the distance
+    1, so a lower end of 1.0 is refused as idle (no hole) and a lower end one ulp above puts a hole of one ulp in the first cell (not exact, though the float comparison of the squared
+    distances is within rounding of a tie). The box [0, 3] x [0, 4] in the cells [0, 1.5], [1.5, 3]: the farthest point is (3, 4), at the distance 5, so an upper end of 5.0 is idle and
+    one ulp below it leaves one ulp of the second cell beyond the support (not exact)."""
+    one_up = float(np.nextafter(1.0, 2.0))
+    assert _ends_mesh((1.0, 3.0), [1.0, 2.0, 3.0], one_up, None).is_exact is False
+    assert _ends_mesh((0.0, 3.0), [0.0, 1.5, 3.0], 0.0, float(np.nextafter(5.0, 0.0))).is_exact is False
+
+
+def test_a_centre_beyond_a_bounded_upper_end_is_refused_by_the_domains_admission_and_not_restated_in_the_mesh() -> None:
+    """The cell centres (0.75, 2) and (2.25, 2) against the upper end 0.5 of the distance from the origin: the centre lies outside the domain's support, so the mesh cannot be built; the
+    refusal is the domain's own (``Domain.region_at``), a typed ``ValueError`` that names the support, and the mesh module holds no second statement of it."""
+    import inspect
+
+    from orpheus.mesh import structured
+
+    with pytest.raises(ValueError, match=r"outside the domain's support \(in a hole, or beyond a bounded end\)"):
+        _ends_mesh((0.0, 3.0), [0.0, 1.5, 3.0], 0.0, 0.5)
+    assert "lies in no region" not in inspect.getsource(structured)

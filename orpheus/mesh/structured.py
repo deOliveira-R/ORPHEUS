@@ -733,9 +733,7 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         centres = tuple(0.5 * (e[:-1] + e[1:]) for e in edges)
         volumes = reduce(np.multiply.outer, measures) if d > 1 else measures[0]
         points = np.stack(np.meshgrid(*centres, indexing="ij"), axis=-1)
-        region_ids = np.asarray(self.domain.regions.locate(points))  # the centres lie in the box (the cells cover it), so only a hole can leave one in no region
-        if np.any(region_ids == self.domain.regions.outside):
-            raise ValueError("StructuredMesh: the centre of a cell lies in no region of the domain (inside a hole of a level)")
+        region_ids = np.asarray(self.domain.region_at(points))  # the one admission: a centre outside the domain's support (in a hole, or beyond a bounded end) is refused there
         cell_materials = np.asarray(self.domain.materials, dtype=int)[region_ids]
         for array in (*edges, *measures, *widths, *centres, volumes, cell_materials, region_ids):
             array.flags.writeable = False

@@ -261,6 +261,12 @@ class TestTheVolumeLaw:
         gap = float(np.max(np.abs(mesh.volumes - coord.measure(mesh.edges)) / unit))
         assert gap <= band
         assert gap >= measured - 1.0, f"the recorded worst case ({measured} ulp) now reads {gap} ulp"
+        if coord is CoordSystem.CARTESIAN:
+            # the slab has no root, so its figure is a hand value: the unit of a translation axis is the spacing of its larger end, one unit for every cell
+            hand_unit = np.spacing(max(abs(a), abs(b)))
+            assert np.array_equal(unit, np.full(mesh.N, hand_unit))
+            hand_gap = float(np.max(np.abs(mesh.volumes - np.diff(mesh.edges)) / hand_unit))
+            assert hand_gap == pytest.approx(measured, abs=0.25), f"the slab's worst case is {measured} ulp of its end, read {hand_gap}"
 
     @pytest.mark.parametrize(
         "coord, wrong",
