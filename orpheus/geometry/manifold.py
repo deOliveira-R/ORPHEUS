@@ -1520,6 +1520,25 @@ class FlatQuotient(Quotient):  # concept: orbit | role: arm | kind: set
         p = 1 + orbit - rank
         return OrbitVolume(p, self.section.weyl_order, rank)
 
+    def axis_volume(self, axis: int) -> OrbitVolume:
+        r"""The orbit volume that measures an interval along ``axis`` of the section: the quotient's own :attr:`orbit_volume` on the one axis whose ambient column is the
+        :attr:`radial_column`, and the unit volume (exponent 1, Weyl order 1, translation rank 0, so the constant is 1 and :math:`T(r) = r`) on every other.
+
+        The measure of a product of axis intervals is the product of their axis measures, and the whole density of the orbit space (the orbit volume :math:`c\,T'(r)` with its
+        Weyl order) sits on the radial axis: a plane folded by a mirror measures its first axis as twice the width, a cylinder's (r, z) section measures its second axis as the
+        width. On a translation group the radial column is the first axis by declared convention, and its orbit volume has the exponent 1 and the constant 1.
+        On an axis that is not radial the measure of an interval is bitwise the difference of its ends.
+
+        ``axis`` is an integer of ``0 .. section.dimension - 1``; a negative index does not read from the end.
+        """
+        if isinstance(axis, bool) or not isinstance(axis, (int, np.integer)):
+            raise TypeError(f"{self.name}.axis_volume: the axis is an integer, got {type(axis).__name__} {axis!r}")
+        if not 0 <= axis < self.section.dimension:
+            raise ValueError(f"{self.name}.axis_volume: the axis is one of 0 .. {self.section.dimension - 1} of the section, got {axis}")
+        if self.section.direction(int(axis)) == self.radial_column:
+            return self.orbit_volume
+        return OrbitVolume(1, 1, 0)
+
     @functools.cached_property
     def _rotations(self) -> Rotation:
         """The rotations of the group (its identity component's rotation part), read once for :attr:`radial_column` and
