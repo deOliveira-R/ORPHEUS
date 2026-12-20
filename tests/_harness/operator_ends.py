@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import collections
 import dataclasses
+import enum
+import functools
 import inspect
 import re
 from collections.abc import Callable, Iterator, Mapping
@@ -45,72 +47,317 @@ from orpheus.numerics.operator import (
     LinearOperator,
     OperatorProduct,
     OperatorSum,
+    TensorProductOperator,
     ZeroMorphism,
     _DualOperator,
     composition,
     linear_combination,
 )
+from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.space import TensorSpace
 
-# ── the end-pattern table ────────────────────────────────────────────────────────────────────────────────────────────
-# The role of each atom class on the four-space square of a hub (flux, source, importance, response). An INPUT of the
-# instrument: the 2026-11-12 operator map's ``square role`` column. The values are ``arrow`` (declared ``a -> b``), ``same``,
-# ``partner``, ``free`` and ``outside``; there is no ``scalar`` value: the identity and the zero read ``free``.
+# ── the verdicts, the end patterns and the laws of the wrappers ──────────────────────────────────────────────────────────
+# The role of each atom class on the four-space square of a hub (flux, source, importance, response) is an INPUT of the
+# instrument: the 2026-11-12 operator map's ``square role`` column, one row per class in ``CLASS_LEDGER``. A role is a typed
+# value (``EndPattern``), a wrapper has a law of its own in ``WRAPPER_LAWS``, and a verdict is a ``Verdict``.
 
 FS = ("flux", "source", "importance", "response")
-PARTNER = {"flux": "response", "response": "flux", "source": "importance", "importance": "source"}
+NO_ROLE = "no role"   # the role of a dual space that no space of the hub is
 
 
-def _arrow(domain: str, codomain: str) -> tuple[str, str, str]:
-    return ("arrow", domain, codomain)
+@enum.unique
+class Verdict(enum.IntEnum):
+    """The verdicts, worst first: the order of the members is the order in which ``verdict`` asks, once the question can be put
+    (an instance with no end, or built outside a hub, or of a class the ledger does not know, is answered before the first
+    member), and the order in which a class reads its worst instance."""
+    OFF_SQUARE = 0       # an end has a leaf on an axis the hub's four spaces do not carry
+    WRONG_SPACE = 1      # the ends are on the square's axes but no space of the hub carries them (or a Riesz leg's law fails)
+    WRONG_VARIANCE = 2   # the ends are spaces of the hub, but not the ones the end pattern asks
+    NO_ENDS = 3          # an end is ``None``
+    UNDECIDED = 4        # no hub, no ledger row, or a role outside the square
+    UNPLACED = 5         # an end is ``None`` and the class awaits its placement (a ``CanonicalMap``)
+    FITS = 6
+
+    @property
+    def label(self) -> str:
+        return "FITS" if self is Verdict.FITS else self.name.lower().replace("_", "-" if self is Verdict.OFF_SQUARE else " ")
 
 
-_SAME = ("same",)
-_FREE = ("free",)
+class EndPattern:
+    """What a class declares about its two ends on the square of a hub. A sum type: ``Arrow``, ``Same``, ``Partner``, ``Free``,
+    ``Outside``. The laws below are the algebra of the wrappers on a pattern, read for ``A: V -> W``:
+
+    * ``inverse()`` is ``W -> V``; ``adjoint()`` (``.H``, ``sharp . dual . flat``) is ``W -> V``: the ends swap and nothing is
+      dualised; ``dual(role_of_dual)`` is ``W.dual() -> V.dual()``, the role of each dual end read from the spaces' own ``dual()``
+      (``role_of_dual`` maps a role to the role of its space's dual, or to ``NO_ROLE``);
+    * ``then(next)`` is the composite that applies ``self`` first; it refuses a middle that does not match."""
+
+    def inverse(self) -> EndPattern:
+        return self
+
+    def adjoint(self) -> EndPattern:
+        return self.inverse()
+
+    def dual(self, role_of_dual: Mapping[str, str]) -> EndPattern:
+        return self
+
+    def then(self, following: EndPattern) -> EndPattern:
+        if isinstance(self, Free):
+            return following
+        if isinstance(following, Free):
+            return self
+        if isinstance(self, Outside):
+            return self
+        if isinstance(following, Outside):
+            return following
+        if isinstance(self, Same) and isinstance(following, Same):
+            return self
+        if isinstance(self, Same) and isinstance(following, Arrow):
+            return following
+        if isinstance(self, Arrow) and isinstance(following, Same):
+            return self
+        if isinstance(self, Arrow) and isinstance(following, Arrow):
+            if self.cod != following.dom:
+                raise ValueError(f"then: the middle does not match, {self.dom}->{self.cod} then {following.dom}->{following.cod}")
+            return Arrow(self.dom, following.cod)
+        raise ValueError(f"then: no law for {self!r} then {following!r}")
+
+    def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
+        raise NotImplementedError
 
 
-def _outside(why: str) -> tuple[str, str]:
-    return ("outside", why)
+@dataclasses.dataclass(frozen=True)
+class Arrow(EndPattern):
+    """Declared ``dom -> cod``, two roles of the square."""
+    dom: str
+    cod: str
+
+    def __post_init__(self) -> None:
+        for role in (self.dom, self.cod):
+            if role not in FS and role != NO_ROLE:
+                raise ValueError(f"Arrow: {role!r} is not a role of the square {FS}")
+
+    def inverse(self) -> EndPattern:
+        return Arrow(self.cod, self.dom)
+
+    def dual(self, role_of_dual: Mapping[str, str]) -> EndPattern:
+        return Arrow(role_of_dual.get(self.cod, NO_ROLE), role_of_dual.get(self.dom, NO_ROLE))
+
+    def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
+        if not rd or not rc:
+            return Verdict.WRONG_SPACE, f"an end is on no space of the hub: dom roles {sorted(rd)}, cod roles {sorted(rc)}"
+        if self.dom in rd and self.cod in rc:
+            return Verdict.FITS, f"{self.dom}->{self.cod}"
+        return Verdict.WRONG_VARIANCE, f"expected {self.dom}->{self.cod}; declared dom roles {sorted(rd)}, cod roles {sorted(rc)}"
 
 
-END_PATTERN: dict[str, tuple[str, ...]] = {
-    # numerics
-    "RieszLowerOperator": ("partner",), "RieszRaiseOperator": ("partner",),
-    "SparseAssembledOperator": _FREE, "ZeroMorphism": _FREE, "RankOneOperator": _FREE, "DiagonalOperator": _FREE,
-    "TraceRestrictionOperator": _SAME, "PermutationOperator": _SAME, "SystemRestrictionOperator": _SAME,
-    "KernelProjectionGauge": _SAME, "AxisRetractionOperator": _SAME, "AxisSectionOperator": _SAME, "AxisPullbackOperator": _SAME,
-    "CrossGramInverse": _outside("head (coefficient) space"), "FrameAnalysis": _outside("head (coefficient) space"),
-    "FrameReconstruction": _outside("head (coefficient) space"),
-    "CoupledOperator": _arrow("flux", "source"), "CoupledSubstitutionOperator": _arrow("source", "flux"),
-    "MatrixInverseOperator": _arrow("source", "flux"), "GreenOperator": _arrow("source", "flux"),
-    "IdentityOperator": _FREE, "ZeroOperator": _FREE, "ConstantMultiplier": _FREE, "PointwiseOperator": _FREE,
-    # transport
-    "BoundOperator": _arrow("flux", "source"), "CompositeBound": _arrow("flux", "source"), "BulkLift": _arrow("flux", "source"),
-    "TransferOperator": _arrow("flux", "source"), "ScatteringOperator": _arrow("flux", "source"),
-    "N2NOperator": _arrow("flux", "source"), "FissionOperator": _arrow("flux", "source"),
-    "MultiplicationOperator": _arrow("flux", "source"), "IsotropicTransfer": _arrow("flux", "source"),
-    "IsotropicScattering": _arrow("flux", "source"), "IsotropicN2N": _arrow("flux", "source"),
-    "IsotropicFission": _arrow("flux", "source"),
-    "LegendreMomentTransfer": _outside("head (moment) space"), "FissionMomentOperator": _outside("head (moment) space"),
-    "HarmonicAnalysisOperator": _outside("head (moment) space"), "HarmonicReconstructionOperator": _outside("head (moment) space"),
-    # diffusion
-    "LeakageOperator": _arrow("flux", "source"), "DiffusionBoundaryOperator": _arrow("flux", "source"),
-    # sn
-    "StreamingOperator": _arrow("flux", "source"), "StreamingCollisionOperator": _arrow("flux", "source"),
-    "ScheduledInvertibleOperator": _arrow("flux", "source"), "SweepOperator": _arrow("source", "flux"),
-    "WindowedSweep": _outside("window (moment) head"), "BulkAnalysisOperator": _outside("window (moment) head"),
-    "SNBoundaryOperator": _arrow("flux", "source"), "SNMaskedBoundaryOperator": _arrow("flux", "source"),
-    "RadialCharacteristicBoundaryOperator": _arrow("flux", "source"), "RadialCharacteristicOperator": _arrow("flux", "source"),
-    "RadialCharacteristicSeeding": _arrow("flux", "source"), "RadialCharacteristicEmission": _arrow("flux", "source"),
-    "RadialCharacteristicReconstruction": _outside("head (moment) space"),
-    "DSACorrection": _SAME, "PartialCurrentOperator": _SAME, "IsotropicEmissionOperator": _SAME,
-    "ZeroMap": _SAME, "ScaledOrdinatePermutation": _SAME, "RankOneReemission": _SAME, "RealizedSum": _SAME,
+@dataclasses.dataclass(frozen=True)
+class Same(EndPattern):
+    """Role-preserving: the two ends carry a common role."""
+
+    def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
+        if not rd or not rc:
+            return Verdict.WRONG_SPACE, f"an end is on no space of the hub: dom roles {sorted(rd)}, cod roles {sorted(rc)}"
+        if rd & rc:
+            return Verdict.FITS, f"same-role: dom roles {sorted(rd)}, cod roles {sorted(rc)}"
+        return Verdict.WRONG_VARIANCE, f"role-preserving map but dom roles {sorted(rd)} and cod roles {sorted(rc)} disjoint"
+
+
+@dataclasses.dataclass(frozen=True)
+class Partner(EndPattern):
+    """A Riesz leg, judged by its own law and not by the hub's table: the lowering leg ``V -> V.dual()`` has
+    ``codomain == domain.dual()``, the raising leg ``V.dual() -> V`` has ``domain == codomain.dual()``."""
+    lowering: bool
+
+    def inverse(self) -> EndPattern:
+        return Partner(not self.lowering)
+
+    def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
+        ok = c == d.dual() if self.lowering else d == c.dual()
+        law = "codomain == domain.dual()" if self.lowering else "domain == codomain.dual()"
+        return (Verdict.FITS, f"Riesz leg: {law}") if ok else (Verdict.WRONG_VARIANCE, f"Riesz leg: {law} fails")
+
+
+@dataclasses.dataclass(frozen=True)
+class Free(EndPattern):
+    """Any two ends (the identity, the zero, a scalar, a diagonal): both ends present and on the square."""
+
+    def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
+        return Verdict.FITS, "free role: both ends present"
+
+
+@dataclasses.dataclass(frozen=True)
+class Outside(EndPattern):
+    """A role outside the square (a head space), or a composite no law reads: the verdict is ``undecided`` and ``why`` says why."""
+    why: str
+
+    def __post_init__(self) -> None:
+        if not self.why:
+            raise ValueError("Outside: the reason is not empty")
+
+    def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
+        return Verdict.UNDECIDED, f"role outside the square: {self.why}"
+
+
+def _leg(lowering: bool) -> Partner:
+    return Partner(lowering)
+
+
+def _head(what: str) -> Outside:
+    return Outside(what)
+
+
+def _fs() -> Arrow:
+    return Arrow("flux", "source")
+
+
+def _sf() -> Arrow:
+    return Arrow("source", "flux")
+
+
+#: What the ledger holds for one class: the end pattern of an atom (``None`` for a wrapper, whose pattern is its law applied to
+#: its operands) and the verdict the class reads at the tip, the worst over its objects. One row per concrete class: a unit that
+#: adds, moves or retires a class edits that row and no other place.
+LedgerRow = tuple["EndPattern | None", Verdict]
+
+CLASS_LEDGER: dict[str, LedgerRow] = {}   # filled below, after the laws it names
+
+# LEDGER-BEGIN
+CLASS_LEDGER.update({
+    'AdjointOperator': (None, Verdict.OFF_SQUARE),
+    'AxisPullbackOperator': (Same(), Verdict.FITS),
+    'AxisRetractionOperator': (Same(), Verdict.FITS),
+    'AxisSectionOperator': (Same(), Verdict.FITS),
+    'BoundOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'BulkAnalysisOperator': (Outside('window (moment) head'), Verdict.OFF_SQUARE),
+    'BulkLift': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'CompositeBound': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'ConstantMultiplier': (Free(), Verdict.NO_ENDS),
+    'CoupledOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'CoupledSubstitutionOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),
+    'CrossGramInverse': (Outside('head (coefficient) space'), Verdict.UNDECIDED),
+    'DSACorrection': (Same(), Verdict.FITS),
+    'DiagonalOperator': (Free(), Verdict.NO_ENDS),
+    'DiffusionBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'FissionMomentOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
+    'FissionOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'FlattenedOperator': (None, Verdict.WRONG_VARIANCE),
+    'FrameAnalysis': (Outside('head (coefficient) space'), Verdict.OFF_SQUARE),
+    'FrameReconstruction': (Outside('head (coefficient) space'), Verdict.OFF_SQUARE),
+    'GreenOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),
+    'HarmonicAnalysisOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
+    'HarmonicReconstructionOperator': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
+    'IdentityOperator': (Free(), Verdict.NO_ENDS),
+    'InverseOperator': (None, Verdict.OFF_SQUARE),
+    'IsotropicEmissionOperator': (Same(), Verdict.FITS),
+    'IsotropicFission': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'IsotropicN2N': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'IsotropicScattering': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'IsotropicTransfer': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'KernelProjectionGauge': (Same(), Verdict.FITS),
+    'LeakageOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'LegendreMomentTransfer': (Outside('head (moment) space'), Verdict.OFF_SQUARE),
+    'MatrixInverseOperator': (Arrow('source', 'flux'), Verdict.OFF_SQUARE),
+    'MultiplicationOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'N2NOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'OperatorProduct': (None, Verdict.OFF_SQUARE),
+    'OperatorSum': (None, Verdict.OFF_SQUARE),
+    'PartialCurrentOperator': (Same(), Verdict.FITS),
+    'PermutationOperator': (Same(), Verdict.FITS),
+    'PointwiseOperator': (Free(), Verdict.NO_ENDS),
+    'RadialCharacteristicBoundaryOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'RadialCharacteristicEmission': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'RadialCharacteristicOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'RadialCharacteristicReconstruction': (Outside('head (moment) space'), Verdict.NO_ENDS),
+    'RadialCharacteristicSeeding': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'RankOneOperator': (Free(), Verdict.NO_ENDS),
+    'RankOneReemission': (Same(), Verdict.FITS),
+    'RealizedSum': (Same(), Verdict.FITS),
+    'RieszLowerOperator': (Partner(True), Verdict.OFF_SQUARE),
+    'RieszRaiseOperator': (Partner(False), Verdict.OFF_SQUARE),
+    'SNBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'SNMaskedBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'ScaledOrdinatePermutation': (Same(), Verdict.FITS),
+    'ScatteringOperator': (Arrow('flux', 'source'), Verdict.OFF_SQUARE),
+    'ScheduledInvertibleOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'SparseAssembledOperator': (Free(), Verdict.FITS),
+    'StreamingCollisionOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'StreamingOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'SweepOperator': (Arrow('source', 'flux'), Verdict.WRONG_VARIANCE),
+    'SystemRestrictionOperator': (Same(), Verdict.OFF_SQUARE),
+    'TensorProductOperator': (None, Verdict.NO_ENDS),
+    'TraceRestrictionOperator': (Same(), Verdict.NO_ENDS),
+    'TransferOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),
+    'WindowedSweep': (Outside('window (moment) head'), Verdict.OFF_SQUARE),
+    'ZeroMap': (Same(), Verdict.FITS),
+    'ZeroMorphism': (Free(), Verdict.FITS),
+    'ZeroOperator': (Free(), Verdict.NO_ENDS),
+    '_DualOperator': (None, Verdict.OFF_SQUARE),
+})
+# LEDGER-END
+
+
+# ── the laws of the wrappers: one table, keyed by the wrapper's class ────────────────────────────────────────────────────
+
+def _operand(sub: Callable[[Any], EndPattern | None], operand: Any) -> EndPattern:
+    pattern = sub(operand)
+    return pattern if pattern is not None else Outside(f"an operand of class {type(operand).__name__} has no row in the ledger")
+
+
+def _sum_law(op: Any, sub: Callable, role_of_dual: Mapping[str, str]) -> EndPattern:
+    """The terms of a sum share their ends: the sum reads as its first term that says more than 'any two ends'."""
+    patterns = [_operand(sub, term) for _, term in op.terms]
+    return next((p for p in patterns if isinstance(p, Arrow)), patterns[0])
+
+
+def _product_law(op: Any, sub: Callable, role_of_dual: Mapping[str, str]) -> EndPattern:
+    """``factors`` run left to right and the last is applied first: the pattern is the chain ``then`` of the factors in the
+    order they are applied; a middle that does not match is an ``Outside`` that says so."""
+    patterns = [_operand(sub, factor) for factor in reversed(op.factors)]
+    try:
+        result = patterns[0]
+        for following in patterns[1:]:
+            result = result.then(following)
+        return result
+    except ValueError as refusal:
+        return Outside(str(refusal))
+
+
+def _inverse_law(op: Any, sub: Callable, role_of_dual: Mapping[str, str]) -> EndPattern:
+    return _operand(sub, op.inner).inverse()
+
+
+def _adjoint_law(op: Any, sub: Callable, role_of_dual: Mapping[str, str]) -> EndPattern:
+    return _operand(sub, op.inner).adjoint()
+
+
+def _dual_law(op: Any, sub: Callable, role_of_dual: Mapping[str, str]) -> EndPattern:
+    return _operand(sub, op.inner).dual(role_of_dual)
+
+
+def _flattened_law(op: Any, sub: Callable, role_of_dual: Mapping[str, str]) -> EndPattern:
+    return _operand(sub, op.inner)
+
+
+def _tensor_law(op: Any, sub: Callable, role_of_dual: Mapping[str, str]) -> EndPattern:
+    return Free()
+
+
+WRAPPER_LAWS: dict[type, Callable[[Any, Callable, Mapping[str, str]], EndPattern]] = {
+    OperatorSum: _sum_law, OperatorProduct: _product_law, InverseOperator: _inverse_law, AdjointOperator: _adjoint_law,
+    _DualOperator: _dual_law, FlattenedOperator: _flattened_law, TensorProductOperator: _tensor_law,
 }
-#: The concrete classes whose role is derived from their operands, not tabulated: a wrapper has no row of ``END_PATTERN``.
-WRAPPERS = frozenset({"OperatorSum", "OperatorProduct", "InverseOperator", "AdjointOperator", "_DualOperator",
-                      "FlattenedOperator", "TensorProductOperator"})
 
-VERDICT_ORDER = ("wrong space", "wrong variance", "no ends", "undecided", "unplaced", "FITS")
+
+def pattern_of(op: Any, role_of_dual: Mapping[str, str]) -> EndPattern | None:
+    """The end pattern of ``op``: its class's row of the ledger, or its wrapper's law applied to its operands (``None``: the
+    class has no row)."""
+    row = CLASS_LEDGER.get(type(op).__name__)
+    if row is None:
+        return None
+    if row[0] is not None:
+        return row[0]
+    return WRAPPER_LAWS[type(op)](op, lambda operand: pattern_of(operand, role_of_dual), role_of_dual)
 
 # ── the classes ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -159,6 +406,7 @@ def awaits_no_ends(cls: type) -> bool:
 DERIVED_FORMS: tuple[tuple[str, Callable[[Any], Any]], ...] = (
     ("H", lambda o: o.H), ("inverse()", lambda o: o.inverse()), ("dual()", lambda o: o.dual()))
 NODE_CAP = 20000
+MAX_DEPTH = 14   # an object deeper than this is not walked; the count of such cuts is ``Walker.depth_cut`` and the script prints it
 
 
 class Walker:
@@ -171,11 +419,15 @@ class Walker:
             raise ValueError(f"Walker: max_nodes must be a positive int, got {max_nodes!r}")
         self.max_nodes = max_nodes
         self.seen: dict[int, tuple[Any, str]] = {}
+        self.root_of: dict[int, str] = {}
         self._visited: dict[int, Any] = {}
         self.capped = False
+        self.depth_cut = 0
+        self.refusals: collections.Counter[str] = collections.Counter()
 
-    def walk(self, obj: Any, path: str = "root", depth: int = 0) -> None:
-        if depth > 14:
+    def walk(self, obj: Any, path: str = "root", depth: int = 0, root: str | None = None) -> None:
+        if depth > MAX_DEPTH:
+            self.depth_cut += 1
             return
         if len(self.seen) > self.max_nodes:
             self.capped = True
@@ -184,17 +436,19 @@ class Walker:
         if key in self._visited:
             return
         self._visited[key] = obj
+        root = path if root is None else root
         if isinstance(obj, LinearOperator):
             self.seen[key] = (obj, path)
+            self.root_of[key] = root
         if isinstance(obj, (np.ndarray, str, bytes, int, float, complex, bool, type(None), np.generic)):
             return
         if isinstance(obj, dict):
             for k, v in list(obj.items())[:200]:
-                self.walk(v, f"{path}[{k!r}]", depth + 1)
+                self.walk(v, f"{path}[{k!r}]", depth + 1, root)
             return
         if isinstance(obj, (list, tuple, set, frozenset)):
             for n, v in enumerate(list(obj)[:200]):
-                self.walk(v, f"{path}[{n}]", depth + 1)
+                self.walk(v, f"{path}[{n}]", depth + 1, root)
             return
         if not (type(obj).__module__ or "").startswith("orpheus"):
             return
@@ -210,7 +464,7 @@ class Walker:
                 held[slot] = getattr(obj, slot)
         for name, value in held.items():
             if not name.startswith("__"):
-                self.walk(value, f"{path}.{name}", depth + 1)
+                self.walk(value, f"{path}.{name}", depth + 1, root)
 
     def derive_pass(self) -> None:
         """One pass: each instance found so far is asked for its derived forms, and the answers are walked."""
@@ -218,9 +472,10 @@ class Walker:
             for name, call in DERIVED_FORMS:
                 try:
                     result = call(op)
-                except Exception:  # a form the operator refuses is not an instance
+                except Exception as refusal:  # a form the operator refuses is not an instance; the refusals are counted by reason
+                    self.refusals[f"{name} {type(refusal).__name__}"] += 1
                     continue
-                self.walk(result, f"{path}.{name}")
+                self.walk(result, f"{path}.{name}", root=self.root_of[id(op)])
 
 
 # ── the seeds ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -236,18 +491,17 @@ def _attempt(label: str, make: Callable[[], Any]) -> Any:
         return None
 
 
-def realized_sum_seed() -> Any:
-    """``RealizedSum(terms=(a, b))`` from a ``ScaledOrdinatePermutation`` and a ``RankOneReemission`` on one face of a quadrature's
-    trace, as ``test_realized_boundary.py::_build("sum", "gl8", Face(0, -1))`` builds it. No mesh constructor."""
+def realized_sum_seed(problem: Any) -> Any:
+    """``RealizedSum(terms=(a, b))`` on the slab hub's own spaces: ``a`` a ``ScaledOrdinatePermutation`` of the slab fixture's
+    boundary at its low face, ``b`` a ``RankOneReemission`` on the same face and method space. Every end of the three is an end the
+    fixture builds, which ``seed_misfits`` asserts."""
     from orpheus.geometry.face import Face
-    from tests.gates.sn.architecture import _realized_boundary_helpers as H
+    from orpheus.sn.boundary import realized_operators as RO
 
-    face = Face(0, -1)
-    quad = H.QUADRATURES["gl8"]()
-    method = H.method_of(quad)
-    a = H.scaled_ordinate_permutation(0.3, H.mirror_pairing(quad, face), face, face, method)
-    b = H.ro().RankOneReemission(alpha=0.5, face=face, method=method)
-    return H.ro().RealizedSum(terms=(a, b))
+    base = problem.bc[Face(0, -1)]
+    a = RO.ScaledOrdinatePermutation(alpha=0.3, permutation=base.permutation, face=base.face, partner=base.partner, method=base.method)
+    b = RO.RankOneReemission(alpha=0.5, face=base.face, method=base.method)
+    return RO.RealizedSum(terms=(a, b))
 
 
 def _walk_ops(root: Any) -> list[Any]:
@@ -256,7 +510,7 @@ def _walk_ops(root: Any) -> list[Any]:
     return [op for op, _ in walker.seen.values()]
 
 
-def seeds() -> dict[str, Any]:
+def seeds() -> dict[str, Seed]:
     """The population's seeds: the fixtures of the W1 harness, the direct seeds and the ``RealizedSum`` seed."""
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.homogeneous.solver import HomogeneousProblem
@@ -266,92 +520,96 @@ def seeds() -> dict[str, Any]:
     from tests.gates.cross_method.w1 import _fixtures as FX
 
     SEED_FAILURES.clear()
-    S: dict[str, Any] = {}
+    S: dict[str, Seed] = {}
+
+    def put(key: str, obj: Any, hub: str | None, fixture: bool = True) -> None:
+        S[key] = Seed(obj, hub, fixture)
+
     problems = {f"sn_{kind}": FX.sn_problem(kind, 2)[0] for kind in ("slab", "sphere", "cylinder", "box")}
     problems["sn_slab_anisotropic"] = _attempt("slab scattering_order 1", lambda: problems["sn_slab"].with_scattering_order(1))
     problems["sn_box_p1"] = _attempt("box scattering_order 1", lambda: problems["sn_box"].with_scattering_order(1))
     problems = {k: v for k, v in problems.items() if v is not None}
     for k, p in problems.items():
-        S[k] = p
+        put(k, p, k)
         for a in ("pencil", "system", "fission", "four_spaces", "method_space", "full_field_space", "angular_trace", "predicted_kernel"):
             r = _attempt(f"{k}.{a}", lambda: getattr(p, a))
             if r is not None:
-                S[f"{k}.{a}"] = r
+                put(f"{k}.{a}", r, k)
         for sch in ("jacobi", "gauss_seidel"):
             sp = _attempt(f"{k}.Splitting[{sch}]", lambda: Splitting.from_schedule(p.system, resolve_schedule(p, sch)))
             if sp is not None:
-                S[f"{k}.split[{sch}]"] = sp
+                put(f"{k}.split[{sch}]", sp, k)
                 g = _attempt(f"{k}.split[{sch}].green", lambda: sp.green())
                 if g is not None:
-                    S[f"{k}.split[{sch}].green"] = g
+                    put(f"{k}.split[{sch}].green", g, k)
         from orpheus.sn.solver import SNSolver
 
         so = _attempt(f"{k}.SNSolver", lambda: SNSolver(p))
         if so is not None:
-            S[f"{k}.solver"] = so
+            put(f"{k}.solver", so, k)
         from orpheus.sn.acceleration.dsa import DSACorrection
 
         d = _attempt(f"{k}.DSACorrection.from_problem", lambda: DSACorrection.from_problem(p))
         if d is not None:
-            S[f"{k}.dsa"] = d
+            put(f"{k}.dsa", d, k)
         for face, rb in p.bc.items():
-            S[f"{k}.bc[{face}]"] = rb
+            put(f"{k}.bc[{face}]", rb, k)
             for nm in ("inner", "_derive_inner"):
                 if hasattr(type(rb), nm):
                     r = _attempt(f"{k}.bc[{face}].{nm}", lambda: (getattr(rb, nm)() if nm.startswith("_") else getattr(rb, nm)))
                     if r is not None:
-                        S[f"{k}.bc[{face}].{nm}"] = r
+                        put(f"{k}.bc[{face}].{nm}", r, k)
     dm, ds, _ = FX.diffusion_problem(2)
-    S["diffusion.mesh"] = dm
+    put("diffusion.mesh", dm, "diffusion")
     for a in ("loss", "leakage", "boundary", "fission", "pencil", "resolvent", "predicted_kernel", "eigen_posing"):
         r = _attempt(f"diffusion.{a}", lambda: getattr(ds, a))
         if r is not None:
-            S[f"diffusion.{a}"] = r
+            put(f"diffusion.{a}", r, "diffusion")
     hp = HomogeneousProblem(get_mixture("A", "2g"))
-    S["homog"] = hp
+    put("homog", hp, "homog")
     for a in ("pencil", "loss", "production", "four_spaces", "eigen_posing", "predicted_kernel"):
         r = _attempt(f"homog.{a}", lambda: getattr(hp, a))
         if r is not None:
-            S[f"homog.{a}"] = r
+            put(f"homog.{a}", r, "homog")
     fr = _attempt("angular_frame(level_symmetric(4), 3)", lambda: FF.angular_frame(Quadrature.level_symmetric(4), 3))
     if fr is not None:
-        S["frame"] = fr
+        put("frame", fr, None)
         for nm, make in (("CrossGramInverse.of", lambda: FF.CrossGramInverse.of(fr)),
                          ("conjugate", lambda: FF.conjugate(fr, IdentityOperator())),
                          ("basis_space", lambda: FF.basis_space(fr)), ("measure_space", lambda: FF.measure_space(fr))):
             r = _attempt(f"frame.{nm}", make)
             if r is not None:
-                S[f"frame.{nm}"] = r
+                put(f"frame.{nm}", r, None)
     # direct seeds: the algebra constructors, and the two class seeds that no production path builds
     r = _attempt("2.5 * Identity", lambda: 2.5 * IdentityOperator())
     if r is not None:
-        S["scalar_multiple"] = r
+        put("scalar_multiple", r, None)
     for name, key in (("ConstantMultiplier", "constant_multiplier"), ("PointwiseOperator", "pointwise_operator")):
         cls = getattr(numerics_operator, name, None)  # the class is retired by a later unit: its seed goes with it
         if cls is not None:
             r = _attempt(f"{name}()", cls)
             if r is not None:
-                S[key] = r
+                put(key, r, None)
     from orpheus.numerics.elementary_operators import RankOneOperator, TraceRestrictionOperator
     from orpheus.numerics.functional import InnerProductFunctional
 
     r = _attempt("TraceRestrictionOperator([1,3,4], n_total=6)", lambda: TraceRestrictionOperator(np.array([1, 3, 4]), n_total=6))
     if r is not None:
-        S["gate_trace_restriction"] = r
+        put("gate_trace_restriction", r, None)
     r = _attempt("RankOneOperator(ell, InnerProductFunctional(r, axis=0))",
                  lambda: RankOneOperator(np.array([1.0, 2, 3]), InnerProductFunctional(np.array([4.0, 5, 6]), axis=0)))
     if r is not None:
-        S["gate_rank_one"] = r
+        put("gate_rank_one", r, None)
     from orpheus.numerics.assembled_operator import assemble
 
     r = _attempt("assemble(diffusion loss)", lambda: assemble(ds.loss))
     if r is not None:
-        S["diffusion.assembled_loss"] = r
+        put("diffusion.assembled_loss", r, "diffusion")
     for k in ("sn_slab", "sn_box", "sn_box_p1", "sn_slab_anisotropic"):
         if k in problems:
             f = _attempt(f"{k}.fission.full_fission_kernel", lambda: problems[k].fission.full_fission_kernel)
             if f is not None:
-                S[f"{k}.full_fission_kernel"] = f
+                put(f"{k}.full_fission_kernel", f, k)
     for k in ("sn_box", "sn_box_p1"):
         if k in problems:
             def window(p=problems[k]):
@@ -364,96 +622,56 @@ def seeds() -> dict[str, Any]:
 
             r = _attempt(f"{k}.windowed representation + precondition", window)
             if r is not None:
-                S[f"{k}.window"], S[f"{k}.windowed_sweep"] = r
+                put(f"{k}.window", r[0], k)
+                put(f"{k}.windowed_sweep", r[1], k)
     # the cached members of the operators found so far (a property read, no argument)
     walker = Walker()
     for k, v in S.items():
-        walker.walk(v, k)
+        walker.walk(v.obj, k)
     for op, path in list(walker.seen.values()):
         for nm in ("kernel", "full_transfer_kernel", "full_fission_kernel", "isotropic_energy", "on_moment_domain"):
             if hasattr(type(op), nm):
                 r = _attempt(f"{type(op).__name__}.{nm} @ {path[:40]}", lambda: getattr(op, nm)() if nm == "on_moment_domain" else getattr(op, nm))
                 if isinstance(r, LinearOperator):
-                    S[f"{path}.{nm}"] = r
+                    put(f"{path}.{nm}", r, S[walker.root_of[id(op)]].hub)
         if hasattr(type(op), "_moment_transfer"):
             for skip in (True, False):
                 r = _attempt(f"{type(op).__name__}._moment_transfer({skip})", lambda: op._moment_transfer(skip_l0=skip))
                 if r is not None:
-                    S[f"{path}._moment_transfer[{skip}]"] = r
+                    put(f"{path}._moment_transfer[{skip}]", r, S[walker.root_of[id(op)]].hub)
     # the four bases no production path builds: direct construction from the fields of a subclass instance
     from orpheus.transport.operators.bound_operator import BoundOperator
     from orpheus.transport.operators.isotropic_transfer import IsotropicTransfer
     from orpheus.transport.operators.lift import CompositeBound
     from orpheus.transport.operators.transfer import TransferOperator
 
-    ops = _walk_ops(problems["sn_slab"].system.loss)
+    ops = _walk_ops(problems["sn_slab"].system.loss)  # the four direct seeds are built on the slab's own spaces: keyed to the slab hub
     sc = next((o for o in ops if type(o).__name__ == "ScatteringOperator"), None)
     iso = next((o for o in ops if type(o).__name__ == "IsotropicScattering"), None)
     if sc is not None:
         r = _attempt("direct BoundOperator", lambda: BoundOperator(domain=sc.domain, codomain=sc.codomain))
         if r is not None:
-            S["direct_BoundOperator"] = r
+            put("direct_BoundOperator", r, "sn_slab", fixture=False)
         r = _attempt("direct CompositeBound", lambda: CompositeBound(domain=sc.domain, codomain=sc.codomain))
         if r is not None:
-            S["direct_CompositeBound"] = r
+            put("direct_CompositeBound", r, "sn_slab", fixture=False)
         r = _attempt("direct TransferOperator", lambda: TransferOperator(
             sc.transfer, domain=sc.domain, codomain=sc.codomain, flux_analysis=sc.flux_analysis, source_reconstruction=sc.source_reconstruction))
         if r is not None:
-            S["direct_TransferOperator"] = r
+            put("direct_TransferOperator", r, "sn_slab", fixture=False)
     if iso is not None:
         r = _attempt("direct IsotropicTransfer", lambda: IsotropicTransfer(iso.transfer, domain=iso.domain, codomain=iso.codomain))
         if r is not None:
-            S["direct_IsotropicTransfer"] = r
-    # The mesh-free RealizedSum seed. It is keyed under the slab hub ("sn_slab." names the hub of its verdict): the verdict reads
-    # the role table of the hub the key names, and an instance built outside every hub reads ``undecided``, which would move
-    # PermutationOperator, ScaledOrdinatePermutation, RankOneReemission and RealizedSum from FITS to undecided (a row of
-    # test_operator_ends.py reddens if the seed is judged with no hub). The seed's spaces are the trace spaces of a quadrature on
-    # the slab's face, which is what the slab hub's four spaces carry.
-    r = _attempt("realized_sum_seed()", realized_sum_seed)
+            put("direct_IsotropicTransfer", r, "sn_slab", fixture=False)
+    # The RealizedSum seed no production path builds: posed on the slab hub's own boundary operators (its ends are ends the slab
+    # fixture builds, which ``seed_misfits`` asserts), keyed to the slab hub and not built by its fixture.
+    r = _attempt("realized_sum_seed()", lambda: realized_sum_seed(problems["sn_slab"]))
     if r is not None:
-        S["sn_slab.realized_sum"] = r
+        put("realized_sum", r, "sn_slab", fixture=False)
     return S
 
 
-# ── the population ───────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-@dataclasses.dataclass(frozen=True)
-class Instance:
-    cls: str
-    module: str
-    path: str
-    derived: bool
-    hub: str | None
-    op: Any = dataclasses.field(compare=False, repr=False)
-
-    def __post_init__(self) -> None:
-        if not self.cls or not self.path:
-            raise ValueError("Instance: the class name and the seed path must be non-empty")
-        if self.hub is not None and self.path.split(".")[0] != self.hub:
-            raise ValueError(f"Instance: hub {self.hub!r} is not the head of the path {self.path!r}")
-        if not isinstance(self.op, LinearOperator):
-            raise TypeError(f"Instance: op must be a LinearOperator, got {type(self.op).__name__}")
-
-
-@dataclasses.dataclass(frozen=True)
-class Population:
-    instances: tuple[Instance, ...]
-    n_structural: int
-    capped: bool
-    seed_failures: tuple[tuple[str, str], ...]
-    hubs: Mapping[str, Any]
-
-    def __post_init__(self) -> None:
-        if not 0 <= self.n_structural <= len(self.instances):
-            raise ValueError(f"Population: {self.n_structural} structural instances of {len(self.instances)}")
-        unknown = {i.hub for i in self.instances if i.hub is not None} - set(self.hubs)
-        if unknown:
-            raise ValueError(f"Population: instances name hubs with no role table: {sorted(unknown)}")
-
-    @property
-    def n_derived(self) -> int:
-        return len(self.instances) - self.n_structural
+# ── the hubs and the population ──────────────────────────────────────────────────────────────────────────────────────────
 
 
 def _leaves(space: Any) -> Iterator[TensorSpace]:
@@ -464,113 +682,178 @@ def _leaves(space: Any) -> Iterator[TensorSpace]:
             yield from _leaves(space.summand(label))
 
 
-def _role_table(four_spaces: Any) -> dict[str, dict[str, set]]:
-    table: dict[str, dict[str, set]] = {}
-    for role in FS:
-        by_label: dict[str, set] = collections.defaultdict(set)
-        for leaf in _leaves(getattr(four_spaces, role)):
-            for f in leaf.factors:
-                by_label[f.axis.label].add((f.kind.value, f.chart.value))
-        table[role] = by_label
-    return table
+@dataclasses.dataclass(frozen=True)
+class Hub:
+    """One problem's four-space square: the four spaces by role, the table of what each role carries on each axis label, the
+    labels the square is built on, the role of the dual of each role's space (read from the spaces' own ``dual()``), and the ends
+    of the operators the problem's fixture builds (``end_spaces``)."""
+    name: str
+    spaces: Mapping[str, Any]
+    end_spaces: tuple[Any, ...] = dataclasses.field(default=(), compare=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if tuple(self.spaces) != FS:
+            raise ValueError(f"Hub {self.name!r}: the four spaces are {FS}, got {tuple(self.spaces)}")
+
+    @functools.cached_property
+    def table(self) -> dict[str, dict[str, set]]:
+        table: dict[str, dict[str, set]] = {}
+        for role in FS:
+            by_label: dict[str, set] = collections.defaultdict(set)
+            for leaf in _leaves(self.spaces[role]):
+                for f in leaf.factors:
+                    by_label[f.axis.label].add((f.kind.value, f.chart.value))
+            table[role] = by_label
+        return table
+
+    @functools.cached_property
+    def labels(self) -> frozenset[str]:
+        return frozenset(label for by_label in self.table.values() for label in by_label)
+
+    @functools.cached_property
+    def role_of_dual(self) -> dict[str, str]:
+        """For each role, the role of the hub whose space is the dual of that role's space (``NO_ROLE`` when none is)."""
+        return {r: next((q for q in FS if self.spaces[q] == self.spaces[r].dual()), NO_ROLE) for r in FS}
+
+    def with_end_spaces(self, ends: tuple[Any, ...]) -> Hub:
+        return dataclasses.replace(self, end_spaces=ends)
 
 
-def _hub_tables(S: Mapping[str, Any]) -> dict[str, dict]:
+@dataclasses.dataclass(frozen=True)
+class Seed:
+    """What the walk starts from: the object, the hub whose spaces it is built on (``None``: it belongs to no hub, and every
+    instance reached from it reads ``undecided``), and whether the hub's fixture built it (a seed built here is asserted to stand
+    on the hub's own spaces: ``seed_misfits``)."""
+    obj: Any
+    hub: str | None
+    fixture: bool = True
+
+    def __post_init__(self) -> None:
+        if self.hub is not None and (not isinstance(self.hub, str) or not self.hub):
+            raise ValueError(f"Seed: the hub is None or the name of a hub, got {self.hub!r}")
+
+
+@dataclasses.dataclass(frozen=True)
+class Instance:
+    cls: str
+    path: str
+    seed: str
+    derived: bool
+    hub: str | None
+    op: Any = dataclasses.field(compare=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if not self.cls or not self.path or not self.seed:
+            raise ValueError("Instance: the class name, the path and the seed key must be non-empty")
+        if not isinstance(self.op, LinearOperator):
+            raise TypeError(f"Instance: op must be a LinearOperator, got {type(self.op).__name__}")
+
+
+@dataclasses.dataclass(frozen=True)
+class Population:
+    instances: tuple[Instance, ...]
+    n_structural: int
+    capped: bool
+    seed_failures: tuple[tuple[str, str], ...]
+    hubs: Mapping[str, Hub]
+    seeds: Mapping[str, Seed]
+    depth_cut: int = 0
+    refusals: Mapping[str, int] = dataclasses.field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.n_structural <= len(self.instances):
+            raise ValueError(f"Population: {self.n_structural} structural objects of {len(self.instances)}")
+        unknown = {i.hub for i in self.instances if i.hub is not None} - set(self.hubs)
+        if unknown:
+            raise ValueError(f"Population: objects name hubs with no four spaces: {sorted(unknown)}")
+        for i in self.instances:
+            if i.seed not in self.seeds or self.seeds[i.seed].hub != i.hub:
+                raise ValueError(f"Population: the hub of an object is the hub of its seed; {i.path!r} has hub {i.hub!r}, seed {i.seed!r}")
+
+    @property
+    def n_derived(self) -> int:
+        return len(self.instances) - self.n_structural
+
+
+def _hubs(S: Mapping[str, Seed]) -> dict[str, Hub]:
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.homogeneous.solver import HomogeneousProblem
 
-    hubs: dict[str, dict] = {}
-    for key, value in S.items():
+    hubs: dict[str, Hub] = {}
+    for key, seed in S.items():
         if key.startswith("sn_") and "." not in key:
-            hubs[key] = _role_table(value.four_spaces)
-    hubs["diffusion"] = _role_table(S["diffusion.mesh"].four_spaces)
-    hubs["homog"] = _role_table(HomogeneousProblem(get_mixture("A", "2g")).four_spaces)
+            hubs[key] = Hub(key, _four(seed.obj.four_spaces))
+    hubs["diffusion"] = Hub("diffusion", _four(S["diffusion.mesh"].obj.four_spaces))
+    hubs["homog"] = Hub("homog", _four(S["homog"].obj.four_spaces))
     return hubs
+
+
+def _four(four_spaces: Any) -> dict[str, Any]:
+    return {role: getattr(four_spaces, role) for role in FS}
+
+
+def _contains(spaces: list[Any], space: Any) -> bool:
+    return any(space == s for s in spaces)
 
 
 def build_population() -> Population:
     S = seeds()
     walker = Walker()
-    for k, v in S.items():
-        walker.walk(v, k)
+    for key, seed in S.items():
+        walker.walk(seed.obj, key, root=key)
     n_structural = len(walker.seen)
     walker.derive_pass()
-    hubs = _hub_tables(S)
+    hubs = _hubs(S)
+    fixture_ends: dict[str, list[Any]] = {h: [] for h in hubs}
     rows = []
-    for op, path in walker.seen.values():
-        head = path.split(".")[0]
+    for k, (op, path) in walker.seen.items():
+        root = walker.root_of[k]
+        hub = S[root].hub
         derived = any(t in path for t in (".H", ".inverse()", ".dual()"))
-        cls = type(op)
-        rows.append(Instance(cls.__qualname__, cls.__module__.replace("orpheus.", ""), path, derived, head if head in hubs else None, op))
-    return Population(tuple(rows), n_structural, walker.capped, tuple(SEED_FAILURES), hubs)
+        if hub is not None and S[root].fixture and not derived:
+            for end in (op.domain, op.codomain):
+                if end is not None and not _contains(fixture_ends[hub], end):
+                    fixture_ends[hub].append(end)
+        rows.append(Instance(type(op).__qualname__, path, root, derived, hub, op))
+    hubs = {h: hub.with_end_spaces(tuple(fixture_ends[h])) for h, hub in hubs.items()}
+    return Population(tuple(rows), n_structural, walker.capped, tuple(SEED_FAILURES), hubs, S, walker.depth_cut, dict(walker.refusals))
 
 
-# ── the verdict function ─────────────────────────────────────────────────────────────────────────────────────────────
-
-SQUARE_LABELS = frozenset({"angular", "energy", "spatial"})
-
-
-def _core(space: Any) -> Any:
-    while isinstance(space, DirectSumSpace) and len(space.summand_labels) == 1:
-        space = space.summand(space.summand_labels[0])
-    return space
+def hubless_only_classes(population: Population) -> list[str]:
+    """The classes judged only through seeds that belong to no hub (every object reads ``undecided``), sorted."""
+    judged = {i.cls for i in population.instances if i.hub is not None}
+    return sorted({i.cls for i in population.instances} - judged)
 
 
-def end_roles(space: Any, table: Mapping[str, Mapping[str, set]]) -> tuple[set, set, int]:
-    """(the roles consistent with every factor of every leaf, the foreign labels, the number of leaves read)."""
-    if space is None:
-        return set(), set(), 0
+def seed_misfits(population: Population) -> list[tuple[str, str]]:
+    """A seed keyed to a hub is a fact asserted: every end of every object the seed itself holds (not the forms derived from it) is
+    one of the end spaces the hub's fixture builds. Returns ``(seed key, path)`` of each object with an end that is not."""
+    out = []
+    for inst in population.instances:
+        seed = population.seeds[inst.seed]
+        if seed.hub is None or inst.derived:
+            continue
+        ends = population.hubs[seed.hub].end_spaces
+        if any(end is not None and not _contains(list(ends), end) for end in (inst.op.domain, inst.op.codomain)):
+            out.append((inst.seed, inst.path))
+    return out
+
+
+# ── the verdict function ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def end_roles(space: Any, hub: Hub) -> tuple[set, set]:
+    """(the roles of the hub consistent with every factor of every leaf of ``space``, the axis labels the hub's square lacks)."""
+    table = hub.table
     roles = set(FS)
     foreign: set[str] = set()
-    n = 0
     for leaf in _leaves(space):
         labels = {f.axis.label for f in leaf.factors}
-        if not labels <= SQUARE_LABELS:
-            foreign |= labels - SQUARE_LABELS
-            continue
-        n += 1
+        foreign |= labels - hub.labels
         for f in leaf.factors:
             v = (f.kind.value, f.chart.value)
             roles &= {r for r in FS if v in table[r].get(f.axis.label, set())}
-    return roles, foreign, n
-
-
-def expected_role(op: Any, depth: int = 0) -> tuple[str, ...] | None:
-    """The role the end-pattern table gives ``op``: an atom's own, a wrapper's derived from its operands."""
-    name = type(op).__name__
-    if name in END_PATTERN:
-        return END_PATTERN[name]
-    try:
-        if name == "OperatorSum":
-            for _, term in op.terms:
-                e = expected_role(term, depth + 1)
-                if e is not None and e[0] == "arrow":
-                    return e
-            return expected_role(op.terms[0][1], depth + 1)
-        if name == "OperatorProduct":
-            first, last = op._factors[-1], op._factors[0]  # _factors[-1] is applied first
-            ef, el = expected_role(first, depth + 1), expected_role(last, depth + 1)
-            if ef and el and ef[0] == "arrow" and el[0] == "arrow":
-                return _arrow(ef[1], el[2])
-            return ef if ef and ef[0] != "free" else el
-        if name == "InverseOperator":
-            e = expected_role(op.inner, depth + 1)
-            if e and e[0] == "arrow":
-                return _arrow(e[2], e[1])
-            return e
-        if name in ("AdjointOperator", "_DualOperator"):
-            inner = op._inner if hasattr(op, "_inner") else getattr(op, "inner", None) or getattr(op, "operator", None)
-            e = expected_role(inner, depth + 1) if inner is not None else None
-            if e and e[0] == "arrow":
-                return _arrow(PARTNER[e[2]], PARTNER[e[1]])
-            return e
-        if name == "FlattenedOperator":
-            return expected_role(op.inner, depth + 1)
-        if name == "TensorProductOperator":
-            return _FREE
-    except Exception as ex:
-        return _outside(f"expected() failed: {type(ex).__name__} {str(ex)[:60]}")
-    return None
+    return roles, foreign
 
 
 def _awaits_placement(op: Any) -> bool:
@@ -578,60 +861,50 @@ def _awaits_placement(op: Any) -> bool:
     return canonical is not None and isinstance(op, canonical)
 
 
-def verdict(op: Any, table: Mapping[str, Mapping[str, set]] | None) -> tuple[str, str]:
-    """The verdict of one instance against the role table of its hub (``None``: built outside any hub). The order of
-    the checks is the order of ``VERDICT_ORDER``; ``unplaced`` is returned only for an instance of a class under
-    ``CanonicalMap`` whose ends are undeclared, so it is never read before the class exists."""
+def verdict(op: Any, hub: Hub | None) -> tuple[Verdict, str]:
+    """The verdict of one instance on its hub (``None``: built outside any hub). Three questions are answered before the first
+    member of ``Verdict``: an end that is ``None`` (``NO_ENDS``, or ``UNPLACED`` for a ``CanonicalMap`` awaiting its ends), no hub
+    (``UNDECIDED``), a class without a row in the ledger (``UNDECIDED``). Then the checks run in the order of the members of
+    ``Verdict``: ``OFF_SQUARE`` for every pattern (an end with an axis the hub's square lacks), then the pattern's own reading
+    (``WRONG_SPACE``, ``WRONG_VARIANCE``, ``FITS``)."""
     d, c = op.domain, op.codomain
     if d is None or c is None:
         if _awaits_placement(op):
-            return "unplaced", "an unplaced canonical map awaits its ends"
-        return "no ends", "None end: " + ",".join(n for n, x in (("domain", d), ("codomain", c)) if x is None)
-    e = expected_role(op)
-    if table is None:
-        return "undecided", "no hub's four spaces for this instance (built outside a hub)"
-    rd, fd, nd = end_roles(d, table)
-    rc, fc, nc = end_roles(c, table)
-    if e is None:
-        return "undecided", "no expected role (class not in the role table)"
-    if e[0] == "outside":
-        return "undecided", f"role outside the square: {e[1]}"
-    if nd == 0 or nc == 0:
-        return "wrong space", f"an end has no leaf on the labels of the four spaces (labels met: {sorted(fd | fc)})"
-    if e[0] == "free":
-        return "FITS", "free role: both ends present"
-    if e[0] == "same":
-        if rd & rc:
-            return "FITS", f"same-role: dom roles {sorted(rd)}, cod roles {sorted(rc)}"
-        return "wrong variance", f"role-preserving map but dom roles {sorted(rd)} and cod roles {sorted(rc)} disjoint"
-    if e[0] == "partner":
-        if any(PARTNER[r] in rc for r in rd):
-            return "FITS", "partner pair"
-        return "wrong variance", f"cod is not the partner of dom: dom {sorted(rd)}, cod {sorted(rc)}"
-    if e[0] == "arrow":
-        if e[1] in rd and e[2] in rc:
-            return "FITS", f"{e[1]}->{e[2]}"
-        return "wrong variance", f"expected {e[1]}->{e[2]}; declared dom roles {sorted(rd)}, cod roles {sorted(rc)}"
-    return "undecided", "unreadable role"
+            return Verdict.UNPLACED, "an unplaced canonical map awaits its ends"
+        return Verdict.NO_ENDS, "None end: " + ",".join(n for n, x in (("domain", d), ("codomain", c)) if x is None)
+    if hub is None:
+        return Verdict.UNDECIDED, "no hub's four spaces for this instance (built outside a hub)"
+    pattern = pattern_of(op, hub.role_of_dual)
+    if pattern is None:
+        return Verdict.UNDECIDED, "no row in the ledger (class not in the end-pattern table)"
+    (rd, fd), (rc, fc) = end_roles(d, hub), end_roles(c, hub)
+    if fd | fc:
+        return Verdict.OFF_SQUARE, f"an end has leaves on axes the hub's square lacks: {sorted(fd | fc)}"
+    return pattern.reading(d, c, rd, rc)
 
 
-def class_verdicts(population: Population) -> dict[str, str]:
-    """The worst verdict over the instances of each class, in ``VERDICT_ORDER``."""
-    worst: dict[str, str] = {}
+def class_verdicts(population: Population) -> dict[str, Verdict]:
+    """The worst verdict over the objects of each class, in the order of ``Verdict``."""
+    worst: dict[str, Verdict] = {}
     for inst in population.instances:
-        table = population.hubs.get(inst.hub) if inst.hub is not None else None
-        v, _ = verdict(inst.op, table)
-        if inst.cls not in worst or VERDICT_ORDER.index(v) < VERDICT_ORDER.index(worst[inst.cls]):
+        v, _ = verdict(inst.op, population.hubs.get(inst.hub) if inst.hub is not None else None)
+        if inst.cls not in worst or v < worst[inst.cls]:
             worst[inst.cls] = v
     return worst
 
 
-def verdict_counts(verdicts: Mapping[str, str], names: frozenset[str] | None = None) -> dict[str, int]:
-    bad = sorted({v for v in verdicts.values() if v not in VERDICT_ORDER})
+def verdict_counts(verdicts: Mapping[str, Verdict], names: frozenset[str] | None = None) -> dict[str, int]:
+    """The class counts by verdict label, in the order of ``Verdict``, over ``names`` (every class if ``None``)."""
+    bad = sorted(str(v) for v in verdicts.values() if not isinstance(v, Verdict))
     if bad:
-        raise ValueError(f"verdict_counts: unknown verdicts {bad}; the verdicts are {VERDICT_ORDER}")
+        raise ValueError(f"verdict_counts: not verdicts: {bad}; the verdicts are {[v.label for v in Verdict]}")
     chosen = [v for k, v in verdicts.items() if names is None or k in names]
-    return {v: chosen.count(v) for v in VERDICT_ORDER if chosen.count(v)}
+    return {v.label: chosen.count(v) for v in Verdict if chosen.count(v)}
+
+
+def ledger_counts(names: frozenset[str] | None = None) -> dict[str, int]:
+    """The same counts, read from the ledger's own verdict column."""
+    return verdict_counts({k: row[1] for k, row in CLASS_LEDGER.items()}, names)
 
 
 def numerics_class_names() -> frozenset[str]:
@@ -642,42 +915,65 @@ def numerics_class_names() -> frozenset[str]:
 
 
 def _synth(name: str, domain: Any, codomain: Any) -> LinearOperator:
+    """An atom of class ``name`` (so its row of the ledger applies) with the declared ends, and an identity action that
+    is its own transpose and inverse, so ``.H``, ``.dual()`` and ``.inverse()`` can be built over it."""
     cls = type(name, (LinearOperator,), dict(domain=property(lambda s: domain), codomain=property(lambda s: codomain),
-                                              apply=lambda s, x: x))
+                                              apply=lambda s, x: x, apply_transpose=lambda s, y: y, solve=lambda s, y: y,
+                                              is_invertible=True, is_adjointable=True))
     return cls()
 
 
-def planted_verdicts(population: Population) -> list[tuple[str, str, str]]:
-    """``(what is planted, want, got)`` for the planted controls of the verdict function, on the slab hub's own spaces: three
-    negatives (a domain on a foreign label reads wrong space, ``(V, V.dual())`` wrong variance, a literal ``None`` end no ends) and,
-    beside them, the positives of every branch that can read FITS: an ``arrow`` atom bound the right way round, the same atom bound
-    the wrong way round (wrong variance), a ``partner`` leg from flux to response, a ``same`` atom on one space, a ``free`` atom on
-    two. A verdict function that reads an arrow backwards, never reads FITS, or reads ``partner`` as ``same`` reddens one of them."""
-    table = population.hubs["sn_slab"]
-    fs = _slab_four_spaces()
-    V = fs.flux
+def planted_verdicts(population: Population) -> list[tuple[str, Verdict, Verdict]]:
+    """``(what is planted, want, got)`` for the planted controls of the verdict function, each on a hub's own spaces. Every branch
+    that can read a verdict has a planted positive beside its planted negative: the foreign label (off-square), a domain on no space
+    of the hub (wrong space), the cod of an arrow that is not its role (wrong variance), a ``None`` end (no ends), an ``arrow``
+    bound the right way round (FITS) and the wrong way round (wrong variance), a Riesz leg that obeys its own law and one that does
+    not, a ``same`` and a ``free`` atom. A verdict function that reads an arrow backwards, never reads FITS, or reads ``partner``
+    as ``same`` reddens one of them."""
+    slab, homog = population.hubs["sn_slab"], population.hubs["homog"]
     ax = Axis.on_finite_set("planted_label", (2,), DiagonalMetric(np.ones(2)))
-    W = TensorSpace.of_axes(Factor(ax, Variance(Kind.FUNCTION, VarianceChart.DENSITY), Subquotient.whole(2)))
+    foreign = TensorSpace.of_axes(Factor(ax, Variance(Kind.FUNCTION, VarianceChart.DENSITY), Subquotient.whole(2)))
+    sf, hf = slab.spaces, homog.spaces
     out = []
-    for what, name, want, d, c in (
-            ("(W, V): domain on a foreign label", "MultiplicationOperator", "wrong space", W, V),
-            ("(V, V.dual())", "MultiplicationOperator", "wrong variance", V, V.dual()),
-            ("a literal None end", "MultiplicationOperator", "no ends", None, V),
-            ("arrow, flux -> source", "MultiplicationOperator", "FITS", fs.flux, fs.source),
-            ("arrow, source -> flux (the wrong way round)", "MultiplicationOperator", "wrong variance", fs.source, fs.flux),
-            ("partner, flux -> response", "RieszLowerOperator", "FITS", fs.flux, fs.response),
-            ("same, flux -> flux", "PermutationOperator", "FITS", fs.flux, fs.flux),
-            ("free, flux -> source", "DiagonalOperator", "FITS", fs.flux, fs.source)):
-        got, _ = verdict(_synth(name, d, c), table)
+    for what, name, want, hub, d, c in (
+            ("(W, V): domain on a foreign label", "MultiplicationOperator", Verdict.OFF_SQUARE, slab, foreign, sf["flux"]),
+            ("(V, V.dual()) on the slab, where no space is the dual of flux", "MultiplicationOperator", Verdict.WRONG_SPACE, slab, sf["flux"], sf["flux"].dual()),
+            ("(V, V.dual()) on the homogeneous hub", "MultiplicationOperator", Verdict.WRONG_VARIANCE, homog, hf["flux"], hf["flux"].dual()),
+            ("a literal None end", "MultiplicationOperator", Verdict.NO_ENDS, slab, None, sf["flux"]),
+            ("arrow, flux -> source", "MultiplicationOperator", Verdict.FITS, slab, sf["flux"], sf["source"]),
+            ("arrow, source -> flux (the wrong way round)", "MultiplicationOperator", Verdict.WRONG_VARIANCE, slab, sf["source"], sf["flux"]),
+            ("Riesz lowering leg, V -> V.dual(), on the slab", "RieszLowerOperator", Verdict.FITS, slab, sf["flux"], sf["flux"].dual()),
+            ("Riesz lowering leg, V -> V (not the dual)", "RieszLowerOperator", Verdict.WRONG_VARIANCE, slab, sf["flux"], sf["flux"]),
+            ("Riesz raising leg, V.dual() -> V", "RieszRaiseOperator", Verdict.FITS, slab, sf["flux"].dual(), sf["flux"]),
+            ("same, flux -> flux", "PermutationOperator", Verdict.FITS, slab, sf["flux"], sf["flux"]),
+            ("same, flux -> source", "PermutationOperator", Verdict.WRONG_VARIANCE, slab, sf["flux"], sf["source"]),
+            ("free, flux -> source", "DiagonalOperator", Verdict.FITS, slab, sf["flux"], sf["source"])):
+        got, _ = verdict(_synth(name, d, c), hub)
         out.append((what, want, got))
     return out
 
 
-def _slab_four_spaces() -> Any:
-    from tests.gates.cross_method.w1 import _fixtures as FX
+def wrapper_readings(population: Population) -> dict[str, Verdict]:
+    """A correctly bound synthetic atom ``A: flux -> source`` on the homogeneous hub (the hub whose spaces are each other's duals),
+    and the verdict of ``A``, of ``A.H`` (``source -> flux``), of its inverse (``source -> flux``) and of its dual
+    (``importance -> response``, the duals of the swapped ends): each reads FITS, by its own law."""
+    hub = population.hubs["homog"]
+    atom = _synth("MultiplicationOperator", hub.spaces["flux"], hub.spaces["source"])
+    forms = {"atom": atom, "adjoint": AdjointOperator(atom), "inverse": InverseOperator(atom), "dual": _DualOperator(atom)}
+    return {name: verdict(op, hub)[0] for name, op in forms.items()}
 
-    return FX.sn_problem("slab", 2)[0].four_spaces
 
+# ── the measurement: where the dual of a role's space is not a space of the hub ──────────────────────────────────────────
+
+
+def riesz_census(population: Population) -> dict[str, Any]:
+    """On how many hubs ``flux.dual()`` is not the hub's response space (the slab: angular function-integrated against
+    function-density), which hubs, and how many Riesz-leg objects stand on them. A measurement for the question of kinds
+    (wave W3), not a verdict on the legs, which are judged by their own law."""
+    broken = sorted(name for name, hub in population.hubs.items() if hub.role_of_dual["flux"] != "response")
+    legs = [i for i in population.instances if i.cls in ("RieszLowerOperator", "RieszRaiseOperator") and i.hub is not None]
+    on_broken = [i for i in legs if i.hub in broken]
+    return {"hubs": len(population.hubs), "broken": broken, "legs": len(legs), "legs_on_broken": len(on_broken)}
 
 
 # ── the shortcut table: the 27 sites of the shortcut census, each on a full-rank and a singular space ─────────────────
@@ -1170,21 +1466,27 @@ def across_pairing(population: Population) -> dict[str, Any]:
     return {"n": len(hits), "of": len(population.instances), "by_class": dict(sorted(collections.Counter(i.cls for i in hits).items())), "h_built": built}
 
 
+def kernel_leak(matrix: np.ndarray, space: Any) -> float:
+    """``max |P_W A (I - P_V)|`` for a square ``matrix`` on ``space``: the kernel columns of ``A`` on the live rows."""
+    live = _live(space)
+    kernel = np.setdiff1d(np.arange(space.n_coordinates), live)
+    return float(np.abs(matrix[np.ix_(live, kernel)]).max()) if len(kernel) and len(live) else 0.0
+
+
 def leaking_operator_reading() -> dict[str, Any]:
     """The #705 control: an operator that leaks a kernel coordinate of its domain into the live ones, on a zero-weight diagonal
-    space. Does ``A.H`` build, is ``A.H.H`` the stored ``A``, and by how much (relative) does the computed double adjoint differ?"""
+    space. Does ``A.H`` build, is ``A.H.H`` the stored ``A``, and what is the leak ``max |P_W A (I - P_V)|`` (the kernel column of
+    ``A`` on the live rows, read from the matrix: no draw)?"""
     V = _space1([1.0, 1.0, 0.0])
-    leaking = _DenseOp(np.array([[1, 0, 0.5], [0, 1, 0.7], [0.2, 0.1, 1.0]]), V, V)
+    matrix = np.array([[1, 0, 0.5], [0, 1, 0.7], [0.2, 0.1, 1.0]])
+    leaking = _DenseOp(matrix, V, V)
     out: dict[str, Any] = {"zero_weight_space_builds": V.rank < V.n_coordinates}
     try:
         H = leaking.H
     except Exception as error:
         out.update(h_builds=False, refusal=type(error).__name__)
         return out
-    out.update(h_builds=True, double_adjoint_is_stored=H.H is leaking)
-    x = np.random.default_rng(0).standard_normal(3)
-    computed = AdjointOperator(H).apply(x)
-    out["deviation"] = float(np.linalg.norm(computed - leaking.apply(x)) / np.linalg.norm(leaking.apply(x)))
+    out.update(h_builds=True, double_adjoint_is_stored=H.H is leaking, leak=kernel_leak(matrix, V))
     return out
 
 
@@ -1199,10 +1501,10 @@ def planted_class(name: str, base: type = LinearOperator, *, ends_none: bool = T
     return type(name, (base,), body)
 
 
-def no_ends_class_names(verdicts: Mapping[str, str], classes: Mapping[str, type]) -> list[str]:
+def no_ends_class_names(verdicts: Mapping[str, Verdict], classes: Mapping[str, type]) -> list[str]:
     """DW-A2's predicate: the classes whose verdict is ``no ends`` and that are neither under ``PointwiseOperator`` nor under
     ``CanonicalMap`` (``awaits_no_ends``), sorted."""
-    return sorted(n for n, v in verdicts.items() if v == "no ends" and n in classes and awaits_no_ends(classes[n]))
+    return sorted(n for n, v in verdicts.items() if v is Verdict.NO_ENDS and n in classes and awaits_no_ends(classes[n]))
 
 
 def members_under(base: type, classes: list[type]) -> list[str]:
@@ -1216,21 +1518,26 @@ def members_under(base: type, classes: list[type]) -> list[str]:
 
 
 def measure_record(population: Population) -> dict[str, Any]:
-    """The instance counts of a population, as the literal ``RECORD`` holds them."""
+    """The object counts of a population, as the literal ``RECORD`` holds them (objects, not instances: the walker keys by ``id()``)."""
     per_class = collections.Counter(i.cls for i in population.instances)
     return {
-        "instances": len(population.instances), "structural": population.n_structural, "derived": population.n_derived,
-        "capped": population.capped, "across": across_pairing(population)["n"], "seed_failures": sorted(f"{label} -> {exc}" for label, exc in population.seed_failures),
+        "objects": len(population.instances), "structural": population.n_structural, "derived": population.n_derived,
+        "capped": population.capped, "depth_cut": population.depth_cut, "across": across_pairing(population)["n"],
+        "refusals": dict(sorted(population.refusals.items())),
+        "seed_failures": sorted(f"{label} -> {exc}" for label, exc in population.seed_failures),
         "per_class": dict(sorted(per_class.items())),
     }
 
 
 def render_record(record: Mapping[str, Any]) -> list[str]:
     """The ``REC`` lines the script prints for ``record`` (one line per reading)."""
-    lines = [f"REC-population | instances {record['instances']} (structural {record['structural']}, derived {record['derived']}); "
+    lines = [f"REC-population | objects {record['objects']} (structural {record['structural']}, derived {record['derived']}); "
              f"node cap {'HIT' if record['capped'] else 'not hit'} | RECORD",
+             f"REC-depth | {record['depth_cut']} walks stopped at depth {MAX_DEPTH} | RECORD",
+             f"REC-refused | {sum(record['refusals'].values())} derived forms refused: "
+             + ", ".join(f"{reason} {n}" for reason, n in record["refusals"].items()) + " | RECORD",
              f"REC-seeds | {len(record['seed_failures'])} seeds did not build | RECORD"]
-    lines.append(f"REC-across | {record['across']} of {record['instances']} instances have codomain == domain.dual() | RECORD")
+    lines.append(f"REC-across | {record['across']} of {record['objects']} objects have codomain == domain.dual() | RECORD")
     lines += [f"REC-seed-failure | {text} | RECORD" for text in record["seed_failures"]]
     lines += [f"REC-class | {name} {count} | RECORD" for name, count in record["per_class"].items()]
     return lines
@@ -1239,9 +1546,11 @@ def render_record(record: Mapping[str, Any]) -> list[str]:
 def record_source(record: Mapping[str, Any]) -> str:
     """The Python text of ``RECORD = {...}``, one reading per line, as ``--record`` writes it between the markers."""
     out = ["RECORD: dict[str, Any] = {",
-           f"    \"instances\": {record['instances']}, \"structural\": {record['structural']}, \"derived\": {record['derived']}, \"capped\": {record['capped']},",
-           f"    \"across\": {record['across']},",
-           "    \"seed_failures\": ["]
+           f"    \"objects\": {record['objects']}, \"structural\": {record['structural']}, \"derived\": {record['derived']}, \"capped\": {record['capped']},",
+           f"    \"depth_cut\": {record['depth_cut']}, \"across\": {record['across']},",
+           "    \"refusals\": {"]
+    out += [f"        {reason!r}: {n}," for reason, n in record["refusals"].items()]
+    out += ["    },", "    \"seed_failures\": ["]
     out += [f"        {text!r}," for text in record["seed_failures"]]
     out += ["    ],", "    \"per_class\": {"]
     out += [f"        {name!r}: {count}," for name, count in record["per_class"].items()]
@@ -1249,12 +1558,37 @@ def record_source(record: Mapping[str, Any]) -> str:
     return "\n".join(out) + "\n"
 
 
-def write_record(record: Mapping[str, Any], path: str) -> None:
-    """Rewrite the text between the two markers of ``path`` (this module) with ``record``."""
+def record_delta(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]:
+    """The lines that differ between two records, one per moved reading (what ``--record`` prints)."""
+    lines = []
+    for key in sorted(set(old) | set(new)):
+        a, b = old.get(key), new.get(key)
+        if isinstance(a, dict) and isinstance(b, dict):
+            lines += [f"{key}[{k}]: {a.get(k)} -> {b.get(k)}" for k in sorted(set(a) | set(b), key=str) if a.get(k) != b.get(k)]
+        elif a != b:
+            lines.append(f"{key}: {a} -> {b}")
+    return lines
+
+
+def write_record(record: Mapping[str, Any], path: str) -> list[str]:
+    """Rewrite the text between the two markers of ``path`` (this module) with ``record``; return the delta against the old record."""
     if not isinstance(path, str) or not path.endswith(".py"):
         raise ValueError(f"write_record: path must be the name of a .py file, got {path!r}")
     text = open(path, encoding="utf-8").read()
-    pattern = re.compile(r"(# RECORD-BEGIN\n).*?(# RECORD-END\n)", re.S)
+    pattern = re.compile(r"(# RECORD-BEGIN\n)(.*?)(# RECORD-END\n)", re.S)
+    found = pattern.findall(text)
+    if len(found) != 1:
+        raise ValueError(f"write_record: {path} does not carry exactly one RECORD block")
+    scope: dict[str, Any] = {"Any": Any}
+    exec(found[0][1], scope)
+    delta = record_delta(scope["RECORD"], record)
+    new = pattern.sub(lambda m: m.group(1) + record_source(record) + m.group(3), text)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(new)
+    return delta
+
+
+# RECORD-BEGIN\n).*?(# RECORD-END\n)", re.S)
     if len(pattern.findall(text)) != 1:
         raise ValueError(f"write_record: {path} does not carry exactly one RECORD block")
     new = pattern.sub(lambda m: m.group(1) + record_source(record) + m.group(2), text)
@@ -1262,85 +1596,19 @@ def write_record(record: Mapping[str, Any], path: str) -> None:
         handle.write(new)
 
 
-#: The verdict of each concrete class (the worst over its instances). A RECORD of the tip's reading, labelled so: its only law is the three
-#: planted controls of planted_verdicts. A unit that moves a class edits its line in its own commit (the hard gates name the class).
-EXPECTED_VERDICT: dict[str, str] = {
-    'AdjointOperator': 'wrong space',
-    'AxisPullbackOperator': 'FITS',
-    'AxisRetractionOperator': 'FITS',
-    'AxisSectionOperator': 'FITS',
-    'BoundOperator': 'undecided',
-    'BulkAnalysisOperator': 'undecided',
-    'BulkLift': 'wrong variance',
-    'CompositeBound': 'undecided',
-    'ConstantMultiplier': 'no ends',
-    'CoupledOperator': 'wrong variance',
-    'CoupledSubstitutionOperator': 'wrong variance',
-    'CrossGramInverse': 'undecided',
-    'DSACorrection': 'FITS',
-    'DiagonalOperator': 'no ends',
-    'DiffusionBoundaryOperator': 'wrong variance',
-    'FissionMomentOperator': 'undecided',
-    'FissionOperator': 'wrong variance',
-    'FlattenedOperator': 'wrong variance',
-    'FrameAnalysis': 'undecided',
-    'FrameReconstruction': 'undecided',
-    'GreenOperator': 'wrong variance',
-    'HarmonicAnalysisOperator': 'undecided',
-    'HarmonicReconstructionOperator': 'undecided',
-    'IdentityOperator': 'no ends',
-    'InverseOperator': 'wrong space',
-    'IsotropicEmissionOperator': 'FITS',
-    'IsotropicFission': 'wrong variance',
-    'IsotropicN2N': 'wrong variance',
-    'IsotropicScattering': 'wrong variance',
-    'IsotropicTransfer': 'undecided',
-    'KernelProjectionGauge': 'FITS',
-    'LeakageOperator': 'wrong variance',
-    'LegendreMomentTransfer': 'undecided',
-    'MatrixInverseOperator': 'wrong variance',
-    'MultiplicationOperator': 'wrong variance',
-    'N2NOperator': 'wrong variance',
-    'OperatorProduct': 'wrong variance',
-    'OperatorSum': 'wrong space',
-    'PartialCurrentOperator': 'FITS',
-    'PermutationOperator': 'FITS',
-    'PointwiseOperator': 'no ends',
-    'RadialCharacteristicBoundaryOperator': 'wrong space',
-    'RadialCharacteristicEmission': 'wrong space',
-    'RadialCharacteristicOperator': 'wrong space',
-    'RadialCharacteristicReconstruction': 'no ends',
-    'RadialCharacteristicSeeding': 'wrong space',
-    'RankOneOperator': 'no ends',
-    'RankOneReemission': 'FITS',
-    'RealizedSum': 'FITS',
-    'RieszLowerOperator': 'wrong space',
-    'RieszRaiseOperator': 'wrong space',
-    'SNBoundaryOperator': 'wrong variance',
-    'SNMaskedBoundaryOperator': 'wrong variance',
-    'ScaledOrdinatePermutation': 'FITS',
-    'ScatteringOperator': 'wrong variance',
-    'ScheduledInvertibleOperator': 'wrong variance',
-    'SparseAssembledOperator': 'FITS',
-    'StreamingCollisionOperator': 'wrong variance',
-    'StreamingOperator': 'wrong variance',
-    'SweepOperator': 'wrong variance',
-    'SystemRestrictionOperator': 'FITS',
-    'TensorProductOperator': 'no ends',
-    'TraceRestrictionOperator': 'no ends',
-    'TransferOperator': 'undecided',
-    'WindowedSweep': 'undecided',
-    'ZeroMap': 'FITS',
-    'ZeroMorphism': 'FITS',
-    'ZeroOperator': 'no ends',
-    '_DualOperator': 'wrong space',
-}
-
 # ── the record: the instance counts of the population (re-recorded by the script's --record) ─────────────────────────
 # RECORD-BEGIN
 RECORD: dict[str, Any] = {
-    "instances": 3095, "structural": 516, "derived": 2579, "capped": False,
-    "across": 834,
+    "objects": 3095, "structural": 516, "derived": 2579, "capped": False,
+    "depth_cut": 408, "across": 834,
+    "refusals": {
+        'H MissingAdjoint': 43,
+        'dual() MissingAdjoint': 12,
+        'inverse() AttributeError': 268,
+        'inverse() LinAlgError': 8,
+        'inverse() NotInvertible': 101,
+        'inverse() ValueError': 2,
+    },
     "seed_failures": [
         'N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[ -> ValueError',
         'N2NOperator.kernel @ sn_box_p1.system.loss._blocks[0][0]._ter -> ValueError',

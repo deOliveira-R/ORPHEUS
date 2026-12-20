@@ -30,7 +30,7 @@ pytestmark = pytest.mark.foundation
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 ME = "tests/gates/numerics/test_operator_ends.py::"
-G0A = ME + "test_the_three_planted_controls_are_found"
+G0A = ME + "test_the_planted_controls_are_found"
 
 #: LAW-by-measurement: the rows of the shortcut table that leak on the singular space, read on the codomain-side live block.
 LEAKING_ROWS = frozenset({("S1", "singular"), ("S4", "singular"), ("S21", "singular"), ("S22", "singular"), ("S23", "singular")})
@@ -45,46 +45,92 @@ def population() -> H.Population:
 
 
 @functools.cache
-def verdicts() -> dict[str, str]:
+def verdicts() -> dict[str, H.Verdict]:
     return H.class_verdicts(population())
 
 
-def test_the_three_planted_controls_are_found():
-    """G0a: a synthetic atom declared (W, V), (V, V.dual()) and with a None end reads wrong space, wrong variance, no ends; beside them
-    the positives of the arrow, partner, same and free branches read FITS and the arrow bound backwards reads wrong variance."""
+def test_the_planted_controls_are_found():
+    """G0a: twelve synthetic atoms, each on a hub's own spaces, read what they are planted to read: beside every negative (a foreign
+    label, a domain on no space of the hub, a cod that is not its role, a None end, an arrow backwards, a Riesz leg that fails its
+    law, a same-role atom across two roles) a positive of the branch (an arrow, a lowering and a raising leg, a same, a free)."""
     got = H.planted_verdicts(population())
-    assert [g[2] for g in got] == ["wrong space", "wrong variance", "no ends", "FITS", "wrong variance", "FITS", "FITS", "FITS"], got
-    assert all(want == read for _, want, read in got)
+    assert len(got) == 12
+    assert [want for _, want, _ in got].count(H.Verdict.FITS) == 5
+    assert all(want == read for _, want, read in got), [g for g in got if g[1] != g[2]]
 
 
 def test_a_verdict_function_that_returns_fits_everywhere_loses_the_controls(monkeypatch):
-    """Mutation (1), in-process: the controls are read red 3 of 3 (the planted verdicts differ from what they must read)."""
-    monkeypatch.setattr(H, "verdict", lambda op, table: ("FITS", "mutated"))
+    """Mutation (1), in-process: the controls are read red 7 of 12 (the seven planted negatives)."""
+    monkeypatch.setattr(H, "verdict", lambda op, hub: (H.Verdict.FITS, "mutated"))
     got = H.planted_verdicts(population())
-    assert [read for _, _, read in got] == ["FITS"] * 8
-    assert sum(1 for _, want, read in got if want != read) == 4  # the four non-FITS wants
+    assert sum(1 for _, want, read in got if want != read) == 7
 
 
-def test_the_walk_reaches_every_concrete_class_and_the_tables_agree():
-    """G0d: the walk reaches every concrete class; the end-pattern table (with the wrappers) and the verdict table are keyed by them."""
+def _red_rows(monkeypatch, cls: type, replacement) -> list[str]:
+    with monkeypatch.context() as mp:
+        mp.setattr(cls, "reading", replacement)
+        return [what for what, want, read in H.planted_verdicts(population()) if want != read]
+
+
+def test_an_arrow_read_backwards_never_fitting_or_a_partner_read_as_same_loses_the_controls(monkeypatch):
+    """A0-R6, in-process: the three silent mutants of the FITS arm of the arrow and the Riesz-leg patterns (an arrow read with its
+    ends swapped, an arrow that never fits, a leg read as a role-preserving map) each leave a planted positive red."""
+    def swapped(self, d, c, rd, rc):
+        ok = self.cod in rd and self.dom in rc
+        return (H.Verdict.FITS, "swapped") if ok else (H.Verdict.WRONG_VARIANCE, "swapped")
+
+    def never(self, d, c, rd, rc):
+        return H.Verdict.WRONG_VARIANCE, "never fits"
+
+    forward, backward = "arrow, flux -> source", "arrow, source -> flux (the wrong way round)"
+    assert {forward, backward} <= set(_red_rows(monkeypatch, H.Arrow, swapped))
+    assert forward in _red_rows(monkeypatch, H.Arrow, never)
+    legs = {"Riesz lowering leg, V -> V.dual(), on the slab", "Riesz raising leg, V.dual() -> V", "Riesz lowering leg, V -> V (not the dual)"}
+    assert legs <= set(_red_rows(monkeypatch, H.Partner, H.Same.reading))
+
+
+def test_the_laws_of_the_wrappers_read_a_correct_atom_and_its_three_forms_as_fits(monkeypatch):
+    """A0-R2: a synthetic ``A: flux -> source`` bound on a hub whose spaces are each other's duals reads FITS, and so do its adjoint
+    (``source -> flux``), its inverse (``source -> flux``) and its dual (``importance -> response``, read from the spaces' own
+    ``dual()``). Each law replaced by another's reddens the reading, except the adjoint and the inverse, which are one law."""
+    assert set(H.wrapper_readings(population()).values()) == {H.Verdict.FITS}
+    laws = {"adjoint": (H.AdjointOperator, H._adjoint_law), "inverse": (H.InverseOperator, H._inverse_law), "dual": (H._DualOperator, H._dual_law)}
+    outcome = {}
+    for name, (wrapper, law) in laws.items():
+        for other_name, (_, other) in laws.items():
+            if other_name == name:
+                continue
+            with monkeypatch.context() as mp:
+                mp.setitem(H.WRAPPER_LAWS, wrapper, other)
+                outcome[(name, other_name)] = H.wrapper_readings(population())[name] is H.Verdict.FITS
+    assert outcome == {("adjoint", "inverse"): True, ("adjoint", "dual"): False, ("inverse", "adjoint"): True,
+                       ("inverse", "dual"): False, ("dual", "adjoint"): False, ("dual", "inverse"): False}, outcome
+    with monkeypatch.context() as mp:
+        mp.setitem(H.WRAPPER_LAWS, H.InverseOperator, lambda op, sub, rod: H._operand(sub, op.inner))
+        assert H.wrapper_readings(population())["inverse"] is not H.Verdict.FITS
+
+
+def test_the_walk_reaches_every_concrete_class_and_the_ledger_has_one_row_for_each():
+    """G0d: the walk reaches every concrete class; the ledger has one row per class, an atom's end pattern or, for the seven wrapper
+    classes, ``None`` and a law in ``WRAPPER_LAWS``; the patterns are the five of the sum type."""
     concrete = H.concrete_class_names()
-    assert set(verdicts()) == concrete
-    assert set(H.EXPECTED_VERDICT) == concrete
-    assert set(H.END_PATTERN) | H.WRAPPERS == concrete
-    assert not set(H.END_PATTERN) & H.WRAPPERS
-    heads = {value[0] for value in H.END_PATTERN.values()}
-    assert heads == {"arrow", "same", "partner", "free", "outside"}, heads
+    assert set(verdicts()) == concrete == set(H.CLASS_LEDGER)
+    wrappers = {name for name, (pattern, _) in H.CLASS_LEDGER.items() if pattern is None}
+    assert wrappers == {cls.__name__ for cls in H.WRAPPER_LAWS} and len(wrappers) == 7
+    kinds = {type(pattern) for pattern, _ in H.CLASS_LEDGER.values() if pattern is not None}
+    assert kinds == {H.Arrow, H.Same, H.Partner, H.Free, H.Outside}, kinds
     assert len(concrete) == 69 and not population().capped
 
 
-def test_the_verdict_of_every_class_is_the_pinned_record():
-    """A0-2 (RECORD, S8: its only law is G0a): the verdict of each of the 69 concrete classes, worst over its instances."""
-    assert verdicts() == H.EXPECTED_VERDICT
+def test_the_verdict_of_every_class_is_the_ledger_row():
+    """A0-2 (RECORD, S8: its only law is G0a): the verdict of each of the 69 concrete classes, worst over its objects, is the ledger's."""
+    assert verdicts() == {name: verdict for name, (_, verdict) in H.CLASS_LEDGER.items()}
     counts = H.verdict_counts(verdicts())
-    assert counts == {"wrong space": 10, "wrong variance": 22, "no ends": 9, "undecided": 13, "FITS": 15}, counts
+    assert counts == {"off-square": 27, "wrong variance": 18, "no ends": 9, "undecided": 1, "FITS": 14}, counts
+    assert counts == H.ledger_counts()
     numerics = H.numerics_class_names()
     assert len(numerics) == 31
-    assert H.verdict_counts(verdicts(), numerics) == {"wrong space": 6, "wrong variance": 6, "no ends": 8, "undecided": 3, "FITS": 8}
+    assert H.verdict_counts(verdicts(), numerics) == {"off-square": 14, "wrong variance": 1, "no ends": 8, "undecided": 1, "FITS": 7}
 
 
 def test_three_classes_are_reached_only_through_the_adjoint_form():
@@ -106,15 +152,41 @@ def test_a_walker_that_skips_the_adjoint_form_loses_three_classes(monkeypatch):
     assert len(reached) == 66
 
 
-def test_the_realized_sum_seed_is_judged_on_the_slab_hub():
-    """A0-3: the mesh-free seed builds a RealizedSum from two terms and reads FITS on the slab hub; judged with no hub it reads undecided."""
-    seed = H.realized_sum_seed()
-    assert type(seed).__name__ == "RealizedSum" and len(seed.terms) == 2
-    assert H.verdict(seed, population().hubs["sn_slab"])[0] == "FITS"
-    assert H.verdict(seed, None)[0] == "undecided"
-    keyed = [i for i in population().instances if i.path.startswith("sn_slab.realized_sum")]
+def test_the_realized_sum_seed_stands_on_the_slab_hubs_own_spaces():
+    """A0-R5: the seed builds a RealizedSum from two terms keyed to the slab hub, reads FITS there and undecided with no hub, and every
+    seed keyed to a hub has all its ends among that hub's end spaces."""
+    seed = population().seeds["realized_sum"]
+    assert type(seed.obj).__name__ == "RealizedSum" and len(seed.obj.terms) == 2
+    assert seed.hub == "sn_slab" and not seed.fixture
+    assert H.verdict(seed.obj, population().hubs["sn_slab"])[0] is H.Verdict.FITS
+    assert H.verdict(seed.obj, None)[0] is H.Verdict.UNDECIDED
+    keyed = [i for i in population().instances if i.seed == "realized_sum"]
     assert keyed and all(i.hub == "sn_slab" for i in keyed)
     assert {"RealizedSum", "ScaledOrdinatePermutation", "RankOneReemission"} <= {i.cls for i in keyed}
+    assert H.seed_misfits(population()) == []
+
+
+def test_the_four_direct_seeds_are_keyed_to_the_slab_hub_and_four_classes_read_through_no_hub(monkeypatch):
+    """A0-R5: the four ``direct_*`` seeds are built on the slab's spaces and keyed to the slab hub; the classes judged only through
+    seeds that belong to no hub are the four pinned."""
+    direct = {k: s for k, s in population().seeds.items() if k.startswith("direct_")}
+    assert len(direct) == 4 and all(s.hub == "sn_slab" and not s.fixture for s in direct.values())
+    assert H.hubless_only_classes(population()) == ["ConstantMultiplier", "CrossGramInverse", "PointwiseOperator", "TraceRestrictionOperator"]
+
+
+def test_a_seed_keyed_to_the_wrong_hub_is_a_misfit(monkeypatch):
+    """Mutation (6), in-process: the RealizedSum seed keyed to the box hub (4 ordinates against the slab's, other trace spaces) has
+    ends that are not the box hub's, and ``seed_misfits`` names them."""
+    original = H.seeds
+
+    def rekeyed() -> dict:
+        out = original()
+        out["realized_sum"] = H.Seed(out["realized_sum"].obj, "sn_box", fixture=False)
+        return out
+
+    monkeypatch.setattr(H, "seeds", rekeyed)
+    misfits = H.seed_misfits(H.build_population())
+    assert misfits and {seed for seed, _ in misfits} == {"realized_sum"}
 
 
 def test_without_the_realized_sum_seed_realized_sum_is_not_reached(monkeypatch):
@@ -123,7 +195,7 @@ def test_without_the_realized_sum_seed_realized_sum_is_not_reached(monkeypatch):
 
     def without() -> dict:
         out = original()
-        out.pop("sn_slab.realized_sum")
+        out.pop("realized_sum")
         return out
 
     monkeypatch.setattr(H, "seeds", without)
@@ -134,32 +206,46 @@ def test_without_the_realized_sum_seed_realized_sum_is_not_reached(monkeypatch):
 def test_the_walker_reports_a_cap_and_refuses_a_malformed_cap():
     walker = H.Walker(max_nodes=5)
     for key, seed in list(H.seeds().items())[:3]:
-        walker.walk(seed, key)
+        walker.walk(seed.obj, key)
     assert walker.capped
     for bad in (0, -1, 2.5, "9", None):
         with pytest.raises(ValueError, match="max_nodes"):
             H.Walker(max_nodes=bad)
 
 
-def test_each_instance_is_found_once():
-    instances = population().instances
-    assert len({id(i.op) for i in instances}) == len(instances)
-    assert population().n_structural + population().n_derived == len(instances)
+def test_the_walker_keys_objects_by_identity_and_not_by_content():
+    """The walker counts objects: the same object met twice is one, two equal-by-content objects are two (66 of the 79 classes define
+    no equality, and ``id()`` is also the guard against a cycle)."""
+    one, two = H.IdentityOperator(), H.IdentityOperator()
+    walker = H.Walker()
+    walker.walk([one, one, two], "r")
+    assert len(walker.seen) == 2
+    assert population().n_structural + population().n_derived == len(population().instances)
 
 
 def test_the_value_types_refuse_the_states_they_must_not_hold():
     op = H.IdentityOperator()
-    with pytest.raises(ValueError, match="hub"):
-        H.Instance("IdentityOperator", "numerics.operator", "a.b", False, "c", op)
     with pytest.raises(ValueError, match="non-empty"):
-        H.Instance("", "m", "p", False, None, op)
+        H.Instance("", "p", "s", False, None, op)
     with pytest.raises(TypeError, match="LinearOperator"):
-        H.Instance("X", "m", "p", False, None, object())
+        H.Instance("X", "p", "s", False, None, object())
     with pytest.raises(ValueError, match="structural"):
-        H.Population((), 1, False, (), {})
-    inst = H.Instance("IdentityOperator", "numerics.operator", "a.b", False, "a", op)
-    with pytest.raises(ValueError, match="no role table"):
-        H.Population((inst,), 0, False, (), {})
+        H.Population((), 1, False, (), {}, {})
+    inst = H.Instance("IdentityOperator", "a.b", "a", False, "c", op)
+    with pytest.raises(ValueError, match="no four spaces"):
+        H.Population((inst,), 0, False, (), {}, {"a": H.Seed(op, "c")})
+    with pytest.raises(ValueError, match="hub of its seed"):
+        H.Population((inst,), 0, False, (), {"c": H.Hub("c", population().hubs["homog"].spaces)}, {"a": H.Seed(op, None)})
+    with pytest.raises(ValueError, match="name of a hub"):
+        H.Seed(op, "")
+    with pytest.raises(ValueError, match="four spaces"):
+        H.Hub("x", {"flux": None})
+    with pytest.raises(ValueError, match="not a role"):
+        H.Arrow("flux", "response ")
+    with pytest.raises(ValueError, match="reason"):
+        H.Outside("")
+    with pytest.raises(ValueError, match="middle does not match"):
+        H.Arrow("flux", "source").then(H.Arrow("flux", "source"))
     with pytest.raises(ValueError, match="unknown site"):
         H.ShortcutReading("S99", "singular", 0.0, 0.0, 0.0, None, None, None, "")
     with pytest.raises(ValueError, match="unknown space"):
@@ -171,7 +257,7 @@ def test_the_value_types_refuse_the_states_they_must_not_hold():
 
 
 def test_the_parsers_refuse_malformed_input_by_name():
-    with pytest.raises(ValueError, match="unknown verdicts"):
+    with pytest.raises(ValueError, match="not verdicts"):
         H.verdict_counts({"X": "fine"})
     with pytest.raises(ValueError, match="unknown column"):
         H.leaking_sites([], "sideways")
@@ -270,7 +356,7 @@ def test_the_codomain_side_of_a_leak_is_the_leak():
 _PRINT_VERDICTS = (
     "import sys, json\nsys.path.insert(0, sys.argv[1])\n"
     "from tests._harness import operator_ends as H\n"
-    "print(json.dumps({'debug': __debug__, 'verdicts': H.class_verdicts(H.build_population())}))\n")
+    "print(json.dumps({'debug': __debug__, 'verdicts': {k: v.name for k, v in H.class_verdicts(H.build_population()).items()}}))\n")
 
 
 @pytest.mark.rests_on(G0A)
@@ -282,7 +368,7 @@ def test_the_verdict_table_is_read_under_each_interpreter_by_subprocess(flags):
     assert done.returncode == 0, done.stderr[-2000:]
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert got["debug"] is (not flags)
-    assert got["verdicts"] == H.EXPECTED_VERDICT
+    assert got["verdicts"] == {name: verdict.name for name, (_, verdict) in H.CLASS_LEDGER.items()}
 
 
 def test_the_harness_names_no_path_outside_the_tracked_tree():

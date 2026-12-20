@@ -35,19 +35,21 @@ SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
 #: The printed table before A1: DW-A2, A3, A4, A5, A12 MISSED, DW-A1 MET (a record of the tip's reading), the owned rows OWNED.
 PINNED_ROWS = (
-    'DW-A1 | 69 of 69 concrete classes reached, not reached: none; all 69: wrong space 10, wrong variance 22, no ends 9, undecided 13, FITS 15; numerics/ 31: wrong space 6, wrong variance 6, no ends 8, undecided 3, FITS 8 | MET',
+    'DW-A1 | 69 of 69 concrete classes reached, not reached: none; all 69: off-square 27, wrong variance 18, no ends 9, undecided 1, FITS 14; numerics/ 31: off-square 14, wrong variance 1, no ends 8, undecided 1, FITS 7 | MET',
     'DW-A2 | 4 of 9 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator, TraceRestrictionOperator | MISSED',
     'DW-A3 | hand-assigning 8: CoupledOperator, CrossGramInverse, OperatorSum, PermutationOperator, SparseAssembledOperator, SystemRestrictionOperator, TraceRestrictionOperator, ZeroMorphism; subclasses of StoredEndsOperator in numerics/ 0 | MISSED',
     'DW-A4 | I + A: built, apply raised ValueError; Ab + I: built, applies; 0 + A: built, applies; I + B: built, applies | MISSED',
     'DW-A5 | ConstantMultiplier: 1 class definition, 2 isinstance readers (orpheus/, tests/, tools/) | MISSED',
     'DW-A6 | SA-6 and NM-3: the strict xfail rows that the one adjoint flips (owned by the prototype, not read here) | OWNED',
-    'DW-A7 | across-pairing instances (codomain == domain.dual()) are of the classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists | OWNED',
+    'DW-A7 | across-pairing objects (codomain == domain.dual()) are of the classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists | OWNED',
     'DW-A8 | test_dual_metric.py under the unified refusal predicate (owned by the prototype, not read here) | OWNED',
     'DW-A9 | shortcut table, codomain-side live block, singular space: inexact S1, S4, S21, S22, S23; S9, S10 (the stored pullback pair) recorded and excluded | OWNED',
-    'DW-A10 | the #705 control: A.H of a leaking operator builds, A.H.H is A: True, the computed double adjoint differs from A by 1.00 (relative) | OWNED',
+    'DW-A10 | the #705 control: A.H of a leaking operator builds, A.H.H is A: True, the codomain-side leak |P A (I - P)| of A is 0.70 (absolute, read from the matrix) | OWNED',
     'DW-A11 | the ported shortcut gate, test_shortcut_prediction.py (owned by the prototype, not read here) | OWNED',
     'DW-A12 | 0 classes under concept canonical_map (CanonicalMap does not exist) | MISSED',
 )
+#: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).
+PINNED_CENSUS = 'CENSUS-riesz-duals | flux.dual() is not the response space on 6 of 8 hubs (sn_box, sn_box_p1, sn_cylinder, sn_slab, sn_slab_anisotropic, sn_sphere); 792 of 826 Riesz-leg objects stand on them | MEASURED'
 
 
 def script():
@@ -80,6 +82,7 @@ def test_the_printed_table_is_the_pinned_literal():
     assert code in (0, 1), (code, lines[-5:])
     assert not [l for l in lines if l.startswith("CONTROL FAILED")], lines
     assert [l for l in lines if l.startswith("DW-")] == list(PINNED_ROWS)
+    assert [l for l in lines if l.startswith("CENSUS-")] == [PINNED_CENSUS]
 
 
 def test_the_script_reads_the_tree_it_was_given():
@@ -88,23 +91,23 @@ def test_the_script_reads_the_tree_it_was_given():
 
 
 def test_the_record_lines_are_the_recorded_counts():
-    """The population's instance counts equal the literal RECORD of the harness (re-recorded by --record)."""
+    """The population's object counts equal the literal RECORD of the harness (re-recorded by --record)."""
     _, lines = _subprocess_run()
     assert [l for l in lines if l.startswith("REC-")] == H.render_record(H.RECORD)
-    assert H.RECORD["instances"] == H.RECORD["structural"] + H.RECORD["derived"]
+    assert H.RECORD["objects"] == H.RECORD["structural"] + H.RECORD["derived"]
     assert not H.RECORD["capped"]
 
 
 def test_the_record_composition_is_what_the_fixtures_and_the_realized_sum_seed_give():
-    """RECORD (the composition at the tip): 69 of 69 concrete classes are reached; the per-class counts sum to the instances."""
-    assert sum(H.RECORD["per_class"].values()) == H.RECORD["instances"]
+    """RECORD (the composition at the tip): 69 of 69 concrete classes are reached; the per-class counts sum to the objects."""
+    assert sum(H.RECORD["per_class"].values()) == H.RECORD["objects"]
     assert set(H.RECORD["per_class"]) == H.concrete_class_names()
     assert len(H.RECORD["per_class"]) == 69
 
 
 def test_the_script_exits_2_when_a_planted_control_is_invisible(monkeypatch):
     """A verdict function that cannot read the planted controls makes DW-A1's control invisible: CONTROL FAILED DW-A1, exit 2."""
-    monkeypatch.setattr(H, "verdict", lambda op, table: ("FITS", "mutated"))
+    monkeypatch.setattr(H, "verdict", lambda op, hub: (H.Verdict.FITS, "mutated"))
     lines, code = script().run(ROOT, population=_population(), shortcuts=_shortcuts())
     assert code == 2
     assert "CONTROL FAILED DW-A1" in lines
@@ -113,16 +116,17 @@ def test_the_script_exits_2_when_a_planted_control_is_invisible(monkeypatch):
 def test_each_row_has_a_control_that_the_tree_does_not_supply():
     """Every row of the build list names a control; a row whose control reads false makes the exit 2 and names the row."""
     mod = script()
-    rows = tuple(dataclasses.replace(r, control=lambda ctx: False) if r.id == "DW-A5" else r for r in mod.BUILD_ROWS)
+    rows = tuple(dataclasses.replace(r, control=lambda ctx: mod._reading(0)) if r.id == "DW-A5" else r for r in mod.build_rows())
     lines, code = mod.run(ROOT, rows=rows, population=_population(), shortcuts=_shortcuts())
     assert code == 2 and "CONTROL FAILED DW-A5" in lines and not [l for l in lines if l.startswith("CONTROL FAILED") and l != "CONTROL FAILED DW-A5"]
-    assert [r.id for r in mod.BUILD_ROWS] == ["DW-A1", "DW-A2", "DW-A3", "DW-A4", "DW-A5", "DW-A12"]
+    assert [r.id for r in mod.build_rows() if not r.owned] == ["DW-A1", "DW-A2", "DW-A3", "DW-A4", "DW-A5", "DW-A12"]
+    assert [r.id for r in mod.build_rows()] == [f"DW-A{n}" for n in range(1, 13)]
 
 
 def test_a_script_that_prints_met_for_a_missed_row_is_not_the_pinned_table():
     """Mutation (5), in-process: DW-A2's reading is read as at target; the printed line differs from the literal."""
     mod = script()
-    rows = tuple(dataclasses.replace(r, read=lambda ctx, r=r: (r.read(ctx)[0], True)) if r.id == "DW-A2" else r for r in mod.BUILD_ROWS)
+    rows = tuple(dataclasses.replace(r, target=lambda reading: True) if r.id == "DW-A2" else r for r in mod.build_rows())
     lines, _ = mod.run(ROOT, rows=rows, population=_population(), shortcuts=_shortcuts())
     printed = [l for l in lines if l.startswith("DW-")]
     assert printed != list(PINNED_ROWS)
@@ -186,38 +190,58 @@ def test_the_readers_refuse_what_is_not_a_parsed_module_and_a_tree_that_is_not_a
 
 def test_the_value_types_of_the_script_refuse_the_states_they_must_not_hold(tmp_path):
     mod = script()
+    core = mod._core()
     with pytest.raises(ValueError, match="DW-A"):
-        mod.Row("DW1", lambda c: ("", True), lambda c: True)
-    with pytest.raises(TypeError, match="callable"):
-        mod.Row("DW-A1", None, lambda c: True)
+        mod._number("DW1")
+    with pytest.raises(ValueError, match="callables"):
+        core.ControlledRow("DW-A1", None, lambda r: True, str, lambda c: core.Reading(0), 0, ())
+    with pytest.raises(ValueError, match="non-negative"):
+        core.Reading(-1)
+    with pytest.raises(ValueError, match="tuple of strings"):
+        core.Reading(1, (1,))
     with pytest.raises(ValueError, match="existing directory"):
         mod.Context(tmp_path / "absent", {"x": ast.parse("")}, None, {}, [])
     with pytest.raises(ValueError, match="empty"):
         mod.Context(tmp_path, {}, None, {}, [])
 
 
+def test_the_exit_law_is_two_over_one_over_zero():
+    core = script()._core()
+    assert [core.exit_code([], False), core.exit_code([], True), core.exit_code(["DW-A1"], False), core.exit_code(["DW-A1"], True)] == [0, 1, 2, 2]
+
+
+def test_the_no_ends_row_is_at_target_on_the_three_named_classes_and_not_on_any_three():
+    """DW-A2's target is the three classes the plan names (S-7), not a count of three."""
+    mod = script()
+    row = {r.id: r for r in mod.build_rows()}["DW-A2"]
+    named = mod._reading(3, sorted(mod.TARGET_NO_ENDS))
+    assert row.target(named) and not row.target(mod._reading(3, ["A", "B", "C"]))
+
+
 def test_the_no_ends_row_counts_a_planted_class_as_the_fifth_and_not_a_planted_field():
     """DW-A2's control, on its own: the planted class is found; a planted PointwiseOperator subclass is not counted."""
     mod = script()
-    assert mod.control_a2(mod.Context(ROOT, {"x": ast.parse("")}, _population(), H.class_verdicts(_population()), _shortcuts()))
+    got = mod.control_a2(mod.Context(ROOT, {"x": ast.parse("")}, _population(), H.class_verdicts(_population()), _shortcuts()))
+    assert (got.count, got.members) == (1, ("PlantedNoEnds",))
 
 
 def test_the_canonical_map_row_finds_a_planted_third_member():
     mod = script()
-    assert mod.control_a12(None)
+    assert mod.control_a12(None).members == ("PlantedIdentity", "PlantedThird", "PlantedZero")
     head = H.planted_class("Head", ends_none=False)
     assert H.members_under(head, [head]) == []
 
 
 def test_the_sum_law_control_needs_both_refusals_and_both_builds():
     mod = script()
-    assert mod.control_a4(None)
+    assert mod.control_a4(None).members == ("I + A", "Ab + I", "0 + A", "I + B")
 
 
 # ── the record's rewriting ────────────────────────────────────────────────────────────────────────────────────────────
 
 
-SAMPLE = {"instances": 3, "structural": 1, "derived": 2, "capped": False, "across": 1, "seed_failures": ["a -> E"], "per_class": {"X": 3}}
+SAMPLE = {"objects": 3, "structural": 1, "derived": 2, "capped": False, "depth_cut": 4, "across": 1, "refusals": {"H MissingAdjoint": 2},
+          "seed_failures": ["a -> E"], "per_class": {"X": 3}}
 
 
 def test_the_record_is_written_between_its_markers_and_read_back(tmp_path):
@@ -225,7 +249,8 @@ def test_the_record_is_written_between_its_markers_and_read_back(tmp_path):
     text = SCRIPT.read_text(encoding="utf-8") and (ROOT / "tests" / "_harness" / "operator_ends.py").read_text(encoding="utf-8")
     copy = tmp_path / "operator_ends_copy.py"
     copy.write_text(text, encoding="utf-8")
-    H.write_record(SAMPLE, str(copy))
+    delta = H.write_record(SAMPLE, str(copy))
+    assert "objects: 3095 -> 3" in " ".join(delta) or any(line.startswith("objects:") for line in delta)
     new = copy.read_text(encoding="utf-8")
     tree = ast.parse(new)
     block = [n for n in tree.body if isinstance(n, ast.AnnAssign) and getattr(n.target, "id", "") == "RECORD"]

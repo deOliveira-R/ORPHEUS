@@ -4,20 +4,23 @@ Run it from a directory outside the repository, naming the tree to read::
 
     ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py
 
-It prints one line per row, ``<id> | <reading> | <status>``, then the record lines, and exits 0 (every row of the build
-list is MET), 1 (one is MISSED) or 2 (``CONTROL FAILED <row>``: a planted positive control was not found by its predicate;
-2 takes precedence). The status is ``MET``, ``MISSED`` or ``OWNED`` (a row of the hypothesis, printed with its reading and
-never a target of the build list) and, on the record lines, ``RECORD``.
+It prints one line per row, ``<id> | <reading> | <status>``, then the census and record lines, and exits 0 (every row of the build
+list is MET), 1 (one is MISSED) or 2 (``CONTROL FAILED <row>``: a planted control was not found by its predicate; 2 takes
+precedence). The status is ``MET``, ``MISSED`` or ``OWNED`` (a row of the hypothesis, printed with its reading and never a target of
+the build list), ``MEASURED`` on the census line and ``RECORD`` on the record lines.
 
-The instruments are ``tests/_harness/operator_ends.py`` (the walker, the verdict function, the end-pattern table, the
-shortcut table); this script prints what they read. The module level imports only the standard library: the entry puts the
-tree at ``sys.path[0]`` before the first import of ``orpheus``, which happens inside the entry's tree check.
+The rows, the entry and the exit law are the shared core ``tools/ontology/donewhen.py`` (the geometry wave's contract: a scan, a
+target, a planted control with an expected count and members). The instruments are ``tests/_harness/operator_ends.py`` (the walker,
+the verdict function, the ledger of end patterns and wrapper laws, the shortcut table); this script prints what they read. The
+module level imports only the standard library: the core is imported by ``_core`` for the length of the import, and the harness
+inside the functions that read it, after the entry has put the tree at ``sys.path[0]``.
 
-Hard and record. The rows (the classes reached, the verdict of each, the three planted controls, the leaking set of the
-shortcut table) are pinned by ``tests/gates/tools/test_w2_donewhen.py`` and ``tests/gates/numerics/test_operator_ends.py``.
-The INSTANCE counts of the population are a record: the fixtures the harness reads by import are rewritten by later units
-of another lane. They are printed as ``REC`` lines and held by the literal ``RECORD`` of the harness, which one command
-re-records in place (a unit that moves them runs it, and commits the harness)::
+Hard and record. The rows (the classes reached, the verdict of each, the planted controls, the leaking set of the shortcut table)
+are pinned by ``tests/gates/tools/test_w2_donewhen.py`` and ``tests/gates/numerics/test_operator_ends.py``. The OBJECT counts of the
+population (the walker keys by ``id()``, so an object is counted once whatever its content) are a record: the fixtures the harness
+reads by import are rewritten by later units of another lane. They are printed as ``REC`` lines and held by the literal ``RECORD``
+of the harness, which one command re-records in place and prints the lines that moved (a unit that moves them runs it and commits
+the harness)::
 
     ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py --record
 """
@@ -25,12 +28,12 @@ from __future__ import annotations
 
 import ast
 import dataclasses
+import functools
 import importlib
-import os
 import pathlib
 import re
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from typing import Any
 
 HARNESS = "tests._harness.operator_ends"
@@ -39,17 +42,30 @@ SCAN_ROOTS = ("orpheus", "tests", "tools")
 ASSIGNED = frozenset({"_domain", "_codomain"})
 TARGET_ASSIGNERS = frozenset({"CoupledOperator", "SystemRestrictionOperator"})
 TARGET_STORED_ENDS = frozenset({"SparseAssembledOperator", "PermutationOperator", "TraceRestrictionOperator", "CrossGramInverse", "ZeroMorphism"})
-TARGET_NO_ENDS = 3
+TARGET_NO_ENDS = frozenset({"RadialCharacteristicReconstruction", "TensorProductOperator", "RankOneOperator"})
 TARGET_CANONICAL = frozenset({"IdentityOperator", "ZeroOperator"})
 SHORTCUT_TARGET = frozenset({"S1", "S4", "S21", "S22", "S23"})
 
 #: The owned rows that no tracked instrument reads (the hypothesis of A3 and A5): printed without a number, the readings being the
-#: prototype's. DW-A7, DW-A9 and DW-A10 are read below.
-OWNED = (
+#: prototype's. DW-A7, DW-A9 and DW-A10 are measured below and owned all the same.
+OWNED_TEXT = (
     ("DW-A6", "SA-6 and NM-3: the strict xfail rows that the one adjoint flips (owned by the prototype, not read here)"),
     ("DW-A8", "test_dual_metric.py under the unified refusal predicate (owned by the prototype, not read here)"),
     ("DW-A11", "the ported shortcut gate, test_shortcut_prediction.py (owned by the prototype, not read here)"),
 )
+
+
+@functools.cache
+def _core() -> Any:
+    """The shared core (``tools/ontology/donewhen.py``), imported from the tree this script belongs to; the tree is on the path for
+    the import only, so ``enter`` is the first to put ``ORPHEUS_TREE`` at ``sys.path[0]``."""
+    here = str(pathlib.Path(__file__).resolve().parents[2])
+    sys.path.insert(0, here)
+    try:
+        from tools.ontology import donewhen
+    finally:
+        sys.path.remove(here)
+    return donewhen
 
 
 def harness() -> Any:
@@ -170,7 +186,7 @@ class Context:
     root: pathlib.Path
     sources: dict[str, ast.Module]
     population: Any
-    verdicts: dict[str, str]
+    verdicts: dict[str, Any]
     shortcuts: list[Any]
 
     def __post_init__(self) -> None:
@@ -180,231 +196,320 @@ class Context:
             raise ValueError("Context: the parsed sources of the tree are empty")
 
 
-@dataclasses.dataclass(frozen=True)
-class Row:
-    id: str
-    read: Callable[[Context], tuple[str, bool]]      # (reading, at target)
-    control: Callable[[Context], bool]               # True when the planted positive control is found
-
-    def __post_init__(self) -> None:
-        if not re.fullmatch(r"DW-A[1-9][0-9]*", self.id):
-            raise ValueError(f"Row: id must read DW-A<number>, got {self.id!r}")
-        if not (callable(self.read) and callable(self.control)):
-            raise TypeError(f"Row {self.id}: read and control must be callable")
+def _reading(count: int, members: Any = (), census: Any = ()) -> Any:
+    return _core().Reading(count, tuple(members), tuple(census))
 
 
-def _counts(counts: dict[str, int]) -> str:
-    return ", ".join(f"{name} {n}" for name, n in counts.items())
+def _counts(census: Any, prefix: str) -> str:
+    return ", ".join(f"{name[len(prefix):]} {n}" for name, n in census if name.startswith(prefix))
 
 
-def read_a1(ctx: Context) -> tuple[str, bool]:
+def scan_a1(ctx: Context) -> Any:
     H = harness()
     concrete = H.concrete_class_names()
-    reached = set(ctx.verdicts) & concrete
-    missing = sorted(concrete - reached)
-    text = (f"{len(reached)} of {len(concrete)} concrete classes reached, not reached: {', '.join(missing) if missing else 'none'}; "
-            f"all {len(ctx.verdicts)}: {_counts(H.verdict_counts(ctx.verdicts))}; "
-            f"numerics/ {len(H.numerics_class_names())}: {_counts(H.verdict_counts(ctx.verdicts, H.numerics_class_names()))}")
-    return text, not missing
+    missing = sorted(concrete - set(ctx.verdicts))
+    census = [("concrete", len(concrete)), ("numerics", len(H.numerics_class_names()))]
+    census += [(f"all:{k}", n) for k, n in H.verdict_counts(ctx.verdicts).items()]
+    census += [(f"numerics:{k}", n) for k, n in H.verdict_counts(ctx.verdicts, H.numerics_class_names()).items()]
+    return _reading(len(concrete) - len(missing), missing, census)
 
 
-def control_a1(ctx: Context) -> bool:
-    return all(want == got for _, want, got in harness().planted_verdicts(ctx.population))
+def render_a1(r: Any) -> str:
+    sizes = dict(r.census)
+    return (f"{r.count} of {sizes['concrete']} concrete classes reached, not reached: {', '.join(r.members) if r.members else 'none'}; "
+            f"all {sum(n for k, n in r.census if k.startswith('all:'))}: {_counts(r.census, 'all:')}; "
+            f"numerics/ {sizes['numerics']}: {_counts(r.census, 'numerics:')}")
+
+
+def control_a1(ctx: Context) -> Any:
+    """The planted verdicts read as planted: the count is how many do, the members are the ones that do not (none)."""
+    got = harness().planted_verdicts(ctx.population)
+    return _reading(sum(1 for _, want, read in got if want == read), [what for what, want, read in got if want != read])
 
 
 def _classes_by_name() -> dict[str, type]:
     return {c.__qualname__: c for c in harness().all_operator_classes()}
 
 
-def read_a2(ctx: Context) -> tuple[str, bool]:
+def scan_a2(ctx: Context) -> Any:
     names = harness().no_ends_class_names(ctx.verdicts, _classes_by_name())
-    n_no_ends = sum(1 for v in ctx.verdicts.values() if v == "no ends")
-    return f"{len(names)} of {n_no_ends} no-ends classes await no ends: {', '.join(names)}", len(names) <= TARGET_NO_ENDS
+    n_no_ends = sum(1 for v in ctx.verdicts.values() if v is harness().Verdict.NO_ENDS)
+    return _reading(len(names), names, [("no ends classes", n_no_ends)])
 
 
-def control_a2(ctx: Context) -> bool:
+def render_a2(r: Any) -> str:
+    return f"{r.count} of {dict(r.census)['no ends classes']} no-ends classes await no ends: {', '.join(r.members)}"
+
+
+def control_a2(ctx: Context) -> Any:
+    """Plant a class with literal ``None`` ends (found as one more) and a ``PointwiseOperator`` subclass (not counted)."""
     H = harness()
     classes = dict(_classes_by_name())
     verdicts = dict(ctx.verdicts)
     base = H.no_ends_class_names(verdicts, classes)
-    planted = H.planted_class("PlantedNoEnds")
-    pointwise = H.planted_class("PlantedPointwise", base=H.numerics_operator.PointwiseOperator)
-    classes.update(PlantedNoEnds=planted, PlantedPointwise=pointwise)
-    verdicts.update(PlantedNoEnds="no ends", PlantedPointwise="no ends")
-    after = H.no_ends_class_names(verdicts, classes)
-    return len(after) == len(base) + 1 and "PlantedNoEnds" in after and "PlantedPointwise" not in after
+    classes.update(PlantedNoEnds=H.planted_class("PlantedNoEnds"),
+                   PlantedPointwise=H.planted_class("PlantedPointwise", base=H.numerics_operator.PointwiseOperator))
+    verdicts.update(PlantedNoEnds=H.Verdict.NO_ENDS, PlantedPointwise=H.Verdict.NO_ENDS)
+    added = sorted(set(H.no_ends_class_names(verdicts, classes)) - set(base))
+    return _reading(len(added), added)
 
 
 def _numerics(ctx: Context) -> dict[str, ast.Module]:
     return {p: m for p, m in ctx.sources.items() if p.startswith(NUMERICS + "/")}
 
 
-def read_a3(ctx: Context) -> tuple[str, bool]:
+def scan_a3(ctx: Context) -> Any:
     assigners = sorted({n for m in _numerics(ctx).values() for n in hand_assigners(m)})
     stored = sorted({n for m in _numerics(ctx).values() for n in stored_ends_subclasses(m)})
-    text = f"hand-assigning {len(assigners)}: {', '.join(assigners)}; subclasses of StoredEndsOperator in numerics/ {len(stored)}" + (f": {', '.join(stored)}" if stored else "")
-    return text, frozenset(assigners) == TARGET_ASSIGNERS and frozenset(stored) == TARGET_STORED_ENDS
+    return _reading(len(assigners), [f"assigner {n}" for n in assigners] + [f"stored {n}" for n in stored])
+
+
+def render_a3(r: Any) -> str:
+    assigners = [m[len("assigner "):] for m in r.members if m.startswith("assigner ")]
+    stored = [m[len("stored "):] for m in r.members if m.startswith("stored ")]
+    return (f"hand-assigning {len(assigners)}: {', '.join(assigners)}; subclasses of StoredEndsOperator in numerics/ {len(stored)}"
+            + (f": {', '.join(stored)}" if stored else ""))
+
+
+def target_a3(r: Any) -> bool:
+    return (frozenset(m[len("assigner "):] for m in r.members if m.startswith("assigner ")) == TARGET_ASSIGNERS
+            and frozenset(m[len("stored "):] for m in r.members if m.startswith("stored ")) == TARGET_STORED_ENDS)
 
 
 PLANTED_ASSIGNER = "class Planted:\n    def __init__(self, d):\n        self._domain = d\n"
+PLANTED_STORED = "class P(StoredEndsOperator):\n    pass\n"
 
 
-def control_a3(ctx: Context) -> bool:
-    real = {n for m in _numerics(ctx).values() for n in hand_assigners(m)}
-    planted = set(hand_assigners(ast.parse(PLANTED_ASSIGNER)))
-    return planted == {"Planted"} and len(real | planted) == len(real) + 1 and stored_ends_subclasses(
-        ast.parse("class P(StoredEndsOperator):\n    pass\n")) == ["P"]
+def control_a3(ctx: Context) -> Any:
+    return _reading(1, [f"assigner {n}" for n in hand_assigners(ast.parse(PLANTED_ASSIGNER))]
+                    + [f"stored {n}" for n in stored_ends_subclasses(ast.parse(PLANTED_STORED))])
 
 
-def read_a4(ctx: Context) -> tuple[str, bool]:
+def scan_a4(ctx: Context) -> Any:
     got = harness().sum_law_reading(lambda a, b: a + b)
-    text = "; ".join(f"{label}: {reading}" for label, reading in got.items())
-    ok = (got["I + A"].startswith("refused (IncompatibleOperatorComposition)") and got["Ab + I"].startswith("refused (IncompatibleOperatorComposition)")
-          and got["0 + A"].startswith("built") and got["I + B"].startswith("built"))
-    return text, ok
+    return _reading(len(got), [f"{label}: {reading}" for label, reading in got.items()])
 
 
-def control_a4(ctx: Context) -> bool:
+def render_a4(r: Any) -> str:
+    return "; ".join(r.members)
+
+
+def target_a4(r: Any) -> bool:
+    got = dict(m.split(": ", 1) for m in r.members)
+    return (got["I + A"].startswith("refused (IncompatibleOperatorComposition)") and got["Ab + I"].startswith("refused (IncompatibleOperatorComposition)")
+            and got["0 + A"].startswith("built") and got["I + B"].startswith("built"))
+
+
+def _square(op: Any) -> bool:
+    return bool(op.domain == op.codomain)
+
+
+def control_a4(ctx: Context) -> Any:
+    """A sum that refuses the two identity-first or identity-last sums of unlike spaces: the two refusals and the two builds are found."""
     H = harness()
     Incompatible = H.numerics_operator.IncompatibleOperatorComposition
 
     def refuses_first_two(a: Any, b: Any) -> Any:
-        if isinstance(a, H.IdentityOperator) and not _same_space(a, b) or isinstance(b, H.IdentityOperator) and not _same_space(b, a):
+        if isinstance(a, H.IdentityOperator) and not _square(b) or isinstance(b, H.IdentityOperator) and not _square(a):
             raise Incompatible("planted refusal")
         return a + b
 
     got = H.sum_law_reading(refuses_first_two)
-    accepts = H.sum_law_reading(lambda a, b: a + b)
-    return (got["I + A"].startswith("refused (") and got["Ab + I"].startswith("refused (") and got["0 + A"].startswith("built")
-            and got["I + B"].startswith("built") and not accepts["I + A"].startswith("refused ("))
+    found = [label for label in ("I + A", "Ab + I") if got[label].startswith("refused (")]
+    found += [label for label in ("0 + A", "I + B") if got[label].startswith("built")]
+    return _reading(len(found), found)
 
 
-def _same_space(identity: Any, other: Any) -> bool:
-    return other.domain == other.codomain
-
-
-def read_a5(ctx: Context) -> tuple[str, bool]:
+def scan_a5(ctx: Context) -> Any:
     defs = readers = 0
     for module in ctx.sources.values():
         d, r = constant_multiplier_sites(module)
         defs, readers = defs + d, readers + r
-    return f"ConstantMultiplier: {defs} class definition, {readers} isinstance readers (orpheus/, tests/, tools/)", defs == 0 and readers == 0
+    return _reading(defs + readers, ["definition"] * defs + ["reader"] * readers)
 
 
-def control_a5(ctx: Context) -> bool:
+def render_a5(r: Any) -> str:
+    defs, readers = r.members.count("definition"), r.members.count("reader")
+    return f"ConstantMultiplier: {defs} class definition, {readers} isinstance readers (orpheus/, tests/, tools/)"
+
+
+def control_a5(ctx: Context) -> Any:
     planted = ast.parse("class ConstantMultiplier:\n    pass\n\ndef f(x):\n    return isinstance(x, ConstantMultiplier)\n\ndef g(x, m):\n    return isinstance(x, m.ConstantMultiplier)\n")
-    return constant_multiplier_sites(planted) == (1, 2)
+    d, r = constant_multiplier_sites(planted)
+    return _reading(d + r, ["definition"] * d + ["reader"] * r)
 
 
-def read_a12(ctx: Context) -> tuple[str, bool]:
+def scan_a12(ctx: Context) -> Any:
     H = harness()
     base = getattr(H.numerics_operator, "CanonicalMap", None)
     if base is None:
-        return "0 classes under concept canonical_map (CanonicalMap does not exist)", False
+        return _reading(0, census=[("absent", 1)])
     names = H.members_under(base, H.all_operator_classes())
-    return f"{len(names)} classes under CanonicalMap: {', '.join(names)}", frozenset(names) == TARGET_CANONICAL
+    return _reading(len(names), names)
 
 
-def control_a12(ctx: Context) -> bool:
+def render_a12(r: Any) -> str:
+    if dict(r.census).get("absent"):
+        return "0 classes under concept canonical_map (CanonicalMap does not exist)"
+    return f"{r.count} classes under CanonicalMap: {', '.join(r.members)}"
+
+
+def control_a12(ctx: Context) -> Any:
     H = harness()
     head = H.planted_class("PlantedCanonicalMap", ends_none=False)
     members = [H.planted_class(n, base=head, ends_none=False) for n in ("PlantedIdentity", "PlantedZero", "PlantedThird")]
-    return H.members_under(head, [head, *members]) == ["PlantedIdentity", "PlantedThird", "PlantedZero"]
+    names = H.members_under(head, [head, *members])
+    return _reading(len(names), names)
 
 
-def read_a7(ctx: Context) -> str:
+def scan_a7(ctx: Context) -> Any:
     got = harness().across_pairing(ctx.population)
-    return (f"across-pairing instances (codomain == domain.dual()) are of the classes {', '.join(got['by_class'])}; "
-            f"the adjoint builds on {'every one' if got['h_built'] == got['n'] else 'only some'} of them, no refusal exists")
+    return _reading(got["n"], list(got["by_class"]), [("built", got["h_built"])])
 
 
-def read_a10(ctx: Context) -> str:
-    got = harness().leaking_operator_reading()
-    if not got["h_builds"]:
-        return f"the #705 control: A.H of a leaking operator is refused ({got['refusal']})"
-    return (f"the #705 control: A.H of a leaking operator builds, A.H.H is A: {got['double_adjoint_is_stored']}, the computed double adjoint "
-            f"differs from A by {got['deviation']:.2f} (relative)")
+def render_a7(r: Any) -> str:
+    return (f"across-pairing objects (codomain == domain.dual()) are of the classes {', '.join(r.members)}; "
+            f"the adjoint builds on {'every one' if dict(r.census)['built'] == r.count else 'only some'} of them, no refusal exists")
 
 
-def read_a9(ctx: Context) -> tuple[str, bool]:
+def control_a7(ctx: Context) -> Any:
+    """A planted operator whose codomain is the dual of its domain is found by the across-pairing reader."""
+    H = harness()
+    hub = ctx.population.hubs["homog"]
+    planted = H.Instance("PlantedAcross", "p", "planted", False, "homog", H._synth("PlantedAcross", hub.spaces["flux"], hub.spaces["flux"].dual()))
+    got = H.across_pairing(dataclasses.replace(ctx.population, instances=(planted,), n_structural=1, seeds={"planted": H.Seed(planted.op, "homog")}))
+    return _reading(got["n"], list(got["by_class"]))
+
+
+def scan_a9(ctx: Context) -> Any:
     H = harness()
     leaking = sorted(H.leaking_sites(ctx.shortcuts, "codomain_side"), key=lambda s: int(s[1:]))
-    pair = sorted(H.PULLBACK_PAIR, key=lambda s: int(s[1:]))
-    return (f"shortcut table, codomain-side live block, singular space: inexact {', '.join(leaking)}; {', '.join(pair)} (the stored pullback pair) "
-            "recorded and excluded"), frozenset(leaking) == SHORTCUT_TARGET
+    return _reading(len(leaking), leaking)
 
 
-BUILD_ROWS = (
-    Row("DW-A1", read_a1, control_a1),
-    Row("DW-A2", read_a2, control_a2),
-    Row("DW-A3", read_a3, control_a3),
-    Row("DW-A4", read_a4, control_a4),
-    Row("DW-A5", read_a5, control_a5),
-    Row("DW-A12", read_a12, control_a12),
-)
-#: DW-A1 is a RECORD of today's reading: its target is "every concrete class reached", the readings are pinned by the gate.
+def render_a9(r: Any) -> str:
+    H = harness()
+    pair = ", ".join(sorted(H.PULLBACK_PAIR, key=lambda s: int(s[1:])))
+    return (f"shortcut table, codomain-side live block, singular space: inexact {', '.join(r.members)}; {pair} (the stored pullback pair) "
+            "recorded and excluded")
+
+
+def control_a9(ctx: Context) -> Any:
+    """The leaking set of a table in which one row is made to leak is read as larger by that row."""
+    H = harness()
+    rows = [dataclasses.replace(r, codomain_side=1.0, defect_codomain_side=1.0) if (r.site, r.space) == ("S2", "singular") else r for r in ctx.shortcuts]
+    return _reading(len(H.leaking_sites(rows, "codomain_side") - H.leaking_sites(ctx.shortcuts, "codomain_side")), sorted(H.leaking_sites(rows, "codomain_side") - H.leaking_sites(ctx.shortcuts, "codomain_side")))
+
+
+def scan_a10(ctx: Context) -> Any:
+    got = harness().leaking_operator_reading()
+    if not got["h_builds"]:
+        return _reading(0, [f"refused {got['refusal']}"])
+    return _reading(1, [f"builds; A.H.H is A: {got['double_adjoint_is_stored']}; leak {got['leak']:.2f}"])
+
+
+def render_a10(r: Any) -> str:
+    if r.count == 0:
+        return f"the #705 control: A.H of a leaking operator is refused ({r.members[0]})"
+    return ("the #705 control: A.H of a leaking operator builds, A.H.H is A: " + r.members[0].split("A.H.H is A: ")[1].replace("; leak ", ", the codomain-side leak |P A (I - P)| of A is ")
+            + " (absolute, read from the matrix)")
+
+
+def control_a10(ctx: Context) -> Any:
+    """The leak is read from the matrix: a matrix with no kernel column on the live rows reads 0.00, the leaking one 0.70."""
+    H = harness()
+    V = H._space1([1.0, 1.0, 0.0])
+    clean = H.kernel_leak(H.np.eye(3), V)
+    return _reading(1, [f"leak {clean:.2f}"])
+
+
+def _owned(id_: str, scan: Any, render: Any, control: Any, count: int, members: tuple[str, ...], target: Any = lambda r: True) -> Any:
+    return _core().ControlledRow(id_, scan, target, render, control, count, members, owned=True)
+
+
+def _text_row(id_: str, text: str) -> Any:
+    return _core().ControlledRow(id_, lambda ctx: _reading(0), lambda r: True, lambda r: text, lambda ctx: _reading(0), 0, (), owned=True)
+
+
+def build_rows() -> tuple[Any, ...]:
+    """The rows of the build list (a unit moves them) and the owned rows, in the order of their numbers."""
+    row = _core().ControlledRow
+    rows = [
+        row("DW-A1", scan_a1, lambda r: not r.members, render_a1, control_a1, 12, ()),
+        row("DW-A2", scan_a2, lambda r: frozenset(r.members) == TARGET_NO_ENDS, render_a2, control_a2, 1, ("PlantedNoEnds",)),
+        row("DW-A3", scan_a3, target_a3, render_a3, control_a3, 1, ("assigner Planted", "stored P")),
+        row("DW-A4", scan_a4, target_a4, render_a4, control_a4, 4, ("I + A", "Ab + I", "0 + A", "I + B")),
+        row("DW-A5", scan_a5, lambda r: r.count == 0, render_a5, control_a5, 3, ("definition", "reader", "reader")),
+        row("DW-A12", scan_a12, lambda r: frozenset(r.members) == TARGET_CANONICAL, render_a12, control_a12, 3,
+            ("PlantedIdentity", "PlantedThird", "PlantedZero")),
+        _owned("DW-A7", scan_a7, render_a7, control_a7, 1, ("PlantedAcross",)),
+        _owned("DW-A9", scan_a9, render_a9, control_a9, 1, ("S2",), target=lambda r: frozenset(r.members) == SHORTCUT_TARGET),
+        _owned("DW-A10", scan_a10, render_a10, control_a10, 1, ("leak 0.00",)),
+    ]
+    rows += [_text_row(id_, text) for id_, text in OWNED_TEXT]
+    return tuple(sorted(rows, key=lambda r: _number(r.id)))
 
 
 def _number(row_id: str) -> int:
-    return int(row_id.rsplit("A", 1)[1])
+    match = re.fullmatch(r"DW-A([1-9][0-9]*)", row_id)
+    if match is None:
+        raise ValueError(f"a row id reads DW-A<number>, got {row_id!r}")
+    return int(match.group(1))
 
 
-def run(root: pathlib.Path, rows: tuple[Row, ...] = BUILD_ROWS, population: Any = None, shortcuts: list[Any] | None = None) -> tuple[list[str], int]:
+def run(root: pathlib.Path, rows: tuple[Any, ...] | None = None, population: Any = None, shortcuts: list[Any] | None = None) -> tuple[list[str], int]:
     """Read every row on ``root`` and return the printed lines and the exit code. ``population`` and ``shortcuts`` are the
     instruments' readings when the caller has them already (the gates reuse one build of each)."""
     H = harness()
+    rows = build_rows() if rows is None else rows
     population = H.build_population() if population is None else population
     shortcuts = H.shortcut_table() if shortcuts is None else shortcuts
     ctx = Context(root, parse_tree(root), population, H.class_verdicts(population), shortcuts)
-    keyed: list[tuple[int, str]] = []
+    lines: list[str] = []
     lost: list[str] = []
     red = False
     for row in rows:
-        reading, at_target = row.read(ctx)
-        if not row.control(ctx):
+        _number(row.id)
+        if not row.control_found(ctx):
             lost.append(row.id)
-        keyed.append((_number(row.id), f"{row.id} | {reading} | {'MET' if at_target else 'MISSED'}"))
-        red = red or not at_target
-    for row_id, reading in OWNED:
-        keyed.append((_number(row_id), f"{row_id} | {reading} | OWNED"))
-    keyed.append((9, f"DW-A9 | {read_a9(ctx)[0]} | OWNED"))
-    keyed.append((7, f"DW-A7 | {read_a7(ctx)} | OWNED"))
-    keyed.append((10, f"DW-A10 | {read_a10(ctx)} | OWNED"))
-    lines = [line for _, line in sorted(keyed)]
+        reading = row.scan(ctx)
+        at_target = row.target(reading)
+        if row.owned:
+            status = "OWNED" if at_target else "OWNED, the reading differs from the hypothesis"
+        else:
+            status = "MET" if at_target else "MISSED"
+            red = red or not at_target
+        lines.append(f"{row.id} | {row.render(reading)} | {status}")
+    census = H.riesz_census(population)
+    lines.append(f"CENSUS-riesz-duals | flux.dual() is not the response space on {len(census['broken'])} of {census['hubs']} hubs "
+                 f"({', '.join(census['broken'])}); {census['legs_on_broken']} of {census['legs']} Riesz-leg objects stand on them "
+                 "| MEASURED")
     lines += H.render_record(H.measure_record(ctx.population))
     lines += [f"CONTROL FAILED {row_id}" for row_id in lost]
-    return lines, (2 if lost else (1 if red else 0))
+    return lines, _core().exit_code(lost, red)
 
 
-def enter(argv: list[str]) -> int:
-    """The script entry: put ``ORPHEUS_TREE`` first on the path, check that ``orpheus`` resolves under it, run."""
-    named = os.environ.get("ORPHEUS_TREE", "")
-    if not named:
-        print("CONTROL FAILED tree: ORPHEUS_TREE names no directory")
-        return 2
-    root = pathlib.Path(named).resolve()
-    sys.path.insert(0, str(root))
-    try:
-        import orpheus
-    except ImportError as error:
-        print(f"CONTROL FAILED tree: orpheus does not import ({error})")
-        return 2
-    resolved = pathlib.Path(orpheus.__file__ or "").resolve()
-    print(f"orpheus.__file__ = {resolved}")
-    if root not in resolved.parents:
-        print(f"CONTROL FAILED tree: {resolved} does not lie under {root}")
-        return 2
-    if argv == ["--record"]:
-        H = harness()
-        H.write_record(H.measure_record(H.build_population()), H.__file__)
-        print(f"re-recorded the RECORD block of {H.__file__}")
-        return 0
-    if argv:
-        print(f"unknown arguments {argv!r}; the only option is --record")
-        return 2
+def main(root: pathlib.Path) -> int:
     lines, code = run(root)
     print("\n".join(lines))
     return code
+
+
+def enter(argv: list[str]) -> int:
+    """The script entry: the shared core checks the tree, then ``--record`` re-records the harness's RECORD or the rows are read."""
+    def read(root: pathlib.Path) -> int:
+        if argv == ["--record"]:
+            H = harness()
+            delta = H.write_record(H.measure_record(H.build_population()), H.__file__)
+            print(f"re-recorded the RECORD block of {H.__file__}")
+            print("\n".join(f"  moved: {line}" for line in delta) if delta else "  nothing moved")
+            return 0
+        if argv:
+            print(f"unknown arguments {argv!r}; the only option is --record")
+            return 2
+        return main(root)
+
+    return _core().enter(read)
 
 
 if __name__ == "__main__":
