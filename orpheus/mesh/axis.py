@@ -465,7 +465,7 @@ def coord_system(axes: tuple[Axis1D, ...]):
     non_cartesian = [ax.coord for ax in axes if ax.coord is not AxisCoord.CARTESIAN]
     if non_cartesian:
         raise NotImplementedError(
-            f"coord_system: multi-axis meshes must be all-Cartesian; "
+            f"coord_system: {len(axes)}-D non-Cartesian axes: multi-axis meshes must be all-Cartesian; "
             f"got non-Cartesian axis coords {non_cartesian!r}"
         )
     return CoordSystem.CARTESIAN

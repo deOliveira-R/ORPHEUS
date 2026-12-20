@@ -164,7 +164,7 @@ def _as_problem(
     conditions declared for the tags the faces carry (empty by default; a tagged
     carrier with no condition is refused, naming each tag).
     """
-    if isinstance(geometry, (Mesh1D, Mesh2D)):
+    if not isinstance(geometry, tuple):
         if mat_map is not None:
             raise ValueError(
                 "mat_map is the axes-entry material channel; a legacy "

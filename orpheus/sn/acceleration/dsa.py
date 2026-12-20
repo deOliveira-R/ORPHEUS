@@ -196,13 +196,7 @@ class DSALowOrderSystem:  # concept: EXT:coarse-correction | role: component | k
         carries the bare-P0 :math:`D = 1/(3\sigma_t)` even when the
         MIXTURE has P1 rows (the data is not the operator).
         """
-        from orpheus.mesh import Mesh1D
-
-        if not (
-            problem.is_cartesian
-            and problem.ndim == 1
-            and isinstance(problem.mesh, Mesh1D)
-        ):
+        if not (problem.is_cartesian and problem.ndim == 1):
             raise NotImplementedError(
                 "DSALowOrderSystem: consistent DSA is realized for the "
                 "1-D Cartesian slab only (arm 1). Curvilinear is blocked "

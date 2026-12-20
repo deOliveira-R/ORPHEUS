@@ -149,7 +149,6 @@ from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.transport.full_field import FullField
 from orpheus.geometry.face import Face
-from orpheus.mesh import face_labels
 from orpheus.transport.fields import (
     ScalarBoundarySourceSink,
     ScalarSourceSink,
@@ -323,7 +322,7 @@ class LeakageOperator(LinearOperator["FullField", "FullField"]):  # concept: gra
         # appears here, leaving its flow slot at zero: A(r=0)·J = 0).
         nx = h.size
         closures: dict[Face, _FaceClosure] = {}
-        for face in face_labels(mesh.axes):
+        for face in mesh.face_labels:
             is_min = face.sign < 0
             edge = 0 if is_min else nx - 1
             c_phi, c_inflow = _boundary_closure(D[:, edge], float(h[edge]))

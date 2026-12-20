@@ -24,18 +24,13 @@ import numpy as np
 
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.face import Face
-from orpheus.mesh import Mesh1D, Mesh2D
+from orpheus.mesh.legacy_adapter import legacy_mesh_from_axes, structured_of
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.sn.angular.redistribution import angular_redistribution
 from orpheus.transport.boundary_conditions import BoundaryConditions, bind
 from orpheus.transport.method import realize_boundary
-from orpheus.mesh import (
-    Axis1D,
-    axes_from_legacy_mesh,
-    face_labels as _axis_face_labels,
-    face_shape as _axis_face_shape,
-    legacy_mesh_from_axes,
-)
+from orpheus.mesh import Axis1D
 from orpheus.transport.method import MethodMesh
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport import phase_spaces
@@ -112,14 +107,10 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     consumers campaign (2026-09) made this one the owner of everything a solve
     consumes; it is the Problem, not a mesh.
 
-    Axis-primary (C5.1, #225): the canonical spatial representation is
-    :attr:`axes` — a tuple of :class:`~orpheus.mesh.axis.Axis1D` — from
-    which all shape metadata derives. Constructed either axis-natively
-    via :meth:`from_axes` or from a legacy
-    :class:`~geometry.mesh.Mesh1D` / :class:`~geometry.mesh.Mesh2D`
-    (converted to axes once at the inbound boundary; the legacy object
-    is retained as :attr:`mesh` for the consumers still reading through
-    it). Precomputes the streaming stencil (diamond-difference
+    The problem reads one :class:`~orpheus.mesh.structured.StructuredMesh` (:attr:`structured`), from which all shape metadata derives.
+    Constructed either axis-natively via :meth:`from_axes` or from a mesh (an old :class:`~orpheus.mesh.structured.Mesh1D` /
+    :class:`~orpheus.mesh.structured.Mesh2D` is upgraded once at the inbound boundary by :func:`~orpheus.mesh.legacy_adapter.structured_of`; the object
+    given is returned by :attr:`mesh`, for the readers that still read its old members). Precomputes the streaming stencil (diamond-difference
     coefficients that depend only on geometry and angular quadrature,
     not on cross sections).
 
@@ -132,7 +123,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     Parameters
     ----------
-    mesh : Mesh1D or Mesh2D
+    mesh : StructuredMesh, Mesh1D or Mesh2D
         Base geometry.
     quadrature : Quadrature
         Angular quadrature (Gauss–Legendre, Lebedev, etc.).
@@ -187,7 +178,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     def __init__(
         self,
-        mesh: Mesh1D | Mesh2D,
+        mesh: object,
         quadrature: Quadrature,
         materials: "Materials | Mapping[int, Mixture]",
         scheme: DiscretizationSchemeBase | None = None,
@@ -197,18 +188,10 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         *,
         boundary_conditions: "BoundaryConditions | Mapping[int, BoundaryCondition]" = BoundaryConditions.empty(),
     ) -> None:
-        # The legacy inbound surface: convert the Mesh1D / Mesh2D declaration
-        # to the canonical axis tuple ONCE at the boundary, extract the one
-        # payload the axes cannot carry (the material assignment — named
-        # ``mat_ids`` on Mesh1D, ``mat_map`` on Mesh2D), and run the same
-        # construction body as :meth:`from_axes`. Everything downstream derives
-        # from ``self.axes``; ``self.mesh`` survives as inbound provenance for
-        # the consumers still reading through it (1-D reduced streaming
-        # construction, trace build, realizer metadata, MMS helpers).
+        # The mesh is taken through the one door, once; everything downstream reads the structured mesh. The object given is held, to be returned by ``mesh``.
         self._init_core(
-            axes=axes_from_legacy_mesh(mesh),
-            mesh=mesh,
-            mat_map=mesh.mat_ids if isinstance(mesh, Mesh1D) else mesh.mat_map,
+            structured=structured_of(mesh),
+            given=mesh,
             quadrature=quadrature,
             materials=materials,
             scheme=scheme,
@@ -221,9 +204,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     def _init_core(
         self,
         *,
-        axes: tuple[Axis1D, ...],
-        mesh: Mesh1D | Mesh2D | None,
-        mat_map: np.ndarray | None,
+        structured: StructuredMesh,
+        given: object,
         quadrature: Quadrature,
         materials: "Materials | Mapping[int, Mixture]",
         scheme: DiscretizationSchemeBase | None,
@@ -235,21 +217,12 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # The ONE construction body both surfaces funnel into (C5.1).
         #
         # ── Method-agnostic DATA block → MaterialMesh base ──
-        # :meth:`MaterialMesh._init_data` sets ``self.mesh`` / ``self.materials``
-        # / ``self.axes`` / ``self.axis_widths`` / ``self.mat_map`` /
-        # ``self._volumes`` / ``self._areas`` / ``self.nx`` / ``self.coord`` and
+        # :meth:`MaterialMesh._init_data` holds the structured mesh and the object given, and sets ``self.materials`` / ``self.axis_widths`` / ``self.nx`` / ``self.coord`` and
         # runs the materials-consistency validation.  ``materials`` is REQUIRED:
         # SNProblem IS the SN phase space (mesh × quadrature × material group
         # structure); without materials ``.ng`` is undefined (Pattern 4 —
         # illegal states unrepresentable).
-        MaterialMesh._init_data(
-            self,
-            axes=axes,
-            mesh=mesh,
-            mat_map=mat_map,
-            materials=materials,
-            sigma_t_cell=sigma_t_cell,
-        )
+        MaterialMesh._init_data(self, structured=structured, given=given, materials=materials, sigma_t_cell=sigma_t_cell)
 
         # ── SN method layer (BEHAVIOR atop the MaterialMesh data) ──
         self.quad = quadrature
@@ -272,7 +245,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # §sn-phase-d-carlson-coupled-pole-sweep.
         #
         # Instantiation is DEFERRED until after the coord dispatch below
-        # populates ``self.reduced`` / ``self._volumes`` / ``self.axis_widths``
+        # populates ``self.reduced`` / ``self.axis_widths``
         # (the data the strategies bind to) — see the ``self.angular_closure
         # = …`` line after the BC resolution.  The override is a CLASS, not an
         # instance: a closure binds to its mesh at construction (``cls(self)``),
@@ -296,11 +269,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             requested, min(len(m.SigS) - 1 for m in self.materials.values()),
         )
 
-        # (``self.axes`` / ``self.axis_widths`` / ``self.mat_map`` /
-        # ``self._volumes`` / ``self._areas`` / ``self.nx`` /
-        # ``self.coord`` and the materials-consistency validation are all
-        # set by the ``MaterialMesh._init_data`` call above — the
-        # method-agnostic data block.)
+        # (``self.axis_widths`` / ``self.nx`` / ``self.coord`` and the materials-consistency validation are all
+        # set by the ``MaterialMesh._init_data`` call above — the method-agnostic data block.)
 
         # Dispatch stencil setup by coordinate system.
         #
@@ -323,13 +293,9 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         # cell_idx, dir_idx, mu_level_idx)`` returns the per-(cell,
         # direction) packet a sweep cell update needs (the deprecated
         # ``@property`` accessors below still preserve the legacy names).
-        # ``self.coord`` was derived from the axes by
-        # ``MaterialMesh._init_data`` (the whole-mesh coordinate system;
-        # multi-axis tuples are all-Cartesian by construction). The 1-D
-        # arms hand the legacy ``Mesh1D`` to the reduced streaming
-        # constructors (the genuine remaining Mesh1D consumers; ⛔ "shared
-        # with MoC/CP via :mod:`orpheus.geometry.reduced_operator`" until
-        # 2026-08-27 — measurably false, see above).
+        # ``self.coord`` was read from the mesh's domain by
+        # ``MaterialMesh._init_data`` (the whole-mesh coordinate word). The 1-D
+        # arms hand the structured mesh to the reduced streaming constructors.
         match self.coord:
             case CoordSystem.CARTESIAN:
                 self._setup_cartesian()
@@ -342,15 +308,13 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
                 # couplings).  The d≥2 Cartesian wavefront has no chain
                 # scan and carries ``None``.
                 if self.ndim == 1:
-                    assert isinstance(mesh, Mesh1D)
                     self.reduced: ReducedStreamingOperator | None = (
-                        slab_streaming(mesh, quadrature)
+                        slab_streaming(structured, quadrature)
                     )
                 else:
                     self.reduced = None
             case CoordSystem.CYLINDRICAL:
-                assert isinstance(mesh, Mesh1D)
-                self.reduced = cylindrical_streaming(mesh, quadrature)
+                self.reduced = cylindrical_streaming(structured, quadrature)
                 # Q5.6 step 6.3 — cylindrical quadrature ADMISSION: every
                 # mu-level must be CARRYING (the R12a march-start
                 # predicate), so the psi-half seed is honest independent
@@ -366,8 +330,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
                 # (curvilinear streaming lives in reduced.streaming_terms).
                 self._streaming_axes = None
             case CoordSystem.SPHERICAL:
-                assert isinstance(mesh, Mesh1D)
-                self.reduced = spherical_streaming(mesh, quadrature)
+                self.reduced = spherical_streaming(structured, quadrature)
                 self._streaming_axes = None
 
         # ── Boundary trace + realized laws ──
@@ -594,34 +557,9 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     # ── Dim-agnostic geometry primitives (R-1 Phase A C1) ─────────────
     #
-    # ``ndim`` / ``spatial_shape`` are inherited from
+    # ``ndim`` / ``spatial_shape`` / ``face_labels`` / ``face_shape`` are inherited from
     # :class:`~orpheus.transport.mesh.material_mesh.MaterialMesh` (the
     # method-agnostic data carrier).
-
-    @property
-    def face_labels(self) -> tuple[Face, ...]:
-        r"""Canonical boundary-face inventory.
-
-        Each face is a :class:`~orpheus.geometry.face.Face`, read from the
-        per-axis endpoints (:func:`~orpheus.mesh.axis.face_of_endpoint`). Cartesian 1-D returns 2 labels; spherical
-        / cylindrical 1-D returns 1 label (the pole is NOT a face —
-        see :class:`~orpheus.mesh.axis.Axis1D` docstring); 2-D Cartesian
-        returns 4 labels; synthetic 3-D Cartesian would return 6.
-
-        The iteration order is the canonical concatenation order for
-        :meth:`AngularFlux.to_flat` (C3) and the canonical iteration
-        order for :attr:`AngularBoundaryFlux.face_buffers` (C4).
-        """
-        return _axis_face_labels(self.axes)
-
-    def face_shape(self, face: Face) -> tuple[int, ...]:
-        r"""Spatial shape of the boundary face ``face``.
-
-        The face lies in the codimension-1 hyperplane spanned by the
-        axes other than ``face.axis``; its shape is the
-        per-axis cell count of those axes in axis-index order.
-        """
-        return _axis_face_shape(self.axes, face)
 
     @classmethod
     def from_axes(
@@ -639,14 +577,10 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     ) -> "SNProblem":
         r"""Build an :class:`SNProblem` from an axis tuple — the axis-native surface.
 
-        C5.1 (axis-primary inversion, #225): the caller's axes ARE the
-        mesh's axes — stored verbatim and never round-tripped through a
-        legacy mesh and re-derived (the pre-C5.1 round-trip silently
-        reset custom endpoint labels to ``min``/``max``/``outer``). A
-        legacy :class:`Mesh1D` / :class:`Mesh2D` ADAPTER is still
-        synthesized at d≤2 for the consumers that read through
-        ``self.mesh`` (1-D reduced streaming construction, trace build,
-        realizer metadata) — each dissolves across C5.2–C5.5.
+        The axes and the cell table (``mat_map``) are taken through
+        :func:`~orpheus.mesh.legacy_adapter.structured_of` once: the problem reads the structured mesh over the coarsest domain that carries
+        the table. At d≤2 :attr:`mesh` returns the legacy :class:`Mesh1D` / :class:`Mesh2D` the axes describe, for the readers that still read
+        its old members (``None`` at d≥3). ELEGANCE-DEBT[given-mesh] #646: that member retires at step 5 of the flip of the consumers (U9b).
 
         Endpoint labels must be canonical (``min``/``max``/``outer``):
         the :attr:`bc` dict is keyed by the faces
@@ -683,21 +617,12 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             Keyword-only. The exterior conditions declared for the tags the axes' faces carry (see the class docstring).
         """
         axes = tuple(axes)
-        # C5.5 (#225): d≥3 is mesh-adapter-free from birth — every
-        # consumer that read through ``self.mesh`` was dissolved across
-        # C5.2–C5.4 (volume measure, trace, windowing gates) or is
-        # d≤2-only (the 1-D reduced streaming constructors, the MMS
-        # helpers). d≤2 still synthesizes the legacy adapter for those
-        # remaining consumers.
-        mesh = (
-            legacy_mesh_from_axes(axes, mat_map=mat_map)
-            if len(axes) <= 2 else None
-        )
+        structured = structured_of(axes, mat_map)
+        given = legacy_mesh_from_axes(axes, mat_map=mat_map) if len(axes) <= 2 else None
         obj = cls.__new__(cls)
         obj._init_core(
-            axes=axes,
-            mesh=mesh,
-            mat_map=mat_map,
+            structured=structured,
+            given=given,
             quadrature=quadrature,
             materials=materials,
             scheme=scheme,
@@ -706,6 +631,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             sigma_t_cell=sigma_t_cell,
             boundary_conditions=boundary_conditions,
         )
+        obj.__dict__["axes"] = axes  # the caller's axis objects are the carrier's derived ``axes`` (the cache of the interim member, seeded)
         return obj
 
     @classmethod
@@ -722,7 +648,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         r"""Promote a :class:`MaterialMesh` to a solvable SN phase space.
 
         The data/behavior join: a :class:`MaterialMesh` carries the
-        method-agnostic data (axes + materials + mat_map + volumes); this
+        method-agnostic data (mesh + materials); this
         classmethod adds the SN method layer (angular quadrature + sweep
         stencil + boundary trace + closures) to make it solvable.
 
@@ -731,9 +657,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
         :meth:`~orpheus.sn.solution.Solution.homogenize`) is promoted
         here to re-solve the coarsened problem on the same outer geometry
         (the "re-solve the homogenized problem" path).  The
-        material-mesh's axes / mesh / mat_map / materials are passed
-        through verbatim — ``_init_core`` re-derives the data block
-        bit-identically from them.
+        material-mesh's mesh (and the object it was given) and materials are passed
+        through verbatim.
 
         Parameters
         ----------
@@ -753,20 +678,12 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
             Keyword-only. The exterior conditions for the tags the material mesh's faces carry: a material mesh is method-agnostic
             DATA and carries no conditions (a homogenized mesh is promoted with the conditions of the problem it came from).
 
-        Every carrier in the hierarchy promotes: ``mesh is None`` has ONE
-        meaning (the d≥3 axis-native carrier, which promotes normally —
-        ``tests/gates/transport/test_material_mesh_admission.py`` pins that every
-        d≤2 constructor carries a mesh). The mesh-less infinite-medium
-        1-cell carrier this method once refused with a typed
-        ``ValueError`` (S7 G7.1) retired at the CS4c coda, 2026-09-08 —
-        the infinite-medium problem builds no carrier, so the refusal
-        had no reachable input left.
+        Every carrier in the hierarchy promotes.
         """
         obj = cls.__new__(cls)
         obj._init_core(
-            axes=material_mesh.axes,
-            mesh=material_mesh.mesh,
-            mat_map=material_mesh.mat_map,
+            structured=material_mesh.structured,
+            given=material_mesh._given_mesh,
             sigma_t_cell=material_mesh.sigma_t_cell,
             quadrature=quadrature,
             materials=material_mesh.materials,
@@ -798,18 +715,12 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     def _respelled(self, *, scattering_order: int, sigma_t_cell: np.ndarray) -> "SNProblem":
         """The ONE re-spelling body behind the two morphisms."""
         closure_cls = type(self.angular_closure)
-        if self.mesh is not None:
-            return type(self)(
-                self.mesh, self.quad, self.materials, scheme=self.scheme,
-                angular_closure=closure_cls, scattering_order=scattering_order,
-                sigma_t_cell=sigma_t_cell, **self._respelling_keywords(),
-            )
-        return type(self).from_axes(
-            self.axes, self.quad, self.materials, mat_map=self.mat_map,
-            scheme=self.scheme, angular_closure=closure_cls,
-            scattering_order=scattering_order, sigma_t_cell=sigma_t_cell,
-            **self._respelling_keywords(),
+        obj = type(self).__new__(type(self))
+        obj._init_core(
+            structured=self._structured, given=self._given_mesh, quadrature=self.quad, materials=self.materials, scheme=self.scheme,
+            angular_closure=closure_cls, scattering_order=scattering_order, sigma_t_cell=sigma_t_cell, **self._respelling_keywords(),
         )
+        return obj
 
     @property
     def angular_trace(self) -> "DirectSumSpace[Face, TensorSpace]":

@@ -31,7 +31,7 @@ import numpy as np
 
 from orpheus.geometry.face import Face
 from orpheus.geometry import CoordSystem
-from orpheus.geometry.domain import Domain, orbit_space_of
+from orpheus.geometry.domain import Domain, coordinate_word, orbit_space_of
 from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
 from orpheus.mesh.axis import (
     Axis1D,
@@ -279,3 +279,33 @@ def structured_of(mesh, cell_materials: np.ndarray | None = None) -> StructuredM
             raise ValueError(f"structured_of: the cell table has shape {table.shape}, the cells have shape {cells_shape}")
         return _structured_of_table(coord_system(mesh), edges, table, roles_of_axes(mesh))
     raise TypeError(f"structured_of: a Mesh1D, a Mesh2D, a StructuredMesh or a non-empty tuple of axes, got {type(mesh).__name__}")
+
+
+def axes_of_structured(mesh: StructuredMesh) -> tuple[Axis1D, ...]:
+    r"""The axis tuple a :class:`~orpheus.mesh.structured.StructuredMesh` describes: a radial axis for a body of one axis in a curvilinear word, a Cartesian axis otherwise.
+
+    The roles are the domain's (the inner tag of a hollow radial body is the radial axis's ``role_inner``), the labels the canonical ones. The inverse of
+    :func:`structured_of` on the axis tuples a carrier admits.
+
+    The tuple is derived once per mesh object and kept on it (the carriers that share a mesh share its axes, as they shared the caller's axes before the carriers read a
+    structured mesh).
+
+    ELEGANCE-DEBT[door] #646: retires with :func:`structured_of`, at step 5 of the flip of the consumers (U9b).
+    """
+    if (held := mesh.__dict__.get(_AXES_SLOT)) is not None:
+        return held
+    axes = _axes_of_structured(mesh)
+    mesh.__dict__[_AXES_SLOT] = axes
+    return axes
+
+
+_AXES_SLOT = "_axes_of_structured"
+
+
+def _axes_of_structured(mesh: StructuredMesh) -> tuple[Axis1D, ...]:
+    roles = mesh.domain.roles
+    word = coordinate_word(mesh.domain)
+    if mesh.ndim == 1 and word is not CoordSystem.CARTESIAN:
+        chart = {CoordSystem.SPHERICAL: AxisCoord.RADIAL_SPHERICAL, CoordSystem.CYLINDRICAL: AxisCoord.RADIAL_CYLINDRICAL}[word]
+        return (RadialAxisMesh(edges=mesh.edges_along(0), coord=chart, role_outer=roles[Face(0, +1)], role_inner=roles.get(Face(0, -1))),)
+    return tuple(AxisMesh(edges=mesh.edges_along(a), role_low=roles[Face(a, -1)], role_high=roles[Face(a, +1)]) for a in range(mesh.ndim))

@@ -46,7 +46,7 @@ from __future__ import annotations
 
 import functools
 
-from functools import cached_property, reduce
+from functools import cached_property
 from typing import TYPE_CHECKING
 
 from collections.abc import Mapping
@@ -54,35 +54,30 @@ from collections.abc import Mapping
 import numpy as np
 
 from orpheus.data.materials import Materials, energy_axis_of
-from orpheus.mesh import Mesh1D, Mesh2D
 # The SPACE-FACTOR axis vocabulary (campaign 1, CS1) — aliased because this
 # module's own ``Axis1D``/``self.axes`` are GEOMETRIC axes (a different
 # concept; the naming coordination is the Q3 rename issue).
-from orpheus.geometry.manifold import FlatQuotient, RealSpace
+from orpheus.geometry.manifold import FlatQuotient
 from orpheus.numerics.axis import Axis as SpaceFactorAxis
 from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.space import TensorSpace
-from orpheus.mesh import (
-    RadialAxisMesh,
-    Axis1D,
-    AxisMesh,
-    axes_from_legacy_mesh,
-    coord_system as _axis_coord_system,
-    spatial_shape as _axis_spatial_shape,
-)
 from orpheus.geometry.colouring import UncomputedSymmetries, colouring_symmetry
-from orpheus.mesh.axis import box_of_axes, roles_of_axes
-from orpheus.transport.boundary_conditions.admission import FaceSite
-from orpheus.transport.mesh.material_xs_field import MaterialXSField
-from orpheus.geometry.domain import orbit_space_of
+from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.domain import coordinate_word
 from orpheus.geometry.face import Face
+from orpheus.mesh.axis import AxisCoord
+from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
+from orpheus.mesh.structured import StructuredMesh
+from orpheus.transport.boundary_conditions.admission import FaceSite
+from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
+from orpheus.transport.mesh.material_xs_field import MaterialXSField
+from orpheus.transport.phase_spaces import trace_face_labels
 
 if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
-    from orpheus.geometry import CoordSystem
     from orpheus.geometry.colouring import Symmetries
     from orpheus.geometry.deck import FaceRole
     from orpheus.numerics.space import Member
@@ -112,35 +107,38 @@ def conditions_key(declared: "BoundaryConditions") -> tuple:
     return tuple((tag, key(declared[tag])) for tag in sorted(declared))
 
 
-def _axis_key(ax) -> tuple:
-    """One axis's content: its type, edges, face ROLES (a deck's content or an ``int`` tag), labels and chart."""
-    edges = np.ascontiguousarray(ax.edges)
-    if isinstance(ax, RadialAxisMesh):
-        return ("RadialAxisMesh", edges.tobytes(), ax.coord, ax.role_outer, ax.role_inner, ax.label_outer)
-    return (
-        type(ax).__qualname__, edges.tobytes(),
-        ax.role_low, ax.role_high, ax.label_low, ax.label_high,
-    )
+#: The chart of the radial axis of a one-axis body, by coordinate word: the third member of the axis key.
+_RADIAL_CHART = {CoordSystem.SPHERICAL: AxisCoord.RADIAL_SPHERICAL, CoordSystem.CYLINDRICAL: AxisCoord.RADIAL_CYLINDRICAL}
+
+
+def _axis_key(mesh: StructuredMesh, coord: CoordSystem, axis: int) -> tuple:
+    """One axis's content, read from the mesh: its kind, edges, face ROLES (a deck's content or an ``int`` tag), end labels and chart.
+
+    The tuple is the one the axis objects of the former axis-primary carriers spelled (a radial axis of a body of one axis: its outer and inner role, its chart; any other axis:
+    its low and high role and its two end labels, which are the canonical ones: a carrier is refused a custom label at its trace), so the identity digest of a problem is the one it
+    always had. ELEGANCE-DEBT[axis-key] #646: retires at step 5 of the flip of the consumers (U9b), where the key is computed from the mesh alone and its digest moves once.
+    """
+    edges = np.ascontiguousarray(mesh.edges_along(axis))
+    roles = mesh.domain.roles
+    if coord is not CoordSystem.CARTESIAN:
+        return ("RadialAxisMesh", edges.tobytes(), _RADIAL_CHART[coord], roles[Face(axis, +1)], roles.get(Face(axis, -1)), "outer")
+    return ("AxisMesh", edges.tobytes(), roles[Face(axis, -1)], roles[Face(axis, +1)], "min", "max")
 
 
 class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, regions, xsfield, digest, hub
     r"""Method-agnostic mesh + materials carrier.
 
-    Axis-primary (C5.1, #225): the canonical spatial representation is
-    :attr:`axes` — a tuple of :class:`~orpheus.mesh.axis.Axis1D`
-    — from which all shape metadata derives.  Constructed either from a
-    legacy :class:`~orpheus.mesh.structured.Mesh1D` /
-    :class:`~orpheus.mesh.structured.Mesh2D` (converted to axes once at the
-    inbound boundary; the legacy object is retained as :attr:`mesh` for
-    the consumers still reading through it) or axis-natively via
-    :meth:`from_axes`.
+    The carrier holds one :class:`~orpheus.mesh.structured.StructuredMesh` (its domain, its cells and the measures of its cells) and reads nothing else of the geometry: the
+    shape, the volumes, the widths, the coordinate word, the face roles and the material of each cell are read off it. The material map of the carrier IS the mesh's
+    :attr:`~orpheus.mesh.structured.StructuredMesh.cell_materials`, the same array and not a copy. The constructor takes the mesh through
+    :func:`~orpheus.mesh.legacy_adapter.structured_of` once (an old :class:`~orpheus.mesh.structured.Mesh1D` /
+    :class:`~orpheus.mesh.structured.Mesh2D` is upgraded to the structured mesh over the coarsest domain that carries it; a structured mesh is held as it is), and the
+    classmethods that promote a carrier pass the held mesh on.
 
     Parameters
     ----------
-    mesh : Mesh1D or Mesh2D
-        Base geometry.  Its material assignment (``mat_ids`` on
-        :class:`Mesh1D`, ``mat_map`` on :class:`Mesh2D`) keys into
-        ``materials``.
+    mesh : StructuredMesh, Mesh1D or Mesh2D
+        Base geometry. Its cell materials key into ``materials``.
     materials : Materials or mapping of material id to Mixture
         The stage-1 declaration (a bare ``{id: Mixture}`` dict is parsed
         into :class:`~orpheus.data.materials.Materials` at this
@@ -152,16 +150,17 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
 
     Attributes
     ----------
-    mesh : Mesh1D or Mesh2D or None
-        Inbound provenance / legacy adapter (``None`` for axis-native
-        d≥3 meshes).
-    axes : tuple of Axis1D
-        Canonical spatial representation.
+    structured : StructuredMesh
+        The mesh the carrier reads.
+    mesh : object
+        The mesh the carrier was given, as it was given (``None`` for a carrier of three or more axes built from an axis tuple).
+        ELEGANCE-DEBT[given-mesh] #646: an interim for the readers that still read the old members off it; retires at step 5 of the flip of the
+        consumers (U9b), where the member is the structured mesh and :attr:`structured` goes. No code of the carrier reads it.
     materials : Materials
         The stage-1 declaration (parsed at construction; single source
         of truth — its mapping surface serves every dict-shaped read).
     mat_map : np.ndarray
-        Material-id assignment, shape :attr:`spatial_shape`.
+        Material-id assignment, shape :attr:`spatial_shape`: the mesh's ``cell_materials``.
     ng : int
         Number of energy groups, derived from materials and validated
         for consistency.
@@ -169,127 +168,70 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
 
     def __init__(
         self,
-        mesh: Mesh1D | Mesh2D,
+        mesh: object,
         materials: "Materials | Mapping[int, Mixture]",
         sigma_t_cell: np.ndarray | None = None,
     ) -> None:
-        # Legacy inbound surface (C5.1 axis-primary inversion, #225):
-        # convert the Mesh1D / Mesh2D declaration to the canonical axis
-        # tuple ONCE at the boundary, extract the material assignment the
-        # axes cannot carry (``mat_ids`` on Mesh1D, ``mat_map`` on
-        # Mesh2D), and run the same data-construction body as
-        # :meth:`from_axes`.
-        self._init_data(
-            axes=axes_from_legacy_mesh(mesh),
-            mesh=mesh,
-            mat_map=mesh.mat_ids if isinstance(mesh, Mesh1D) else mesh.mat_map,
-            materials=materials,
-            sigma_t_cell=sigma_t_cell,
-        )
+        self._init_data(structured=structured_of(mesh), given=mesh, materials=materials, sigma_t_cell=sigma_t_cell)
 
     def _init_data(
         self,
         *,
-        axes: tuple[Axis1D, ...],
-        mesh: Mesh1D | Mesh2D | None,
-        mat_map: np.ndarray | None,
+        structured: StructuredMesh,
+        given: object,
         materials: "Materials | Mapping[int, Mixture]",
         sigma_t_cell: np.ndarray | None = None,
     ) -> None:
-        r"""The ONE data-construction body both surfaces funnel into.
+        r"""The ONE data-construction body every surface funnels into.
 
-        Subclasses (``SNProblem``) call this from their own ``_init_core``
-        to populate the method-agnostic data block, then layer their
-        behavior (quadrature, sweep stencil, boundary trace) on top.
-        Every line here is bit-for-bit the data block formerly inlined
-        in ``SNProblem._init_core`` (C5.1) — the split is a pure
-        relocation, not a semantic change.
+        Subclasses (``SNProblem``, ``DiffusionMesh``) call this from their own ``_init_core`` to populate the method-agnostic data block, then layer their behavior
+        (quadrature, sweep stencil, boundary trace) on top. ``structured`` is the mesh the carrier reads; ``given`` is the object the constructor was given, held only
+        to be returned by :attr:`mesh`.
         """
-        # ``materials`` is REQUIRED: a MaterialMesh without materials has
-        # no ``ng`` and no XS field — an illegal state (coding-elegance
-        # Pattern 4).  Parsed at THIS boundary into the stage-1
-        # :class:`~orpheus.data.materials.Materials` declaration (un-weld
-        # arc, R20/R21): a bare ``{id: Mixture}`` dict is admitted and
-        # normalized once; downstream the type is ``Materials`` (its
-        # mapping surface keeps every existing read working). The single
-        # source of truth for the declaration lives here; every operator
-        # reads materials + ``ng`` from the mesh, not from a parallel
-        # argument.
-        self.mesh = mesh
+        refuse_curvilinear_2d(structured)
+        self._structured: StructuredMesh = structured
+        self._given_mesh = given
+        # ``materials`` is REQUIRED: a MaterialMesh without materials has no ``ng`` and no XS field, an illegal state; it is parsed at THIS boundary into the stage-1
+        # :class:`~orpheus.data.materials.Materials` declaration (a bare ``{id: Mixture}`` dict is admitted and normalized once).
         self.materials: "Materials" = Materials.of(materials)
-        # The axis tuple is the PRIMARY representation (C5.1): stored
-        # verbatim — never round-tripped through a legacy mesh and
-        # re-derived — it is the canonical dim-agnostic ground truth for
-        # spatial_shape / coord / axis_widths.
-        self.axes: tuple[Axis1D, ...] = tuple(axes)
-        # ``np.diff(edges)`` is bitwise identical to the legacy spellings
-        # it replaces (``Mesh1D.widths`` / ``Mesh2D.dx`` / ``Mesh2D.dy``).
-        # ``axis_widths`` is THE single spelling of per-axis cell widths,
-        # positional-by-axis.
-        self.axis_widths: tuple[np.ndarray, ...] = tuple(
-            np.diff(ax.edges) for ax in self.axes
-        )
-        # Material assignment: the one construction payload the axes do
-        # not carry. ``None`` (axis-native default) → single material
-        # with id 0; shape MUST match spatial_shape (parse, don't
-        # validate downstream).
-        if mat_map is None:
-            mat_map = np.zeros(self.spatial_shape, dtype=int)
-        else:
-            mat_map = np.asarray(mat_map, dtype=int)
-            if mat_map.shape != self.spatial_shape:
-                raise ValueError(
-                    f"MaterialMesh: mat_map shape {mat_map.shape} must "
-                    f"match spatial_shape={self.spatial_shape}"
-                )
-        self.mat_map: np.ndarray = mat_map
-        # Cell volumes / radial face areas stay dataclass-owned while the
-        # adapter is present (preserves the Mesh1D curvilinear formulas +
-        # the stored equal-volume cell measures bit-identically).
-        # Axis-native (mesh-less, d≥3 — all-Cartesian by construction):
-        # the cell volume is the tensor-product cell measure, the
-        # iterated outer product of the per-axis widths. 2-D per-face
-        # areas have a different shape and feed no matvec caller — None.
-        if mesh is not None:
-            self._volumes: np.ndarray = mesh.volumes
-            # The type carries the dimensionality fact the old ``ndim == 1``
-            # int-guard only implied: per-face areas exist on Mesh1D only.
-            self._areas: np.ndarray | None = (
-                mesh.areas if isinstance(mesh, Mesh1D) else None
-            )
-        else:
-            self._volumes = reduce(np.multiply.outer, self.axis_widths)
-            self._areas = None
-        # ``nx`` = spatial_shape[0] sugar.
-        self.nx: int = self.spatial_shape[0]
-        # The whole-mesh coordinate system derives from the axes
-        # (multi-axis tuples are all-Cartesian by construction).
-        self.coord: "CoordSystem" = _axis_coord_system(self.axes)
+        # ``np.diff(edges)`` is bitwise identical to the spellings it replaced; ``axis_widths`` is THE single spelling of per-axis cell widths, positional-by-axis.
+        self.axis_widths: tuple[np.ndarray, ...] = tuple(structured.widths_along(a) for a in range(structured.ndim))
+        self.nx: int = structured.shape[0]
+        # The coordinate word is read once, here, and held for the life of the carrier: a read of it on the hot path (the sweep reads it thousands of times a solve) is the carrier's.
+        self.coord: CoordSystem = coordinate_word(structured.domain)
 
-        # ── Materials consistency validation (Issue #197 PR-TYPED-0) ──
-        # Two checks at construction time:
-        #   (1) every material id used in ``mat_map`` must have an entry
-        #       in ``materials`` — otherwise downstream code would key
-        #       into an undefined material.
-        #   (2) all materials must agree on ``ng`` — one uniform group
-        #       structure; heterogeneous ``ng`` is a homogenization-step
-        #       concern that must precede method-mesh construction.
-        # Both surface at construction, NOT lazily — the failure mode
-        # (operators built on a bad mesh) is action-at-a-distance
-        # otherwise.
+        # Materials consistency validation (Issue #197 PR-TYPED-0), at construction and not lazily: (1) every material id of the cells has an entry in ``materials``;
+        # (2) all materials agree on ``ng`` (heterogeneous ``ng`` is a homogenization-step concern that must precede method-mesh construction).
         self._validate_materials()
-        # The per-cell total cross section is a DATUM of the Problem
-        # (consumers campaign step 2, O-5/O-6, 2026-09-13): derived from the
-        # materials by default, REPLACED by :meth:`with_cross_sections` — one
-        # field, always present (no ``None``-valued override a consumer could
-        # branch on).  It enters :attr:`_identity_key` and NOT
-        # :attr:`_contractibility_key`: a depletion step is another Problem
-        # on the SAME phase space.  Layout: the principled ``(ng, *spatial)``
-        # every per-cell view uses (#196 PR-INDEX-3).
+        # The per-cell total cross section is a DATUM of the Problem (consumers campaign step 2, O-5/O-6, 2026-09-13): derived from the materials by default, REPLACED by
+        # :meth:`with_cross_sections` — one field, always present. It enters :attr:`_identity_key` and NOT :attr:`_contractibility_key`: a depletion step is another Problem
+        # on the SAME phase space. Layout: the principled ``(ng, *spatial)`` every per-cell view uses (#196 PR-INDEX-3).
         self.sigma_t_cell: np.ndarray = self._admit_sigma_t_cell(sigma_t_cell)
-        # Trigger ``ng`` property's consistency check eagerly so
-        # mismatched-ng materials raise at construction time.
-        _ = self.ng
+        _ = self.ng  # trigger the consistency check of ``ng`` eagerly
+
+    @property
+    def structured(self) -> StructuredMesh:
+        """The mesh this carrier reads."""
+        return self._structured
+
+    @property
+    def mesh(self) -> object:
+        """The mesh this carrier was given, as it was given (see the class docstring: an interim that retires with the old mesh classes)."""
+        return self._given_mesh
+
+    @property
+    def mat_map(self) -> np.ndarray:
+        """The material id of every cell, shape :attr:`spatial_shape`: the mesh's ``cell_materials`` itself."""
+        return self._structured.cell_materials
+
+    @functools.cached_property
+    def axes(self) -> tuple:
+        """The axis tuple this carrier's mesh describes, derived on first read.
+
+        ELEGANCE-DEBT[axes-derived] #646: an interim for the readers that still take an axis tuple (``scheme.moment_axis``, ``scheme.trial_space`` and the tests that pass
+        them); retires at step 5 of the flip of the consumers (U9b), when those take the mesh. No code of the carrier reads it.
+        """
+        return axes_of_structured(self._structured)
 
     # NOTE: a GENERAL axis-native ``MaterialMesh.from_axes`` (arbitrary
     # cell count / coordinate system) is still intentionally NOT provided.
@@ -405,20 +347,17 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         Same generating geometry, material assignment and materials — so
         :meth:`same_phase_space` holds and fields pair — with another
         identity (the datum enters :attr:`_identity_key`).  The base spelling
-        covers a legacy-mesh-built hub; subclasses re-spell it through their
+        covers the material mesh itself; subclasses re-spell it through their
         own constructors (:meth:`SNProblem.with_cross_sections`).
         """
-        if self.mesh is None:
-            raise NotImplementedError(
-                f"{type(self).__name__}.with_cross_sections needs the legacy "
-                f"mesh surface or a subclass re-spelling."
-            )
-        return type(self)(self.mesh, self.materials, sigma_t_cell=sigma_t_cell)
+        obj = type(self).__new__(type(self))
+        obj._init_data(structured=self._structured, given=self._given_mesh, materials=self.materials, sigma_t_cell=sigma_t_cell)
+        return obj
 
     @cached_property
     def _contractibility_key(self) -> tuple:
         return (
-            tuple(_axis_key(ax) for ax in self.axes),
+            tuple(_axis_key(self._structured, self.coord, a) for a in range(self.ndim)),
             (self.mat_map.shape, np.ascontiguousarray(self.mat_map).tobytes()),
             tuple((int(i), self.materials[i].content_digest) for i in sorted(self.materials.ids)),
         )
@@ -505,8 +444,8 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
 
     @property
     def volumes(self) -> np.ndarray:
-        """Cell volumes, shape ``spatial_shape`` (rank ``ndim``)."""
-        return self._volumes
+        """Cell volumes, shape ``spatial_shape`` (rank ``ndim``): the mesh's stored measures."""
+        return self._structured.volumes
 
     @cached_property
     def cells_by_material(self) -> dict[int, tuple[np.ndarray, ...]]:
@@ -654,99 +593,60 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
     def volume_measure(self):
         r"""Cell-volume :class:`~orpheus.numerics.measure.DiscreteMeasure`.
 
-        The natural integration measure :math:`\mu_V = \sum_i V_i\,
-        \delta_{c_i}` for volume-integrated rates (keff
-        production/absorption; the flux·volume weighting of
-        homogenization).  Consumers read THIS property, not
-        ``mesh.mesh.volume_measure`` — the legacy mesh adapter is a
-        construction provenance detail, not a data path.
-
-        Delegates to the legacy dataclass's measure while the adapter is
-        present (bit-identity: same atoms, same construction — including
-        the stored equal-volume cell measures and the curvilinear
-        volume formulas the dataclass owns).  Axis-native
-        (``self.mesh is None``, d≥3): the rank-d analogue — atoms are the
-        cell-centre tuples ordered with ``np.meshgrid(..., indexing='ij')``
-        (the same layout ``volumes.ravel()`` exposes), weights the
-        flattened cell volumes.
+        The natural integration measure :math:`\mu_V = \sum_i V_i\,\delta_{c_i}` for volume-integrated rates (keff production/absorption; the flux·volume weighting
+        of homogenization): the mesh's own, atoms at the cell centres in C order, weights the stored cell volumes.
         """
-        if self.mesh is not None:
-            return self.mesh.volume_measure
-        from orpheus.numerics.measure import DiscreteMeasure
-        centers = [0.5 * (ax.edges[:-1] + ax.edges[1:]) for ax in self.axes]
-        grids = np.meshgrid(*centers, indexing="ij")
-        nodes = np.stack([g.ravel() for g in grids], axis=-1)
-        return DiscreteMeasure(
-            nodes=nodes,
-            weights=self.volumes.ravel(),
-            support=RealSpace(self.ndim),
-        )
+        return self._structured.volume_measure
 
     @property
     def areas(self) -> np.ndarray:
         """Face areas at each radial edge, shape (nx+1,) (1-D meshes).
 
-        Sourced from :attr:`Mesh1D.areas`.  Cartesian slab returns an
-        array of ones; cylinder returns :math:`2\\pi r`; sphere returns
-        :math:`4\\pi r^2`.
+        Cartesian slab returns an array of ones; cylinder returns :math:`2\\pi r`; sphere returns :math:`4\\pi r^2` (the mesh's
+        :attr:`~orpheus.mesh.structured.StructuredMesh.areas`).
 
         Raises
         ------
         AttributeError
-            If the carrier holds no per-face areas — two DISTINCT arms,
-            each naming its own case (S7 G7.2; pre-repair one message
-            claimed "2-D meshes" for both, false on one): the 2-D legacy
-            mesh (areas live on the ``Mesh2D``) and the d≥3 axis-native
-            carrier (no legacy mesh at all). ``mesh is None`` has ONE
-            meaning — the d≥3 axis-native carrier: every d≤2 constructor
-            carries a mesh (``tests/gates/transport/test_material_mesh_admission.py``
-            pins the theorem). Until the CS4c coda a third arm served the
-            mesh-less infinite-medium 1-cell carrier that shared the
-            sentinel (S7 G7.3 discriminated the two by ``ndim``); that
-            carrier retired with its factory, 2026-09-08.
+            If the carrier is of two or more axes: the face areas of a product mesh are not built (the area of a face is read on a body of one axis).
         """
-        if self._areas is None:
-            if self.mesh is None:
-                raise AttributeError(
-                    f"MaterialMesh.areas: the {self.ndim}-D axis-native "
-                    "carrier holds no per-face areas (radial face areas "
-                    "are a Mesh1D curvilinear concept; no matvec "
-                    "consumes Cartesian face areas today)."
-                )
+        if self.ndim == 2:
             raise AttributeError(
-                "MaterialMesh.areas is not defined for 2-D meshes; "
-                "face-area data lives in the underlying Mesh2D directly."
+                "MaterialMesh.areas is not defined for 2-D meshes: the area of a face is read on a body of one axis "
+                "(the face measures of a product mesh are not built)."
             )
-        return self._areas
+        if self.ndim != 1:
+            raise AttributeError(
+                f"MaterialMesh.areas is not defined for the axis-native carrier of {self.ndim} axes: the area of a face is read on a body of one axis "
+                "(the face measures of a product mesh are not built)."
+            )
+        return self._structured.areas
 
     @property
     def face_roles(self) -> "Mapping[Face, FaceRole]":
         r"""The role of every boundary face, keyed by face name, inner face first: a deck or an ``int`` tag.
 
         The carrier's face inventory for :func:`~orpheus.transport.boundary_conditions.bind`
-        (:class:`~orpheus.transport.boundary_conditions.BoundaryCarrier`). It is ``roles_of_axes(self.axes)``, the ONE reader of the
-        axes' roles (public since slice S1; there is no second reader): :func:`~orpheus.mesh.axis.face_labels` names the faces that
-        carry a trace, and this adds the one role a trace inventory omits, the inner tag of a hollow radial axis (#511).
+        (:class:`~orpheus.transport.boundary_conditions.BoundaryCarrier`): the roles of the mesh's domain, the inner tag of a hollow radial body included (#511: it carries
+        no trace).
         """
-        return roles_of_axes(self.axes)
+        return self._structured.domain.roles
 
     @property
     def symmetry(self) -> "Symmetries":
         r"""The colouring symmetry of this carrier: the group of the geometry's regions and end roles, read from the cell edges.
 
-        One :class:`~orpheus.mesh.axis.AxisMesh` (Cartesian) passes its cell edges and the ``mat_map`` values, raw, to
-        :func:`~orpheus.geometry.colouring.colouring_symmetry`, which merges adjacent cells of one material itself; that merge is why
-        a mesh and the geometry it refines give one group whatever the cell partition. A :class:`~orpheus.mesh.axis.RadialAxisMesh`
-        passes the same data and gets the radial identity (a curved chart has no mirror in the group). A tuple of two or more axes
-        has no computed group.
+        A body of one axis passes its cell edges and the cell materials, raw, to :func:`~orpheus.geometry.colouring.colouring_symmetry`, which merges adjacent cells of one
+        material itself; that merge is why a mesh and the geometry it refines give one group whatever the cell partition. A radial body gets the radial identity (a curved chart
+        has no mirror in the group). A mesh of two or more axes has no computed group.
 
         SCOPE-BOUNDARY[guard] machinery: the wallpaper-group search over a cell's isometries (a computed group for a multi-axis carrier).
         ruling: the specification ``wave2_boundary_carve.md`` section 2.2, approved by the user 2026-10-23 (the answer is typed pessimistic).
         revisit: #658, the 2-D colouring group.
         """
-        if len(self.axes) != 1:
+        if self.ndim != 1:
             return UncomputedSymmetries(type(self).__name__)
-        edges = np.asarray(self.axes[0].edges, dtype=float)
+        edges = np.asarray(self._structured.edges_along(0), dtype=float)
         roles = tuple(self.face_roles.values())
         return colouring_symmetry(
             self.coord, (float(edges[0]), float(edges[-1])), edges.tolist(), [int(i) for i in np.asarray(self.mat_map).ravel()], roles[0], roles[-1],
@@ -758,26 +658,36 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         Computable from the carrier alone, before any method space exists, so the site-level admission of a face with no trace slot
         (a hollow body's inner face) needs nothing the method has not built yet.
         """
-        return FaceSite(face, self.orbit_space, box_of_axes(self.axes))
+        return FaceSite(face, self.orbit_space, self._structured.domain.box)
+
+    @property
+    def face_labels(self) -> "tuple[Face, ...]":
+        r"""Canonical boundary-face inventory: the faces that carry a trace (:func:`~orpheus.transport.phase_spaces.trace_face_labels`).
+
+        Cartesian 1-D returns 2 labels; spherical / cylindrical 1-D returns 1 label (the pole is NOT a face); 2-D Cartesian returns 4 labels; 3-D Cartesian 6.
+        The iteration order is the canonical concatenation order for :meth:`AngularFlux.to_flat` (C3) and the canonical iteration order for
+        :attr:`AngularBoundaryFlux.face_buffers` (C4).
+        """
+        return trace_face_labels(self._structured)
+
+    def face_shape(self, face: "Face") -> tuple[int, ...]:
+        r"""Spatial shape of the boundary face ``face``.
+
+        The face lies in the codimension-1 hyperplane spanned by the axes other than ``face.axis``; its shape is the per-axis cell count of those axes in axis-index order.
+        """
+        return tuple(n for a, n in enumerate(self._structured.shape) if a != face.axis)
 
     @property
     def ndim(self) -> int:
-        """Number of spatial dimensions; equals ``len(self.axes)``."""
-        return len(self.axes)
+        """Number of spatial dimensions."""
+        return self._structured.ndim
 
-    @functools.cached_property
+    @property
     def orbit_space(self) -> "FlatQuotient":
-        r"""The orbit space the mesh's faces are points of: :math:`\mathbb{R}^3` modulo the group of :attr:`coord` in :attr:`ndim`
-        dimensions (:func:`~orpheus.geometry.domain.orbit_space_of`, the one place that quotient is formed). Its section is the frame of every face
-        (:meth:`~orpheus.geometry.spatial_group.Section.normal`), which the trace reads through
-        :attr:`FaceSpec.space <orpheus.numerics.trace.FaceSpec.space>`.
-
-        SCOPE-BOUNDARY[face-adapter] the orbit space is derived here from the coordinate word and the dimension, once per mesh.
-        machinery: the carrier posed on a :class:`~orpheus.geometry.domain.Domain`, whose quotient it then reads
-        ruling: the orchestrator, 2026-12-18 (``.claude/plans/ontology_w6_spec.md`` section 6.9), on the condition that no row of the done-when script of the specification rises; ``orbit_space_of`` is the one door from a coordinate word and a dimension to an orbit space
-        revisit: when the meshes are posed on a domain
+        r"""The orbit space the mesh's faces are points of: the quotient of the mesh's domain. Its section is the frame of every face
+        (:meth:`~orpheus.geometry.spatial_group.Section.normal`), which the trace reads through :attr:`FaceSpec.space <orpheus.numerics.trace.FaceSpec.space>`.
         """
-        return orbit_space_of(self.coord, self.ndim)
+        return self._structured.domain.quotient
 
     @property
     def spatial_shape(self) -> tuple[int, ...]:
@@ -787,7 +697,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         shape reader (typed-field factories, pack convention, sweep DAG)
         reads from here. ``self.nx`` is sugar for ``spatial_shape[0]``.
         """
-        return _axis_spatial_shape(self.axes)
+        return self._structured.shape
 
     # ── Macroscopic XS field ──────────────────────────────────────────
 

@@ -95,10 +95,10 @@ import numpy as np
 
 from orpheus.diffusion.boundary_realizer import DIFFUSION_REALIZERS
 from orpheus.diffusion.method_space import DiffusionMethodSpace
-from orpheus.mesh import Mesh1D, Mesh2D
+from orpheus.mesh.legacy_adapter import structured_of
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.transport.boundary_conditions import BoundaryConditions, bind
 from orpheus.transport.method import MethodMesh, TransportMethod, realize_boundary
-from orpheus.mesh import axes_from_legacy_mesh
 from orpheus.transport import phase_spaces
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.geometry.face import Face
@@ -113,7 +113,6 @@ if TYPE_CHECKING:
     from orpheus.numerics.operator import LinearOperator
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.space import TensorSpace
-    from orpheus.mesh import Axis1D
     from orpheus.transport.boundary_conditions import Binding, BoundaryCondition, RealizerTable
 
 
@@ -169,20 +168,16 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
 
     def __init__(
         self,
-        mesh: Mesh1D | Mesh2D,
+        mesh: object,
         materials: "Materials | Mapping[int, Mixture]",
         sigma_t_cell: np.ndarray | None = None,
         *,
         boundary_conditions: "BoundaryConditions | Mapping[int, BoundaryCondition]" = BoundaryConditions.empty(),
     ) -> None:
-        # The legacy inbound surface (MaterialMesh parity): convert the
-        # mesh declaration to the canonical axis tuple ONCE, extract the
-        # material assignment, and run the one construction body the
-        # promotion path shares.
+        # The mesh is taken through the one door, once (MaterialMesh parity); the object given is held, to be returned by ``mesh``.
         self._init_core(
-            axes=axes_from_legacy_mesh(mesh),
-            mesh=mesh,
-            mat_map=mesh.mat_ids if isinstance(mesh, Mesh1D) else mesh.mat_map,
+            structured=structured_of(mesh),
+            given=mesh,
             materials=materials,
             sigma_t_cell=sigma_t_cell,
             boundary_conditions=boundary_conditions,
@@ -191,9 +186,8 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
     def _init_core(
         self,
         *,
-        axes: "tuple[Axis1D, ...]",
-        mesh: Mesh1D | Mesh2D | None,
-        mat_map: np.ndarray | None,
+        structured: StructuredMesh,
+        given: object,
         materials: "Materials | Mapping[int, Mixture]",
         sigma_t_cell: np.ndarray | None = None,
         boundary_conditions: "BoundaryConditions | Mapping[int, BoundaryCondition]",
@@ -205,10 +199,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
         gates → trace → binding → realized boundary operators.
         """
         # ── Method-agnostic DATA block → MaterialMesh base ──
-        MaterialMesh._init_data(
-            self, axes=axes, mesh=mesh, mat_map=mat_map, materials=materials,
-            sigma_t_cell=sigma_t_cell,
-        )
+        MaterialMesh._init_data(self, structured=structured, given=given, materials=materials, sigma_t_cell=sigma_t_cell)
 
         # ── Diffusion method layer (BEHAVIOR atop the data) ──
         # Admission gates — the phase space's own contract, fired at
@@ -221,13 +212,6 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
                 f"diffusion stencil is a deliberate extension seam, not "
                 f"a broadcast."
             )
-        # ``self.mesh`` is a ``Mesh1D`` here: every d≤2 constructor carries
-        # a mesh (``mesh is None`` means d≥3, refused one gate above). The
-        # mesh-less infinite-medium 1-cell carrier a second gate once
-        # refused here retired at the CS4c coda (2026-09-08); that arm had
-        # no reachable input — the ``ndim`` gate fired first on every
-        # mesh-less carrier the tree can build.
-
         # The scalar boundary-trace space (its rule: the traced faces and
         # each face's area as the trace metric) is phase_spaces'.
         self._scalar_trace = phase_spaces.scalar_trace_space(self)
@@ -255,7 +239,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
         (``SNProblem.from_material_mesh`` parity) — and the natural
         consumer of cross-section homogenization: a homogenized
         :class:`MaterialMesh` promotes here to re-solve the coarsened
-        problem in diffusion theory. The axes carry only the TAGS; the
+        problem in diffusion theory. The mesh's faces carry only the TAGS; the
         CONDITIONS they name are the method's input, given by
         ``boundary_conditions``. ``None`` (the default) means "the carrier's
         own": a carrier that has a binding (an
@@ -263,9 +247,8 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
         passes its ``binding.declared``, so its conditions are re-read by the
         diffusion table; any other carrier gets the empty set (every tag then
         raises ``UnboundTagError``, a tagged carrier must say what its tags
-        mean). An explicit value always wins. The axes / mesh / mat_map /
-        materials pass through verbatim; ``_init_core`` re-derives the data
-        block bit-identically from them.
+        mean). An explicit value always wins. The mesh (and the object
+        it was given) and the materials pass through verbatim.
 
         An :class:`~orpheus.sn.problem.SNProblem` promotes directly (it IS a
         MaterialMesh) — the DSA construction path (#2): the diffusion
@@ -279,9 +262,8 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
             boundary_conditions = material_mesh.binding.declared if isinstance(material_mesh, TransportMethod) else BoundaryConditions.empty()
         obj = cls.__new__(cls)
         obj._init_core(
-            axes=material_mesh.axes,
-            mesh=material_mesh.mesh,
-            mat_map=material_mesh.mat_map,
+            structured=material_mesh.structured,
+            given=material_mesh._given_mesh,
             materials=material_mesh.materials,
             sigma_t_cell=material_mesh.sigma_t_cell,
             boundary_conditions=boundary_conditions,
@@ -320,8 +302,9 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
         :meth:`SNProblem.with_cross_sections <orpheus.sn.problem.SNProblem.with_cross_sections>` does: the base
         spelling re-runs the constructor without them, and a carrier whose tags are unbound is refused.
         """
-        assert self.mesh is not None  # the 1-D gate of ``_init_core`` refused every carrier without a mesh (type narrowing, not a guard)  # noqa: S101
-        return type(self)(self.mesh, self.materials, sigma_t_cell=sigma_t_cell, **self._respelling_keywords())
+        obj = type(self).__new__(type(self))
+        obj._init_core(structured=self._structured, given=self._given_mesh, materials=self.materials, sigma_t_cell=sigma_t_cell, **self._respelling_keywords())
+        return obj
 
     # ── identity: the declared conditions are part of the phase space ──
     # The key is :class:`~orpheus.transport.method.MethodMesh`'s (the material mesh's key plus the declared CONDITIONS in tag
@@ -337,7 +320,7 @@ class DiffusionMesh(MethodMesh):  # concept: hub | role: arm | kind: element
         Built once at construction from the mesh's own axis data
         (``SNProblem.angular_trace`` locus parity, quadrature-free):
         the face inventory from
-        :func:`~orpheus.mesh.axis.face_labels`, each face's
+        :attr:`~orpheus.transport.mesh.material_mesh.MaterialMesh.face_labels`, each face's
         surface measure from :attr:`~MaterialMesh.areas` as the trace
         metric. Consumed by the scalar trace family
         (:class:`~orpheus.transport.fields.scalar_boundary_flux.ScalarBoundaryFlux`

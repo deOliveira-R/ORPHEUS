@@ -101,7 +101,8 @@ from functools import cached_property
 from typing import TYPE_CHECKING, ClassVar, Generic, Protocol, TypeVar, runtime_checkable
 
 from orpheus.geometry.domain import orbit_space_of
-from orpheus.mesh import Mesh1D, axes_from_legacy_mesh, box_of_axes, face_labels
+from orpheus.mesh import Mesh1D, axes_from_legacy_mesh, box_of_axes
+from orpheus.mesh import face_labels as _axis_face_labels
 from orpheus.transport.boundary_conditions import FaceSite, bind
 from orpheus.transport.mesh.material_mesh import MaterialMesh, conditions_key
 
@@ -138,7 +139,7 @@ class TransportMethod(Protocol[OpT_co]):  # concept: hub | role: interface | kin
 
     The members are exactly what the two witnesses expose generically:
 
-    * :attr:`axes`, :attr:`binding`, :attr:`boundary_realizers`, :meth:`realize_boundary_role` and :meth:`face_site`, consumed by
+    * :attr:`face_labels`, :attr:`binding`, :attr:`boundary_realizers`, :meth:`realize_boundary_role` and :meth:`face_site`, consumed by
       the shared :func:`realize_boundary` body;
     * :attr:`bc`, the realized-operator table every method-mesh ends up with.
 
@@ -148,9 +149,13 @@ class TransportMethod(Protocol[OpT_co]):  # concept: hub | role: interface | kin
     genuinely method-generic consumer; do NOT convert the witnesses' caching to appease the checker today.
     """
 
-    #: Canonical spatial representation (the :class:`MaterialMesh` data block): one :class:`~orpheus.mesh.axis.Axis1D` per
-    #: dimension, each carrying its endpoints' ROLES (a deck, or an integer tag).
-    axes: tuple["Axis1D", ...]
+    @property
+    def face_labels(self) -> "tuple[Face, ...]":
+        """The faces that carry a trace, in the canonical order of the trace's summands: the faces :func:`realize_boundary` builds an operator for.
+
+        The faces of the binding that are not among them (the inner face of a hollow radial body, a tag with no trace) meet the realizer table at the site level only.
+        """
+        ...
 
     #: The declared exterior conditions joined to this carrier's faces: ``decks`` (faces glued to a partner or a mirror
     #: plane), ``tags`` (faces facing the exterior), the ``declared`` conditions and the carrier's colouring symmetry.
@@ -249,6 +254,11 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
         self.binding = bind(mesh, conditions)
         self.bc = realize_boundary(self)
 
+    @property
+    def face_labels(self) -> "tuple[Face, ...]":
+        """The faces that carry a trace, read from the axes."""
+        return _axis_face_labels(self.axes)
+
     def face_site(self, face: "Face") -> FaceSite:
         """Where ``face`` sits: the face, the orbit space the mesh's coordinate system poses and the box of its axes (the table's site key)."""
         return FaceSite(face, orbit_space_of(self.mesh.coord, len(self.axes)), box_of_axes(self.axes))
@@ -265,7 +275,7 @@ def realize_boundary(method: "TransportMethod[OpT]") -> "dict[Face, OpT]":
 
     1. the declaration is the face's deck if it is glued, else the condition its tag is bound to
        (``binding.condition_of(face)``);
-    2. a face with a trace slot (a member of ``face_labels(method.axes)``) is realized through the method's
+    2. a face with a trace slot (a member of ``method.face_labels``) is realized through the method's
        :meth:`~TransportMethod.realize_boundary_role`, whose table call admits first and raises
        :class:`~orpheus.transport.boundary_conditions.BoundaryRefused` iff refused;
     3. a face with no trace slot (the inner face of a hollow radial body: a tag, with no inner-surface trace) has nothing to
@@ -286,7 +296,7 @@ def realize_boundary(method: "TransportMethod[OpT]") -> "dict[Face, OpT]":
         A declaration the method's table does not admit on its face (the refusal carries the admission and the face).
     """
     table, binding = method.boundary_realizers, method.binding
-    traced = set(face_labels(method.axes))
+    traced = set(method.face_labels)
     realized: dict[Face, OpT] = {}
     for face in binding.faces:
         declared = binding.decks[face] if face in binding.decks else binding.condition_of(face)

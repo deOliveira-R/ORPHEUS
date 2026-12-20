@@ -601,7 +601,7 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
         # Each coarse cell is a contiguous union of fine cells, so the coarse mesh
         # must share the fine mesh's outer boundary on every axis.
         for axis in range(fine.ndim):
-            fine_edges = np.asarray(fine.axes[axis].edges, dtype=float)
+            fine_edges = np.asarray(fine.structured.edges_along(axis), dtype=float)
             coarse_edges = np.asarray(trial.edges_per_axis[axis], dtype=float)
             if not (
                 np.isclose(coarse_edges[0], fine_edges[0])

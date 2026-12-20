@@ -39,12 +39,25 @@ from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
 
 if TYPE_CHECKING:
     from orpheus.geometry.face import Face
+    from orpheus.mesh.structured import StructuredMesh
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.quadrature.directional import Quadrature
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
 
-__all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_space", "scalar_trace_space", "trace_faces", "with_face_carrier"]
+__all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_space", "scalar_trace_space", "trace_face_labels", "trace_faces", "with_face_carrier"]
+
+
+def trace_face_labels(mesh: "StructuredMesh") -> "tuple[Face, ...]":
+    r"""The faces of ``mesh`` that carry a trace, axis by axis with the lower face first: the faces of its domain, less the inner face of a radial axis.
+
+    The inner face of a hollow radial body is a tag the domain lists and the trace does not (the radial axis has no inner-surface trace, #511); the pole of a solid radial
+    axis is on a wall of the orbit space and is not a face of the domain at all. A radial axis is one whose orbit volume has an exponent above 1
+    (:meth:`FlatQuotient.axis_volume <orpheus.geometry.manifold.FlatQuotient.axis_volume>`). This is the order of the angular and scalar traces' summands and of the faces of
+    :func:`trace_faces`.
+    """
+    quotient = mesh.domain.quotient
+    return tuple(face for face in mesh.domain.faces if not (face.sign < 0 and quotient.axis_volume(face.axis).exponent > 1))
 
 
 def trace_faces(mesh) -> tuple[FaceSpec, ...]:

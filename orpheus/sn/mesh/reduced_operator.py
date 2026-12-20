@@ -198,15 +198,18 @@ See also
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 
 import numpy as np
 
 from orpheus.geometry.coord import CoordSystem
-from orpheus.mesh import Mesh1D
+from orpheus.geometry.domain import coordinate_word
+from orpheus.mesh.legacy_adapter import structured_of
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.quadrature.directional import Quadrature
+from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.sn.angular.redistribution import (
     AngularRedistribution,
@@ -267,9 +270,12 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     Attributes
     ----------
     mesh :
-        The :class:`~orpheus.mesh.structured.Mesh1D` this operator was
-        built from.  Held by reference; not copied.  **It is also where
-        the chart lives** — see the note below.
+        The mesh this operator was built from, as it was given (held by reference, not copied). The operator reads the
+        :class:`~orpheus.mesh.structured.StructuredMesh` it takes from it through :func:`~orpheus.mesh.legacy_adapter.structured_of` once, at construction
+        (:attr:`structured`), and never reads this member. ELEGANCE-DEBT[given-mesh] #646: retires at step 5 of the flip of the consumers (U9b), where
+        ``mesh`` is the structured mesh and :attr:`structured` goes.
+    structured :
+        The structured mesh the operator reads: the areas, the volumes and (through its domain) the chart. Derived at construction, not an argument.
 
     Note
     ----
@@ -301,7 +307,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     ``coord`` that already pinned the same fact.
     """
 
-    mesh: Mesh1D
+    mesh: object
     angular: AngularRedistribution
     """The angular factor — the dome and the starting direction, produced
     once by :func:`angular_redistribution` and shared with the angular
@@ -320,6 +326,15 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     angular factor. The retired courier
     (``AngularRedistribution.quadrature``, dead 2026-08-29) was the §4ter
     weld: "the class needs the MEASURE and is handed the REDISTRIBUTION"."""
+    structured: StructuredMesh = field(init=False, repr=False, compare=False)
+    _word: CoordSystem = field(init=False, repr=False, compare=False)
+    _areas: np.ndarray = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        self.structured = structured_of(self.mesh)
+        self._areas = self.structured.areas if self.structured.ndim == 1 else np.empty(0)
+        # The chart is read once and held: ``streaming_terms`` asks it per cell and direction.
+        self._word = coordinate_word(self.structured.domain)
 
     # ── The spatial chart — DERIVED, not stored (P4.1b, 2026-08-27) ──
     #
@@ -345,11 +360,10 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
     def face_areas(self) -> np.ndarray:
         r"""Face areas :math:`A_{i\pm1/2}`, ``(nx+1,)`` — the mesh's own.
 
-        One attribute hop: :attr:`Mesh1D.areas` is computed eagerly in
-        ``__post_init__`` (the mesh is frozen), so this is the same array
-        object on every read, not a recompute and not a copy.
+        The structured mesh derives its areas on each read, so the operator reads them once in
+        ``__post_init__`` (the mesh is frozen): the same array object on every read, not a recompute and not a copy.
         """
-        return self.mesh.areas
+        return self._areas
 
     @cached_property
     def delta_A(self) -> np.ndarray:
@@ -367,7 +381,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
         does.  Deriving it here means what later moves is a derivation
         rather than an array.
         """
-        return np.diff(self.mesh.areas)
+        return np.diff(self._areas)
 
     # Issue #236 Step C retired ``tau_mm`` / ``tau_mm_per_level``: the
     # Morel–Montry angular weight is owned by the angular closure
@@ -479,7 +493,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
         """
         # Common per-(cell, direction) volume.
         # mesh.volumes returns shape (N,) for 1-D meshes.
-        volume = float(self.mesh.volumes[cell_idx])
+        volume = float(self.structured.volumes[cell_idx])
 
         # ── ONE body, every chart (P4.1b, 2026-08-27) ────────────────
         #
@@ -514,7 +528,7 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
         # THROUGH the space factor — one typed narrow per packet, both
         # reads off the recovered generator.
         quad = Quadrature.reading_of(self.angular_axis.formed, label=self.angular_axis.label, consumer="streaming_terms")
-        if self.mesh.coord is CoordSystem.CYLINDRICAL:
+        if self._word is CoordSystem.CYLINDRICAL:
             if mu_level_idx is None:
                 raise ValueError(
                     "cylindrical streaming_terms() requires mu_level_idx "
@@ -555,8 +569,19 @@ class ReducedStreamingOperator:  # concept: streaming | role: weld | kind: eleme
 # Factory: slab
 # ═══════════════════════════════════════════════════════════════════════
 
+def _structured_chart(mesh: object, word: CoordSystem, factory: str) -> StructuredMesh:
+    """The structured mesh of ``mesh`` (through the door, once), refused unless it is a body of one axis of the chart ``word``.
+
+    A two-dimensional curvilinear mesh is refused first, by the one door of that refusal."""
+    structured = structured_of(mesh)
+    refuse_curvilinear_2d(structured)
+    if (found := coordinate_word(structured.domain)) is not word:
+        raise ValueError(f"{factory} requires {word.name} mesh, got {found!r}")
+    return structured
+
+
 def slab_streaming(
-    mesh: Mesh1D,
+    mesh: object,
     angular_measure: Quadrature,
 ) -> ReducedStreamingOperator:
     """Build the slab :class:`ReducedStreamingOperator`.
@@ -589,10 +614,7 @@ def slab_streaming(
         <orpheus.numerics.axis.Axis.of_quadrature>`); only ``mu_x`` and
         ``weights`` are read at extraction time.
     """
-    if mesh.coord is not CoordSystem.CARTESIAN:
-        raise ValueError(
-            f"slab_streaming requires CARTESIAN mesh, got {mesh.coord!r}"
-        )
+    _structured_chart(mesh, CoordSystem.CARTESIAN, "slab_streaming")
     return ReducedStreamingOperator(
         mesh=mesh,
         angular=angular_redistribution(angular_measure, CoordSystem.CARTESIAN),
@@ -605,7 +627,7 @@ def slab_streaming(
 # ═══════════════════════════════════════════════════════════════════════
 
 def spherical_streaming(
-    mesh: Mesh1D,
+    mesh: object,
     angular_measure: Quadrature,
 ) -> ReducedStreamingOperator:
     r"""Build the spherical :class:`ReducedStreamingOperator`.
@@ -631,10 +653,7 @@ def spherical_streaming(
     angular_measure :
         Quadrature with ``mu_x``, ``weights``, ``n_ordinates``.
     """
-    if mesh.coord is not CoordSystem.SPHERICAL:
-        raise ValueError(
-            f"spherical_streaming requires SPHERICAL mesh, got {mesh.coord!r}"
-        )
+    _structured_chart(mesh, CoordSystem.SPHERICAL, "spherical_streaming")
 
     # Cell face areas: A_{i+1/2} = 4πr² at each edge — sourced from the
     # mesh, which routes through ``OrbitVolume.at``.
@@ -670,7 +689,7 @@ def spherical_streaming(
 # ═══════════════════════════════════════════════════════════════════════
 
 def cylindrical_streaming(
-    mesh: Mesh1D,
+    mesh: object,
     angular_measure: Quadrature,
 ) -> ReducedStreamingOperator:
     r"""Build the cylindrical :class:`ReducedStreamingOperator`.
@@ -713,11 +732,7 @@ def cylindrical_streaming(
         Quadrature with ``mu_x`` (radial η), ``mu_z`` (axial),
         ``weights``, ``level_indices``.
     """
-    if mesh.coord is not CoordSystem.CYLINDRICAL:
-        raise ValueError(
-            f"cylindrical_streaming requires CYLINDRICAL mesh, "
-            f"got {mesh.coord!r}"
-        )
+    _structured_chart(mesh, CoordSystem.CYLINDRICAL, "cylindrical_streaming")
     # A direct read: the factory takes a ``Quadrature``, whose ``levels`` are
     # derived from its points (None on a rule without polar levels).
     if angular_measure.levels is None:

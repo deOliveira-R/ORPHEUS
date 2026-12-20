@@ -1,0 +1,337 @@
+"""U9b step 1: the carriers read a ``StructuredMesh`` and nothing else.
+
+The carriers are ``MaterialMesh``, ``MaterialXSField``, ``SNProblem``, ``DiffusionMesh`` and the reduced streaming operator. Each constructor takes its mesh through
+``structured_of`` once; from then on the class's own code reads the structured mesh. The rows read the sources by AST (each with a planted control that the scanner
+finds a known violation), and the behaviour at run time: the material read of a carrier IS the mesh's ``cell_materials``; the public ``mesh`` is the object given; the (r, z)
+mesh is refused at every door; ``axes`` is not a member of the method protocol; a slab held as a structured mesh admits the consistent DSA a slab always admitted.
+"""
+
+from __future__ import annotations
+
+import ast
+import pathlib
+
+import numpy as np
+import pytest
+
+pytestmark = pytest.mark.foundation
+
+ROOT = pathlib.Path(__file__).resolve().parents[3] / "orpheus"
+
+#: The modules whose classes are carriers: their own code reads the structured mesh.
+CARRIER_MODULES = (
+    "transport/mesh/material_mesh.py",
+    "transport/mesh/material_xs_field.py",
+    "sn/problem.py",
+    "diffusion/augmented_mesh.py",
+    "sn/mesh/reduced_operator.py",
+)
+OLD_MESH_CLASSES = frozenset({"Mesh1D", "Mesh2D", "AxisMesh", "RadialAxisMesh"})
+
+
+def _tree(relative: str) -> ast.Module:
+    return ast.parse((ROOT / relative).read_text())
+
+
+def _isinstance_on_old_mesh(tree: ast.AST) -> int:
+    """The calls ``isinstance(x, <old mesh class>)`` (a class, or a tuple naming one)."""
+    return sum(
+        1
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Name)
+        and n.func.id == "isinstance"
+        and len(n.args) == 2
+        and any(isinstance(x, ast.Name) and x.id in OLD_MESH_CLASSES for x in ast.walk(n.args[1]))
+    )
+
+
+def _annotations(tree: ast.AST):
+    """Every annotation expression of the tree (arguments, returns, annotated assignments), a string annotation parsed."""
+    for n in ast.walk(tree):
+        found = []
+        if isinstance(n, ast.arg) and n.annotation is not None:
+            found.append(n.annotation)
+        elif isinstance(n, ast.FunctionDef) and n.returns is not None:
+            found.append(n.returns)
+        elif isinstance(n, ast.AnnAssign):
+            found.append(n.annotation)
+        for a in found:
+            if isinstance(a, ast.Constant) and isinstance(a.value, str):
+                try:
+                    a = ast.parse(a.value, mode="eval").body
+                except SyntaxError:
+                    continue
+            yield a
+
+
+def _union_over_old_mesh(tree: ast.AST) -> int:
+    """The annotations that are a union (``A | B`` or ``Union[...]``) with an old mesh class among its members."""
+    count = 0
+    for a in _annotations(tree):
+        names = {x.id for x in ast.walk(a) if isinstance(x, ast.Name)} | {x.attr for x in ast.walk(a) if isinstance(x, ast.Attribute)}
+        is_union = any(isinstance(x, ast.BinOp) and isinstance(x.op, ast.BitOr) for x in ast.walk(a)) or "Union" in names
+        if is_union and names & OLD_MESH_CLASSES:
+            count += 1
+    return count
+
+
+def _stored_material_map(tree: ast.AST) -> int:
+    """The assignments that store a material map on an instance: ``self.mat_map``, ``self._mat_map``, ``self.mat_ids``, ``self._mat_ids`` (a property that returns the mesh's is not one)."""
+    names = {"mat_map", "_mat_map", "mat_ids", "_mat_ids"}
+    count = 0
+    for n in ast.walk(tree):
+        targets = n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, (ast.AnnAssign, ast.AugAssign)) else []
+        count += sum(1 for t in targets if isinstance(t, ast.Attribute) and t.attr in names)
+    return count
+
+
+def _reads_of_the_given_mesh(tree: ast.AST) -> int:
+    """The loads of ``self.mesh`` (the public member that returns the object a carrier was given)."""
+    return sum(
+        1
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Attribute) and n.attr == "mesh" and isinstance(n.ctx, ast.Load) and isinstance(n.value, ast.Name) and n.value.id == "self"
+    )
+
+
+_PLANTED = {
+    "isinstance": "def f(m):\n    return isinstance(m, Mesh1D)\n",
+    "union": "def f(mesh: Mesh1D | Mesh2D | None):\n    pass\n",
+    "union-string": 'def f(mesh: "Mesh1D | Mesh2D"):\n    pass\n',
+    "stored map": "class A:\n    def __init__(self, m):\n        self.mat_map = m\n",
+    "given mesh": "class A:\n    def f(self):\n        return self.mesh.volumes\n",
+}
+
+
+@pytest.mark.parametrize(("scan", "kind"), [(_isinstance_on_old_mesh, "isinstance"), (_union_over_old_mesh, "union"), (_union_over_old_mesh, "union-string"),
+                                            (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh")])
+def test_each_scanner_finds_a_planted_violation(scan, kind: str) -> None:
+    """The positive control of the four scans below: a known violation of each kind is counted once."""
+    assert scan(ast.parse(_PLANTED[kind])) == 1
+
+
+def test_the_carriers_name_no_old_mesh_class_in_a_branch_or_a_union() -> None:
+    """0 of the 5 carrier modules holds an ``isinstance`` on an old mesh class or a union annotation over one (the door is the only reader of the old classes)."""
+    trees = {m: _tree(m) for m in CARRIER_MODULES}
+    assert len(trees) == 5
+    assert {m: _isinstance_on_old_mesh(t) for m, t in trees.items()} == dict.fromkeys(CARRIER_MODULES, 0)
+    assert {m: _union_over_old_mesh(t) for m, t in trees.items()} == dict.fromkeys(CARRIER_MODULES, 0)
+
+
+def test_no_carrier_stores_a_material_map() -> None:
+    """The material map of a carrier is the mesh's ``cell_materials`` (a property), and no carrier module assigns one to an instance."""
+    assert {m: _stored_material_map(_tree(m)) for m in CARRIER_MODULES} == dict.fromkeys(CARRIER_MODULES, 0)
+
+
+def test_a_carrier_never_reads_its_public_mesh() -> None:
+    """The public ``mesh`` returns the object the carrier was given and is for the readers that still read old members off it; no carrier method reads it. The one
+    read in the carrier modules is the reduced operator's hand of its given mesh to the door, in ``__post_init__``."""
+    reads = {m: _reads_of_the_given_mesh(_tree(m)) for m in CARRIER_MODULES}
+    assert reads == {**dict.fromkeys(CARRIER_MODULES, 0), "sn/mesh/reduced_operator.py": 1}
+
+
+def test_the_door_is_called_by_constructors_only() -> None:
+    """``structured_of`` is called in the modules of the carriers and the entry that builds a problem from axes (and nowhere else in ``orpheus/``)."""
+    allowed = {"transport/mesh/material_mesh.py", "sn/problem.py", "diffusion/augmented_mesh.py", "sn/mesh/reduced_operator.py"}
+    callers = set()
+    for path in ROOT.rglob("*.py"):
+        tree = ast.parse(path.read_text())
+        if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "structured_of" for n in ast.walk(tree)):
+            callers.add(path.relative_to(ROOT).as_posix())
+    assert callers == allowed
+
+
+# ── the run-time rows ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _slab_mesh():
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.domain import Domain
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.mesher import Mesher
+    from orpheus.mesh.partition import CellsByCount
+
+    domain = Domain.interval(CoordSystem.CARTESIAN, [0.0, 1.0, 3.0], [0, 1], {Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()})
+    return Mesher(domain).partition(CellsByCount.uniform_width(3)).mesh
+
+
+def _carriers(mesh):
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.diffusion.augmented_mesh import DiffusionMesh
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.problem import SNProblem
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+
+    mixtures = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
+    return {
+        "MaterialMesh": MaterialMesh(mesh, mixtures),
+        "SNProblem": SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=4), mixtures),
+        "DiffusionMesh": DiffusionMesh(mesh, mixtures),
+    }
+
+
+def test_g9b_each_carriers_material_read_is_the_meshs_cell_materials() -> None:
+    """On one slab (a ``Mesh1D`` given, then the structured mesh given): the material map of each carrier, and of the cross-section field it mints, IS the array
+    ``cell_materials`` of the structured mesh it holds (``is``, not an equal copy), and the cell volumes are the mesh's."""
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.structured import StructuredMesh
+
+    old = _slab_mesh()
+    for given in (old, structured_of(old)):
+        for name, carrier in _carriers(given).items():
+            held = carrier.structured
+            assert isinstance(held, StructuredMesh), name
+            assert carrier.mat_map is held.cell_materials, name
+            assert carrier.mat_xs.mat_map is held.cell_materials, name
+            assert carrier.volumes is held.volumes, name
+            assert np.array_equal(carrier.mat_map, old.mat_ids), name
+
+
+def test_the_public_mesh_is_the_object_given() -> None:
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+
+    old = _slab_mesh()
+    held = structured_of(old)
+    for given in (old, held):
+        for name, carrier in _carriers(given).items():
+            assert carrier.mesh is given, name
+            assert carrier.with_cross_sections(carrier.sigma_t_cell * 1.0).mesh is given, name
+    assert structured_of(held) is held
+    assert MaterialMesh(held, _carriers(old)["MaterialMesh"].materials).structured is held
+
+
+def test_the_axes_are_not_a_member_of_the_method_protocol() -> None:
+    """``axes`` left the ``TransportMethod`` protocol (the shared body asks the faces that carry a trace, ``face_labels``); the control reads a member that stayed."""
+    from orpheus.transport.method import TransportMethod
+
+    members = set(TransportMethod.__protocol_attrs__)
+    assert {"binding", "face_labels"} <= members
+    assert "axes" not in members
+
+
+def test_the_traced_faces_of_the_mesh_are_the_traced_faces_of_its_axes() -> None:
+    """The two spellings of the traced-face list agree on a slab, a hollow and a solid cylinder, a sphere, a box and a 3-D box (``trace_faces`` reads the axes
+    until step 4; the carrier's ``face_labels`` reads the domain), faces and order."""
+    from orpheus.mesh.axis import face_labels
+    from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
+    from orpheus.transport.phase_spaces import trace_face_labels
+
+    cases = _face_cases()
+    assert len(cases) == 6
+    for name, mesh in cases.items():
+        assert trace_face_labels(mesh) == face_labels(axes_of_structured(mesh)), name
+    # the control: the hollow cylinder lists its outer face only, though its domain has two faces
+    hollow = cases["hollow cylinder"]
+    assert len(hollow.domain.faces) == 2 and len(trace_face_labels(hollow)) == 1
+
+
+def _face_cases():
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.domain import Domain
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.mesher import Mesher
+    from orpheus.mesh.partition import CellsByCount
+    from orpheus.mesh.axis import AxisMesh
+
+    def one(coord, breakpoints, roles):
+        return structured_of(Mesher(Domain.interval(coord, breakpoints, [0] * (len(breakpoints) - 1), roles)).partition(CellsByCount.uniform_width(2)).mesh)
+
+    box = lambda n: structured_of(tuple(AxisMesh(np.array([0.0, 1.0, 3.0]), 1, 2) for _ in range(n)))  # noqa: E731
+    return {
+        "slab": one(CoordSystem.CARTESIAN, [0.0, 2.0], {Face(0, -1): MirrorDeck(), Face(0, +1): 1}),
+        "solid cylinder": one(CoordSystem.CYLINDRICAL, [0.0, 2.0], {Face(0, +1): 1}),
+        "hollow cylinder": one(CoordSystem.CYLINDRICAL, [0.5, 2.0], {Face(0, -1): 2, Face(0, +1): 1}),
+        "sphere": one(CoordSystem.SPHERICAL, [0.0, 2.0], {Face(0, +1): 1}),
+        "box": box(2),
+        "3-D box": box(3),
+    }
+
+
+@pytest.mark.parametrize("door", ["MaterialMesh", "SNProblem", "DiffusionMesh", "cylindrical_streaming"])
+def test_g9h_the_rz_mesh_is_refused_at_every_door_in_both_forms(door: str) -> None:
+    """The (r, z) mesh, given as a ``Mesh2D`` on the cylindrical word or as the structured mesh over its orbit space, is refused by ``refuse_curvilinear_2d`` at the four
+    doors: ``NotImplementedError`` naming ``2-D non-Cartesian`` and the boundary ``rz-mesh``, an unconditional ``raise`` (the row reads the same under ``python -O``)."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.diffusion.augmented_mesh import DiffusionMesh
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.structured import Mesh2D
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.mesh.reduced_operator import cylindrical_streaming
+    from orpheus.sn.problem import SNProblem
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+
+    old = Mesh2D(
+        np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 3.0]), np.zeros((2, 2), dtype=int),
+        face_roles={Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()}, coord=CoordSystem.CYLINDRICAL,
+    )
+    mixtures = {0: get_mixture("A", "2g")}
+    quadrature = Quadrature.folded_product(4, 6)
+    doors = {
+        "MaterialMesh": lambda m: MaterialMesh(m, mixtures),
+        "SNProblem": lambda m: SNProblem(m, quadrature, mixtures),
+        "DiffusionMesh": lambda m: DiffusionMesh(m, mixtures),
+        "cylindrical_streaming": lambda m: cylindrical_streaming(m, quadrature),
+    }
+    for given in (old, structured_of(old)):
+        with pytest.raises(NotImplementedError, match="2-D non-Cartesian") as refusal:
+            doors[door](given)
+        assert "SCOPE-BOUNDARY[rz-mesh]" in str(refusal.value)
+
+
+def test_the_two_rz_doors_of_the_carriers_call_the_one_refusal() -> None:
+    """The refusal is one function read at the shared body of the three carriers and at the cylindrical stencil; no carrier module raises its own."""
+    for module in ("transport/mesh/material_mesh.py", "sn/mesh/reduced_operator.py"):
+        calls = [n for n in ast.walk(_tree(module)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "refuse_curvilinear_2d"]
+        assert len(calls) == 1, module
+
+
+def test_a_slab_held_as_a_structured_mesh_admits_the_consistent_dsa_a_slab_always_admitted() -> None:
+    """``DSALowOrderSystem.from_problem`` admits a 1-D Cartesian problem whatever mesh object it was given (it asked ``isinstance(problem.mesh, Mesh1D)`` and refused
+    a slab given as the structured mesh, with ``NotImplementedError``): the low-order matrices of the two problems are equal bit for bit, and a sphere is still refused."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.domain import Domain
+    from orpheus.geometry.face import Face
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.mesher import Mesher
+    from orpheus.mesh.partition import CellsByCount
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.acceleration import DSALowOrderSystem
+    from orpheus.sn.problem import SNProblem
+
+    mixtures = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
+    quadrature = Quadrature.gauss_legendre(n_ordinates=4)
+    domain = Domain.interval(CoordSystem.CARTESIAN, [0.0, 1.5, 5.0], [0, 1], {Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()})
+    mesh = Mesher(domain).partition(CellsByCount.uniform_width(3)).mesh
+    on_old = DSALowOrderSystem.from_problem(SNProblem(mesh, quadrature, mixtures))
+    on_new = DSALowOrderSystem.from_problem(SNProblem(structured_of(mesh), quadrature, mixtures))
+    assert np.array_equal(on_old.a_low, on_new.a_low) and np.array_equal(on_old.g_map, on_new.g_map)
+    from orpheus.transport.boundary_conditions import WallCondition
+
+    sphere = Mesher(Domain.interval(CoordSystem.SPHERICAL, [0.0, 2.0], [0], {Face(0, +1): 0})).partition(CellsByCount.uniform_width(3)).mesh
+    curved = SNProblem(structured_of(sphere), quadrature, mixtures, boundary_conditions={0: WallCondition.vacuum()})
+    with pytest.raises(NotImplementedError):
+        DSALowOrderSystem.from_problem(curved)
+
+
+def test_r46_the_identity_key_of_an_axis_is_the_hand_written_tuple() -> None:
+    """The axis key (the one digest of the problem's geometry) is hand-written here for a slab and a hollow cylinder: kind, the edge bytes, the two roles, the canonical
+    labels (the chart of a radial axis). It did not move with the flip of the carriers."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.mesh.axis import AxisCoord
+    from orpheus.transport.mesh.material_mesh import MaterialMesh, _axis_key
+
+    slab = _face_cases()["slab"]
+    assert _axis_key(slab, CoordSystem.CARTESIAN, 0) == ("AxisMesh", np.asarray(slab.edges_along(0)).tobytes(), slab.domain.roles[next(iter(slab.domain.roles))], 1, "min", "max")
+    hollow = _face_cases()["hollow cylinder"]
+    assert _axis_key(hollow, CoordSystem.CYLINDRICAL, 0) == ("RadialAxisMesh", np.asarray(hollow.edges_along(0)).tobytes(), AxisCoord.RADIAL_CYLINDRICAL, 1, 2, "outer")
+    assert MaterialMesh is not None
