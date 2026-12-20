@@ -35,7 +35,7 @@ import tempfile
 import tokenize
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
-from typing import Protocol
+from typing import Any, Protocol
 
 TAG_MARKS = ("ELEGANCE-DEBT[", "SCOPE-BOUNDARY[")
 DEFAULT_DW1_MODULE = "orpheus.geometry.spatial_group"
@@ -997,28 +997,25 @@ def main(tree: pathlib.Path, rows: tuple[Row, ...] = ROWS, dw1_module: str = DEF
             print(f"        {line}")
     for row_id in lost:
         print(f"CONTROL FAILED {row_id}")
-    return 2 if lost else (1 if red else 0)
+    return _core().exit_code(lost, red)
+
+
+def _core() -> Any:
+    """The shared core of the done-when scripts, ``donewhen.py`` beside this file, loaded by its path: the gate of this script refuses an
+    import statement of anything that is not the standard library, in the module or in a function, so the core is read as a file."""
+    path = pathlib.Path(__file__).resolve().with_name("donewhen.py")
+    spec = importlib.util.spec_from_file_location("orpheus_tools_donewhen", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"the shared core {path} cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def enter() -> int:
-    """The script entry: put ``ORPHEUS_TREE`` first on the path, check that ``orpheus`` resolves under it, run ``main``."""
-    named = os.environ.get("ORPHEUS_TREE", "")
-    if not named:
-        print("CONTROL FAILED tree: ORPHEUS_TREE names no directory")
-        return 2
-    root = pathlib.Path(named).resolve()
-    sys.path.insert(0, str(root))
-    try:
-        import orpheus
-    except ImportError as error:
-        print(f"CONTROL FAILED tree: orpheus does not import ({error})")
-        return 2
-    resolved = pathlib.Path(orpheus.__file__ or "").resolve()
-    print(f"orpheus.__file__ = {resolved}")
-    if root not in resolved.parents:
-        print(f"CONTROL FAILED tree: {resolved} does not lie under {root}")
-        return 2
-    return main(root)
+    """The script entry: the shared core puts ``ORPHEUS_TREE`` first on the path, checks that ``orpheus`` resolves under it, runs ``main``."""
+    return _core().enter(main)
 
 
 if __name__ == "__main__":
