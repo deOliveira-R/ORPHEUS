@@ -1,4 +1,4 @@
-r"""The instruments of the ends census (W2a, unit A0): one walker, one verdict function, one end-pattern table, one shortcut table.
+r"""The instruments of the ends census (W2a, unit A0): one walker, one verdict function, one ledger of end patterns and wrapper laws, one shortcut table.
 
 Nothing here is a gate. ``tools/ontology/w2_donewhen.py`` prints the rows of the done-when from these instruments, and
 ``tests/gates/numerics/test_operator_ends.py`` and ``tests/gates/tools/test_w2_donewhen.py`` read them. The module imports no
@@ -7,13 +7,16 @@ builder of ``tests/_harness`` (the builders of unit A1 are not here) and names n
 What is hard and what is a record
 =================================
 
-*Hard* (a later unit that moves one of these edits it by name, in its own commit): the classes the walk reaches (``EXPECTED_REACHED``
-is the walk's concrete classes, ``END_PATTERN`` and ``WRAPPERS`` their keys), the verdict of each (``EXPECTED_VERDICT``), the three
-planted controls, the shortcut table's leaking set (``LEAKING``).
+*Hard* (a later unit that moves one of these edits it by name, in its own commit): the classes the walk reaches (every concrete
+class of ``LinearOperator``), the ledger ``CLASS_LEDGER`` (one row per class: its end pattern, or ``None`` for a wrapper whose law is
+in ``WRAPPER_LAWS``, and the verdict the class reads at the tip; every count and every set of the done-when is derived from it),
+the planted controls (``planted_verdicts``, ``wrapper_readings``), the shortcut table's leaking set (``LEAKING_ROWS`` of the gate).
+A unit that adds, moves or retires a class edits its row of the ledger and no other place.
 
-*Record* (the instance counts of the population, between the two ``RECORD`` markers below): the fixtures this module reads by import
-are rewritten by later units of another lane, so a count that rests on them is the tip's reading and not a law. One command
-re-records it, in place::
+*Record* (the object counts of the population, between the two ``RECORD`` markers below): the fixtures this module reads by import
+are rewritten by later units of another lane, so a count that rests on them is the tip's reading and not a law. The walker keys by
+``id()`` (66 of the 79 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
+cycle. One command re-records it, in place, and prints the lines that moved::
 
     ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py --record
 
@@ -359,7 +362,7 @@ def pattern_of(op: Any, role_of_dual: Mapping[str, str]) -> EndPattern | None:
         return row[0]
     return WRAPPER_LAWS[type(op)](op, lambda operand: pattern_of(operand, role_of_dual), role_of_dual)
 
-# ── the classes ──────────────────────────────────────────────────────────────────────────────────────────────────────
+# ── the classes ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
 def all_operator_classes() -> list[type]:
@@ -511,7 +514,10 @@ def _walk_ops(root: Any) -> list[Any]:
 
 
 def seeds() -> dict[str, Seed]:
-    """The population's seeds: the fixtures of the W1 harness, the direct seeds and the ``RealizedSum`` seed."""
+    """The population's seeds, each carrying the hub whose spaces it is built on: the fixtures of the W1 harness, the four direct seeds
+    (built on the slab fixture's spaces, so keyed to the slab hub) and the ``RealizedSum`` seed (the slab fixture's own boundary
+    operators). A seed that belongs to no hub (``None``) reads ``undecided``. The fixtures call mesh constructors (``Mesher``, ``Mesh2D``,
+    ``DiffusionMesh``); the harness itself calls none."""
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.homogeneous.solver import HomogeneousProblem
     from orpheus.numerics import frame_faces as FF
@@ -631,7 +637,7 @@ def seeds() -> dict[str, Seed]:
     for op, path in list(walker.seen.values()):
         for nm in ("kernel", "full_transfer_kernel", "full_fission_kernel", "isotropic_energy", "on_moment_domain"):
             if hasattr(type(op), nm):
-                r = _attempt(f"{type(op).__name__}.{nm} @ {path[:40]}", lambda: getattr(op, nm)() if nm == "on_moment_domain" else getattr(op, nm))
+                r = _attempt(f"{type(op).__name__}.{nm} @ {path}", lambda: getattr(op, nm)() if nm == "on_moment_domain" else getattr(op, nm))
                 if isinstance(r, LinearOperator):
                     put(f"{path}.{nm}", r, S[walker.root_of[id(op)]].hub)
         if hasattr(type(op), "_moment_transfer"):
@@ -977,11 +983,14 @@ def riesz_census(population: Population) -> dict[str, Any]:
 
 
 # ── the shortcut table: the 27 sites of the shortcut census, each on a full-rank and a singular space ─────────────────
-# A shortcut returns a stored object where a round trip would compute it. It is read three ways: on the whole chart (every
-# coordinate, kernel ones included), on the two-sided live block (inputs and outputs restricted to the live coordinates,
-# where a computed double adjoint ``P_W A P_V`` equals ``A`` whether or not ``A`` leaks the kernel, so it cannot see a leak),
-# and on the CODOMAIN-SIDE live block, ``|P_W (computed - stored)|`` (every input, the output restricted to the live
-# coordinates of the codomain), which reads the leak ``|P_W A (I - P_V)|``. One definition each, written here once.
+# A shortcut returns a stored object where a round trip would compute it. Twenty of the 27 sites compare two matrices of ``V -> W``
+# and are read on three blocks by ``block_readings``, the one definition of the columns: the whole chart (every coordinate, kernel
+# ones included), the two-sided live block ``P_W (.) P_V`` (where a computed double adjoint equals ``A`` whether or not ``A`` leaks
+# the kernel, so it cannot see a leak) and the CODOMAIN-SIDE live block ``P_W (.)`` (every input, the output on the live coordinates
+# of the codomain), which reads the leak ``|P_W A (I - P_V)|``. The projectors come from each end's ``Subquotient.live``
+# (``live_coordinates``). Seven sites (S6, S11, S12, S18, S19, S25, S27) have no space to restrict, or no object built: they read
+# one vector residual or one geometry object, and their three columns are that reading by construction (``_plain``). S26 and the
+# singular-space rows of S19 and S24 are not read (``NOT_TESTABLE`` of the gate).
 
 TOL = 1e-10
 _DV = Variance(Kind.FUNCTION, VarianceChart.DENSITY)
@@ -1130,8 +1139,34 @@ def _two_axis(weights_k: list[float], weights_r: list[float]) -> TensorSpace:
     return TensorSpace.of_axes(Factor(_axis("k", weights_k), _DV, _subquotient(weights_k)), Factor(_axis("r", weights_r), _DV, _subquotient(weights_r)))
 
 
+def live_coordinates(space: Any) -> np.ndarray:
+    """The flat indices of the live coordinates of a ``TensorSpace``, from the ``Subquotient.live`` of each of its factors (a factor with
+    no declared live set is live everywhere): the projector of the codomain-side and two-sided blocks."""
+    per_factor = [np.asarray(f.sk.live if f.sk.live is not None else range(f.sk.n), dtype=int) for f in space.factors]
+    shape = tuple(f.sk.n for f in space.factors)
+    grids = np.meshgrid(*per_factor, indexing="ij")
+    return np.sort(np.ravel_multi_index(tuple(g.ravel() for g in grids), shape))
+
+
+def block_readings(computed: np.ndarray, stored: np.ndarray, V: Any, W: Any) -> dict[str, float]:
+    """The deviation of a ``stored`` matrix from the ``computed`` one on the three blocks of ``V -> W``: the whole chart, the two-sided
+    live block ``P_W (.) P_V`` and the codomain-side live block ``P_W (.)`` (every input, the output on the live coordinates of ``W``).
+    The one definition of the three columns; the projectors come from each end's ``Subquotient.live``."""
+    if computed.shape != stored.shape or computed.shape != (W.n_coordinates, V.n_coordinates):
+        raise ValueError(f"block_readings: matrices {computed.shape} and {stored.shape} are not {(W.n_coordinates, V.n_coordinates)}")
+    lv, lw = live_coordinates(V), live_coordinates(W)
+    return dict(whole=_dev(computed, stored), two_sided=_dev(computed[np.ix_(lw, lv)], stored[np.ix_(lw, lv)]),
+                codomain_side=_dev(computed[lw, :], stored[lw, :]))
+
+
+def _blocks(computed: np.ndarray, stored: np.ndarray, V: Any, W: Any, defect: float | None = None, note: str = "") -> dict[str, Any]:
+    """A site read on the three blocks by ``block_readings``; ``defect`` (a definition defect with no restriction of its own) stands on all three."""
+    return dict(**block_readings(computed, stored, V, W), defect_whole=defect, defect_two_sided=defect, defect_codomain_side=defect, note=note)
+
+
 def _plain(whole: float | None, defect: float | None = None, note: str = "") -> dict[str, Any]:
-    """A site whose three columns read alike (it has no kernel-sensitive restriction): the whole-chart reading stands for all."""
+    """A site read on one vector residual or one geometry object, with no space of its own to restrict (the identity's inverse, a stateless
+    dyad, the metric's own dual, a derivation tier): its three columns are that one reading, by construction and not by measurement."""
     return dict(whole=whole, two_sided=whole, codomain_side=whole, defect_whole=defect, defect_two_sided=defect, defect_codomain_side=defect, note=note)
 
 
@@ -1155,7 +1190,7 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
             raise RuntimeError("S1: no shortcut taken")
         Hc = AdjointOperator(H)
         a, b = mat(Hc), mat(A)
-        return dict(whole=_dev(a, b), two_sided=_dev(a[np.ix_(L, L)], b[np.ix_(L, L)]), codomain_side=_dev(a[L, :], b[L, :]),
+        return dict(**block_readings(a, b, V, V),
                     defect_whole=_defect(H, HH, V, V, x_live=False, y_live=False), defect_two_sided=_defect(H, HH, V, V, x_live=True, y_live=True),
                     defect_codomain_side=_defect(H, HH, V, V, x_live=False, y_live=True), note="H.H is A: True")
 
@@ -1164,14 +1199,14 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
         D = A.dual()
         if D.dual() is not A:
             raise RuntimeError("S2: no shortcut taken")
-        return _plain(_dev(mat(_DualOperator(D)), mat(A)), None, "D.dual() is A")
+        return _blocks(mat(_DualOperator(D)), mat(A), V, V, None, "D.dual() is A")
 
     def s3() -> dict[str, Any]:
         A = _DenseOp(MAinv, V, V)
         I = InverseOperator(A)
         if I.inverse() is not A:
             raise RuntimeError("S3: no shortcut taken")
-        return _plain(_dev(np.linalg.inv(mat(I)), mat(A)), None, "I.inverse() is A")
+        return _blocks(np.linalg.inv(mat(I)), mat(A), V, V, None, "I.inverse() is A")
 
     def s4() -> dict[str, Any]:
         A = _DenseOp(MAinv, V, V)
@@ -1186,7 +1221,7 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
 
     def s5() -> dict[str, Any]:
         A = _DenseOp(MAinv, V, V)
-        return _plain(_dev(mat(A.dual().inverse()), np.linalg.inv(mat(A.dual()))))
+        return _blocks(mat(A.dual().inverse()), np.linalg.inv(mat(A.dual())), V, V)
 
     def s6() -> dict[str, Any]:
         I = IdentityOperator()
@@ -1206,7 +1241,7 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
     def s8() -> dict[str, Any]:
         Z = ZeroMorphism(domain=V, codomain=V)
         Hz = Z.adjoint()
-        return _plain(float(np.abs(mat(Hz)).max()), _defect(Z, Hz, V, V, x_live=False, y_live=False), "constructs, no stored object returned")
+        return _blocks(mat(Hz), np.zeros((n, n)), V, V, _defect(Z, Hz, V, V, x_live=False, y_live=False), "constructs, no stored object returned")
 
     def axis_site(which: str) -> dict[str, Any]:
         from orpheus.numerics.axis_marginal import AxisRetractionOperator
@@ -1220,17 +1255,16 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
         R = AxisRetractionOperator.of(full, "k")
         P = R.H
         marg = R.codomain
-        Lf, Lm = _live(full), _live(marg)
         if which == "R":
             if P.H is not R:
                 raise RuntimeError("S9: no shortcut taken")
             a, b = mat(P, marg, full), mat(AdjointOperator(R), marg, full)
-            return dict(whole=_dev(a, b), two_sided=_dev(a[np.ix_(Lf, Lm)], b[np.ix_(Lf, Lm)]), codomain_side=_dev(a[Lf, :], b[Lf, :]),
+            return dict(**block_readings(a, b, marg, full),
                         defect_whole=_defect(R, P, full, marg, x_live=False, y_live=False), defect_two_sided=_defect(R, P, full, marg, x_live=True, y_live=True),
                         defect_codomain_side=_defect(R, P, full, marg, x_live=False, y_live=True), note="R.H (stored pullback) vs AdjointOperator(R)")
         Rr = P.H
         a, b = mat(Rr, full, marg), mat(AdjointOperator(P), full, marg)
-        return dict(whole=_dev(a, b), two_sided=_dev(a[np.ix_(Lm, Lf)], b[np.ix_(Lm, Lf)]), codomain_side=_dev(a[Lm, :], b[Lm, :]),
+        return dict(**block_readings(a, b, full, marg),
                     defect_whole=_defect(P, Rr, marg, full, x_live=False, y_live=False), defect_two_sided=_defect(P, Rr, marg, full, x_live=True, y_live=True),
                     defect_codomain_side=_defect(P, Rr, marg, full, x_live=False, y_live=True), note="P.H (stored retraction) vs AdjointOperator(P)")
 
@@ -1255,23 +1289,23 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
         G = GreenOperator(M, Nn, tol=1e-12, max_iter=500)
         GD = G.dual()
         Am = M.M - Nn.M
-        return _plain(_dev(mat(GD.dual()), np.linalg.inv(Am)), _dev(mat(GD), np.linalg.inv(Am.T)), f"GD.dual() is G: {GD.dual() is G}")
+        return _blocks(mat(GD.dual()), np.linalg.inv(Am), V, V, _dev(mat(GD), np.linalg.inv(Am.T)), f"GD.dual() is G: {GD.dual() is G}")
 
     def s14() -> dict[str, Any]:
         S = linear_combination(((1.0, _DenseOp(_MA, V, V)), (2.0, _DenseOp(_MB, V, V))))
-        return _plain(_dev(mat(S.dual()), (_MA + 2 * _MB).T), None, "recombination of the terms' duals")
+        return _blocks(mat(S.dual()), (_MA + 2 * _MB).T, V, V, None, "recombination of the terms' duals")
 
     def s15() -> dict[str, Any]:
         S = linear_combination(((2.0, _DenseOp(_MA, V, V)),))
-        return _plain(_dev(mat(S.inverse()), np.linalg.inv(2.0 * _MA)), None, f"type {type(S).__name__}")
+        return _blocks(mat(S.inverse()), np.linalg.inv(2.0 * _MA), V, V, None, f"type {type(S).__name__}")
 
     def s16() -> dict[str, Any]:
         P = composition(_DenseOp(_MA, V, V), _DenseOp(_MB, V, V))
-        return _plain(_dev(mat(P.dual()), (_MA @ _MB).T), None, "reversed product of duals")
+        return _blocks(mat(P.dual()), (_MA @ _MB).T, V, V, None, "reversed product of duals")
 
     def s17() -> dict[str, Any]:
         P = composition(_DenseOp(_MA, V, V), _DenseOp(_MB, V, V))
-        return _plain(_dev(mat(P.inverse()), np.linalg.inv(_MA @ _MB)), None, f"returns {type(P.inverse()).__name__}")
+        return _blocks(mat(P.inverse()), np.linalg.inv(_MA @ _MB), V, V, None, f"returns {type(P.inverse()).__name__}")
 
     def s18() -> dict[str, Any]:
         from orpheus.numerics.elementary_operators import DiagonalOperator
@@ -1295,7 +1329,7 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
         from orpheus.numerics.elementary_operators import PermutationOperator
 
         P = PermutationOperator(np.array([2, 0, 1]), axis=0, domain=V, codomain=V)
-        return _plain(_dev(mat(P.inverse()) @ mat(P), np.eye(3)), None, "P^-1 P = I")
+        return _blocks(mat(P.inverse()) @ mat(P), np.eye(3), V, V, None, "P^-1 P = I")
 
     def pencil_like(which: str) -> dict[str, Any]:
         from orpheus.numerics.pencil import OperatorPencil
@@ -1323,7 +1357,7 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
             QHH = QH.H(q)
             lhs_H, lhs_HH, shortcut = QH.operator, QHH.operator, QHH.operator is A
         a, b = mat(AdjointOperator(lhs_H)), mat(lhs_HH)
-        return dict(whole=_dev(a, b), two_sided=_dev(a[np.ix_(L, L)], b[np.ix_(L, L)]), codomain_side=_dev(a[L, :], b[L, :]),
+        return dict(**block_readings(a, b, V, V),
                     defect_whole=_defect(lhs_H, lhs_HH, V, V, x_live=False, y_live=False), defect_two_sided=_defect(lhs_H, lhs_HH, V, V, x_live=True, y_live=True),
                     defect_codomain_side=_defect(lhs_H, lhs_HH, V, V, x_live=False, y_live=True), note=f"the double adjoint is A: {shortcut} (inherits S1)")
 
@@ -1333,7 +1367,7 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
         rb = realized_box
         I = rb.inverse()
         d, c = rb.domain, rb.codomain
-        return _plain(_dev(mat(I, c, d), np.linalg.inv(mat(rb, d, c))), None, f"{type(rb).__name__} on the production box")
+        return _blocks(mat(I, c, d), np.linalg.inv(mat(rb, d, c)), c, d, None, f"{type(rb).__name__} on the production box")
 
     def s25() -> dict[str, Any]:
         from orpheus.geometry.transformation import RigidMotion
@@ -1610,16 +1644,16 @@ RECORD: dict[str, Any] = {
         'inverse() ValueError': 2,
     },
     "seed_failures": [
-        'N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[ -> ValueError',
-        'N2NOperator.kernel @ sn_box_p1.system.loss._blocks[0][0]._ter -> ValueError',
-        'N2NOperator.kernel @ sn_cylinder.system.loss._blocks[0][0]._t -> ValueError',
-        'N2NOperator.kernel @ sn_slab.system.loss._blocks[0][0]._terms -> ValueError',
-        'N2NOperator.kernel @ sn_slab_anisotropic.system.loss._blocks[ -> ValueError',
-        'N2NOperator.kernel @ sn_sphere.system.loss._blocks[0][0]._ter -> ValueError',
-        'ScatteringOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[ -> ValueError',
-        'ScatteringOperator.kernel @ sn_cylinder.system.loss._blocks[0][0]._t -> ValueError',
-        'ScatteringOperator.kernel @ sn_slab.system.loss._blocks[0][0]._terms -> ValueError',
-        'ScatteringOperator.kernel @ sn_sphere.system.loss._blocks[0][0]._ter -> ValueError',
+        'N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
+        'N2NOperator.kernel @ sn_box_p1.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
+        'N2NOperator.kernel @ sn_cylinder.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
+        'N2NOperator.kernel @ sn_slab.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
+        'N2NOperator.kernel @ sn_slab_anisotropic.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
+        'N2NOperator.kernel @ sn_sphere.system.loss._blocks[0][0]._terms[2][1] -> ValueError',
+        'ScatteringOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
+        'ScatteringOperator.kernel @ sn_cylinder.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
+        'ScatteringOperator.kernel @ sn_slab.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
+        'ScatteringOperator.kernel @ sn_sphere.system.loss._blocks[0][0]._terms[1][1] -> ValueError',
         'sn_box.DSACorrection.from_problem -> NotImplementedError',
         'sn_box_p1.DSACorrection.from_problem -> NotImplementedError',
         'sn_cylinder.DSACorrection.from_problem -> NotImplementedError',

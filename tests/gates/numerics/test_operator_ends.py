@@ -126,11 +126,11 @@ def test_the_verdict_of_every_class_is_the_ledger_row():
     """A0-2 (RECORD, S8: its only law is G0a): the verdict of each of the 69 concrete classes, worst over its objects, is the ledger's."""
     assert verdicts() == {name: verdict for name, (_, verdict) in H.CLASS_LEDGER.items()}
     counts = H.verdict_counts(verdicts())
-    assert counts == {"off-square": 27, "wrong variance": 18, "no ends": 9, "undecided": 1, "FITS": 14}, counts
-    assert counts == H.ledger_counts()
+    assert counts == H.ledger_counts() and sum(counts.values()) == 69
     numerics = H.numerics_class_names()
     assert len(numerics) == 31
-    assert H.verdict_counts(verdicts(), numerics) == {"off-square": 14, "wrong variance": 1, "no ends": 8, "undecided": 1, "FITS": 7}
+    assert H.verdict_counts(verdicts(), numerics) == H.ledger_counts(numerics)
+    assert "wrong space" not in counts  # the ten classes that read it rested on ends off the square (A0-R4)
 
 
 def test_three_classes_are_reached_only_through_the_adjoint_form():
@@ -283,7 +283,11 @@ def test_the_sum_law_reading_distinguishes_a_refusal_from_a_sum_that_builds():
 
 # ── G0f: the shortcut table ────────────────────────────────────────────────────────────────────────────────────────────
 
-ROWS = H.shortcut_table()
+try:
+    ROWS = H.shortcut_table()
+    ROWS_ERROR: Exception | None = None
+except Exception as error:  # a table that does not build is one red test with the reason, not a collection error of the whole file
+    ROWS, ROWS_ERROR = [], error
 #: The rows that cannot be built, pinned: a site that starts to raise must not vanish from the table without a red (RECORD).
 NOT_TESTABLE = frozenset({("S19", "full rank"), ("S19", "singular"), ("S19", "singular, A keeps the kernel"),
                           ("S24", "singular"), ("S24", "singular, A keeps the kernel"),
@@ -301,6 +305,26 @@ def test_a_shortcut_is_exact_on_the_codomain_side_live_block(row):
     """G0f: the stored object agrees with the computed one on the codomain-side live block, within the tolerance written beside it
     (``operator_ends.TOL``); the five rows of the singular space that leak are strict xfail."""
     assert row.exact_on("codomain_side") is True, (row.site, row.space, row.codomain_side, row.defect_codomain_side)
+
+
+def test_the_shortcut_table_builds():
+    if ROWS_ERROR is not None:
+        raise AssertionError(f"the shortcut table did not build: {type(ROWS_ERROR).__name__}: {ROWS_ERROR}")
+    assert len(ROWS) == 83
+
+
+def test_the_live_coordinates_are_the_ones_the_subquotients_declare():
+    """The projectors of the codomain-side and two-sided blocks come from each end's ``Subquotient.live``; they are the coordinates the
+    metric leaves live, on every space of the table and on a two-axis space, and a matrix of the wrong shape is refused by name."""
+    import numpy as np
+
+    for space in (*H._spaces().values(), H._two_axis([1.0, 2.0, 0.5, 1.5], H.W_SING), H._two_axis(H.W_SING, H.W_FULL)):
+        assert list(H.live_coordinates(space)) == list(H._live(space))
+    V = H._spaces()["singular"]
+    with pytest.raises(ValueError, match="block_readings"):
+        H.block_readings(np.zeros((2, 2)), np.zeros((2, 2)), V, V)
+    leaking = H.block_readings(H._MA, np.diag(np.diag(H._MA)), V, V)
+    assert leaking["codomain_side"] > H.TOL and leaking["whole"] > H.TOL
 
 
 def test_the_rows_that_cannot_be_built_are_the_pinned_ones():

@@ -246,7 +246,7 @@ SAMPLE = {"objects": 3, "structural": 1, "derived": 2, "capped": False, "depth_c
 
 def test_the_record_is_written_between_its_markers_and_read_back(tmp_path):
     """--record rewrites the text between the two markers and nothing else; the block reads back as the record written."""
-    text = SCRIPT.read_text(encoding="utf-8") and (ROOT / "tests" / "_harness" / "operator_ends.py").read_text(encoding="utf-8")
+    text = (ROOT / "tests" / "_harness" / "operator_ends.py").read_text(encoding="utf-8")
     copy = tmp_path / "operator_ends_copy.py"
     copy.write_text(text, encoding="utf-8")
     delta = H.write_record(SAMPLE, str(copy))
@@ -275,12 +275,26 @@ def test_the_script_imports_only_the_standard_library_at_module_level():
 
 
 def test_the_script_and_the_harness_name_no_path_outside_the_tracked_tree():
-    """G0c: no string constant of the script, the harness or the two gates names a path of the untracked workspace; the planted control is found 1 of 1."""
+    """G0c: no string constant of the script, the shared core, the harness or the two gates names a path of the untracked workspace; the planted control is found 1 of 1."""
     needle = "scr" + "atch"
 
     def hits(source: str) -> int:
         return sum(1 for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Constant) and isinstance(n.value, str) and needle in n.value)
 
     assert hits(f"x = 'a/{needle}/b'") == 1
-    for rel in ("tools/ontology/w2_donewhen.py", "tests/_harness/operator_ends.py", "tests/gates/numerics/test_operator_ends.py"):
+    for rel in ("tools/ontology/w2_donewhen.py", "tools/ontology/donewhen.py", "tests/_harness/operator_ends.py",
+                "tests/gates/numerics/test_operator_ends.py", "tests/gates/tools/test_w2_donewhen.py"):
         assert hits((ROOT / rel).read_text(encoding="utf-8")) == 0, rel
+
+
+def test_the_docs_carry_the_recorded_counts_and_the_verdict_counts():
+    """The page that describes the census holds a copy of the record; this row reads it against the literal RECORD and the ledger, so a
+    re-record that does not touch the page is red."""
+    page = (ROOT / "docs" / "theory" / "foundations" / "operator_algebra.rst").read_text(encoding="utf-8")
+    section = page[page.index(".. _ends-census:"):page.index(".. _operator-algebra-history:")]
+    flat = " ".join(section.split())
+    r = H.RECORD
+    assert f"has {r['objects']} objects, {r['structural']} structural and {r['derived']} reached through a derived form" in flat
+    counts = H.ledger_counts()
+    assert (f"{counts['FITS']} read FITS, {counts['wrong variance']} wrong variance, {counts['off-square']} off-square, "
+            f"{counts['no ends']} no ends and {counts['undecided']} undecided") in flat
