@@ -917,6 +917,18 @@ State, each line checkable against git (`git log --oneline -4 refactor/ontology`
 
 **The instruments** `[M]` 2026-12-19 (`scratch/ontology/w2/open/instruments/report.md`, both interpreters, 0 differing rows): 69 concrete operator classes, 65 reached on 11 hubs over 4171 instances; FITS 15, wrong variance 27, wrong space 4, no ends 9, undecided 10; in `numerics/` 8 of 31; both ends stored in 31 of 65. Multiplication, scattering and fission declare and act into the flux chart where the square says source (W4's re-binding, W2-R1). Shortcuts: full rank 25 of 27 exact (2 untestable); singular, whole chart, 7 inexact; singular, live block, 1 inexact (S4); 0 of 27 production `AdjointOperator` mints have a singular end.
 
+**The pointwise experiment** `[M]` 2026-12-19 (`scratch/ontology/w2/open/pointwise/report.md`; prototype branch `proto/w2-pointwise`, disposable) **and the ruling of the user on it ("Yes, I accept that split for item 6"):**
+
+- **W2-U6, final.** "No ends" covers two objects. A SCALAR (the identity, the zero, a constant) is one number acting on every space: central (`c·I` fails to commute in 0 of 392 hub pairs), its adjoint metric-free, so it has no ends by nature. Scalars stay coefficients of the algebra; the identity and the zero are the only end-free operators, they take their ends from what they are combined with, and that must be an endomorphism: a law of the sum (today `I + A` builds for `A: V -> W` and for `A: V -> V*`, the second applying silently). `ConstantMultiplier`, which stores no constant, retires as a twin of the coefficient. A COEFFICIENT FIELD (a non-constant diagonal) is an element of one space's function algebra: it does not commute (0.20 against 1e-16 for a constant diagonal), its Hilbert adjoint equals itself only where the metric commutes with it (misses by 0.64 on a dense metric), so its space is always declared, required and not opt-in (134 test sites, sizing; absorbed by test builders as in U9b's R35).
+- **The diffusion albedo `a·I` is not a scalar:** it maps the outflow half-trace to the inflow half-trace, two unequal spaces of one extent. It is an unnamed identification; W2 names it and W7 builds it on the construction of the SN deck permutation.
+- **Three omissions, not pointwise:** `RankOneOperator`, `TraceRestrictionOperator`, `RadialCharacteristicReconstruction` declare ends in the stored-ends unit.
+- **Refuted:** "a field multiplier is self-adjoint in one chart and not the other" has no witness on a diagonal metric (0.0 and 1.1e-16); the witness needs a dense metric.
+
+**Rulings of the orchestrator (O2), 2026-12-19:**
+
+- **W2-R6 (D12), the wave is specified in two halves.** W2a now: the instruments as gates, stored ends in numerics, the Riesz operator on a subset of factors with the adjoint from the pairing, the operator tensor product, the scalar and field split, predicted shortcuts on the quotient (the dossier's WU0 to WU3 and WU7). None of their files is in U9's or U10's file set. W2b after U9b merges: the pullback pair, the block operator, the inverse and its realisation, ordering and splitting, the nullspace, the phase sub-packages (WU4 to WU6, WU8 to WU10); their `sn/` files are being rewritten by W6's tail and a specification written now would be stale on arrival, which is what happened to U9's.
+- **W2-R7 (D7).** `SpacePartition`, `Ordering` and `split()` are numerics objects built in W2b (line 349); W5 places the strategy that binds them (line 417). **W2-R8 (D8).** #741 and #743 are decided in W2b's last unit, after U10.
+
 ## Open questions for the user
 
 `[REMEDIED 2026-11-20]` Questions 1 to 5 below are answered by rulings O13 to O15; none is open.
