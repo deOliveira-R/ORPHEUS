@@ -519,6 +519,16 @@ dst = "orpheus/numerics/mesh_free_function.py::Symbolic"
 kind = "top"
 
 [[edge]]
+src = "orpheus/mesh/structured.py::StructuredMesh"
+dst = "orpheus/numerics/mesh_free_function.py::RegionwiseConstant"
+kind = "top"
+
+[[edge]]
+src = "orpheus/mesh/structured.py::StructuredMesh"
+dst = "orpheus/numerics/mesh_free_function.py::Symbolic"
+kind = "top"
+
+[[edge]]
 src = "orpheus/numerics/fredholm.py::Gauge"
 dst = "orpheus/numerics/evidence.py::Asserted"
 kind = "top"

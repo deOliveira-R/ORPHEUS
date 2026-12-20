@@ -27,7 +27,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass, field, replace
 from functools import reduce
-from typing import assert_never
+from typing import TYPE_CHECKING, assert_never
 
 import numpy as np
 
@@ -41,6 +41,10 @@ from orpheus.geometry.region_partition import Bounded, Box, RegionPartition
 from orpheus.mesh.face_roles import FaceRoles
 from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
+
+if TYPE_CHECKING:
+    from orpheus.numerics.basis.indicator_basis import IndicatorBasis
+    from orpheus.numerics.measure import DiscreteMeasure
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -779,6 +783,98 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         d = self.domain
         distinct = Domain(d.quotient, self.cells, tuple(range(int(np.prod(self.shape)))), d.roles)
         return StructuredMesh(distinct, self.cells, self.measures)
+
+    @property
+    def volume_measure(self) -> DiscreteMeasure:
+        r"""The cell-volume :class:`~orpheus.numerics.measure.DiscreteMeasure` :math:`\mu_V = \sum_i V_i\,\delta_{c_i}`.
+
+        The atoms are the cell centres :math:`c_i`, in C order (``np.meshgrid(..., indexing="ij")`` flattened, the order of ``volumes.ravel()``), each
+        carrying the stored cell volume :math:`V_i` as its weight; the support is :math:`\mathbb{R}^d`. On one axis the nodes are the array of the
+        centres, shape ``(N,)``; on more they are the ``(N, d)`` stack of the centre tuples. Integrating a cell-centred field against it is the sum
+        :math:`\sum_i V_i f_i`, the midpoint rule over the cells and not the integral of :meth:`cell_integrals`.
+        """
+        from orpheus.geometry.manifold import RealSpace
+        from orpheus.numerics.measure import DiscreteMeasure
+
+        if self.ndim == 1:
+            nodes = self.centres[0]
+        else:
+            nodes = np.stack([c.ravel() for c in np.meshgrid(*self.centres, indexing="ij")], axis=-1)
+        return DiscreteMeasure(nodes=nodes, weights=self.volumes.ravel(), support=RealSpace(self.ndim))
+
+    def indicator_basis(self) -> IndicatorBasis:
+        r"""The mesh's cells as a piecewise-constant :class:`~orpheus.numerics.basis.IndicatorBasis` on :math:`\mathbb{R}^d`.
+
+        The trial side of a homogenisation frame: the span of the cell indicators :math:`\{\mathbf{1}_R\}` is the space of functions piecewise constant
+        on the cells. The basis holds the cells' edge arrays, one per axis, and reads its membership table from the partition they cut (a point on an
+        interior edge joins the lower cell; cells in C order, the order of :attr:`volume_measure`). It holds no mesh: a mesh yields the basis and does
+        not inherit it, because a basis is the measure-free half of a frame and the mesh carries the measure.
+        """
+        from orpheus.geometry.manifold import RealSpace
+        from orpheus.numerics.basis.indicator_basis import IndicatorBasis
+
+        return IndicatorBasis(edges_per_axis=tuple(np.asarray(e, dtype=float) for e in self.edges), partition_of=RealSpace(self.ndim))
+
+    def cell_integrals(self, weight: MeshFreeFunction) -> np.ndarray:
+        r"""The weight integrated over each cell: ``[g, ...]`` is :math:`\int_{V_i} w_g\,dV`, shape ``(G, *shape)``.
+
+        The co-vector a flux integral :math:`\langle w, \phi\rangle` pairs with a cell-average flux, :math:`\sum_{g,i} \phi_{g,i} \int_{V_i} w_g\,dV`,
+        which is exact for a piecewise-constant answer. It is the analysis of the weight onto the cells' indicator basis against the continuous
+        measure :math:`dV = c\,dT(r)`, :math:`T(r) = r^p`, of the domain's orbit volume, and not against :attr:`volume_measure`, whose atoms sit at the
+        cell centres (that is the midpoint rule).
+
+        * A :class:`~orpheus.numerics.mesh_free_function.RegionwiseConstant` is read through the domain's regions (:meth:`per_cell`; its rows are the
+          regions, so its region count must be the domain's) times the stored cell volumes, on any number of axes. The stored volume is the cell's
+          measure (it can sit a few ulp from :math:`c(T(r_{i+1}) - T(r_i))`).
+        * A :class:`~orpheus.numerics.mesh_free_function.Symbolic` weight is integrated in :math:`r` by SymPy on a body of one axis: one antiderivative
+          per group (continuous for a ``Piecewise``, so a step inside a cell is integrated exactly), evaluated at the cells' edges as the binary
+          rationals they are, then converted to a double and scaled by :math:`c` (two roundings, at most 2.7e-16 relative). A weight that depends on
+          the direction is refused (:meth:`~orpheus.numerics.mesh_free_function.Symbolic.without`).
+
+        The scope edge of the exact integration is the weight's step locations,
+        :meth:`~orpheus.numerics.mesh_free_function.Symbolic.steps` (one definition with every other reader): a non-smooth construct (a ``Piecewise``
+        condition, ``Heaviside``, ``Abs``, ``Max``, ``Min``, ``sign``) is admitted only with an argument polynomial in :math:`r`, and a floor-type jump is
+        refused; any other failure of the integration is refused naming the weight.
+
+        ELEGANCE-DEBT[guard] #569: retires when ``Symbolic`` owns the second axis's coordinate (z, or x and y), so a weight can be integrated over a 2-D
+        cell. The one refusal stands here, where the missing code goes, so no reader branches on the mesh's type.
+        """
+        match weight:
+            case RegionwiseConstant():
+                if weight.n_regions != len(self.domain.materials):
+                    raise ValueError(
+                        f"StructuredMesh.cell_integrals: the weight has {weight.n_regions} region(s); "
+                        f"the domain has {len(self.domain.materials)}"
+                    )
+                return np.moveaxis(self.per_cell(weight.values), -1, 0) * self.volumes
+            case Symbolic():
+                if self.ndim != 1:
+                    raise NotImplementedError(
+                        f"StructuredMesh.cell_integrals: a symbolic weight over a {self.ndim}-D cell needs the second "
+                        "coordinate of the weight (#569)"
+                    )
+                import sympy
+
+                volume = self.domain.quotient.orbit_volume
+                r = Symbolic.r
+                measure = sympy.diff(r ** volume.exponent, r)
+                edges = [sympy.Rational(float(e)) for e in self.edges[0]]
+                integrals = np.empty((weight.n_groups, self.shape[0]))
+                scalar_weight = weight.without(Symbolic.mu, Symbolic.phi)
+                scalar_weight.steps((float(self.edges[0][0]), float(self.edges[0][-1])))  # the scope edge, refused here
+                for g, w in enumerate(scalar_weight.expressions):
+                    try:
+                        antiderivative = sympy.integrate(w * measure, r)
+                        at_edges = [antiderivative.subs(r, e) for e in edges]
+                        integrals[g] = [float(b - a) for a, b in zip(at_edges, at_edges[1:])]
+                    except (TypeError, ValueError, NotImplementedError) as failure:
+                        raise ValueError(
+                            f"StructuredMesh.cell_integrals: group {g}'s weight {w} cannot be integrated over the "
+                            f"cells ({type(failure).__name__}: {failure})"
+                        ) from None
+                return volume.constant * integrals
+            case _:
+                assert_never(weight)
 
 
 def _once_per_axis(measures: object, d: int) -> tuple:

@@ -549,11 +549,11 @@ def test_the_member_verbs_equal_the_retiring_one_dimensional_mesh_bitwise(word: 
     assert new.volume_measure.support == old.volume_measure.support
     assert _the_same(new.indicator_basis().edges_per_axis[0], old.indicator_basis().edges_per_axis[0])
     assert new.indicator_basis().partition_of == old.indicator_basis().partition_of
-    table = RegionwiseConstant(np.arange(6.0).reshape(2, 3) + 0.1)
+    table = RegionwiseConstant(np.arange(6.0).reshape(3, 2) + 0.1)
     assert _the_same(new.cell_integrals(table), old.cell_integrals(table))
     for weight in (Symbolic.of(1, 1), Symbolic.of(Symbolic.r, Symbolic.r * 3)):
         assert _the_same(new.cell_integrals(weight), old.cell_integrals(weight))
-    assert _the_same(new.per_cell(np.array([3, 5])), old.per_cell(np.array([3, 5])))
+    assert _the_same(new.per_cell(np.array([3, 5, 7])), old.per_cell(np.array([3, 5, 7])))
     assert _the_same(new.with_distinct_cell_ids().cell_materials, old.with_distinct_cell_ids().mat_ids)
 
 
