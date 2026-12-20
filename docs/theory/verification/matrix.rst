@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24191**
+Total tests collected: **24221**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3048, 12.6%
    L2, 85, 0.4%
    L3, 0, 0.0%
-   foundation, 18257, 75.5%
+   foundation, 18287, 75.5%
    unmarked, 499, 2.1%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23613
+   explicit, 23643
    class-name, 46
    func-name, 0
    case, 33
@@ -486,6 +486,7 @@ Module × level grid
    mesh/test_spatial_moment_field_space_on_the_problem, 0, 0, 0, 0, 3, 0
    mesh/test_spatial_moment_tail_on_the_problem, 0, 0, 0, 0, 7, 0
    mesh/test_structured_mesh, 0, 0, 0, 0, 83, 0
+   mesh/test_structured_of_door, 0, 0, 0, 0, 10, 0
    mesh/test_the_mints_are_the_raw_constructors, 0, 0, 0, 0, 13, 0
    mesh/test_trace_face_shapes, 0, 0, 0, 0, 8, 0
    mesh/test_volume_measure, 0, 0, 0, 0, 10, 0
@@ -909,6 +910,7 @@ Module × level grid
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
    w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
    w1/test_carrier_protocol, 0, 0, 0, 0, 6, 0
+   w1/test_carriers_read_the_structured_mesh, 0, 0, 0, 0, 20, 0
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 5, 0
