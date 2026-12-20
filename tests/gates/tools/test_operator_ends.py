@@ -232,7 +232,7 @@ def test_the_walker_reports_a_cap_and_refuses_a_malformed_cap():
 
 
 def test_the_walker_keys_objects_by_identity_and_not_by_content():
-    """The walker counts objects: the same object met twice is one, two equal-by-content objects are two (66 of the 79 classes define
+    """The walker counts objects: the same object met twice is one, two equal-by-content objects are two (67 of the 80 classes define
     no equality, and ``id()`` is also the guard against a cycle)."""
     one, two = H.IdentityOperator(), H.IdentityOperator()
     walker = H.Walker()

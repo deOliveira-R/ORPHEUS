@@ -17,7 +17,7 @@ it also edits the one pinned DW-A1 line and the one docs sentence of counts, and
 
 *Record* (the object counts of the population, in the file ``operator_ends_record.json`` beside this module): the fixtures this module reads by import
 are rewritten by later units of another lane, so a count that rests on them is the tip's reading and not a law. The walker keys by
-``id()`` (66 of the 79 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
+``id()`` (67 of the 80 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
 cycle. One command re-records the file and prints the lines that moved::
 
     ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py --record
