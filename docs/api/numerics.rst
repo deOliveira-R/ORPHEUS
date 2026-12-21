@@ -875,6 +875,12 @@ A covector of a codomain pulled back through a bound operator, the one body of t
 .. autoclass:: orpheus.numerics.space.Covector
    :members: evaluate
 
+The identification of a space with a partner, :class:`~orpheus.numerics.identification.Identification` (the rule), its value at one space, :class:`~orpheus.numerics.identification.RieszPair`, and the whole identification ``WHOLE`` that ``.H`` is relative to (theory: :ref:`operator-adjoint-composites`):
+
+.. automodule:: orpheus.numerics.identification
+   :members:
+   :show-inheritance:
+
 The dual pairing of a space with its derived partner, :class:`~orpheus.numerics.pairing.DualPairing`, is the value of :math:`(\mathrm{left} \otimes \mathrm{right})^{*}` that the form leg and
 the canonical leg of the trial/test pair contract. It holds ``(left, on)``, derives its partner and evaluates ``covector(x).evaluate(y)``; its theory is :ref:`spaces-pairing`. The abstract
 ``flat_on`` of the base and the verb that refuses a typed element are rendered above, beside the one parse of a label collection.

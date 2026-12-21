@@ -49,9 +49,9 @@ SHORTCUT_TARGET = frozenset({"S1", "S4", "S21", "S22", "S23"})
 #: The owned rows that no tracked instrument reads (the hypothesis of A3 and A5): printed without a number, the readings being the
 #: prototype's. DW-A7, DW-A9 and DW-A10 are measured below and owned all the same.
 OWNED_TEXT = (
-    ("DW-A6", "SA-6 and NM-3: the strict xfail rows that the one adjoint flips (owned by the prototype, not read here)"),
-    ("DW-A8", "test_dual_metric.py under the unified refusal predicate (owned by the prototype, not read here)"),
-    ("DW-A11", "the ported shortcut gate, test_shortcut_prediction.py (owned by the prototype, not read here)"),
+    ("DW-A6", "SA-6 and NM-3: the strict xfail rows that the one adjoint flips (SA-6 3 of 3 and NM-3 1 of 1 pass with their markers removed, read by their own gates)"),
+    ("DW-A8", "test_dual_metric.py under the unified refusal predicate (84 of 84, read by its own gate)"),
+    ("DW-A11", "the ported shortcut gate, test_shortcut_prediction.py (65 of 92 pass and 27 are strict xfail until A5, read by its own gate)"),
 )
 
 
@@ -373,21 +373,27 @@ def control_a12(ctx: Context) -> Any:
 
 def scan_a7(ctx: Context) -> Any:
     got = harness().across_pairing(ctx.population)
-    return _reading(got["n"], list(got["by_class"]), [("built", got["h_built"])])
+    return _reading(got["n"], list(got["by_class"]), [("built", got["h_built"]), ("refused", sum(got["refused_by"].values()))])
+
+
+def target_a7(r: Any) -> bool:
+    census = dict(r.census)
+    return r.count > 0 and census["built"] == r.count and census["refused"] == 0
 
 
 def render_a7(r: Any) -> str:
-    return (f"across-pairing objects (codomain == domain.dual()) are of the classes {', '.join(r.members)}; "
-            f"the adjoint builds on {'every one' if dict(r.census)['built'] == r.count else 'only some'} of them, no refusal exists")
+    census = dict(r.census)
+    return (f"{r.count} across-pairing objects (codomain == domain.dual()) of the classes {', '.join(r.members)}, each a stamped leg of the whole identification; "
+            f"the adjoint builds on {census['built']} and is refused on {census['refused']}")
 
 
 def control_a7(ctx: Context) -> Any:
-    """A planted operator whose codomain is the dual of its domain is found by the across-pairing reader."""
+    """A planted operator, no leg, whose codomain is the dual of its domain is found by the across-pairing reader and refused ``AcrossPairing``."""
     H = harness()
     hub = ctx.population.hubs["homog"]
     planted = H.Instance("PlantedAcross", "p", "planted", False, "homog", H._synth("PlantedAcross", hub.spaces["flux"], hub.spaces["flux"].dual()))
     got = H.across_pairing(dataclasses.replace(ctx.population, instances=(planted,), n_structural=1, seeds={"planted": H.Seed(planted.op, "homog")}))
-    return _reading(got["n"], list(got["by_class"]))
+    return _reading(got["refused_by"].get("AcrossPairing", 0), list(got["by_class"]))
 
 
 def scan_a9(ctx: Context) -> Any:
@@ -451,7 +457,7 @@ def build_rows() -> tuple[Any, ...]:
         row("DW-A5", scan_a5, lambda r: r.count == 0, render_a5, control_a5, 3, ("definition", "reader", "reader")),
         row("DW-A12", scan_a12, lambda r: frozenset(r.members) == TARGET_CANONICAL, render_a12, control_a12, 3,
             ("PlantedIdentity", "PlantedThird", "PlantedZero")),
-        _owned("DW-A7", scan_a7, render_a7, control_a7, 1, ("PlantedAcross",)),
+        _owned("DW-A7", scan_a7, render_a7, control_a7, 1, ("PlantedAcross",), target=target_a7),
         _owned("DW-A9", scan_a9, render_a9, control_a9, 1, ("S2",), target=lambda r: frozenset(r.members) == SHORTCUT_TARGET),
         _owned("DW-A10", scan_a10, render_a10, control_a10, 1, ("leak 0.00",)),
     ]

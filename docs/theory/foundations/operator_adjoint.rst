@@ -623,18 +623,42 @@ whole composite. ``(A + B).H`` and ``(A @ B).H`` are therefore one
 its involution is an object identity: ``S.H.H is S`` holds on a
 combination as on a leaf (`[M]` 2026-10-20, the archivist's probe on the
 worktree). Two adjoints built separately compare equal, ``A.H == A.H``,
-because a formal arrow is keyed by its kind and its inner
-(:ref:`composition-algebra`).
+because a formal arrow is keyed by its kind, the identification it is
+relative to and its inner (:ref:`composition-algebra`).
+
+**The adjoint is relative to an identification** (W2a, unit A3). The
+bare :math:`\sharp \circ \mathsf T \circ \flat` above is the case of the whole
+identification, ``WHOLE``, whose partner of a space is its dual. In general an
+:class:`~orpheus.numerics.identification.Identification` :math:`d` names, for
+every space, the partner :math:`d(V)` and the two form actions between the
+space and its partner (``lower`` and ``raise_``); its value at one space is a
+:class:`~orpheus.numerics.identification.RieszPair`. The adjoint relative to
+:math:`d` of an operator :math:`A : V \to W` is
+
+.. math::
+
+   A^{d} \;=\; \operatorname{lower}_{d(V^{*})} \circ A^{\mathsf T} \circ
+   \operatorname{raise}_{d(W^{*})} \;:\; d(W^{*}) \to d(V^{*}),
+
+two Riesz pairs of :math:`d`, one at each end. For ``WHOLE`` this is
+:math:`G_V^{+} A^{\mathsf T} G_W`, bit for bit the formula of
+:eq:`composite-adjoint-at-the-ends`. ``DualPairing(left, on).adjoint(A)`` is
+``A.adjoint(LabelIdentification(on))``: the transport pairing's adjoint is the
+same class under another key, and an atom whose codomain is the partner of its
+domain under :math:`d` and which is no leg of :math:`d` is refused
+(``AcrossPairing``), because its adjoint is the pairing's.
 
 .. implements:: composite-adjoint-at-the-ends
    :by: orpheus.numerics.operator.AdjointOperator
 
-   **Implemented by** the class: its three legs, built at construction,
-   are ``RieszRaiseOperator(inner.domain)``, the dual arrow of the whole
-   inner, and ``RieszLowerOperator(inner.codomain)``; the dual arrow's
-   action is the inner's ``apply_transpose``, which on a combination is
-   the left fold of the terms' transposes and on a word the reversed
-   chain of the factors'.
+   **Implemented by** the class, relative to an identification ``d``
+   (default ``WHOLE``): its three legs, built at construction, are
+   ``RieszRaiseOperator(d.at(inner.codomain.dual()))``, the dual arrow of the
+   whole inner, and ``RieszLowerOperator(d.at(inner.domain.dual()))``; the dual
+   arrow's action is the inner's ``apply_transpose``, which on a combination is
+   the left fold of the terms' transposes and on a word the reversed chain of
+   the factors'. The refusal is one fold, ``adjoint_refusal``, read by
+   ``posed``, by ``op.adjoint(d)`` and by the constructor alike.
 
 **Why not distribute the adjoint.** The two literal distributions,
 
@@ -681,6 +705,14 @@ word's distributed form moves bits: the carrying sphere's
 ``pencil.H.at(2.5)`` moved 1.8e-19 relative under it, because the sphere's
 fission operator is the word ``CoupledOperator @ SystemRestrictionOperator``
 (the S2 spec's finding 2).
+
+A third witness, taken at the ends and not distributed through a leaking
+middle (A3's gate G3c): with the singular metric :math:`[1, 1, 0]` and a
+middle map :math:`C` whose third row carries the leak
+:math:`(0.5, 0.3, 0)`, :math:`(A C)^{*}` at the ends is
+:math:`G^{+}(AC)^{\mathsf T}G` and the distributed
+:math:`(G^{+}C^{\mathsf T}G)(G^{+}A^{\mathsf T}G)` differs from it by **0.35**
+(`[M]` 2026-12, ``test_one_adjoint.py``, G3c).
 
 The second case is a law modulo the kernel: :math:`\flat_U \sharp_U` is
 the live projector of :math:`U` (:ref:`spaces-quotient`), so

@@ -80,6 +80,7 @@ import numpy as np
 
 from orpheus.numerics.axis import Coefficients, EnergyAxis, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout
+from orpheus.numerics.identification import WHOLE, Identification
 from orpheus.numerics.instance_cache import cached_on
 from orpheus.numerics.operator import LinearOperator
 
@@ -240,8 +241,14 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         of the unit's chart). Read-only: the retraction is shared by every holder of the space's memo."""
         return _frozen(self._factor.integration_covector().ravel())
 
-    def adjoint(self) -> "AxisPullbackOperator":
-        r"""The Hilbert adjoint :math:`R^\dagger = \pi^*`, the pullback."""
+    def adjoint(self, relative_to: Identification = WHOLE) -> "AxisPullbackOperator":
+        r"""The Hilbert adjoint :math:`R^\dagger = \pi^*`, the pullback (relative to the whole identification; another one has no pullback pair).
+
+        SCOPE-BOUNDARY[guard] — machinery: the quotient adjoint of the marginal pair relative to a label identification (W3).
+        ruling: SQ59 O4 (b), ``scratch/ontology/w2/spec/rulings_spec.md``.
+        revisit: when W3 lands the quotient."""
+        if relative_to != WHOLE:
+            return super().adjoint(relative_to)  # type: ignore[return-value]
         return self._pullback
 
     @property
@@ -465,8 +472,10 @@ class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm |
         r"""The pairing with :math:`u`, the Euclidean transpose."""
         return self._contract(self._full_space.leading_coordinates_of(x), self._unit)
 
-    def adjoint(self) -> AxisRetractionOperator:
-        r"""The involution as an object identity: ``R.H.H is R``."""
+    def adjoint(self, relative_to: Identification = WHOLE) -> AxisRetractionOperator:
+        r"""The involution as an object identity: ``R.H.H is R`` (whole identification; another one is the generic adjoint)."""
+        if relative_to != WHOLE:
+            return super().adjoint(relative_to)  # type: ignore[return-value]
         return self._retraction
 
 

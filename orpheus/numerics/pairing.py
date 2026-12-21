@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from orpheus.numerics.identification import LabelIdentification
 from orpheus.numerics.space import Covector, FunctionSpace
 
 
@@ -48,3 +49,12 @@ class DualPairing:  # concept: pairing | role: head | kind: element
 
     def __call__(self, x: Any, y: Any) -> float:
         return self.covector(x).evaluate(y)
+
+    @property
+    def identification(self) -> LabelIdentification:
+        r"""The identification this pairing reads: the forms of the slots ``on`` (a read of the one label set the pairing holds, never a second copy of it)."""
+        return LabelIdentification(frozenset(self.on))
+
+    def adjoint(self, op: Any) -> Any:
+        r"""The adjoint of ``op`` relative to this pairing's identification, ``lower_{i(V*)} . op^T . raise_{i(W*)}``: the one class of ``.H`` (``AdjointOperator``) under another key."""
+        return op.adjoint(self.identification)

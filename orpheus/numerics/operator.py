@@ -89,6 +89,7 @@ from typing import (
 
 import numpy as np
 
+from orpheus.numerics.identification import WHOLE, Identification, RieszPair
 from orpheus.numerics.space import Covector, FunctionSpace
 from orpheus.numerics.vector import Vector
 
@@ -149,6 +150,10 @@ __all__ = [
     "composition",
     "FusedAtom",
     "AdjointOperator",
+    "adjoint_refusal",
+    "Unbound",
+    "AcrossPairing",
+    "RieszLeg",
     "RieszLowerOperator",
     "RieszRaiseOperator",
     "CanonicalMap",
@@ -736,8 +741,8 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
     # Adjoint
     # ------------------------------------------------------------------
 
-    def adjoint(self) -> "LinearOperator[Codomain, Domain]":
-        r"""Return the Hilbert adjoint :math:`A^*`.
+    def adjoint(self, relative_to: Identification = WHOLE) -> "LinearOperator[Codomain, Domain]":
+        r"""Return the Hilbert adjoint :math:`A^*`, relative to ``relative_to`` (the whole identification, ``.H``, by default).
 
         The adjoint SWAPS the carriers: for ``A : Domain → Codomain`` the
         adjoint is ``A^* : Codomain → Domain`` (it maps the codomain back
@@ -765,8 +770,8 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         MissingAdjoint
             **Eagerly, here at construction** when this operator is not
             :attr:`is_adjointable`, or when its adjoint is not
-            :func:`posed` (an unbound end; the
-            refusal is :class:`AdjointOperator`'s) — a wrapper that
+            :func:`posed` (an unbound end, or an atom across the pairing; the
+            refusal is :func:`adjoint_refusal`'s, read by :class:`AdjointOperator`) — a wrapper that
             could only fail at its first ``.apply`` is the broken-stub
             anti-pattern this module refuses. The :func:`adjointable`
             guard doubles as the static bridge: the wrapper's
@@ -779,7 +784,7 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
                 f"on every constituent). The Hilbert adjoint of this "
                 f"operator does not exist as posed."
             )
-        return AdjointOperator(self)
+        return AdjointOperator(self, relative_to)
 
     @property
     def H(self) -> "LinearOperator[Codomain, Domain]":
@@ -1148,22 +1153,12 @@ def transpose_invertible(
     return bool(getattr(op, "is_transpose_invertible", False))
 
 
-def posed(op: "LinearOperator[Domain, Codomain]") -> bool:
-    r"""Whether ``op``'s Hilbert adjoint :math:`A^{*} = \sharp_V A^{\mathsf T} \flat_W` is POSED.
+def posed(op: "LinearOperator[Domain, Codomain]", identification: Identification = WHOLE) -> bool:
+    r"""Whether ``op``'s adjoint relative to ``identification`` (the whole one, ``.H``, by default) is POSED: :func:`adjoint_refusal` finds nothing.
 
-    The free-function reader beside :func:`adjointable` (which answers only
-    whether a Euclidean transpose is coded, so ``.dual()`` runs): ``.H``
-    exists iff both hold. The adjoint is defined by the two inner products,
-    so it is posed exactly when the Riesz legs of both ends exist: both ends
-    are declared spaces, primal or dual alike (a dual space carries the
-    inverse Riesz form, numerics_untangling.md ruling 26), or the operator's
-    adjoint needs no metric (:attr:`~LinearOperator.is_metric_free_adjoint`).
-    The adjoint door (:class:`AdjointOperator`) reads this one predicate.
-    """
-    if getattr(op, "is_metric_free_adjoint", False):
-        return True
-    ends = (getattr(op, "domain", None), getattr(op, "codomain", None))
-    return all(end is not None for end in ends)
+    The free-function reader beside :func:`adjointable` (which answers only whether a Euclidean transpose is coded, so ``.dual()`` runs): ``.H`` exists iff both hold.
+    The adjoint door (:class:`AdjointOperator`) raises exactly the refusal this reads, so ``posed`` cannot read True while the door raises."""
+    return adjoint_refusal(op, identification) is None
 
 
 def bound_ends(op: "LinearOperator[Domain, Codomain]") -> "tuple[FunctionSpace, FunctionSpace]":
@@ -1240,6 +1235,85 @@ def _inverse_transposes(op: "LinearOperator[Domain, Codomain]") -> bool:
 
 
 # ───────────────────────────────────────────────────────────────────────
+# The refusals of the adjoint: one fold, one door (W2a A3)
+# ───────────────────────────────────────────────────────────────────────
+#
+# The VALUE of the adjoint of a composite is ONE :class:`AdjointOperator` taken at the composite's own ends, relative to an identification ``d``:
+#
+#     A^d  =  lower_{d.at(V*)}  .  A^T  .  raise_{d.at(W*)}   :   d.partner(W*) -> d.partner(V*)
+#
+# the Riesz pairs of the DUAL ends. The dual distributes inside the value (``A^T`` is the metric-free wrapper); the legs stand only at the two ends. For ``WHOLE``,
+# ``d.partner(W*) = W`` and ``lower_{d.at(V*)}`` applies ``G_V^+``, so ``A^d = G_V^+ A^T G_W``, today's formula bit for bit. The REFUSAL is one fold over the parts of the
+# operator, :func:`adjoint_refusal`, read by :func:`posed` and by the constructor of :class:`AdjointOperator` alike, so the direct constructor builds exactly what ``.H`` builds.
+
+
+class Unbound(MissingAdjoint):  # concept: adjoint | role: annex | kind: record
+    r"""The refusal of an adjoint whose operator declares no end and is not metric-free."""
+
+
+class AcrossPairing(MissingAdjoint):  # concept: adjoint | role: annex | kind: record
+    r"""The refusal of an adjoint on an atom that lies across the identification and is no leg of it (ruling SQ51 (1)): the adjoint there is the pairing's."""
+
+
+def _lies_across(op: object, identification: Identification) -> bool:
+    r"""Whether ``op`` lies across ``identification``: its codomain is its domain's partner under it (``V -> V*`` for ``.H``)."""
+    domain, codomain = getattr(op, "domain", None), getattr(op, "codomain", None)
+    if domain is None or codomain is None:
+        return False
+    return bool(codomain == identification.partner(domain))
+
+
+def _unbound_refusal(op: object) -> "Optional[Unbound]":
+    r"""Refusal (1): an end undeclared and the adjoint not metric-free. A composite meets it on its OWN ends before it recurses."""
+    if getattr(op, "is_metric_free_adjoint", False):
+        return None
+    if all(end is not None for end in (getattr(op, "domain", None), getattr(op, "codomain", None))):
+        return None
+    return Unbound(
+        f"{type(op).__name__} is UNBOUND (domain/codomain None) — the Hilbert adjoint needs the two spaces' metrics; declare both, or use apply_transpose for the "
+        f"bare representation transpose. (The identity and the zero, canonical maps, are metric-free; a field multiplier needs the space whose metric it meets.)"
+    )
+
+
+def _across_offender(op: object, identification: Identification) -> "Optional[Any]":
+    r"""The first atom under ``op`` that lies across ``identification`` and is no leg of it, or ``None``: the across verdict as a SYNTHESISED attribute of the term.
+
+    A sum, a word, a transpose and an adjoint relative to the same identification are as generated as their parts, read through :func:`_parts` (the one definition of a
+    node's parts); every other node is judged as an atom: a canonical map never lies across, a leg of ``identification`` is admitted, any other atom is the offender when it lies
+    across.
+
+    SCOPE-BOUNDARY[guard] — machinery: the tensor law of W2b (a ``TensorProductOperator``, a ``FusedAtom`` and an inverse are judged as atoms here).
+    ruling: SQ18, ``scratch/ontology/w2/spec/rulings_spec.md`` (the tensor law is W2b's).
+    revisit: when W2b's tensor law lands."""
+    if isinstance(op, (OperatorSum, OperatorProduct, _DualOperator)) or (isinstance(op, AdjointOperator) and op.relative_to == identification):
+        return next((found for found in (_across_offender(part, identification) for part in _parts(op)) if found is not None), None)
+    if isinstance(op, CanonicalMap):
+        return None
+    stamped = isinstance(op, RieszLeg) and op.riesz_pair.identification == identification
+    return op if _lies_across(op, identification) and not stamped else None
+
+
+def adjoint_refusal(op: object, identification: Identification = WHOLE) -> "Optional[MissingAdjoint]":
+    r"""The ONE predicate of the adjoint door: the refusal the adjoint of ``op`` relative to ``identification`` meets, or ``None``.
+
+    One fold over the parts of ``op``, in order: (1) an end undeclared and the adjoint not metric-free (:class:`Unbound`); (2) an atom under ``op`` lies across
+    ``identification`` and is no leg of it (:class:`AcrossPairing`, the guard at atoms of ruling SQ51 (1), computed through the wrappers). The VALUE never depends on the
+    route of the fold: it is one :class:`AdjointOperator` at the ends of ``op``.
+
+    ELEGANCE-DEBT[guard] #707 (R11, SQ51 (1)): the across refusal is a policy at atoms, not a non-existence; it retires when the kind question is ruled (W3)."""
+    unbound = _unbound_refusal(op)
+    if unbound is not None:
+        return unbound
+    offender = _across_offender(op, identification)
+    if offender is not None:
+        return AcrossPairing(
+            f"{type(offender).__name__} lies across the pairing ({offender.domain!r} -> its partner under {identification!r}) and is no leg of "
+            f"an identification: its adjoint is the pairing's, DualPairing(left, on).adjoint(op), not .H."
+        )
+    return None
+
+
+# ───────────────────────────────────────────────────────────────────────
 # Composition primitives
 # ───────────────────────────────────────────────────────────────────────
 
@@ -1249,7 +1323,21 @@ def _inverse_transposes(op: "LinearOperator[Domain, Codomain]") -> bool:
 # ---------------------------------------------------------------------------
 
 
-class RieszLowerOperator(LinearOperator[Domain, Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
+class RieszLeg(LinearOperator[Domain, Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
+    r"""The base of the two Riesz legs: an operator stamped with the :class:`~orpheus.numerics.identification.RieszPair` it is a leg of.
+
+    The stamp is the one datum the across fold reads at an atom: a leg of the identification an adjoint is relative to is admitted where any other atom lying across it is refused.
+    No other operator carries one (the dual wrapper, an inverse and an adjoint read their inner's), and an operator is a leg iff it is an instance of this base.
+
+    ELEGANCE-DEBT[ends] #330 (W2b, SQ24): a leg is also minted from a bare space, ``RieszLowerOperator(space)``, which mints ``WHOLE.at(space)``; the route retires when the
+    47 space-form constructions of the test tree are re-spelled (the ratchet of the one-adjoint gate reads 0)."""
+
+    def __init__(self, of: "RieszPair | FunctionSpace") -> None:
+        self.riesz_pair: Final = of if isinstance(of, RieszPair) else WHOLE.at(of)
+        self.space: Final = self.riesz_pair.space
+
+
+class RieszLowerOperator(RieszLeg[Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
     r"""The Riesz LOWERING leg :math:`\flat : V \to V^*` — apply the metric.
 
     ``♭ x = G x``: the isomorphism a Hilbert space's inner product induces
@@ -1281,23 +1369,20 @@ class RieszLowerOperator(LinearOperator[Domain, Domain], Generic[Domain]):  # co
     identification ``V** = V``.
     """
 
-    def __init__(self, space: "FunctionSpace") -> None:
-        self.space: Final = space
-
     @property
     def domain(self) -> "FunctionSpace":
         return self.space
 
     @property
     def codomain(self) -> "FunctionSpace":
-        return self.space.dual()
+        return self.riesz_pair.partner
 
     def apply(self, x: Domain) -> Domain:
-        return self.space.apply_metric(x)
+        return self.riesz_pair.identification.lower(self.space, x)
 
     def apply_transpose(self, x: Domain) -> Domain:
-        # ♭ᵀ = ♭ (symmetric metric, V** = V) — see the class docstring.
-        return self.space.apply_metric(x)
+        # ♭ᵀ = ♭ (symmetric forms, V** = V) — see the class docstring.
+        return self.riesz_pair.identification.lower(self.space, x)
 
     @property
     def is_adjointable(self) -> bool:
@@ -1307,7 +1392,7 @@ class RieszLowerOperator(LinearOperator[Domain, Domain], Generic[Domain]):  # co
         return True
 
 
-class RieszRaiseOperator(LinearOperator[Domain, Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
+class RieszRaiseOperator(RieszLeg[Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
     r"""The Riesz RAISING leg :math:`\sharp : V^* \to V` — apply the
     pseudo-inverse metric.
 
@@ -1332,27 +1417,22 @@ class RieszRaiseOperator(LinearOperator[Domain, Domain], Generic[Domain]):  # co
     :class:`AdjointOperator`); on a dual space it applies :math:`G`.
     """
 
-    def __init__(self, space: "FunctionSpace") -> None:
-        self.space: Final = space
-
     @property
     def domain(self) -> "FunctionSpace":
-        return self.space.dual()
+        return self.riesz_pair.partner
 
     @property
     def codomain(self) -> "FunctionSpace":
         return self.space
 
     def apply(self, x: Domain) -> Domain:
-        # ♯ acts on V*: its input is a co-vector, whose space's metric IS G⁺
-        # (the dual reads its primal's metric the other way round), so the
-        # membership check asks the leg's domain, not V. Same arithmetic as
-        # V.apply_inverse_metric on every realization.
-        return self.space.dual().apply_metric(x)
+        # ♯ acts on the partner: its input is a co-vector, whose space's form IS G⁺ (the dual reads its primal's metric the other way round),
+        # so the membership check asks the leg's domain, not V (the identification's raise_ does).
+        return self.riesz_pair.identification.raise_(self.space, x)
 
     def apply_transpose(self, x: Domain) -> Domain:
-        # ♯ᵀ = ♯ (symmetric pseudo-inverse of a symmetric metric).
-        return self.space.dual().apply_metric(x)
+        # ♯ᵀ = ♯ (symmetric pseudo-inverse of a symmetric form).
+        return self.riesz_pair.identification.raise_(self.space, x)
 
     @property
     def is_adjointable(self) -> bool:
@@ -1502,60 +1582,45 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
     as the neutral element, bit-identical to the pre-CS4c skip branch.
     """
 
-    def __init__(self, inner: "SupportsAdjoint[Domain, Codomain]") -> None:
-        # The S4-amendment's unbound-.H refusal (user ruling, 2026-08-22):
-        # the Hilbert adjoint is defined BY the two inner products, so an
-        # operator that has not declared its spaces has no Hilbert adjoint
-        # to take — and the pre-amendment behaviour (apply the Euclidean
-        # transpose and skip the metric sandwiches) was the catalogued R2
-        # hazard: "a bare Euclidean transpose wearing the Hilbert
-        # adjoint's name". Eagerly, here at construction, in this class's
-        # own broken-stub-refusing style. The metric-free families never
-        # reach this constructor: a PointwiseOperator's adjoint() returns
-        # itself, ZeroMorphism's the swapped zero map.
-        # The door reads ONE predicate, :func:`posed`.
-        if not posed(inner):
-            raise MissingAdjoint(
-                f"{type(inner).__name__} is UNBOUND (domain/codomain "
-                f"None) — the Hilbert adjoint needs the two spaces' "
-                f"metrics; declare both, or use apply_transpose for the "
-                f"bare representation transpose. (The identity and the zero, "
-                f"canonical maps, are metric-free; a field multiplier "
-                f"needs the space whose metric it meets.)"
-            )
+    def __init__(self, inner: "SupportsAdjoint[Domain, Codomain]", relative_to: Identification = WHOLE) -> None:
+        # The door reads ONE fold, :func:`adjoint_refusal` (the same one :func:`posed` reads and ``op.adjoint(d)`` reaches through this constructor), so the direct
+        # constructor builds exactly what ``.H`` builds: an unbound end (the S4 amendment, user ruling 2026-08-22: a bare Euclidean transpose wearing the Hilbert
+        # adjoint's name was the catalogued R2 hazard) and an atom across the identification (SQ51 (1)) are refused here, eagerly.
+        refusal = adjoint_refusal(inner, relative_to)
+        if refusal is not None:
+            raise refusal
         self.inner = inner
-        # The three factors, built HERE — the domain/codomain exchange
-        # realized at construction (R2 ruling): the codomain-side ♭ and
-        # the domain-side ♯ are the swapped ends' Riesz legs; the dual
-        # arrow is the metric-free middle. A None end (metric-free
-        # exemption above) gets the Euclidean neutral element — the same
-        # arithmetic the pre-leg skip branch performed, bit-identically.
+        self.relative_to: Final = relative_to
+        # The three factors, built HERE: the two ends' Riesz legs of the DUAL spaces under ``relative_to`` and the metric-free middle. A None end (metric-free
+        # exemption) gets the neutral element.
         inner_domain = getattr(inner, "domain", None)
         inner_codomain = getattr(inner, "codomain", None)
-        self._lower: "LinearOperator" = (
-            RieszLowerOperator(inner_codomain)
-            if inner_codomain is not None
-            else IdentityOperator()
+        self._codomain_leg: "RieszRaiseOperator | IdentityOperator" = (
+            RieszRaiseOperator(relative_to.at(inner_codomain.dual())) if inner_codomain is not None else IdentityOperator()
         )
         self._dual: "_DualOperator[Domain, Codomain]" = _DualOperator(inner)
-        self._raise: "LinearOperator" = (
-            RieszRaiseOperator(inner_domain)
-            if inner_domain is not None
-            else IdentityOperator()
+        self._domain_leg: "RieszLowerOperator | IdentityOperator" = (
+            RieszLowerOperator(relative_to.at(inner_domain.dual())) if inner_domain is not None else IdentityOperator()
         )
 
     def _algebra_key(self) -> Hashable:
-        # A formal arrow is its kind and its inner (ruling 53's spec, Q5).
-        return ("adjoint", _algebra_key(self.inner))
+        # A formal arrow is its kind, what it is relative to, and its inner (ruling 53's spec, Q5; SQ57).
+        return ("adjoint", self.relative_to, _algebra_key(self.inner))
+
+    @property
+    def is_metric_free_adjoint(self) -> bool:
+        return bool(getattr(self.inner, "is_metric_free_adjoint", False))
 
     @property
     def domain(self) -> Optional["FunctionSpace"]:
-        # Adjoint of A: V → W is A.H: W → V — domain swaps with inner.codomain.
-        return getattr(self.inner, "codomain", None)
+        # A^d : d.partner(W*) -> d.partner(V*); for WHOLE that is W -> V.
+        end = getattr(self.inner, "codomain", None)
+        return None if end is None else self.relative_to.partner(end.dual())
 
     @property
     def codomain(self) -> Optional["FunctionSpace"]:
-        return getattr(self.inner, "domain", None)
+        end = getattr(self.inner, "domain", None)
+        return None if end is None else self.relative_to.partner(end.dual())
 
     def apply(self, y: Codomain) -> Domain:
         # The Hilbert-adjoint action, as the leg composition built at
@@ -1568,7 +1633,7 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
         # its pseudo-inverse on the singular partial-current trace) —
         # bit-identical by construction, gated by G-A1. The legs are the
         # individually-mutable seams the ledger's per-leg battery reads.
-        return self._raise.apply(self._dual.apply(self._lower.apply(y)))
+        return self._domain_leg.apply(self._dual.apply(self._codomain_leg.apply(y)))
 
     def apply_transpose(self, x: Domain) -> Codomain:
         r"""The representation transpose of the adjoint — a THEOREM of
@@ -1583,7 +1648,7 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
         zero witnesses; the capability replaces it, and
         :attr:`is_adjointable` advertises it honestly.
         """
-        return self._lower.apply(self.inner.apply(self._raise.apply(x)))
+        return self._codomain_leg.apply_transpose(self.inner.apply(self._domain_leg.apply_transpose(x)))
 
     @property
     def is_adjointable(self) -> bool:
@@ -1591,15 +1656,14 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
         # (always built) and the inner's forward action (always present).
         return True
 
-    def adjoint(self) -> "LinearOperator[Domain, Codomain]":
-        r"""The dagger involution as an OBJECT IDENTITY: ``A.H.H is A``.
+    def adjoint(self, relative_to: Identification = WHOLE) -> "LinearOperator[Domain, Codomain]":
+        r"""The dagger involution as an OBJECT IDENTITY, relative to the SAME identification: ``A.adjoint(d).adjoint(d) is A``.
 
-        :math:`(A^{*})^{*} = A` — no double wrapper, no arithmetic: the
-        inner IS the answer. (`[M]` pre-CS4c, ``A.H.H`` was unreachable —
-        #375's headline: ``is_adjointable`` read ``False`` and the
-        transpose raised.)
-        """
-        return self.inner  # type: ignore[return-value]
+        :math:`(A^{d})^{d} = A` (an involution on the identification's own legs; modulo the kernel, A5's law): the inner IS the answer. Relative to another
+        identification ``d'`` the adjoint is the formal arrow ``AdjointOperator(self, d')``, which goes through the fold like any other."""
+        if relative_to == self.relative_to:
+            return self.inner  # type: ignore[return-value]
+        return super().adjoint(relative_to)  # type: ignore[return-value]
 
     @property
     def is_invertible(self) -> bool:
@@ -1649,7 +1713,7 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
                 f"adjointable inverse (e.g. an SN SweepOperator, #280 2.5c). "
                 f"is_invertible is False."
             )
-        return inner_inverse.H
+        return inner_inverse.adjoint(self.relative_to)
 
 
 # ───────────────────────────────────────────────────────────────────────
@@ -1958,18 +2022,21 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
         # A combination of metric-free operators is metric-free (derived).
         return all(part.is_metric_free_adjoint for part in _parts(self))
 
-    def adjoint(self) -> "LinearOperator[Codomain, Domain]":
-        r"""Return :math:`A^*`; on a combination of canonical maps, the combination of their adjoints.
+    def adjoint(self, relative_to: Identification = WHOLE) -> "LinearOperator[Codomain, Domain]":
+        r"""Return :math:`A^d`; on a combination of canonical maps, the combination of their adjoints.
 
         The canonical maps are closed under linear combination and the adjoint
         is linear on them: :math:`(\sum_i c_i K_i)^{*} = \sum_i \bar c_i K_i^{*}`
         (the coefficients are real), so ``(2.5 * id_V).H`` is ``2.5 * id_V``.
         Any other sum keeps the wrapper: the adjoint does not distribute over a
-        general sum here.
-        """
+        general sum (``operator-adjoint-composites``, "Why not distribute"; SQ42, SQ50).
+
+        SCOPE-BOUNDARY[guard] — machinery: the quotient (orbit-space) adjoint of a sum, which reads the kernel (the identity term of a mixed sum is no canonical map there).
+        ruling: SQ42 and SQ50, ``scratch/ontology/w2/spec/rulings_spec.md``; W3 owns the quotient.
+        revisit: when W3 lands the quotient adjoint."""
         if all(isinstance(w, CanonicalMap) for _, w in self._terms):
-            return linear_combination((c, w.adjoint()) for c, w in self._terms)
-        return super().adjoint()
+            return linear_combination((c, w.adjoint(relative_to)) for c, w in self._terms)
+        return super().adjoint(relative_to)
 
     def dual(self) -> "LinearOperator[Codomain, Domain]":
         r"""Return :math:`(\sum_i c_i w_i)^{\mathsf T} = \sum_i c_i w_i^{\mathsf T}`.
@@ -2510,11 +2577,13 @@ class CanonicalMap(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept
     def is_metric_free_adjoint(self) -> bool:
         return True  # a canonical map commutes with every metric
 
-    def adjoint(self) -> "CanonicalMap":
-        r"""The canonical map of the swapped ends; the map itself where unplaced or an endomorphism."""
-        if self._placement is None or self._placement[0] == self._placement[1]:
+    def adjoint(self, relative_to: Identification = WHOLE) -> "CanonicalMap":
+        r"""The canonical map of the ends ``(d.partner(codomain*), d.partner(domain*))`` relative to ``d``; for ``WHOLE`` the swapped ends. The map itself where unplaced or an endomorphism."""
+        if self._placement is None:
             return self
-        return self.placed_on(self._placement[1], self._placement[0])
+        domain, codomain = self._placement
+        ends = (relative_to.partner(codomain.dual()), relative_to.partner(domain.dual()))
+        return self if ends == (domain, codomain) else self.placed_on(*ends)
 
     def dual(self) -> "CanonicalMap":
         r"""The canonical map on the dual ends, :math:`W^{*} \to V^{*}`; the map itself where unplaced."""
@@ -2741,7 +2810,7 @@ def _placed(
         return _placed(word.inner, *dual_ends).dual()
     if isinstance(word, (AdjointOperator, InverseOperator)):
         swapped = _placed(cast("LinearOperator", word.inner), codomain, domain)
-        return swapped.adjoint() if isinstance(word, AdjointOperator) else cast("Any", swapped).inverse()
+        return swapped.adjoint(word.relative_to) if isinstance(word, AdjointOperator) else cast("Any", swapped).inverse()
     if isinstance(word, (FusedAtom, TensorProductOperator)):
         if unplaced(word) and (domain is not None or codomain is not None):
             raise IncompatibleOperatorComposition(
@@ -2865,10 +2934,10 @@ class ZeroMorphism(StoredEndsOperator):  # concept: canonical-map | role: twin |
     def is_adjointable(self) -> bool:
         return True  # 0^* exists in any metric: the swapped zero map
 
-    def adjoint(self) -> "ZeroMorphism":
-        r"""``0^* : \mathcal C \to \mathcal D`` — the swapped pair's zero
-        map (metric-free: the zero is self-dual up to the swap)."""
-        return ZeroMorphism(domain=self.codomain, codomain=self.domain)
+    def adjoint(self, relative_to: Identification = WHOLE) -> "ZeroMorphism":
+        r"""``0^d : d.partner(\mathcal C^*) \to d.partner(\mathcal D^*)`` — the zero map of the exchanged ends (metric-free: the zero is self-dual up to the swap)."""
+        domain, codomain = bound_ends(self)
+        return ZeroMorphism(domain=relative_to.partner(codomain.dual()), codomain=relative_to.partner(domain.dual()))
 
     # is_invertible inherits ``False``; no ``inverse()`` is declared —
     # the same Design-C surface as the endomorphic ZeroOperator.

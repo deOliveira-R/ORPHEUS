@@ -2169,7 +2169,7 @@ layer, and says where the claim's single source of truth lives.
    rate-preservation gate (a :math:`\Delta u_g` weight breaks it). This
    page does **not** restate that equation. What it owns is the claim's
    *space-layer consequence* — the energy slot is formless and
-   its identification with weight one is the counting form of the Euclidean completion
+   its Riesz pair acts with weight one, the counting form of the Euclidean completion
    (:ref:`spaces-formless-identification`), hence :math:`V \cong V^*` isometrically along energy
    and the adjoint there is the plain transpose — and the fact that the
    consequence is now enforced at construction. Edited there, consumed
@@ -2253,7 +2253,7 @@ What the theorem buys at the space layer
 
 Three statements, each a direct consequence:
 
-#. **The energy slot has no form; its identification is the counting form** :math:`I_{n_g}`. Not "defaults to",
+#. **The energy slot has no form; its Riesz pair acts by the counting form** :math:`I_{n_g}`. Not "defaults to",
    not "is conventionally taken as" — *is*, by the argument above. In
    axis vocabulary: the energy factor's ``form`` is ``NoForm``, and the counting measure is the form of
    the completion :math:`E(V)` (``V.euclidean()``). A verb that needs the form of the energy slot
@@ -2266,7 +2266,7 @@ Three statements, each a direct consequence:
    between them.
 #. **The adjoint along energy is the plain transpose.** Since
    :math:`A^\dagger = G^{-1} A^{\mathsf T} G`
-   (:doc:`/theory/foundations/operator_adjoint`) and the counting identification :math:`G_E = I` of the completion,
+   (:doc:`/theory/foundations/operator_adjoint`) and the counting form :math:`G_E = I` of the completion,
    the Hilbert adjoint and the Euclidean transpose coincide *on that
    factor*. This is why the energy-only operators of the homogeneous
    solver could be bound to a real space with **no value motion at
@@ -9347,8 +9347,8 @@ parses the selection (the one parse of a label collection, ``None`` being every 
 ``sharp_on`` call it, and a selected formless label has one predicate and one ``raise`` in ``numerics/`` (gate ``test_production_refusals.py``, the ``ast`` clause).
 
 **The partial verbs.** ``apply_metric`` and ``apply_inverse_metric`` are permanent partial verbs: on a tensor space each is ``flat_on`` (respectively ``sharp_on``) over the formed labels,
-so the formless slot is the canonical identification of weight one and they do not refuse. This is a fact of the algebra and not a debt: the Riesz legs apply ``apply_metric``, and the
-identification on a formless slot is the law the next paragraphs state. On a direct sum the two verbs keep their summand-wise bodies, each summand answering from its own slots.
+so the formless slot carries the counting form of weight one and they do not refuse. This is a fact of the algebra and not a debt: the Riesz legs apply ``apply_metric``, and the
+counting form on a formless slot is the law the next paragraphs state. On a direct sum the two verbs keep their summand-wise bodies, each summand answering from its own slots.
 
 **The readers of the partial form are the readers of the completion.** On every space :math:`V` (measured on the three production bulk spaces; on a sum by its summand-wise definition,
 `[R]`), ``apply_metric``, ``apply_inverse_metric``, ``metric_diagonal``, ``rank``, ``positive``, ``negative`` and ``kernel_basis`` of :math:`V` are those of the completion
@@ -9372,7 +9372,7 @@ where :math:`\flat_L` is ``flat_on`` over the labels :math:`L` and :math:`\sharp
 the formless refusal comes through the contraction, so a formless space that is also signed gives the positivity message (issue #706) and a formless positive space the formless one.
 
 **What the counting-measure theorem says now.** The paragraph of :ref:`spaces-counting-measure-theorem` that read "the energy metric is :math:`G_E = I`" stated a form against a slot that
-has none. What the theorem gives is an identification without a form: the energy factor's ``form`` is ``NoForm``, a flux component is an amount and a cross-section component is an
+has none. What the theorem gives is a Riesz pair without a form: the energy factor's ``form`` is ``NoForm``, a flux component is an amount and a cross-section component is an
 average, and they pair with weight one (:ref:`spaces-formless-identification`). The identity matrix is the form of the completion, not of the formless space.
 
 **Where the raise does not sit, and why.** Three placements were measured and refused.
@@ -9390,10 +9390,10 @@ average, and they pair with weight one (:ref:`spaces-formless-identification`). 
 The energy slot's identification, and the Riesz legs
 ----------------------------------------------------
 
-``RieszLowerOperator(V)`` has codomain ``V.dual()`` and applies ``apply_metric``, which on a formless slot maps a measure to a function with weight one. That identification is legitimate where the
+``RieszLowerOperator(WHOLE.at(V))`` has codomain ``V.dual()`` and applies the whole identification's ``lower``, which is ``apply_metric``, which on a formless slot maps a measure to a function with weight one. That counting form is legitimate where the
 two legs meet, in the adjoint :math:`\sharp \circ \operatorname{dual} \circ \flat`, because the formless parts of the two legs are each other's inverse: the adjoint along a formless slot is
 the coordinate transpose (the Banach dual map). The four arithmetic lines of the legs call ``apply_metric`` and are not edited: ``apply_metric`` is itself ``flat_on`` over the formed labels,
-so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGANCE-DEBT`` tag is written, because the identification is a law and not a debt (the counting-measure identification of :ref:`spaces-counting-measure-theorem`).
+so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGANCE-DEBT`` tag is written, because the counting form is a law and not a debt (the counting-measure identification of :ref:`spaces-counting-measure-theorem`).
 
 .. math::
    :label: spaces-adjoint-formless-slot
@@ -9589,7 +9589,7 @@ Each refusal carries its structural reason; the placements of the raise are in :
 * **A class** ``e_V`` **for the map into the completion.** Refused: the map is the identity on stored coordinates, one realisation with an identity morphism, and ``coordinates_of`` is the door that performs it.
 * **``flat_on(formed)`` in the Riesz legs.** Refused: the legs call ``apply_metric``, which is itself ``flat_on`` over the formed labels.
 * **An** ``ELEGANCE-DEBT[energy-absent]`` **tag.** Refused: no such tag exists in the tree (0 of 3173 tracked files outside the specification), and the window is two refusals with a permanent partial verb beside
-  them, with the identification a law.
+  them, with the counting form a law.
 * **``DualPairing(V, formed)`` at the reaction rate, and a re-mint of the cross section on the function space.** Refused for "the pairing of the cross section with the flux": the partner of that pairing is the
   function space and not :math:`V`, and it rejects production's typed flux on 15 of 15 draws; and a re-mint would invent a third reading of the cross section beside its typing on :math:`V` and its coefficient
   role. The fact it establishes: the cross-section field is typed on the flux space and read as a coefficient; its re-typing is not this unit's.

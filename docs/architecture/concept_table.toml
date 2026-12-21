@@ -449,6 +449,17 @@ ruling = "O23"
 theory = ["ref:the-problem-hub"]
 
 [[concept]]
+id = "identification"
+name = "Identification"
+definition = "a rule that, for every space, names the partner space and the form that identifies the space with it (the whole arm gives the dual, a label arm the Riesz image on the labels); at one space it is a Riesz pair, and the adjoint of an operator is taken relative to one. Not the albedo's outflow-to-inflow map, and not a DualPairing, which pairs two spaces"
+kind = "element"
+phase = "structure"
+layer = "numerics"
+wave = "W2"
+ruling = "O23"
+theory = ["ref:operator-adjoint-composites", "eq:composite-adjoint-at-the-ends"]
+
+[[concept]]
 id = "impresp"
 name = "Importance and response member"
 definition = "importance and response members"

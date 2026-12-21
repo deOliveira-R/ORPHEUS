@@ -379,6 +379,15 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         r"""The inverse of :meth:`flat_on`: the inverse faces of the forms of the slots named in ``labels`` applied to ``x`` (the pseudo-inverse on a diagonal form), a tensor space in slot order, a
         direct sum summand by summand where the summand holds the label (the ``riesz(on=)`` and ``dual(on=)`` rule, law L6)."""
 
+    def apply_form_on(self, x: Any, labels: Any) -> Any:
+        r""":meth:`flat_on` on the leading coordinates of a typed element or of coordinates: the action of the lowering leg of an identification on ``labels``.
+        Returned as coordinates: the typed partner element is the carrier's question (W3)."""
+        return self.flat_on(self.leading_coordinates_of(x), labels)
+
+    def apply_inverse_form_on(self, x: Any, labels: Any) -> Any:
+        r"""The inverse of :meth:`apply_form_on`, :meth:`sharp_on` on leading coordinates: the action of the raising leg of an identification on ``labels``."""
+        return self.sharp_on(self.leading_coordinates_of(x), labels)
+
     @abstractmethod
     def completed(self, on: Any) -> "FunctionSpace":
         r"""This space with the forms of the slots ``on`` replaced by the counting form: the one core of :meth:`~orpheus.numerics.space.FunctionSpace.euclidean` and :meth:`~orpheus.numerics.space.FunctionSpace.counting`. A completion changes forms and nothing else, so it keeps the carrier."""
