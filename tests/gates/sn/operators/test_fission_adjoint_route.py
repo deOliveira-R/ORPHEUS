@@ -72,7 +72,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.sn.solver import solve_sn_adjoint
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.operators.isotropic_transfer import (
@@ -84,6 +84,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -109,7 +110,7 @@ _SAFETY = 10.0
 _SPHERE_K = 0.4845397047151718
 
 
-def _mesh(coord: CoordSystem) -> Mesh1D:
+def _mesh(coord: CoordSystem) -> StructuredMesh:
     """4 cells over ``[0, 5]`` — the cheapest carrying/non-carrying pair."""
     geom = (
         Domain.slab((0.0, 5.0), (0,), left=MirrorDeck(), right=MirrorDeck())

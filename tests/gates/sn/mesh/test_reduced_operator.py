@@ -96,7 +96,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.domain import coordinate_word
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.quadrature import Quadrature
@@ -114,6 +114,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.numerics.metric import DiagonalMetric
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -124,19 +125,19 @@ _CONDITIONS = {0: WallCondition.vacuum(), 1: WallCondition.specular(1.0)}
 # Mesh fixtures
 # ═══════════════════════════════════════════════════════════════════════
 
-def _slab_mesh() -> Mesh1D:
+def _slab_mesh() -> StructuredMesh:
     """Cartesian slab — 5-cell uniform mesh on [0, 1]."""
     geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
     return meshes.mesh_of(geometry, CellsByCount.uniform_width(5))
 
 
-def _spherical_mesh() -> Mesh1D:
+def _spherical_mesh() -> StructuredMesh:
     """Spherical 5-cell mesh on [0, 1]."""
     geometry = Domain.sphere((0.0, 1.0), (0,), outer=0)
     return meshes.mesh_of(geometry, CellsByCount.uniform_width(5))
 
 
-def _cylindrical_mesh() -> Mesh1D:
+def _cylindrical_mesh() -> StructuredMesh:
     """Cylindrical 5-cell mesh on [0, 1]."""
     geometry = Domain.cylinder((0.0, 1.0), (0,), outer=0)
     return meshes.mesh_of(geometry, CellsByCount.uniform_width(5))

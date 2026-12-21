@@ -160,7 +160,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -183,6 +182,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -242,7 +242,7 @@ def _build_2d_mesh(
     ymax: str,
     *,
     n_materials: int = 1,
-) -> Mesh2D:
+) -> StructuredMesh:
     """Build a small Cartesian Mesh2D with configurable BCs and materials.
 
     For ``n_materials == 2`` the mesh splits roughly in half along the

@@ -23,11 +23,11 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 
 
-def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> Mesh1D:
+def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> StructuredMesh:
     """Single-region Cartesian mesh helper (replaces legacy ``homogeneous_1d``)."""
     geom = Domain.slab((0.0, total_width), (mat_id,), left=MirrorDeck(), right=MirrorDeck())
     return meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
@@ -38,6 +38,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).

@@ -55,7 +55,7 @@ from tests._harness.float_bounds import Tracked, U, gamma
 import numpy as np
 import pytest
 
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.sn.mesh.reduced_operator import (
     cylindrical_streaming,
     slab_streaming,
@@ -83,6 +83,7 @@ from tests.gates.sn.sweep.core._c_surrogate import (
     mm_constants_for_ordinate,
 )
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 
 def _dAw_of(op, cell_idx, direction_idx, mu_level_idx=None):
@@ -107,17 +108,17 @@ def _dAw_of(op, cell_idx, direction_idx, mu_level_idx=None):
 # Mesh fixtures
 # ═══════════════════════════════════════════════════════════════════════
 
-def _slab_mesh(nx: int = 5, length: float = 1.0) -> Mesh1D:
+def _slab_mesh(nx: int = 5, length: float = 1.0) -> StructuredMesh:
     """Slab mesh with vacuum BCs and uniform spacing."""
     return meshes.homogeneous_slab(length, CellsByCount.uniform_width(nx), roles=(0, 0))
 
 
-def _spherical_mesh(nx: int = 5, radius: float = 1.0) -> Mesh1D:
+def _spherical_mesh(nx: int = 5, radius: float = 1.0) -> StructuredMesh:
     """Solid spherical mesh, vacuum outer surface, uniform spacing."""
     return meshes.homogeneous_sphere(radius, CellsByCount.uniform_width(nx), outer=0)
 
 
-def _cylindrical_mesh(nx: int = 5, radius: float = 1.0) -> Mesh1D:
+def _cylindrical_mesh(nx: int = 5, radius: float = 1.0) -> StructuredMesh:
     """Solid cylindrical mesh, vacuum outer surface, uniform spacing."""
     return meshes.homogeneous_cylinder(radius, CellsByCount.uniform_width(nx), outer=0)
 

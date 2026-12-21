@@ -60,7 +60,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.spaces.moment_head import head_layout, moment_head_axis
@@ -78,6 +77,7 @@ from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
 from orpheus.geometry.face import Face
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -120,7 +120,7 @@ _RHO_TAIL = 0.515406596981
 _RTOL = 1e-9
 
 
-def _mesh() -> Mesh2D:
+def _mesh() -> StructuredMesh:
     mat_map = np.zeros((4, 3), dtype=int)
     mat_map[2:, :] = 1
     return meshes.box_with_cell_table(mat_map, np.array([0.0, 0.1, 0.35, 0.9, 1.6]), np.array([0.0, 0.2, 0.5, 1.4]), roles={ Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0, })

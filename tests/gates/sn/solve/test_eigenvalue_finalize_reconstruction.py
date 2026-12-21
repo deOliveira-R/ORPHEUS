@@ -337,8 +337,7 @@ from orpheus.data.macro_xs.mixture import Mixture, compute_macro_xs
 from orpheus.data.micro_xs import load_isotope
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D
-from orpheus.mesh import Mesh2D
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.convergence import ConvergenceWarning
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -362,6 +361,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -427,20 +427,20 @@ _LIBRARY_N2N = {2: _FUEL, 0: _MOD_N2N}
 # Meshes
 # ══════════════════════════════════════════════════════════════════════
 
-def _slab(role: FaceRole) -> Mesh1D:
+def _slab(role: FaceRole) -> StructuredMesh:
     """moderator | fuel | moderator, 20 cells."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(2.0, 6.0, 2.0), mat_ids=(0, 2, 0), roles={Face(0, -1): role, Face(0, 1): role})
     return meshes.mesh_of(geom, (CellsByCount.uniform_volume(6), CellsByCount.uniform_volume(8), CellsByCount.uniform_volume(6)))
 
 
-def _curvilinear(coord: CoordSystem, role: FaceRole) -> Mesh1D:
+def _curvilinear(coord: CoordSystem, role: FaceRole) -> StructuredMesh:
     """fuel core | moderator reflector, 14 cells."""
     return curvilinear_two_region_mesh(
         outers=(6.0, 8.0), mat_ids=(2, 0), n_cells=(8, 6), coord=coord, role=role,
     )
 
 
-def _cart2d() -> Mesh2D:
+def _cart2d() -> StructuredMesh:
     """6 x 4 Cartesian, fuel slab in x, vacuum-x / reflective-y."""
     mat = np.zeros((6, 4), dtype=int)
     mat[1:5, :] = 2
@@ -456,7 +456,7 @@ class _Arm:
     """One finalize branch, with the structural fact that makes it distinct."""
 
     materials: dict[int, Mixture]
-    mesh: Callable[[], Mesh1D | Mesh2D]
+    mesh: Callable[[], StructuredMesh]
     quadrature: Callable[[], Quadrature]
     inner_solver: str
     #: what this arm covers that no other arm does — read by the reader, and
@@ -1559,7 +1559,7 @@ def be_library() -> dict[int, Mixture]:
 
 
 @pytest.fixture(scope="module")
-def be_mesh() -> Mesh1D:
+def be_mesh() -> StructuredMesh:
     """The #426 §0 fixture verbatim: Be | U-235 metal | Be, vacuum."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(3.0, 4.0, 3.0), mat_ids=(1, 0, 1), roles={Face(0, -1): 1, Face(0, 1): 1})
     return meshes.mesh_of(geom, (CellsByCount.uniform_volume(12), CellsByCount.uniform_volume(16), CellsByCount.uniform_volume(12)))
@@ -1576,7 +1576,7 @@ class TestOnProductionData:
         "order", [0, _BE_L_ANISO], ids=["L0-control", "L2"],
     )
     def test_be_reflected_returned_flux_integrates_to_its_scalar_flux(
-        self, be_library: dict[int, Mixture], be_mesh: Mesh1D, order: int,
+        self, be_library: dict[int, Mixture], be_mesh: StructuredMesh, order: int,
     ):
         """`[M]` L2 reads **3.405e-02** today against a 1e-7 band; the L0
         control reads 1.6e-10.

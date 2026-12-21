@@ -24,7 +24,7 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.sn.mesh.reduced_operator import (
     slab_streaming,
     spherical_streaming,
@@ -41,6 +41,7 @@ from tests.gates.sn.sweep.core._c_surrogate import (
     mm_constants_for_ordinate,
 )
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -217,11 +218,11 @@ class FakeCurvilinearStrategy:
 # Mesh fixtures (re-used from the geometry test suite pattern)
 # ═══════════════════════════════════════════════════════════════════════
 
-def _slab_mesh() -> Mesh1D:
+def _slab_mesh() -> StructuredMesh:
     return meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(5), roles=(0, 0))
 
 
-def _spherical_mesh() -> Mesh1D:
+def _spherical_mesh() -> StructuredMesh:
     return meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(5), outer=0)
 
 

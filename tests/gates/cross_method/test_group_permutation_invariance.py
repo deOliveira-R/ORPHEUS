@@ -107,7 +107,7 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.derivations.common.eigenvalue import kinf_and_spectrum_homogeneous
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.homogeneous.solver import solve_homogeneous_infinite
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
@@ -115,6 +115,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -175,7 +176,7 @@ def reverse_mixture(mix: Mixture) -> Mixture:
 # ─────────────────────────────────────────────────────────────────────
 
 
-def _heterogeneous_slab(n_cells_per_zone: int = 4, half_width: float = 2.0) -> Mesh1D:
+def _heterogeneous_slab(n_cells_per_zone: int = 4, half_width: float = 2.0) -> StructuredMesh:
     """Two-zone Cartesian slab: fuel [0, w], moderator [w, 2w].
 
     The material boundary at ``x = w`` is what makes the reversal thread

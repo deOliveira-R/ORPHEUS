@@ -36,7 +36,7 @@ import pytest
 
 from orpheus.geometry.manifold import SPHERE
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
@@ -58,6 +58,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -76,7 +77,7 @@ _F_FIX = "folded_product"
 _F_STRUCTURELESS = "level structure"
 
 
-def _cyl_mesh(nx: int = 4) -> Mesh1D:
+def _cyl_mesh(nx: int = 4) -> StructuredMesh:
     geometry = Domain.cylinder((0.0, 1.0), (0,), outer=0)
     return meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
 

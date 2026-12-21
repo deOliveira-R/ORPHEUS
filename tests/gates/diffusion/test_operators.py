@@ -58,7 +58,7 @@ from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import declare_sides
-from orpheus.mesh import CellEdges, CellsByCount, Mesh1D
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.numerics.assembled_operator import assemble, dense
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
@@ -83,6 +83,7 @@ from orpheus.transport.fields import (
 )
 from orpheus.geometry.face import Face
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 # Per-class V&V marks (the stencil gate is l0 term-verification; the
 # rest foundation) — a file-level mark would conflict with the class
@@ -130,7 +131,7 @@ def _fixture_materials() -> dict[int, object]:
     return {0: mix_a, 1: mix_b}
 
 
-def _fixture_mesh1d(left: Any, right: Any, scale: float = 1.0) -> Mesh1D:
+def _fixture_mesh1d(left: Any, right: Any, scale: float = 1.0) -> StructuredMesh:
     """The fixture's non-uniform cells (``scale * _EDGES``), one
     ``CellEdges`` per material region, with the ``left``/``right`` roles."""
     edges = scale * _EDGES

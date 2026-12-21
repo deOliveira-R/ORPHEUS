@@ -35,6 +35,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -50,7 +51,7 @@ def _require(cond: object, msg: str) -> None:
         raise AssertionError(msg)
 
 
-def _mesh() -> Mesh1D:
+def _mesh() -> StructuredMesh:
     geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
     )

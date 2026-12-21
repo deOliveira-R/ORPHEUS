@@ -31,7 +31,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck, FaceRole
@@ -39,6 +39,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -52,7 +53,7 @@ _FINE_EDGES = np.linspace(0.0, 4.0, 9)            # 8 fine cells
 _MAT_IDS = np.array([0, 0, 0, 1, 1, 0, 1, 1])     # heterogeneous, interleaved
 
 
-def _fine_mesh(left: FaceRole) -> Mesh1D:
+def _fine_mesh(left: FaceRole) -> StructuredMesh:
     """The 8-cell interleaved slab: its material interfaces are the breakpoints
     (3, 2, 1, 2 cells of 0, 1, 0, 1); reflective on the right, ``left`` on the left."""
     geometry = Domain.slab(
@@ -62,7 +63,7 @@ def _fine_mesh(left: FaceRole) -> Mesh1D:
     return meshes.mesh_of(geometry, (width(3), width(2), width(1), width(2)))
 
 
-def _coarse_mesh(breakpoints: tuple[float, ...], *, left: FaceRole = MirrorDeck()) -> Mesh1D:
+def _coarse_mesh(breakpoints: tuple[float, ...], *, left: FaceRole = MirrorDeck()) -> StructuredMesh:
     """One coarse cell per interval, each its own region id (the homogenisation target)."""
     geometry = Domain.slab(
         breakpoints, range(len(breakpoints) - 1), left=left, right=MirrorDeck(),

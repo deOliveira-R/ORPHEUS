@@ -14,11 +14,12 @@ from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 # Equation-coverage list preserved verbatim from the legacy
 # test_cartesian module so no verifies(...) edge is lost in the split.
@@ -35,7 +36,7 @@ pytestmark = pytest.mark.verifies(
 )
 
 
-def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> Mesh1D:
+def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> StructuredMesh:
     """Single-region Cartesian mesh helper (reflective BCs — eigenvalue convention)."""
     geom = Domain.slab(
         (0.0, total_width), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
@@ -45,7 +46,7 @@ def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) ->
 
 def _slab_fuel_moderator_mesh(
     n_fuel: int, n_mod: int, t_fuel: float, t_mod: float,
-) -> Mesh1D:
+) -> StructuredMesh:
     """Two-region fuel-moderator slab mesh (reflective BCs; 2 = fuel, 0 = moderator)."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(t_fuel, t_mod), mat_ids=(2, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
     return meshes.mesh_of(geom, (CellsByCount.uniform_volume(n_fuel), CellsByCount.uniform_volume(n_mod)))

@@ -40,7 +40,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import declare_sides
 from tests.gates.transport.fields._scalar_boundary_oracles import p1_boundary_scalar_flux
-from orpheus.mesh import CellEdges, CellsByCount, Mesh1D
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.homogeneous import solve_homogeneous_infinite
 from orpheus.numerics.eigenvalue import ProductionRateSolver
 from orpheus.numerics.flat_operator import FlattenedOperator
@@ -48,6 +48,7 @@ from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates.numerics._dense_eigen_oracle import direct_eigenvalue
 from orpheus.geometry.face import Face
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 # ═══════════════════════════════════════════════════════════════════════
 # Materials — heterogeneous asymmetric 2G (the P4 anti-degeneracy tables)
@@ -100,7 +101,7 @@ def _fuel_3g():
     )
 
 
-def _het_mesh(left, right) -> tuple[Mesh1D, dict]:
+def _het_mesh(left, right) -> tuple[StructuredMesh, dict]:
     """Fuel [0, 0.5] | reflector [0.5, 3] (two cells, at 1.5) | fuel [3, 5]:
     non-uniform cells, one ``CellEdges`` per material region. Each side is a deck or a condition;
     returns the mesh and the ``{tag: condition}`` its tags stand for (rule R1)."""

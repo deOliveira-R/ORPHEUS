@@ -58,7 +58,7 @@ import pytest
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.angular.closure import IdentityAngularClosure
 from orpheus.sn.problem import SNProblem
@@ -69,6 +69,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -134,7 +135,7 @@ def _hub_independent(d: int = 3, **kw) -> SNProblem:
     return _hub(d, quad=Quadrature.level_symmetric(sn_order=4), mats=_mats(), **kw)
 
 
-def _slab_two_region() -> tuple[dict[int, Mixture], Mesh1D, Quadrature]:
+def _slab_two_region() -> tuple[dict[int, Mixture], StructuredMesh, Quadrature]:
     """The two-region 2-group slab the order rows solve on."""
     geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck(),

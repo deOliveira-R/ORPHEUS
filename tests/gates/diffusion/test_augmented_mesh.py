@@ -49,19 +49,20 @@ from orpheus.diffusion import DiffusionMesh
 from orpheus.diffusion import ZeroFluxCondition
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis, SubmarkovViolationError, UnboundTagError, WallCondition
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from tests.gates._exterior import declare_sides
 from orpheus.geometry.face import Face
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 pytestmark = [pytest.mark.foundation]
 
 _MATS = {0: get_mixture("A", "2g")}
 
 
-def _mesh1d(left: Any = MirrorDeck(), right: Any = MirrorDeck()) -> tuple[Mesh1D, dict]:
+def _mesh1d(left: Any = MirrorDeck(), right: Any = MirrorDeck()) -> tuple[StructuredMesh, dict]:
     """The slab and the ``{tag: condition}`` of its tags: a side is a deck or a condition (``declare_sides`` mints the tags, rule R1)."""
     (role_left, role_right), conditions = declare_sides(left, right)
     geometry = Domain.slab((0.0, 10.0), (0,), left=role_left, right=role_right)

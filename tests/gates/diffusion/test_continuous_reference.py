@@ -53,8 +53,9 @@ from orpheus.diffusion import solve_diffusion_1d
 from orpheus.diffusion import ZeroFluxCondition
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesh1D
+from orpheus.mesh import CellsByCount
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 
 pytestmark = [pytest.mark.l1, pytest.mark.verifies(
@@ -88,7 +89,7 @@ _CONDITIONS = {0: ZeroFluxCondition()}
 
 def _zero_flux_problem(
     region_heights: list[float], dz: float,
-) -> tuple[Mesh1D, np.ndarray]:
+) -> tuple[StructuredMesh, np.ndarray]:
     """Uniform-``dz`` multi-region slab mesh under the zero-flux law.
 
     ``dz`` must divide every region height exactly (all reference

@@ -69,7 +69,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.fields.angular_flux import AngularFlux
@@ -79,6 +78,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
 from tests._harness import meshes
+from orpheus.mesh.structured import StructuredMesh
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -191,7 +191,7 @@ def test_four_faces_produce_distinct_outputs() -> None:
 # (Mode 2) makes the flux peak on the WRONG edge.
 
 
-def _decay_mesh_geom(nx: int = 6, ny: int = 6) -> Mesh2D:
+def _decay_mesh_geom(nx: int = 6, ny: int = 6) -> StructuredMesh:
     r"""6×6 vacuum 2-D Mesh2D for the directional decay solve.
 
     Slightly larger than the 4×4 face fixtures so the streaming decay has
