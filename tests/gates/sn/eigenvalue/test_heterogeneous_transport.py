@@ -35,10 +35,11 @@ import pytest
 
 from orpheus.derivations.reference_values import continuous_get
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 pytestmark = pytest.mark.verifies(
     "transport-cartesian",
@@ -58,9 +59,7 @@ pytestmark = pytest.mark.verifies(
 
 def _build_2region_mesh(H_A: float, H_B: float, n_per: int) -> Mesh1D:
     """Two-region reflective slab, ``n_per`` equal-width cells per region."""
-    return Mesher(Domain.slab(
-        (0.0, H_A, H_A + H_B), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(n_per)).mesh
+    return meshes.mesh_of(Domain.slab((0.0, H_A, H_A + H_B), (0, 1), left=MirrorDeck(), right=MirrorDeck()), CellsByCount.uniform_width(n_per))
 
 
 @pytest.mark.l1
@@ -149,7 +148,7 @@ def test_sn_2region_reflective_flux_shape():
         keff_tol=1e-12, inner_tol=1e-12,
     )
 
-    centers = mesh.centers
+    centers = mesh.centres_along(0)
     phi_ref = np.asarray(ref.phi(centers, 0), dtype=float)
     # PR-INDEX-5: scalar_flux principled (ng=1, nx, ny=1) — g=0 radial slice.
     phi_sol = np.asarray(result.scalar_flux.values[0, :], dtype=float)

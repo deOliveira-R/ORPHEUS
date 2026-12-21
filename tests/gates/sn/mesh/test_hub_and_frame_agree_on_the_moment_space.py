@@ -41,8 +41,8 @@ from tests.gates.sn.architecture.test_monomorphic_leaves import (
     _sphere,
 )
 from orpheus.numerics import frame_faces
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -57,7 +57,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.metric import DenseMetric
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -145,22 +145,13 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 
 def _ld_2d() -> SNProblem:
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, 4), edges_y=np.linspace(0.0, 1.0, 3),
-        mat_map=np.zeros((3, 2), dtype=int), coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.0, 4), np.linspace(0.0, 1.0, 3), role=MirrorDeck())
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=2), scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _ld_1d() -> SNProblem:
     geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(5))
     return SNProblem(mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=2), scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 

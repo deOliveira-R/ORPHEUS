@@ -19,11 +19,12 @@ import numpy as np
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import _as_problem, _build_fixed_source_rhs
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -90,13 +91,13 @@ def _slab(length: float = 4.0):
     geometry = Domain.slab(
         (0.0, length / 2, length), (0, 1), left=MirrorDeck(), right=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
     return _as_problem(mesh, Quadrature.gauss_legendre(8), materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _carrying_sphere():
     geometry = Domain.sphere((0.0, 3.0), (0,), outer=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(6)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(6))
     return _as_problem(mesh, Quadrature.gauss_legendre(8), {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 

@@ -14,10 +14,11 @@ from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 # Equation-coverage list preserved verbatim from the legacy
 # test_cartesian module so no verifies(...) edge is lost in the split.
@@ -39,7 +40,7 @@ def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) ->
     geom = Domain.slab(
         (0.0, total_width), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
 
 
 def _slab_fuel_moderator_mesh(
@@ -47,10 +48,7 @@ def _slab_fuel_moderator_mesh(
 ) -> Mesh1D:
     """Two-region fuel-moderator slab mesh (reflective BCs; 2 = fuel, 0 = moderator)."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(t_fuel, t_mod), mat_ids=(2, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
-    return Mesher(geom).partition((
-        CellsByCount.uniform_volume(n_fuel),
-        CellsByCount.uniform_volume(n_mod),
-    )).mesh
+    return meshes.mesh_of(geom, (CellsByCount.uniform_volume(n_fuel), CellsByCount.uniform_volume(n_mod)))
 
 
 def _convergence_order(values, spacings, reference):
@@ -167,9 +165,7 @@ def test_heterogeneous_absolute_keff():
     N_ord = int(geom["n_ordinates"])
 
     n_per = 320
-    mesh = Mesher(Domain.slab(
-        (0.0, H_A, H_A + H_B), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(n_per)).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, H_A, H_A + H_B), (0, 1), left=MirrorDeck(), right=MirrorDeck()), CellsByCount.uniform_width(n_per))
     quad = Quadrature.gauss_legendre(N_ord)
 
     result = solve_sn(

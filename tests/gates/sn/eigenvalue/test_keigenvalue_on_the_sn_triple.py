@@ -5,8 +5,7 @@ import warnings
 import numpy as np
 import pytest
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.green_operator import GreenOperator
 from orpheus.numerics.iteration import KEigenvalue
 from orpheus.numerics.pencil import OperatorPencil
@@ -14,6 +13,7 @@ from orpheus.numerics.posing import K_MAP, EigenPosing
 from orpheus.numerics.operator import InverseOperator, LinearOperator
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 
 
@@ -44,9 +44,7 @@ def _sn_composite_triple():
 
     mix = get_mixture("A", "2g")
     materials = {0: mix}
-    mesh = Mesher(Domain.from_homogeneous(5.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(10),
-    ).mesh
+    mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(MirrorDeck(), MirrorDeck()))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     ref = solve_sn(
         materials, mesh, quad,
@@ -162,9 +160,7 @@ def test_keigenvalue_matches_solve_sn_2g_slab():
     # ``test_solver_components.py`` uses for component checks.
     mix = get_mixture("A", "2g")
     materials = {0: mix}
-    mesh = Mesher(Domain.from_homogeneous(5.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(10),
-    ).mesh
+    mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(MirrorDeck(), MirrorDeck()))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
 
     # Reference: solve_sn (legacy power_iteration path).

@@ -58,7 +58,7 @@ import pytest
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.angular.closure import IdentityAngularClosure
 from orpheus.sn.problem import SNProblem
@@ -68,6 +68,7 @@ from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -138,15 +139,13 @@ def _slab_two_region() -> tuple[dict[int, Mixture], Mesh1D, Quadrature]:
     geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
     return _mats(), mesh, Quadrature.gauss_legendre(4)
 
 
 #: The closure pair's shared geometry and quadrature — shared by ``is`` so the
 #: pair isolates the CLOSURE and nothing else.
-_SPHERE_MESH = Mesher(
-    Domain.sphere((0.0, 1.0), (0,), outer=0),
-).partition(CellsByCount.uniform_width(4)).mesh
+_SPHERE_MESH = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(4), outer=0)
 _SPHERE_QUAD = Quadrature.gauss_legendre(4)
 
 

@@ -41,7 +41,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellEdges, Mesher
+from orpheus.mesh import CellEdges
 from orpheus.mesh import AxisCoord, AxisMesh, RadialAxisMesh
 from orpheus.numerics.axis import BasisKind, EnergyAxis
 from orpheus.numerics.quadrature import Quadrature
@@ -61,6 +61,7 @@ from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import leading_aligned
 from tests.gates.numerics._euclidean_pairing import pair
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -78,7 +79,7 @@ def _slab(*, scheme=None, ng: int = _NG) -> SNProblem:
     geometry = Domain.slab(
         (_EDGES[0], _EDGES[-1]), (0,), left=0, right=0,
     )
-    mesh = Mesher(geometry).partition(CellEdges(_EDGES)).mesh
+    mesh = meshes.mesh_of(geometry, CellEdges(_EDGES))
     kwargs = {} if scheme is None else {"scheme": scheme}
     return SNProblem(
         mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=ng), **kwargs, boundary_conditions=conditions_for(mesh, _CONDITIONS)

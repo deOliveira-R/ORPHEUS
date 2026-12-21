@@ -36,7 +36,7 @@ from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.derivations.discrete.sn import dsa as dsa_reference
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellEdges, CellsByCount, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.acceleration import DSACorrection, DSALowOrderSystem
 from orpheus.sn.problem import SNProblem
@@ -52,6 +52,7 @@ from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -68,13 +69,7 @@ pytestmark = pytest.mark.foundation
 def _four_cell_mesh(left, right):
     """The non-uniform 4-cell slab: materials 0 | 1 | 0 on [0, 0.5, 3, 5],
     the middle region split at 1.5."""
-    return Mesher(Domain.slab(
-        (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=left, right=right,
-    )).partition((
-        CellEdges(np.array([0.0, 0.5])),
-        CellEdges(np.array([0.5, 1.5, 3.0])),
-        CellEdges(np.array([3.0, 5.0])),
-    )).mesh
+    return meshes.mesh_of(Domain.slab((0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=left, right=right), (CellEdges(np.array([0.0, 0.5])), CellEdges(np.array([0.5, 1.5, 3.0])), CellEdges(np.array([3.0, 5.0]))))
 
 
 def _four_cell_problem(left, right, conditions=None) -> SNProblem:
@@ -99,7 +94,7 @@ def _reference_inputs(problem: SNProblem):
     """The reference builder's per-group inputs, gathered the same way
     the production build gathers them (data path shared; the FORMULAS
     are what the tie discriminates)."""
-    h = np.diff(np.asarray(getattr(problem.mesh, "edges"), float))
+    h = np.diff(np.asarray(problem.mesh.edges_along(0), float))
     xs = problem.mat_xs
     sigma_t = np.asarray(CrossSectionField.total_of(xs).values, float)
     ng = sigma_t.shape[0]
@@ -236,11 +231,7 @@ class TestAdmissionTeeth:
         message (the admission is the operator build the entry calls)."""
         from orpheus.sn.solver import solve_sn_fixed_source
 
-        mesh = Mesher(Domain.slab(
-            (0.0, 5.0), (0,),
-            left=1,
-            right=1,
-        )).partition(CellsByCount.uniform_width(5)).mesh
+        mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(5), roles=(1, 1))
         with pytest.raises(NotImplementedError, match="Marshak-albedo"):
             solve_sn_fixed_source(
                 {0: get_mixture("A", "2g")}, mesh,
@@ -343,7 +334,7 @@ class TestRestrictionProlongation:
         (structurally independent of the einsum body)."""
         problem, psi = psi
         w = np.asarray(problem.quad.weights, float)
-        volumes = np.diff(np.asarray(problem.mesh.edges, float))
+        volumes = np.diff(np.asarray(problem.mesh.edges_along(0), float))
         reduced = psi.integrate_angular().values  # (ng, nx)
         lhs = 0.0
         rhs = 0.0
