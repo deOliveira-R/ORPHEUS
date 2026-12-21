@@ -110,7 +110,7 @@ def scalar_flux_l2_ladder(case, n_cells) -> np.ndarray:
             boundary_conditions=conditions_for(mesh, MMS_CASE_CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]
-        phi_ref = case.phi_exact(mesh.centers)
+        phi_ref = case.phi_exact(mesh.centres_along(0))
         errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.volumes))
     return np.asarray(errors)
 
