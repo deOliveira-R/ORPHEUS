@@ -264,7 +264,8 @@ def test_homogenization_is_flux_weighted_not_volume_weighted(materials):
 
     phi = sol.scalar_flux.values                 # (ng, n_fine)
     V = np.asarray(sol.problem.volumes)
-    sigt_fine = np.array([materials[m].SigT for m in fine.cell_materials])  # (n_fine, ng)
+    # the declared table (R111): materials (0, 1) on the two intervals of the slab, two cells each, not the mesh's own table
+    sigt_fine = np.array([materials[m].SigT for m in (0, 0, 1, 1)])  # (n_fine, ng)
 
     discriminated = False
     for g in range(NG):
@@ -674,7 +675,7 @@ def test_homogenize_2d_rate_preservation(materials):
     ng, nx, ny = phi.shape
     V = np.asarray(sol.problem.volumes).ravel()      # (n_fine,) "ij"
     phi_flat = phi.reshape(ng, -1)                # (ng, n_fine) "ij"
-    mat_flat = fine.cell_materials.ravel()
+    mat_flat = mat_map.ravel()   # the declared table (R111), not the mesh's own
     fx, fy = np.meshgrid(np.arange(nx), np.arange(ny), indexing="ij")
     # Coarse cell flat index of each fine cell — the IndicatorBasis "ij" raveling.
     coarse_of_fine = ((fx // 2) * 2 + (fy // 2)).ravel()

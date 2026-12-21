@@ -103,13 +103,14 @@ class TestSNProblem:
         """streaming(0)[n,i] is the RAW down-face streaming |μ_x[n]| / dx[i]
         (#240) — the diamond 2 = 1/w_DD is the scheme's, applied in the cell
         kernel, NOT baked into this geometric accessor."""
-        mesh = meshes.mesh_of(Domain.slab((0.0, 0.1, 0.3, 0.6), (0, 1, 2), left=MirrorDeck(), right=MirrorDeck()), CellsByCount.uniform_width(1))
+        breakpoints = (0.0, 0.1, 0.3, 0.6)  # declared once: the mesh is built on them and the reference widths are their differences (R111: not the mesh's own widths)
+        mesh = meshes.mesh_of(Domain.slab(breakpoints, (0, 1, 2), left=MirrorDeck(), right=MirrorDeck()), CellsByCount.uniform_width(1))
         quad = Quadrature.gauss_legendre(4)
         problem = SNProblem(mesh, quad, placeholder_materials(mat_ids=(0, 1, 2)), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
         for n in range(quad.n_ordinates):
             for i in range(problem.nx):
-                expected = abs(quad.mu_x[n]) / mesh.widths_along(0)[i]
+                expected = abs(quad.mu_x[n]) / np.diff(breakpoints)[i]
                 np.testing.assert_allclose(
                     problem.streaming(0)[n, i], expected, rtol=1e-14,
                 )
@@ -122,10 +123,11 @@ class TestSNProblem:
         bit-identical to the retired hand-listed x/y pair; if a future
         refactor turns the view into a rounded copy, the rtol gates above
         stay green while this one trips."""
-        mesh = meshes.box(np.linspace(0, 1, 4), np.linspace(0, 0.5, 3), role=MirrorDeck())
+        edges_x, edges_y = np.linspace(0, 1, 4), np.linspace(0, 0.5, 3)  # declared once: the reference widths are their differences (R111: not the mesh's own widths)
+        mesh = meshes.box(edges_x, edges_y, role=MirrorDeck())
         quad = Quadrature.lebedev(order=17)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        for a, widths in enumerate((mesh.widths_along(0), mesh.widths_along(1))):
+        for a, widths in enumerate((np.diff(edges_x), np.diff(edges_y))):
             np.testing.assert_array_equal(
                 problem.streaming(a),
                 np.abs(quad.axis_cosines(a))[:, None] / widths[None, :],
@@ -150,7 +152,8 @@ class TestSNProblem:
                   applies the diamond 2 = 1/w_DD, so the denom doubles each
                   streaming term).
         """
-        mesh = meshes.box(np.linspace(0, 1, 4), np.linspace(0, 0.5, 3), role=MirrorDeck())
+        edges_x, edges_y = np.linspace(0, 1, 4), np.linspace(0, 0.5, 3)  # declared once: the reference widths are their differences (R111: not the mesh's own widths)
+        mesh = meshes.box(edges_x, edges_y, role=MirrorDeck())
         quad = Quadrature.lebedev(order=17)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -158,7 +161,7 @@ class TestSNProblem:
         for n in range(quad.n_ordinates):
             for i in range(problem.nx):
                 for j in range(problem.spatial_shape[1]):
-                    old = sig_t + 2*abs(quad.mu_x[n])/mesh.widths_along(0)[i] + 2*abs(quad.mu_y[n])/mesh.widths_along(1)[j]
+                    old = sig_t + 2*abs(quad.mu_x[n])/np.diff(edges_x)[i] + 2*abs(quad.mu_y[n])/np.diff(edges_y)[j]
                     new = sig_t + 2*problem.streaming(0)[n, i] + 2*problem.streaming(1)[n, j]
                     np.testing.assert_allclose(new, old, rtol=1e-14)
 

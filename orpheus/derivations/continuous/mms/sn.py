@@ -897,7 +897,7 @@ class SN2DCartesian2GHeterogeneousMMSCase:
             ny = nx
         edges_x = np.linspace(0.0, self.length_x, nx + 1)
         edges_y = np.linspace(0.0, self.length_y, ny + 1)
-        mat_map = np.arange(nx * ny, dtype=int).reshape(nx, ny)
+        mat_map = _one_material_per_cell(nx, ny)
         return _structured_box_2d(edges_x, edges_y, mat_map)
 
     def build_materials(self, mesh: StructuredMesh) -> dict[int, Mixture]:
@@ -1015,6 +1015,13 @@ def _default_hetero_2d_xs_functions(
     return sigma_t_fn, sigma_s_fn
 
 
+def _one_material_per_cell(nx: int, ny: int) -> np.ndarray:
+    """The cell table of the per-cell heterogeneous cases: the cell ``(i, j)`` carries the material id ``i * ny + j``. The one definition of the table, read by the cases' meshes
+    (:meth:`build_mesh`) and by :func:`_build_per_cell_hetero_materials`, which keys its mixtures by it and not by the mesh's own table (the reference must not read the array
+    the solver reads: a table the mesh mis-carries then shows)."""
+    return np.arange(nx * ny, dtype=int).reshape(nx, ny)
+
+
 def _build_per_cell_hetero_materials(
     mesh: StructuredMesh,
     sigma_t_fn: "Callable[[np.ndarray, np.ndarray, int], np.ndarray]",
@@ -1034,10 +1041,11 @@ def _build_per_cell_hetero_materials(
     cannot silently diverge the two references (Cardinal Rule 2)."""
     cx = mesh.centres_along(0)
     cy = mesh.centres_along(1)
+    table = _one_material_per_cell(len(cx), len(cy))
     materials: dict[int, Mixture] = {}
     for i, xi in enumerate(cx):
         for j, yj in enumerate(cy):
-            cell_id = mesh.cell_materials[i, j]
+            cell_id = int(table[i, j])
             xa = np.array([xi])
             ya = np.array([yj])
             sig_t = np.array([
@@ -1505,7 +1513,7 @@ class SN2DCartesianLDStressMMSCase:
             ny = max(1, round(nx * self.length_y / self.length_x))
         edges_x = np.linspace(0.0, self.length_x, nx + 1)
         edges_y = np.linspace(0.0, self.length_y, ny + 1)
-        mat_map = np.arange(nx * ny, dtype=int).reshape(nx, ny)
+        mat_map = _one_material_per_cell(nx, ny)
         return _structured_box_2d(edges_x, edges_y, mat_map)
 
     def build_materials(self, mesh: StructuredMesh) -> dict[int, Mixture]:

@@ -51,13 +51,21 @@ pytestmark = pytest.mark.foundation
 _RTOL = 1e-11  # sparse-order ≠ dense-order ⇒ never 0-ULP (the L16 gate value)
 
 
+#: The slab the fixture declares (R111: the references read these, not the mesh's own widths and materials): its breakpoints, the edges of the middle region's two cells,
+#: and the resulting edges and the material of each cell.
+_BREAKPOINTS = (0.0, 0.5, 3.0, 5.0)
+_MIDDLE_EDGES = np.array([0.5, 1.5, 3.0])
+_EDGES = np.array([0.0, 0.5, 1.5, 3.0, 5.0])
+_CELL_MATERIALS = np.array([0, 1, 1, 0])
+
+
 @pytest.fixture(scope="module")
 def slab() -> SNProblem:
     """Heterogeneous, non-uniform 4-cell slab, S4, 2 groups, vacuum."""
     geom = Domain.slab(
-        (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=0, right=0,
+        _BREAKPOINTS, (0, 1, 0), left=0, right=0,
     )
-    mesh1d = meshes.mesh_of(geom, (CellsByCount.uniform_width(1), CellEdges(np.array([0.5, 1.5, 3.0])), CellsByCount.uniform_width(1)))
+    mesh1d = meshes.mesh_of(geom, (CellsByCount.uniform_width(1), CellEdges(_MIDDLE_EDGES), CellsByCount.uniform_width(1)))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(
         mesh1d, quad, {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions=conditions_for(mesh1d, _CONDITIONS)
@@ -104,7 +112,7 @@ class TestParentTie:
     """Weld 1: the derivation's parent ≡ the production assembler."""
 
     def test_edge_eliminated_parent_matches_assembled_blocks(self, slab):
-        h = np.diff(np.asarray(slab.mesh.edges_along(0), float))
+        h = np.diff(_EDGES)
         sigma_t = np.asarray(
             CrossSectionField.total_of(slab.mat_xs).values, float
         )  # (ng, K)
@@ -135,11 +143,11 @@ class TestRealizedLowOrderSystem:
 
     @pytest.fixture(scope="class")
     def data(self, slab):
-        h = np.diff(np.asarray(slab.mesh.edges_along(0), float))
+        h = np.diff(_EDGES)
         xs = slab.mat_xs
         sigma_t = np.asarray(CrossSectionField.total_of(xs).values, float)
         fold = xs.foldable_sigma()  # {mid: (ng,)}
-        mat_ids = np.asarray(slab.mesh.cell_materials, int).ravel()
+        mat_ids = _CELL_MATERIALS
         sig_s0_gg = np.stack(
             [fold[int(m)] for m in mat_ids], axis=1
         )  # (ng, K)
