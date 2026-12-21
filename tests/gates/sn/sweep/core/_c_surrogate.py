@@ -100,6 +100,7 @@ from __future__ import annotations
 import numpy as np
 
 from orpheus.geometry import CoordSystem
+from orpheus.geometry.domain import coordinate_word
 from orpheus.sn.mesh.reduced_operator import ReducedStreamingOperator
 from orpheus.sn.angular.closure import morel_montry_tau_per_level
 
@@ -156,7 +157,7 @@ def mm_constants_for_ordinate(
     """
     del cell_idx  # M-M constants are independent of the radial cell
 
-    if op.mesh.coord is CoordSystem.CARTESIAN:
+    if coordinate_word(op.mesh.domain) is CoordSystem.CARTESIAN:
         # Slab: neutral identity closure (no half-angle dome).
         return 1.0, 0.0, 0.0
 
@@ -168,7 +169,7 @@ def mm_constants_for_ordinate(
 
     quad = op.angular_axis.formed
 
-    if op.mesh.coord is CoordSystem.SPHERICAL:
+    if coordinate_word(op.mesh.domain) is CoordSystem.SPHERICAL:
         # Production τ, named at the call site (2026-08-12): the L0 wrapper
         # ``angular_differencing.morel_montry_weights`` was retired because
         # its body WAS an ``orpheus.sn`` import, which L0 may not make. It
@@ -187,7 +188,7 @@ def mm_constants_for_ordinate(
         alpha_out = float(dome[direction_idx + 1])
         return tau, alpha_in, alpha_out
 
-    if op.mesh.coord is CoordSystem.CYLINDRICAL:
+    if coordinate_word(op.mesh.domain) is CoordSystem.CYLINDRICAL:
         if mu_level_idx is None:
             raise ValueError(
                 "cylindrical mm_constants_for_ordinate requires mu_level_idx."

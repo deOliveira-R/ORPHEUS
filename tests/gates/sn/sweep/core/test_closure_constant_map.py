@@ -40,8 +40,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.mesh.reduced_operator import (
     cylindrical_streaming,
     slab_streaming,
@@ -56,6 +55,7 @@ from tests.gates.sn.sweep.core._c_surrogate import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -113,9 +113,7 @@ def test_sphere_closure_map_matches_inline():
     loops all ``N`` ordinates × all cells so the full accessor and the
     surrogate's cell-independence are both exercised.
     """
-    mesh = Mesher(
-        Domain.sphere((0.0, 2.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(10)).mesh
+    mesh = meshes.homogeneous_sphere(2.0, CellsByCount.uniform_width(10), outer=0)
     quad = Quadrature.gauss_legendre(8)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     op = spherical_streaming(mesh, quad)
@@ -138,9 +136,7 @@ def test_multilevel_cylinder_closure_map_matches_inline():
     (2 μ-levels) exercises the gather across DISTINCT level blocks — a
     wrong block scatter would mis-map a whole level and reds here.
     """
-    mesh = Mesher(
-        Domain.cylinder((0.0, 1.5), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.homogeneous_cylinder(1.5, CellsByCount.uniform_width(8), outer=0)
     quad = Quadrature.folded_product(n_mu=2, n_phi=4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     op = cylindrical_streaming(mesh, quad)
@@ -183,9 +179,7 @@ def test_slab_closure_map_is_neutral():
     verified via the inline recompute (which also yields the neutral
     values for slab) AND an explicit literal so a non-zero leak reds.
     """
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(5), roles=(0, 0))
     quad = Quadrature.gauss_legendre(4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     op = slab_streaming(mesh, quad)

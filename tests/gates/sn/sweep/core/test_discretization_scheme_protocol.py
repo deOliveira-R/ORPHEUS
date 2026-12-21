@@ -24,8 +24,7 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.sn.mesh.reduced_operator import (
     slab_streaming,
     spherical_streaming,
@@ -223,9 +222,7 @@ def _slab_mesh() -> Mesh1D:
 
 
 def _spherical_mesh() -> Mesh1D:
-    return Mesher(
-        Domain.sphere((0.0, 1.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(5)).mesh
+    return meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(5), outer=0)
 
 
 # ═══════════════════════════════════════════════════════════════════════
