@@ -51,10 +51,10 @@ _CURVED = ("sphere", "hollow_sphere", "cylinder", "hollow_cylinder")
 def _hand_volumes(name: str, mesh) -> np.ndarray:
     """Cell volumes from the cell edges and the chart, never from ``mesh.volumes``."""
     if name == "cart2d":
-        dx = np.diff(mesh.mesh.edges_x)
-        dy = np.diff(mesh.mesh.edges_y)
+        dx = np.diff(mesh.mesh.edges_along(0))
+        dy = np.diff(mesh.mesh.edges_along(1))
         return np.outer(dx, dy)
-    e = np.asarray(mesh.mesh.edges, float)
+    e = np.asarray(mesh.mesh.edges_along(0), float)
     if "sphere" in name:
         return 4.0 * math.pi / 3.0 * np.diff(e ** 3)
     if "cylinder" in name:

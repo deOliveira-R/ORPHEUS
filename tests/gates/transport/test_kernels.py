@@ -62,6 +62,7 @@ from tests.gates.transport._materials import anisotropic_mixture
 from orpheus.numerics.factor import Factor, Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -574,12 +575,12 @@ def _diffusion_binding():
     from tests.gates.transport._phase_space_cases import scalar_full_field_space
     from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
 
     geometry = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(6)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(6))
     dm = MaterialMesh(mesh, {0: get_mixture("A", "2g")})
     return dm, dm.mat_xs, scalar_full_field_space(dm)
 
@@ -810,15 +811,13 @@ def test_isotropic_energy_inherits_the_parent_binding_space():
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.numerics.space import FunctionSpace
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.operators.scattering import ScatteringOperator
     from tests.gates.transport._phase_space_cases import angular_full_field_space
 
     carrier = unit_cell_carrier({0: get_mixture("A", "2g")})
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellsByCount.uniform_width(4),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(0, 0))
     space = angular_full_field_space(MaterialMesh(mesh, carrier.materials), Quadrature.gauss_legendre(n_ordinates=4))
     scattering = ScatteringOperator.from_solver_data(
         mat_xs=carrier.mat_xs,
@@ -868,7 +867,7 @@ def test_energy_conformity_guard_three_rows():
     """
     from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from tests.gates.transport._phase_space_cases import angular_full_field_space
@@ -929,7 +928,7 @@ def test_energy_conformity_guard_three_rows():
     geometry = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
     composite = angular_full_field_space(
         MaterialMesh(mesh, {0: get_mixture("A", "2g")}), Quadrature.gauss_legendre(n_ordinates=4),
     )

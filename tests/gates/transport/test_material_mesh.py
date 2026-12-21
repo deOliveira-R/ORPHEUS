@@ -24,7 +24,7 @@ from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.data.materials import InconsistentMaterialsError
 from orpheus.transport.mesh import (
     MaterialMesh,
@@ -34,7 +34,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.measure import IndexSet, Points
 from orpheus.numerics.metric import DiagonalMetric
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -55,11 +55,7 @@ def _two_material_mesh(ng=2):
     geometry = Domain.slab(
         (0.0, 2.0, 4.0, 5.0), (0, 1, 0), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geometry).partition((
-        CellsByCount.uniform_width(2),
-        CellsByCount.uniform_width(2),
-        CellsByCount.uniform_width(1),
-    )).mesh
+    mesh = meshes.mesh_of(geometry, (CellsByCount.uniform_width(2), CellsByCount.uniform_width(2), CellsByCount.uniform_width(1)))
     return mesh, mats
 
 
@@ -78,7 +74,7 @@ def test_material_mesh_holds_mesh_and_materials():
     assert mm.ng == 2
     assert mm.ndim == 1
     assert mm.spatial_shape == (5,)
-    np.testing.assert_array_equal(mm.mat_map, mesh.mat_ids)
+    np.testing.assert_array_equal(mm.mat_map, mesh.cell_materials)
     np.testing.assert_array_equal(mm.volumes, mesh.volumes)
 
 
@@ -107,7 +103,7 @@ def test_inconsistent_ng_raises_at_construction():
     geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
     mats = {0: _mix([1.0, 1.5], ng=2), 1: _mix([1.0], ng=1)}
     with pytest.raises(InconsistentMaterialsError, match="uniform ng"):
         MaterialMesh(mesh, mats)
@@ -117,7 +113,7 @@ def test_missing_material_id_raises():
     geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 7), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
     with pytest.raises(ValueError, match="references material ids"):
         MaterialMesh(mesh, {0: _mix([1.0, 1.0], ng=2)})
 
@@ -135,9 +131,7 @@ def test_a_materials_declaration_must_cover_every_referenced_id():
     """A cell referencing material id 0 with a declaration lacking key 0
     fails loud at construction (parse, don't validate downstream) — the
     ``Materials.restrict`` guard, witnessed on a genuine one-cell carrier."""
-    mesh = Mesher(Domain.from_homogeneous(1.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(1),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(1), roles=(MirrorDeck(), MirrorDeck()))
     with pytest.raises(ValueError, match="references material ids"):
         MaterialMesh(mesh, {3: _mix([1.0, 1.0], ng=2)})
 
@@ -181,16 +175,14 @@ def test_bulk_space_on_a_MESHED_carrier_is_the_honest_scalar_bulk() -> None:
     from tests.gates.transport._phase_space_cases import scalar_full_field_space
     from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellEdges, Mesher
+    from orpheus.mesh import CellEdges
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
     mix = get_mixture("A", "2g")
     # Non-uniform edges, so the volumes are NOT all-ones and the weights
     # survive canonicalization (a uniform unit mesh would collapse to the
     # counting spelling and this gate would assert nothing).
-    mesh1d = Mesher(Domain.from_homogeneous(6.0, MirrorDeck())).partition(
-        CellEdges(np.array([0.0, 1.0, 3.0, 6.0])),
-    ).mesh
+    mesh1d = meshes.homogeneous_slab(6.0, CellEdges(np.array([0.0, 1.0, 3.0, 6.0])), roles=(MirrorDeck(), MirrorDeck()))
     carrier = MaterialMesh(mesh1d, {0: mix})
     space = carrier.bulk_space
     _require(space.shape == (2, 3), f"scalar bulk shape {space.shape} != (2, 3)")
@@ -224,16 +216,14 @@ def test_the_spatial_axis_is_minted_through_the_carriers_own_measure() -> None:
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellEdges, Mesher
+    from orpheus.mesh import CellEdges
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
     mix = get_mixture("A", "2g")
     # Cartesian slab, edges 0|1|3|6 ⟹ BY HAND: widths (=volumes) 1,2,3;
     # centres 0.5, 2.0, 4.5. Non-uniform, so canonicalization keeps them.
     carrier = MaterialMesh(
-        Mesher(Domain.from_homogeneous(6.0, MirrorDeck())).partition(
-            CellEdges(np.array([0.0, 1.0, 3.0, 6.0])),
-        ).mesh,
+        meshes.homogeneous_slab(6.0, CellEdges(np.array([0.0, 1.0, 3.0, 6.0])), roles=(MirrorDeck(), MirrorDeck())),
         {0: mix},
     )
     space = carrier.bulk_space
@@ -267,14 +257,10 @@ def test_the_rank_d_spatial_axis_is_generator_less_BY_CONTRACT() -> None:
     must be inverted DELIBERATELY — it is the seam's witness, not a
     permanent truth.
     """
-    from orpheus.mesh import Mesh2D
     from tests.gates.transport._materials import placeholder_materials
 
     carrier = MaterialMesh(
-        Mesh2D(
-            edges_x=np.linspace(0.0, 1.0, 3), edges_y=np.linspace(0.0, 2.0, 4), mat_map=np.zeros((2, 3), dtype=int),
-            face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-        ),
+        meshes.box(np.linspace(0.0, 1.0, 3), np.linspace(0.0, 2.0, 4), role=MirrorDeck()),
         placeholder_materials(ng=2),
     )
     sp_ax = carrier.bulk_space.axis("spatial")

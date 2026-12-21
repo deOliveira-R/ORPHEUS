@@ -42,8 +42,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.units import CROSS_SECTION_UNITS
 from orpheus.numerics.vector import Vector
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -52,6 +51,7 @@ from orpheus.transport.fields.cross_section_field import CrossSectionField
 
 from tests.gates.transport._materials import placeholder_materials
 from tests.gates.transport._phase_space_cases import slab_mesh
+from tests._harness import meshes
 
 
 pytestmark = [pytest.mark.foundation]
@@ -60,9 +60,7 @@ pytestmark = [pytest.mark.foundation]
 def _stretched_mesh(nx: int = 4, ng: int = 2) -> MaterialMesh:
     """Same shape as ``_slab_mesh``, doubled width — the cell VOLUMES differ,
     so the carrier mints an UNEQUAL space (the F2 content discriminator)."""
-    mesh = Mesher(Domain.from_homogeneous(2.0, 0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 

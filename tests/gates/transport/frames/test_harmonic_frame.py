@@ -36,8 +36,7 @@ from orpheus.numerics.space import FunctionSpace
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.basis.indicator_basis import IndicatorBasis
 from orpheus.numerics.frame import GalerkinFrame
 from orpheus.geometry.manifold import RealSpace
@@ -68,7 +67,7 @@ from orpheus.numerics.metric import DiagonalMetric
 from orpheus.numerics.metric import DenseMetric
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -77,12 +76,7 @@ _L = 2
 
 
 def _2d_mesh(nx: int = 3, ny: int = 3, ng: int = 1) -> MaterialMesh:
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, nx + 1),
-        edges_y=np.linspace(0, 1, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-    )
+    mesh = meshes.box(np.linspace(0, 1, nx + 1), np.linspace(0, 1, ny + 1), role=MirrorDeck())
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
@@ -229,9 +223,7 @@ class TestMint:
         minted faces close the square on the SAME derived moment space."""
         from orpheus.transport.spatial import LinearDiscontinuous
 
-        mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-            CellsByCount.uniform_width(4),
-        ).mesh
+        mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(0, 0))
         m = MaterialMesh(mesh, placeholder_materials(ng=2))
         bulk = angular_bulk_space(m, posing_quadrature(m))
         trial = LinearDiscontinuous().trial_space(bulk, m.axes)

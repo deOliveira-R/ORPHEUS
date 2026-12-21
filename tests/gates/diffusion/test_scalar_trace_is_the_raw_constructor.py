@@ -25,7 +25,7 @@ pytestmark = pytest.mark.foundation
 def test_the_scalar_trace_and_the_composite_are_the_constructors_on_the_meshs_data(geometry: str) -> None:
     material_mesh = cases.GEOMETRIES[geometry]()
     conditions = {} if geometry == "slab" else CURVED_REFLECTIVE
-    mesh = cases.legacy_mesh(material_mesh)
+    mesh = cases.carried_mesh(material_mesh)
     hub = DiffusionMesh(mesh, material_mesh.materials, boundary_conditions=conditions)
     standalone = MaterialMesh(mesh, material_mesh.materials)
     trace = scalar_trace_space(standalone)

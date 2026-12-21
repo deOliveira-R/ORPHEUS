@@ -37,13 +37,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem
-from orpheus.mesh import Mesh2D
+from tests._harness import meshes
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.fields.cross_section_field import CrossSectionField
 from tests.gates.transport._materials import placeholder_materials
 from tests.gates.transport._phase_space_cases import slab_mesh  # noqa: F401  (re-exported: the one slab builder)
-from orpheus.geometry.face import Face
 
 
 # ───────────────────────────────────────────────────────────────────────
@@ -101,18 +99,7 @@ def cartesian_2d_mesh(nx: int = 5, ny: int = 3, ng: int = 2) -> MaterialMesh:
     mis-scales or raises ONLY when the carrier has ≥2 complement axes of
     DIFFERENT sizes; a square mesh would silently agree.
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 

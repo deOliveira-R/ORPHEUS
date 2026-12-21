@@ -36,8 +36,7 @@ from dataclasses import FrozenInstanceError
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.field import Field
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import angular_bulk_space, angular_trace_space
@@ -55,7 +54,7 @@ from tests.gates.transport._materials import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._phase_space_cases import posing_quadrature, posing_scheme
 from tests.gates.transport._phase_space_cases import slab_mesh
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -67,20 +66,13 @@ pytestmark = pytest.mark.foundation
 def _stretched_mesh(nx: int = 4, ng: int = 2) -> MaterialMesh:
     """Same shape as ``_slab_mesh``, doubled width — the cell VOLUMES differ,
     so the carrier mints an UNEQUAL space (the F2 content discriminator)."""
-    mesh = Mesher(Domain.from_homogeneous(2.0, 0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
 def _2d_mesh(nx: int = 3, ny: int = 3, ng: int = 1) -> MaterialMesh:
     """Build a small 2-D Cartesian :class:`SNProblem`."""
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, nx + 1),
-        edges_y=np.linspace(0, 1, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-    )
+    mesh = meshes.box(np.linspace(0, 1, nx + 1), np.linspace(0, 1, ny + 1), role=MirrorDeck())
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 

@@ -39,7 +39,7 @@ _ROWS = [(g, s) for g in cases.GEOMETRIES for s in ("DD",) + (() if g in _CURVED
 
 def _pose(geometry: str, scheme: str) -> tuple[SNProblem, MaterialMesh]:
     material_mesh = cases.GEOMETRIES[geometry]()
-    mesh = cases.legacy_mesh(material_mesh)
+    mesh = cases.carried_mesh(material_mesh)
     conditions = conditions_for(mesh, {0: WallCondition.vacuum()} if geometry not in _CURVED else CURVED_REFLECTIVE)
     problem = SNProblem(
         mesh, cases.QUADRATURES[geometry](), material_mesh.materials,

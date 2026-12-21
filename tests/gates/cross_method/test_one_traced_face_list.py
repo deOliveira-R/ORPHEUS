@@ -38,7 +38,7 @@ ORPHEUS_ROOT = pathlib.Path(orpheus.__file__).resolve().parent
 
 def _poses():
     mm = cases.slab()
-    mesh = cases.legacy_mesh(mm)
+    mesh = cases.carried_mesh(mm)
     sn = SNProblem(mesh, Quadrature.gauss_legendre(4), mm.materials)
     diffusion = DiffusionMesh(mesh, mm.materials)
     scalar_layout = diffusion.scalar_trace.layout
@@ -72,7 +72,7 @@ def test_both_traces_move_with_the_one_list(monkeypatch: pytest.MonkeyPatch) -> 
         pytest.fail(f"the diffusion scalar trace is not packed in the canonical order of the face keys under the decoy: {scalar}")
     mm = cases.slab()
     before = len(calls)
-    DiffusionMesh(cases.legacy_mesh(mm), mm.materials)
+    DiffusionMesh(cases.carried_mesh(mm), mm.materials)
     if len(calls) == before:
         pytest.fail("activation: the diffusion pose did not read the list through phase_spaces")
 

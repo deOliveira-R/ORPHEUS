@@ -65,8 +65,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.assembled_operator import assemble
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.operator import (
@@ -94,7 +94,7 @@ from tests.gates.transport._phase_space_cases import posing_quadrature, posing_s
 from tests.gates.transport._phase_space_cases import slab_mesh
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -125,18 +125,7 @@ def _cartesian_2d_mesh(nx: int = 5, ny: int = 3, ng: int = 2) -> MaterialMesh:
     wrong ``broadcast_axes`` observable; a square mesh would silently
     agree.
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
@@ -787,17 +776,14 @@ def _ld_slab_case():
     """LD slab, NON-UNIFORM h, group- and space-varying sigma (#310 C2)."""
     edges = np.array([0.0, 0.17, 0.45, 0.62, 1.0])
     geometry = Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
-    mesh = MaterialMesh(Mesher(geometry).partition(CellEdges(edges)).mesh, placeholder_materials(ng=2))
+    mesh = MaterialMesh(meshes.mesh_of(geometry, CellEdges(edges)), placeholder_materials(ng=2))
     nx = mesh.spatial_shape[0]
     return mesh, Quadrature.gauss_legendre(4), LinearDiscontinuous(), _group_sigma(mesh.spatial_shape, 1.0 + 0.3 * np.arange(nx) / nx)
 
 
 def _ld_2d_case():
     """LD 2-D Cartesian, NONSQUARE and NON-UNIFORM h, het sigma (#310 C5)."""
-    mesh2d = Mesh2D(
-        edges_x=np.array([0.0, 0.17, 0.45, 0.62, 1.0]), edges_y=np.array([0.0, 0.33, 0.8, 1.4]),
-        mat_map=np.zeros((4, 3), dtype=int), face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh2d = meshes.box(np.array([0.0, 0.17, 0.45, 0.62, 1.0]), np.array([0.0, 0.33, 0.8, 1.4]), role=MirrorDeck())
     mesh = MaterialMesh(mesh2d, placeholder_materials(ng=2))
     nx, ny = mesh.spatial_shape
     factor = 1.0 + 0.3 * (np.arange(nx)[:, None] + 2.0 * np.arange(ny)[None, :]) / (nx + ny)
@@ -807,16 +793,13 @@ def _ld_2d_case():
 def _dd_slab_case():
     """DD slab, 4 equal cells, group-varying sigma."""
     geometry = Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck())
-    mesh = MaterialMesh(Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh, placeholder_materials(ng=2))
+    mesh = MaterialMesh(meshes.mesh_of(geometry, CellsByCount.uniform_width(4)), placeholder_materials(ng=2))
     return mesh, Quadrature.gauss_legendre(4), DiamondDifference(), _group_sigma(mesh.spatial_shape, 1.0)
 
 
 def _dd_cart2d_case():
     """DD 2-D Cartesian, reflective NONSQUARE (5 x 7 on 2 x 3), group-varying sigma."""
-    mesh2d = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, 6), edges_y=np.linspace(0.0, 3.0, 8), mat_map=np.zeros((5, 7), dtype=int),
-        coord=CoordSystem.CARTESIAN, face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh2d = meshes.box(np.linspace(0.0, 2.0, 6), np.linspace(0.0, 3.0, 8), role=MirrorDeck())
     mesh = MaterialMesh(mesh2d, placeholder_materials(ng=2))
     return mesh, Quadrature.level_symmetric(4), DiamondDifference(), _group_sigma(mesh.spatial_shape, 1.0)
 

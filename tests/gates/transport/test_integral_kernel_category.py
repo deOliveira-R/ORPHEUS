@@ -65,7 +65,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.operator import (
     IdentityOperator,
     LinearOperator,
@@ -89,6 +88,7 @@ from tests.gates.transport._functional_helpers import (
 from dataclasses import replace
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -109,12 +109,7 @@ pytestmark = pytest.mark.foundation
 
 
 def _uniform_2d(nx, ny, delta, mat_map):
-    return Mesh2D(
-        edges_x=np.linspace(0, nx * delta, nx + 1),
-        edges_y=np.linspace(0, ny * delta, ny + 1),
-        mat_map=np.asarray(mat_map, dtype=int),
-        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-    )
+    return meshes.box_with_cell_table(np.asarray(mat_map, dtype=int), np.linspace(0, nx * delta, nx + 1), np.linspace(0, ny * delta, ny + 1), roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
 
 
 @pytest.fixture

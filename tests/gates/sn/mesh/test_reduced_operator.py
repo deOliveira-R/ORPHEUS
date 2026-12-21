@@ -957,15 +957,14 @@ def test_the_slab_streaming_terms_are_the_neutral_hand_terms() -> None:
     ``test_ld_ubld_symbolic.py``, ``test_linear_discontinuous.py``) pose their cells on those hand terms; this row
     keeps them the terms the SN slab operator actually feeds (first red: a ``volume`` read from the uniform width)."""
     from orpheus.mesh import CellEdges
+    from tests._harness import meshes
     from tests.gates.transport._phase_space_cases import slab_streaming_terms
 
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellEdges(np.array([0.0, 0.1, 0.35, 0.45, 0.8, 1.0])),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellEdges(np.array([0.0, 0.1, 0.35, 0.45, 0.8, 1.0])), roles=(0, 0))
     quad = Quadrature.gauss_legendre(4)
     op = slab_streaming(mesh, quad)
     rows = 0
-    for cell in range(len(mesh.edges) - 1):
+    for cell in range(len(mesh.edges_along(0)) - 1):
         for ordinate in range(quad.n_ordinates):
             produced = op.streaming_terms(cell, ordinate)
             if produced != slab_streaming_terms(mesh, quad, cell, ordinate):

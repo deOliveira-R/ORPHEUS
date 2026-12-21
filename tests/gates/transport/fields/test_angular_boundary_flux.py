@@ -40,8 +40,7 @@ import numpy as np
 from numpy.typing import NDArray
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.field import Field
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -57,6 +56,7 @@ from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 pytestmark = [pytest.mark.foundation]
@@ -75,26 +75,17 @@ def face_views(face_field: AngularBoundaryFlux) -> Mapping[str, NDArray]:
 def _quad8_mesh(nx: int = 5, ng: int = 2) -> MaterialMesh:
     """GL(8) sibling of ``_slab_mesh`` — the boundary-trace CONTENT (and
     shape) differs, so the carrier mints an UNEQUAL trace space (F2)."""
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
 def _sphere_mesh(nx: int = 5, ng: int = 2) -> MaterialMesh:
-    mesh = Mesher(Domain.sphere((0.0, 1.0), (0,), outer=0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(nx), outer=0)
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
 def _cartesian_2d_mesh(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, nx + 1),
-        edges_y=np.linspace(0, 1, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-    )
+    mesh = meshes.box(np.linspace(0, 1, nx + 1), np.linspace(0, 1, ny + 1), role=MirrorDeck())
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 

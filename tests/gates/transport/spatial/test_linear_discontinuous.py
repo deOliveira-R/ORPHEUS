@@ -25,8 +25,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
+from tests._harness import meshes
 from tests.gates.transport._phase_space_cases import slab_streaming_terms
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.spatial import LinearDiscontinuous, UpstreamState
@@ -38,10 +39,8 @@ cell_average = DiscretizationSchemeBase.cell_average
 source_emission = DiscretizationSchemeBase.source_emission
 
 
-def _slab_mesh(nx: int = 5, length: float = 1.0) -> Mesh1D:
-    return Mesher(Domain.from_homogeneous(length, 0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+def _slab_mesh(nx: int = 5, length: float = 1.0) -> StructuredMesh:
+    return meshes.homogeneous_slab(length, CellsByCount.uniform_width(nx), roles=(0, 0))
 
 
 def _slab_visit(cell_idx: int = 2, n_ord: int = 4, *, positive: bool = True):
@@ -54,8 +53,8 @@ def _slab_visit(cell_idx: int = 2, n_ord: int = 4, *, positive: bool = True):
     quad = Quadrature.gauss_legendre(n_ord)
     direction_idx = quad.n_ordinates - 1 if positive else 0
     st = slab_streaming_terms(mesh, quad, cell_idx, direction_idx)
-    x0 = float(mesh.edges[cell_idx])
-    h = float(mesh.edges[cell_idx + 1] - mesh.edges[cell_idx])
+    x0 = float(mesh.edges_along(0)[cell_idx])
+    h = float(mesh.edges_along(0)[cell_idx + 1] - mesh.edges_along(0)[cell_idx])
     visit = CellVisit(
         cell_idx=cell_idx, streaming_terms=st, face_area_downstream=1.0,
     )

@@ -40,7 +40,7 @@ from orpheus.transport.phase_spaces import scalar_trace_space
 from tests.gates.transport._phase_space_cases import scalar_full_field_space
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.trace import FaceSpec
 from orpheus.numerics.trace import HEMISPHERIC_HALF_RANGE
@@ -54,23 +54,20 @@ from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
 from orpheus.geometry.face import Face
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
 
 def _slab_mesh(nx: int = 4, width: float = 10.0) -> MaterialMesh:
-    mesh1d = Mesher(Domain.from_homogeneous(width, MirrorDeck())).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh1d = meshes.homogeneous_slab(width, CellsByCount.uniform_width(nx), roles=(MirrorDeck(), MirrorDeck()))
     return MaterialMesh(mesh1d, {0: get_mixture("A", "2g")})
 
 
 def _one_group_mesh(nx: int = 4, width: float = 10.0) -> MaterialMesh:
     """1-group sibling — the scalar-trace CONTENT (and shape) differs, so
     the carrier mints an UNEQUAL trace space (F2)."""
-    mesh1d = Mesher(Domain.from_homogeneous(width, MirrorDeck())).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh1d = meshes.homogeneous_slab(width, CellsByCount.uniform_width(nx), roles=(MirrorDeck(), MirrorDeck()))
     return MaterialMesh(mesh1d, {0: get_mixture("A", "1g")})
 
 
@@ -98,7 +95,7 @@ class TestScalarTrace:
         """The pole is NOT a face; the metric is the outer surface 4πR²."""
         r_outer = 5.0
         geometry = Domain.sphere((0.0, r_outer), (0,), outer=0)
-        mesh1d = Mesher(geometry).partition(CellsByCount.uniform_width(3)).mesh
+        mesh1d = meshes.mesh_of(geometry, CellsByCount.uniform_width(3))
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         mm = MaterialMesh(mesh1d, {0: get_mixture("A", "2g")})
         ts = scalar_trace_space(mm)
@@ -267,9 +264,7 @@ class TestPartialCurrentGuards:
         MaterialMesh data carrier owns no scalar trace, so a trace
         field cannot be built on one — the family diagnosis points at
         the promotion."""
-        mesh1d = Mesher(Domain.from_homogeneous(10.0, MirrorDeck())).partition(
-            CellsByCount.uniform_width(4),
-        ).mesh
+        mesh1d = meshes.homogeneous_slab(10.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), MirrorDeck()))
         mm = MaterialMesh(mesh1d, {0: get_mixture("A", "2g")})
         # Post-S5 the family diagnosis lives on the space hook (the surface
         # space_on and the keyed factories ride).

@@ -28,7 +28,9 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesh2D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
+from orpheus.mesh.structured import StructuredMesh
+from tests._harness import meshes
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -84,11 +86,11 @@ def scalar_full_field_space(mesh: MaterialMesh) -> DirectSumSpace:
     return DirectSumSpace.of_pairs(((BULK, mesh.bulk_space), (TRACE, scalar_trace_space(mesh))))
 
 
-def slab_streaming_terms(mesh: Mesh1D, quadrature: Quadrature, cell: int, ordinate: int) -> StreamingTerms:
+def slab_streaming_terms(mesh: StructuredMesh, quadrature: Quadrature, cell: int, ordinate: int) -> StreamingTerms:
     """One slab cell's streaming terms for one ordinate, by hand: the curvature-neutral faces (area 1 on both sides),
     the cell's width as its volume, ``|mu|`` of the ordinate. The SN slab operator feeds the same terms
     (``tests/gates/sn/mesh/test_reduced_operator.py::test_the_slab_streaming_terms_are_the_neutral_hand_terms``)."""
-    edges = np.asarray(mesh.edges, dtype=float)
+    edges = np.asarray(mesh.edges_along(0), dtype=float)
     return StreamingTerms(
         face_area_inner=1.0, face_area_outer=1.0, volume=float(edges[cell + 1] - edges[cell]),
         abs_mu=abs(float(quadrature.mu_x[ordinate])),
@@ -124,12 +126,12 @@ def posing_scheme(mesh: MaterialMesh) -> DiscretizationSchemeBase:
 
 def slab_mesh(nx: int = 4, ng: int = 2) -> MaterialMesh:
     """A 1-D slab of width 1, ``nx`` equal cells, its two faces tagged ``0``, ``ng`` groups of placeholder data."""
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
 def _one_d(geometry: Domain, nx: int, ng: int) -> MaterialMesh:
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
@@ -163,19 +165,15 @@ def hollow_cylinder(nx: int = 4, ng: int = 2) -> MaterialMesh:
 
 def cart2d(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
     """A non-square (``nx != ny``) mirror-bounded rectangle: a transposed face shape is visible."""
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1), edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=MirrorDeck())
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 
-def legacy_mesh(material_mesh: MaterialMesh) -> "Mesh1D | Mesh2D":
-    """The ``Mesh1D`` / ``Mesh2D`` a material mesh of this module was built on (every d <= 2 mesh carries one)."""
+def carried_mesh(material_mesh: MaterialMesh) -> StructuredMesh:
+    """The structured mesh a material mesh of this module was built on (every d <= 2 mesh carries one)."""
     mesh = material_mesh.mesh
     if mesh is None:
-        raise ValueError("a d <= 2 material mesh always carries its legacy mesh")
+        raise ValueError("a d <= 2 material mesh always carries its mesh")
     return mesh
 
 
@@ -230,20 +228,19 @@ def two_region_fissile() -> "dict[int, Mixture]":
     }
 
 
-def two_region_mesh(coord: CoordSystem, edges: np.ndarray, boundaries: tuple) -> Mesh1D:
+def two_region_mesh(coord: CoordSystem, edges: np.ndarray, boundaries: tuple) -> StructuredMesh:
     """Materials 0 | 1 with the interface at ``edges[2]``: two cells, then three."""
     geometry = Domain.interval(coord, (edges[0], edges[2], edges[-1]), (0, 1), by_face(boundaries))
-    return Mesher(geometry).partition((CellEdges(edges[:3]), CellEdges(edges[2:]))).mesh
+    return meshes.mesh_of(geometry, (CellEdges(edges[:3]), CellEdges(edges[2:])))
 
 
-def cart2d_two_region_mesh() -> Mesh2D:
+def cart2d_two_region_mesh() -> StructuredMesh:
     """Non-square (4 x 3), non-uniform on both axes, materials 0 | 1 across x."""
     mat_map = np.zeros((4, 3), dtype=int)
     mat_map[2:, :] = 1
-    return Mesh2D(
-        edges_x=np.array([0.0, 0.1, 0.35, 0.9, 1.6]), edges_y=np.array([0.0, 0.2, 0.5, 1.4]),
-        mat_map=mat_map, coord=CoordSystem.CARTESIAN,
-        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
+    return meshes.box_with_cell_table(
+        mat_map, np.array([0.0, 0.1, 0.35, 0.9, 1.6]), np.array([0.0, 0.2, 0.5, 1.4]),
+        roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
     )
 
 
