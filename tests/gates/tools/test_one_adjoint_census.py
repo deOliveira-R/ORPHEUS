@@ -30,6 +30,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics import operator as O
+from orpheus.numerics.identification import LabelIdentification
 from tests._harness import operator_ends as OE
 
 pytestmark = pytest.mark.foundation
@@ -193,3 +194,27 @@ def _outcome(thunk) -> str:
     except O.MissingAdjoint as error:
         return type(error).__name__
     return "built"
+
+
+def test_g3a_the_label_arm_refuses_at_an_own_end_only_over_the_population() -> None:
+    """SQ64.1, N1. Under the transport pairing's own label ``LabelIdentification({"angular"})`` over the structural instances with an angular-labelled end (174 of 520): no read leaks a
+    ``KeyError`` or a ``ValueError``; an instance whose own ends the identification meets is never refused ``UnmetIdentification`` (it builds, or it is refused for a reason that names
+    the part: ``Unbound``, not adjointable, or the atom that lies across); an instance with an own end it does not meet is refused ``UnmetIdentification`` unless an earlier arm
+    refuses it. Before the repair 25 of the 174 (all ``OperatorProduct``) were refused ``UnmetIdentification`` at an interior atom with both own ends met.
+    Controls: the population holds instances of each class of read (built, refused at an own end), so the counts are not over an empty class."""
+    L = LabelIdentification(frozenset({"angular"}))
+    read = [i for i in _structural() if any(e is not None and "angular" in getattr(e, "labels", ()) for e in (getattr(i.op, "domain", None), getattr(i.op, "codomain", None)))]
+    assert len(read) == 174, len(read)
+    table: collections.Counter = collections.Counter()
+    interior = []
+    for inst in read:
+        op = inst.op
+        ends = [getattr(op, "domain", None), getattr(op, "codomain", None)]
+        own_met = all(e is None or L.meets(e) is None for e in ends)
+        outcome = _outcome(lambda op=op: op.adjoint(L))
+        table[(own_met, outcome)] += 1
+        if own_met and outcome == "UnmetIdentification":
+            interior.append((inst.path, type(op).__name__))
+    assert not interior, f"{len(interior)} of 174 refused at an interior atom with both own ends met: {interior[:3]}"
+    assert table[(True, "built")] > 0 and table[(False, "UnmetIdentification")] > 0, dict(table)
+    assert sum(v for (met, r), v in table.items() if met and r not in ("built", "Unbound", "MissingAdjoint", "AcrossPairing")) == 0, dict(table)

@@ -216,7 +216,7 @@ def _g3e_census(text: str) -> dict[str, object]:
         "adjoint_refusal_callers": _callers_of(tree, "adjoint_refusal"),
         "unbound_sites": _instantiators_of(tree, "Unbound"),
         "across_sites": _instantiators_of(tree, "AcrossPairing"),
-        "unmet_sites": _instantiators_of(tree, "NotIdentifiable"),
+        "unmet_sites": _instantiators_of(tree, "UnmetIdentification"),
         "public_adjoint_defs": sorted(q for q in fns if q.rsplit(".", 1)[-1] == "adjoint"),
         "value_rule_defs": sorted(q for q in fns if q.rsplit(".", 1)[-1] == "_adjoint"),
         "has_distributes": "DistributesAdjoint" in classes,
@@ -233,17 +233,60 @@ def _g3e_census(text: str) -> dict[str, object]:
     }
 
 
+_FACE = "return super().adjoint(relative_to)"
+
+
+def _is_face(fn: ast.FunctionDef) -> bool:
+    """A typed FACE of the door: an ``@overload`` stub (its body is ``...``) or a def whose whole body, a docstring aside, is ``return super().adjoint(relative_to)``."""
+    body = [s for i, s in enumerate(fn.body) if not (i == 0 and isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant) and isinstance(s.value.value, str))]
+    if fn.decorator_list and all(ast.unparse(d).endswith("overload") for d in fn.decorator_list):
+        return all(isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant) and s.value.value is Ellipsis for s in body)
+    return len(body) == 1 and isinstance(body[0], ast.Return) and ast.unparse(body[0]) == _FACE
+
+
+def _public_adjoint_offenders(texts: dict[str, str]) -> list[str]:
+    """The ``adjoint`` defs that take ``relative_to`` (the door's signature) anywhere in ``texts``, other than ``LinearOperator.adjoint`` and the typed faces of it
+    (SQ63.3): ``class.method`` per offender. An override with a branch before ``super()`` is an offender, since it can decide before the fold has been read."""
+    out = []
+    for name, text in texts.items():
+        for cls in (c for c in ast.walk(ast.parse(text)) if isinstance(c, ast.ClassDef)):
+            for fn in (f for f in cls.body if isinstance(f, ast.FunctionDef) and f.name == "adjoint"):
+                if "relative_to" not in {a.arg for a in fn.args.args} or (cls.name == "LinearOperator" and name.endswith("operator.py")):
+                    continue
+                if not _is_face(fn):
+                    out.append(f"{name}:{cls.name}.adjoint")
+    return out
+
+
+def test_g3e_only_the_door_and_its_typed_faces_define_a_public_adjoint_anywhere_in_orpheus() -> None:
+    """G3e (SQ63.3). Over every ``.py`` file of ``orpheus/`` by AST, a def named ``adjoint`` that takes ``relative_to`` is ``LinearOperator.adjoint`` or a typed face of it (an
+    ``@overload`` stub, or a body that is exactly ``return super().adjoint(relative_to)``). Controls: a planted face is admitted; a planted override with a branch before ``super()``,
+    one that never reaches ``super()`` and an ``@overload``-less override that returns a stored object are each an offender. Teeth: a marginal ``adjoint`` that returns its shortcut before the door."""
+    texts = {str(p.relative_to(ROOT)): p.read_text() for p in sorted((ROOT / "orpheus").rglob("*.py"))}
+    assert len(texts) > 100 and "orpheus/numerics/axis_marginal.py" in texts
+    assert _public_adjoint_offenders(texts) == []
+    face = "class _P:\n    def adjoint(self, relative_to=WHOLE):\n        \"\"\"doc\"\"\"\n        return super().adjoint(relative_to)\n"
+    stub = "class _P:\n    @overload\n    def adjoint(self, relative_to: A) -> int: ...\n"
+    branch = "class _P:\n    def adjoint(self, relative_to=WHOLE):\n        if relative_to == WHOLE:\n            return self._q\n        return super().adjoint(relative_to)\n"
+    never = "class _P:\n    def adjoint(self, relative_to=WHOLE):\n        return self._q\n"
+    assert _public_adjoint_offenders({"f.py": face}) == [] and _public_adjoint_offenders({"f.py": stub}) == []
+    assert _public_adjoint_offenders({"f.py": branch}) == ["f.py:_P.adjoint"] and _public_adjoint_offenders({"f.py": never}) == ["f.py:_P.adjoint"]
+    planted = "\n".join(("class AxisRetractionOperator:\n    def adjoint(self, relative_to=WHOLE):\n        return self._pullback if relative_to == WHOLE else super().adjoint(relative_to)\n",))
+    assert _public_adjoint_offenders({**texts, "orpheus/numerics/planted.py": planted}) == ["orpheus/numerics/planted.py:AxisRetractionOperator.adjoint"]
+
+
 def test_g3e_the_door_is_one_fold_read_by_exactly_three_functions() -> None:
     """G3e, AST over ``numerics/operator.py`` (SQ59, SQ60.1, SQ60.3). ``adjoint_refusal`` is called by exactly ``posed``, ``LinearOperator.adjoint`` (the door of ``op.adjoint(d)``,
     whose value rules are the ``_adjoint`` methods consulted AFTER the fold) and ``AdjointOperator.__init__``; ``adjoint`` is defined publicly only by ``LinearOperator`` (every other
-    class overrides ``_adjoint``, so no override can bypass the fold); ``Unbound`` is instantiated only in ``_unbound_refusal``, ``AcrossPairing`` and ``NotIdentifiable`` only in
+    class overrides ``_adjoint``; the only other ``adjoint`` defs are the typed faces of the door, one ``@overload`` per arm and an implementation that is exactly ``return super().adjoint(relative_to)``, which ``test_g3e_only_the_door_and_its_typed_faces_define_a_public_adjoint_anywhere_in_orpheus`` reads over all of ``orpheus/``); ``Unbound`` is instantiated only in ``_unbound_refusal``, ``AcrossPairing`` and ``UnmetIdentification`` only in
     ``adjoint_refusal``, which also holds the first arm (a non-adjointable operator is a ``MissingAdjoint``); no ``DistributesAdjoint`` and no ``_adjoint_parts``; the across offender
     reads ``_parts``; no parameter named ``relative_to`` or ``identification`` has a ``None`` default or an ``Any`` annotation anywhere in ``numerics/``; the legs reach the identification
-    through the pair's ``lower`` and ``raise_`` (0 reads of ``riesz_pair.identification``). First red: ``NotIdentifiable`` and ``LinearOperator._adjoint`` do not exist; teeth: M3-4 and the
+    through the pair's ``lower`` and ``raise_`` (0 reads of ``riesz_pair.identification``). First red: ``UnmetIdentification`` and ``LinearOperator._adjoint`` do not exist; teeth: M3-4 and the
     mutants of the amend battery (an override that bypasses the door)."""
     got = _g3e_census(sp.read("numerics/operator.py"))
     assert got["adjoint_refusal_callers"] == ["AdjointOperator.__init__", "LinearOperator.adjoint", "posed"], got["adjoint_refusal_callers"]
     assert got["public_adjoint_defs"] == ["LinearOperator.adjoint"], got["public_adjoint_defs"]
+    assert _public_adjoint_offenders({str(p.relative_to(ROOT)): p.read_text() for p in sorted((ROOT / "orpheus").rglob("*.py"))}) == []
     assert got["value_rule_defs"] == ["AdjointOperator._adjoint", "CanonicalMap._adjoint", "LinearOperator._adjoint", "OperatorSum._adjoint", "ZeroMorphism._adjoint"], got["value_rule_defs"]
     assert got["unbound_sites"] == ["_unbound_refusal"] and got["across_sites"] == ["adjoint_refusal"] and got["unmet_sites"] == ["adjoint_refusal"], (
         got["unbound_sites"], got["across_sites"], got["unmet_sites"])
@@ -764,9 +807,91 @@ def test_g3u_a_refusal_is_typed_where_an_identification_does_not_meet_a_space() 
         for thunk in (lambda op=op, d=d: op.adjoint(d), lambda op=op, d=d: O.AdjointOperator(op, d)):
             with pytest.raises(O.NotIdentifiable):
                 thunk()
-    assert issubclass(O.NotIdentifiable, O.MissingAdjoint)
+    assert issubclass(O.UnmetIdentification, O.MissingAdjoint) and issubclass(O.UnmetIdentification, O.NotIdentifiable)
 
 
+def test_g3u_an_identification_refuses_a_space_it_does_not_apply_to_so_no_leg_exists_there() -> None:
+    """G3u (SQ64.2, N2). ``Identification.at(V)`` raises ``NotIdentifiable`` where the identification does not meet ``V`` (a label the space does not hold, a formless slot of the
+    labels), on the one constructor of a ``RieszPair``, so a leg at such a space cannot be spelled; the whole arm meets every space. The unplaced adjoint relative to an unmet
+    identification, placed later between spaces (``I @ AdjointOperator(2I + 3I, Lzz)``), is refused with the same type, and no ``KeyError`` or ``ValueError`` reaches the caller.
+    First red at 06a8aac85: ``at`` returns a pair, whose ``codomain`` raises ``KeyError``."""
+    T = _two_formed()
+    E = TensorSpace.of_axes(hand_energy_factor(2), Factor(OE._axis("b", _WB), OE._DV, OE._subquotient(_WB)))
+    for space, labels in ((T, {"zz"}), (T, {"a", "zz"}), (E, set(E.labels))):
+        with pytest.raises(O.NotIdentifiable):
+            LabelIdentification(frozenset(labels)).at(space)
+    assert WHOLE.at(T).partner == T.dual() and WHOLE.at(E).partner == E.dual()
+    assert LabelIdentification(frozenset({"a"})).at(T).partner == T.riesz(on={"a"})
+    Lzz = LabelIdentification(frozenset({"zz"}))
+    with pytest.raises(O.NotIdentifiable):
+        O.RieszLowerOperator(Lzz.at(T))
+    placed_between = O.IdentityOperator().placed_on(T, T)
+    with pytest.raises(O.NotIdentifiable):
+        placed_between @ O.AdjointOperator(2.0 * O.IdentityOperator() + 3.0 * O.IdentityOperator(), Lzz)
+
+
+def _u_space():
+    """The space of ``b`` alone: the middle of ``T -> U -> T`` has no slot labelled ``a``."""
+    return TensorSpace.of_axes(Factor(OE._axis("b", _WB), OE._DV, OE._subquotient(_WB)))
+
+
+def _n1_words():
+    """``C @ B : T -> U -> T`` through a space without ``a``, ``P @ R`` and ``I - P @ R`` (the retraction over ``a`` and its pullback, the shape of scattering through the moment
+    space under the transport pairing on the angular label)."""
+    T, U = _two_formed(), _u_space()
+    rng = np.random.default_rng(1)
+    B, C = OE._DenseOp(rng.standard_normal((2, 6)), T, U), OE._DenseOp(rng.standard_normal((6, 2)), U, T)
+    R = AxisRetractionOperator.of(T, "a")
+    P = R.adjoint()
+    I = O.IdentityOperator().placed_on(T, T)
+    return T, {"C @ B": C @ B, "P @ R": P @ R, "I - P @ R": I - P @ R}, (B, C)
+
+
+def test_g3u_a_word_through_a_space_without_the_label_has_the_label_arms_adjoint_when_its_own_ends_carry_it() -> None:
+    """G3u (SQ64.1, N1). The identification applies to an adjoint when it meets the operator's OWN ends, because the value ``lower . A^T . raise`` reads only them; a middle space
+    without the label is legal and does not lie across. Under ``L = {a}``, ``C @ B`` (``T -> U -> T`` with ``U`` holding only ``b``), ``P @ R`` and ``I - P @ R`` build at all three
+    doors and equal the hand oracle ``G_a^+ M^T G_a`` (the forms of the slot ``a`` only, built from the fixture's weights) to 64 eps; each equals the adjoint of the SAME matrix written as one
+    operator, and differs from the whole arm's value by more than 0.1. A word whose OWN end lacks the label (``B @ C : U -> T -> U``) is still refused ``UnmetIdentification``.
+    First red at 06a8aac85: the three words are refused ``NotIdentifiable`` at their interior atom (25 of 174 angular-labelled population operators, ``test_one_adjoint_census.py``)."""
+    T, words, (B, C) = _n1_words()
+    L = LabelIdentification(frozenset({"a"}))
+    D = _form_diag(_WEIGHTS, frozenset({"a"}), [["a", "b"]])
+    for name, op in words.items():
+        assert _doors(op, L)[:3] == (True, "built", "built"), (name, _doors(op, L))
+        M = _matrix(op)
+        assert _dense_adjoint_value(op, M, D, D, L) <= 64 * EPS * 6, name
+        one = OE._DenseOp(M, T, T)
+        assert _doors(one, L)[:3] == _doors(op, L)[:3]
+        assert float(np.abs(_matrix(one.adjoint(L)) - _matrix(op.adjoint(L))).max()) <= 64 * EPS * float(np.abs(M).max() + 1.0), name
+        assert float(np.abs(_matrix(op.H) - _matrix(op.adjoint(L))).max()) > 0.1, name
+    with pytest.raises(O.UnmetIdentification) as refused:
+        (B @ C).adjoint(L)
+    assert "OperatorProduct" in str(refused.value) and O.posed(B @ C, L) is False
+    with pytest.raises(O.AcrossPairing):  # the planted across atom is still refused where its own ends carry the label
+        OE._DenseOp(np.eye(6), T, L.partner(T)).adjoint(L)
+
+
+def test_g3m_the_label_arm_on_all_labels_has_the_whole_arms_actions_on_a_direct_sum_too() -> None:
+    """G3m (SQ63.5), the direct sum. On ``_sum_space()`` (a tensor summand ``a (x) b`` and a summand ``c`` that holds no label of the first) the ``lower`` and ``raise_`` of
+    ``LabelIdentification(all factor labels)`` equal those of ``WHOLE`` bitwise on coordinates, and the partners differ."""
+    V = _sum_space()
+    ALL = LabelIdentification(V.factor_labels())
+    rng = np.random.default_rng(11)
+    x, y = rng.standard_normal(V.n_coordinates), rng.standard_normal(V.n_coordinates)
+    assert np.array_equal(np.asarray(ALL.lower(V, x)).ravel(), np.asarray(WHOLE.lower(V, x)).ravel())
+    assert np.array_equal(np.asarray(ALL.raise_(V, y)).ravel(), np.asarray(WHOLE.raise_(V, y)).ravel())
+    assert ALL.partner(V) == V.riesz() and ALL.partner(V) != WHOLE.partner(V)
+
+
+def test_g3q_a_sum_asks_the_flag_and_not_the_class_whether_it_distributes() -> None:
+    """G3q (SQ64.3, V16). ``I + U`` with ``U = AdjointOperator(2 I + 3 I)`` (metric-free, not a ``CanonicalMap``) has an adjoint that distributes over its terms: it is not an
+    ``AdjointOperator`` wrapper, on both arms. Teeth: a sum that asks ``isinstance(term, CanonicalMap)`` keeps the wrapper for it (the class and the flag are two spellings of one
+    question, and the flag is the definition)."""
+    U = O.AdjointOperator(2.0 * O.IdentityOperator() + 3.0 * O.IdentityOperator())
+    S = O.IdentityOperator() + U
+    assert S.is_metric_free_adjoint and not isinstance(U, O.CanonicalMap)
+    for d in (WHOLE, LabelIdentification(frozenset({"a"}))):
+        assert not isinstance(S.adjoint(d), O.AdjointOperator), d
 # ── G3v: the end named once, the pair's actions, the typing ────────────────────────────────────────────────────────────
 
 
