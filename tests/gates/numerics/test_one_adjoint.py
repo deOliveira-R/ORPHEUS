@@ -223,7 +223,8 @@ def _g3e_census(text: str) -> dict[str, object]:
         "has_adjoint_parts": "_adjoint_parts" in defs,
         "bad_defaults": bad_defaults,
         "offender_reads_parts": "_judged" in fns and "_parts" in {n.id for n in ast.walk(fns["_judged"]) if isinstance(n, ast.Name)}
-        and all("_judged" in {n.id for n in ast.walk(fns[f]) if isinstance(n, ast.Name)} for f in ("_across_offender", "_unmet") if f in fns),
+        and "_judged" in {n.id for n in ast.walk(fns["_across_offender"]) if isinstance(n, ast.Name)} if "_across_offender" in fns else False,
+        "unmet_reads_own_ends_only": "_unmet" in fns and "_judged" not in {n.id for n in ast.walk(fns["_unmet"]) if isinstance(n, ast.Name)} and "_parts" not in {n.id for n in ast.walk(fns["_unmet"]) if isinstance(n, ast.Name)},
         "refusal": ast.unparse(fns["adjoint_refusal"]) if "adjoint_refusal" in fns else "",
         "posed": ast.unparse(fns["posed"]) if "posed" in fns else "",
         "init": ast.unparse(fns["AdjointOperator.__init__"]) if "AdjointOperator.__init__" in fns else "",
@@ -292,7 +293,8 @@ def test_g3e_the_door_is_one_fold_read_by_exactly_three_functions() -> None:
         got["unbound_sites"], got["across_sites"], got["unmet_sites"])
     assert "MissingAdjoint(" in str(got["refusal"]) and "adjointable" in str(got["refusal"]), "the adjointable arm is not the first arm of the fold"
     assert not got["has_distributes"] and not got["has_adjoint_parts"]
-    assert got["offender_reads_parts"], "the across and the meeting folds do not read the one definition of the parts (_judged over _parts)"
+    assert got["offender_reads_parts"], "the across fold does not read the one definition of the parts (_judged over _parts)"
+    assert got["unmet_reads_own_ends_only"], "the meeting fold reads the parts: the identification applies to the operator's OWN ends only (SQ64.1)"
     assert "adjoint_refusal" in str(got["posed"]) and "is None" in str(got["posed"])
     assert "raise" in str(got["init"]) and "adjoint_refusal" in str(got["init"])
     assert "adjoint_refusal" in str(got["linear_adjoint"]) and "_adjoint(" in str(got["linear_adjoint"]) and "adjointable" not in str(got["linear_adjoint"])
@@ -777,12 +779,15 @@ def test_g3u_a_label_identification_parses_its_labels() -> None:
     for spelled in ({"a", "b"}, ["a", "b"], ("b", "a"), (l for l in "ab"), frozenset({"a", "b"})):
         made = LabelIdentification(spelled)
         assert made == ref and hash(made) == hash(ref) and isinstance(made.on, frozenset)
-    with pytest.raises(ValueError):
-        LabelIdentification(frozenset())
-    with pytest.raises(ValueError):
-        LabelIdentification([])
-    with pytest.raises(TypeError):
-        LabelIdentification("ab")
+    if __debug__:  # the two misuse checks of the parse are under ``if __debug__:`` (SQ60.6)
+        with pytest.raises(ValueError):
+            LabelIdentification(frozenset())
+        with pytest.raises(ValueError):
+            LabelIdentification([])
+        with pytest.raises(TypeError):
+            LabelIdentification("ab")
+    with pytest.raises(ValueError):  # reading the identification of a pairing with no labels is refused in both interpreters
+        DualPairing(_two_formed(), ()).identification
     T = _two_formed()
     A = OE._DenseOp(np.eye(6), T, T)
     assert DualPairing(T, ()).adjoint(A) == A.dual()
@@ -851,7 +856,7 @@ def test_g3u_a_word_through_a_space_without_the_label_has_the_label_arms_adjoint
     """G3u (SQ64.1, N1). The identification applies to an adjoint when it meets the operator's OWN ends, because the value ``lower . A^T . raise`` reads only them; a middle space
     without the label is legal and does not lie across. Under ``L = {a}``, ``C @ B`` (``T -> U -> T`` with ``U`` holding only ``b``), ``P @ R`` and ``I - P @ R`` build at all three
     doors and equal the hand oracle ``G_a^+ M^T G_a`` (the forms of the slot ``a`` only, built from the fixture's weights) to 64 eps; each equals the adjoint of the SAME matrix written as one
-    operator, and differs from the whole arm's value by more than 0.1. A word whose OWN end lacks the label (``B @ C : U -> T -> U``) is still refused ``UnmetIdentification``.
+    operator, and ``C @ B`` differs from the whole arm's value by more than 0.1. A word whose OWN end lacks the label (``B @ C : U -> T -> U``) is still refused ``UnmetIdentification``.
     First red at 06a8aac85: the three words are refused ``NotIdentifiable`` at their interior atom (25 of 174 angular-labelled population operators, ``test_one_adjoint_census.py``)."""
     T, words, (B, C) = _n1_words()
     L = LabelIdentification(frozenset({"a"}))
@@ -863,7 +868,8 @@ def test_g3u_a_word_through_a_space_without_the_label_has_the_label_arms_adjoint
         one = OE._DenseOp(M, T, T)
         assert _doors(one, L)[:3] == _doors(op, L)[:3]
         assert float(np.abs(_matrix(one.adjoint(L)) - _matrix(op.adjoint(L))).max()) <= 64 * EPS * float(np.abs(M).max() + 1.0), name
-        assert float(np.abs(_matrix(op.H) - _matrix(op.adjoint(L))).max()) > 0.1, name
+        if name == "C @ B":  # the word that does not commute with the b-weights separates the two arms; ``P @ R`` commutes with them (the b slot passes through), so its two values agree
+            assert float(np.abs(_matrix(op.H) - _matrix(op.adjoint(L))).max()) > 0.1, name
     with pytest.raises(O.UnmetIdentification) as refused:
         (B @ C).adjoint(L)
     assert "OperatorProduct" in str(refused.value) and O.posed(B @ C, L) is False

@@ -53,6 +53,8 @@ class DualPairing:  # concept: pairing | role: head | kind: element
     @property
     def identification(self) -> LabelIdentification:
         r"""The identification this pairing reads: the forms of the slots ``on`` (a read of the one label set the pairing holds, never a second copy of it). Refused (``ValueError``) where ``on`` is empty: no label, no identification."""
+        if not self.on:
+            raise ValueError("DualPairing.identification: the pairing has no labels (on is empty), so it identifies nothing; its adjoint is the dual arrow (adjoint reads that itself)")
         return LabelIdentification(self.on)
 
     def adjoint(self, op: Any) -> Any:

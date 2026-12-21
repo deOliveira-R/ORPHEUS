@@ -426,15 +426,23 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
     def factor_labels(self) -> frozenset[str]:
         r"""The labels of the factors the space holds: a tensor space its own, a direct sum the union over its summands (summand labels are not factor labels)."""
 
+    def factor_labels_refusal(self, labels: frozenset[str]) -> Optional[str]:
+        r"""Why ``labels`` is not a set of factor labels this space holds (the reason, in words), or ``None`` where it is: the parse of a label collection as a VALUE, the one predicate the raising
+        parse :meth:`factor_labels_in` and the identification's question :meth:`riesz_refusal` both read."""
+        held = self.factor_labels()
+        unknown = sorted(labels - held)
+        if unknown:
+            return f"unknown factor labels {unknown}; the space holds {sorted(held)} (summand labels are not factor labels)"
+        return None
+
     def factor_labels_in(self, on: Any) -> frozenset[str]:
         r"""``on`` parsed as a collection of factor labels this space holds, returned as a ``frozenset``; a ``str`` is refused (it would read as its characters) and so is a label the space does not hold."""
         if isinstance(on, str):
             raise TypeError(f"factor labels are given as a collection, not the string {on!r}")
         labels = frozenset(on)
-        held = self.factor_labels()
-        unknown = sorted(labels - held)
-        if unknown:
-            raise KeyError(f"unknown factor labels {unknown}; the space holds {sorted(held)} (summand labels are not factor labels)")
+        refusal = self.factor_labels_refusal(labels)
+        if refusal is not None:
+            raise KeyError(refusal)
         return labels
 
     def __repr__(self) -> str:
@@ -743,6 +751,11 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         Refused where a flipped slot is formless: a change of chart needs a form to pass through.
         """
 
+    @abstractmethod
+    def riesz_refusal(self, on: frozenset[str]) -> Optional[str]:
+        r"""Why :meth:`riesz` refuses ``on`` (the reason, in words), or ``None`` where it does not: the question of "does a label identification apply here" as a VALUE, read from the space's own parse
+        (:meth:`factor_labels_refusal`, :meth:`TensorSpace.formless_refusal`), so no refusal is caught out of ``riesz`` to be read."""
+
 
 @final
 @dataclass(frozen=True, eq=False, repr=False)
@@ -877,6 +890,17 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""The labels of the slots that carry a form (every slot but the formless ones), in slot order."""
         return tuple(f.axis.label for f in self.factors if not isinstance(f.variance, FormlessVariance))
 
+    def formless_refusal(self, labels: frozenset[str], verb: str) -> Optional[str]:
+        r"""Why the slots ``labels`` cannot be passed through a form for ``verb`` (the reason, in words), or ``None``: a selected slot that carries no form. The one predicate and the one message of a
+        selected formless slot, shared by :meth:`formed_labels_in` and :meth:`riesz_refusal`."""
+        formless = [l for l in self.labels if l in labels and l not in self.formed_labels]
+        if formless:
+            return f"{verb} is not defined: the slots {formless} have no form; complete the formless slots with euclidean()"
+        return None
+
+    def riesz_refusal(self, on: frozenset[str]) -> Optional[str]:
+        return self.factor_labels_refusal(on) or self.formless_refusal(on, "riesz")
+
     def formed_labels_in(self, on: Any, verb: str) -> frozenset[str]:
         r"""``on`` parsed as labels of slots this space holds (:meth:`~FunctionSpace.factor_labels_in`; ``None`` is every slot), each of which carries a form: the set, or one ``ValueError`` keyed on ``verb``.
 
@@ -884,9 +908,9 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         begins ``<verb> is not defined: `` and ends ``complete the formless slots with euclidean()``.
         """
         labels = frozenset(self.labels) if on is None else self.factor_labels_in(on)
-        formless = [l for l in self.labels if l in labels and l not in self.formed_labels]
-        if formless:
-            raise ValueError(f"{verb} is not defined: the slots {formless} have no form; complete the formless slots with euclidean()")
+        refusal = self.formless_refusal(labels, verb)
+        if refusal is not None:
+            raise ValueError(refusal)
         return labels
 
     def _axis_index(self, label: str) -> int:

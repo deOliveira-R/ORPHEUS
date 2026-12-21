@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 713
+     - 714
    * - concepts
      - 92
    * - classes by role: ``head``
@@ -115,7 +115,7 @@ Summary
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
-     - 141
+     - 142
    * - classes by kind: ``set``
      - 91
    * - classes by kind: ``measure``
@@ -127,7 +127,7 @@ Summary
    * - classes by kind: ``morphism``
      - 200
    * - classes by kind: ``record``
-     - 164
+     - 165
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
@@ -693,7 +693,7 @@ The concepts
      - W2
      - O23
      - ``Identification`` (``orpheus/numerics/identification.py``)
-     - head 1, arm 2, component 1
+     - head 1, arm 2, component 1, annex 1
      - - :ref:`operator-adjoint-composites <operator-adjoint-composites>`
        - :eq:`composite-adjoint-at-the-ends`
    * - :ref:`impresp <concept-impresp>`
@@ -1485,8 +1485,8 @@ adjoint
 
 - ``AcrossPairing`` (``orpheus/numerics/operator.py``) ``record``
 - ``MissingAdjoint`` (``orpheus/numerics/operator.py``) ``record``
-- ``NotIdentifiable`` (``orpheus/numerics/operator.py``) ``record``
 - ``Unbound`` (``orpheus/numerics/operator.py``) ``record``
+- ``UnmetIdentification`` (``orpheus/numerics/operator.py``) ``record``
 
 .. _concept-algorithm:
 
@@ -2156,6 +2156,10 @@ identification
 .. rubric:: component
 
 - ``RieszPair`` (``orpheus/numerics/identification.py``) ``element``
+
+.. rubric:: annex
+
+- ``NotIdentifiable`` (``orpheus/numerics/identification.py``) ``record``
 
 .. _concept-impresp:
 

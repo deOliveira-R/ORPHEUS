@@ -89,7 +89,7 @@ from typing import (
 
 import numpy as np
 
-from orpheus.numerics.identification import WHOLE, Identification, RieszPair
+from orpheus.numerics.identification import WHOLE, Identification, NotIdentifiable, RieszPair
 from orpheus.numerics.space import Covector, FunctionSpace
 from orpheus.numerics.vector import Vector
 
@@ -152,6 +152,7 @@ __all__ = [
     "AdjointOperator",
     "adjoint_refusal",
     "NotIdentifiable",
+    "UnmetIdentification",
     "Unbound",
     "AcrossPairing",
     "RieszLeg",
@@ -773,7 +774,7 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         ------
         MissingAdjoint
             **Eagerly, here at construction** when the adjoint is not :func:`posed`: this operator has no adjoint kind (it is not adjoint-capable), an end is unbound
-            (:class:`Unbound`), the identification does not apply at an end (:class:`NotIdentifiable`) or an atom lies across it (:class:`AcrossPairing`) — a wrapper that
+            (:class:`Unbound`), the identification does not apply at an end of the operator (:class:`UnmetIdentification`) or an atom lies across it (:class:`AcrossPairing`) — a wrapper that
             could only fail at its first ``.apply`` is the broken-stub anti-pattern this module refuses.
         """
         refusal = adjoint_refusal(self, relative_to)
@@ -1258,14 +1259,22 @@ class AcrossPairing(MissingAdjoint):  # concept: adjoint | role: annex | kind: r
     r"""The refusal of an adjoint on an atom that lies across the identification and is no leg of it (ruling SQ51 (1)): the adjoint there is the pairing's."""
 
 
-class NotIdentifiable(MissingAdjoint):  # concept: adjoint | role: annex | kind: record
-    r"""The refusal of an adjoint relative to an identification that does not apply at one of the operator's ends: a label the space does not hold, or a slot of the label set that has no form."""
+class UnmetIdentification(NotIdentifiable, MissingAdjoint):  # concept: adjoint | role: annex | kind: record
+    r"""The refusal of an adjoint relative to an identification that does not apply at one of the operator's OWN ends: a label the space does not hold, or a slot of the label set that has no form.
+
+    A :class:`~orpheus.numerics.identification.NotIdentifiable` (the identification's refusal, which :meth:`~orpheus.numerics.identification.Identification.at` raises) that is also a
+    :class:`MissingAdjoint`, so the doors of the adjoint refuse it with the type they refuse every other adjoint with. The value ``lower . A^T . raise`` reads only the operator's own ends,
+    so a space without the label in the middle of a word is no reason to refuse."""
 
 
 def _lies_across(op: object, identification: Identification) -> bool:
-    r"""Whether ``op`` lies across ``identification``: its codomain is its domain's partner under it (``V -> V*`` for ``.H``)."""
+    r"""Whether ``op`` lies across ``identification``: its codomain is its domain's partner under it (``V -> V*`` for ``.H``).
+
+    An end the identification does not meet (a label arm at a space without its labels) has no partner there, so the part is not related to its dual at that end and does not cross it."""
     domain, codomain = getattr(op, "domain", None), getattr(op, "codomain", None)
     if domain is None or codomain is None:
+        return False
+    if identification.meets(domain) is not None or identification.meets(codomain) is not None:
         return False
     return bool(codomain == identification.partner(domain))
 
@@ -1310,15 +1319,17 @@ def _across_offender(op: object, identification: Identification) -> "Optional[An
     return None
 
 
-def _unmet(op: object, identification: Identification) -> "Optional[tuple[object, FunctionSpace, str]]":
-    r"""The first end, of ``op`` itself or of an atom under it, where ``identification`` does not apply: ``(node, end, reason)``, or ``None``."""
-    for node in (op, *_judged(op, identification)):
-        for end in (getattr(node, "domain", None), getattr(node, "codomain", None)):
-            if end is None:
-                continue
-            reason = identification.meets(end)
-            if reason is not None:
-                return node, end, reason
+def _unmet(op: object, identification: Identification) -> "Optional[tuple[FunctionSpace, str]]":
+    r"""The first of the operator's OWN ends where ``identification`` does not apply: ``(end, reason)``, or ``None``.
+
+    Only the operator's own two ends are asked: the value ``lower . A^T . raise`` reads only them (the adjoint is taken once, at the composite's ends), so a middle space of a word
+    without the label is legal. Whether a PART lies across the pairing is the other question, :func:`_across_offender`, which a part with an unmet end does not cross."""
+    for end in (getattr(op, "domain", None), getattr(op, "codomain", None)):
+        if end is None:
+            continue
+        reason = identification.meets(end)
+        if reason is not None:
+            return end, reason
     return None
 
 
@@ -1326,9 +1337,10 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
     r"""The ONE predicate of the adjoint door: the refusal the adjoint of ``op`` relative to ``identification`` meets, or ``None``.
 
     One fold, in order: (1) the operator is not adjointable (:class:`MissingAdjoint`: no coded transpose, so no dual arrow); (2) an end undeclared and the adjoint not metric-free
-    (:class:`Unbound`); (3) the identification does not apply at an end of the operator or of an atom under it (:class:`NotIdentifiable`); (4) an atom under ``op`` lies across
-    ``identification`` and is no leg of it (:class:`AcrossPairing`, the guard at atoms of ruling SQ51 (1), computed through the wrappers). The VALUE never depends on the route
-    of the fold: it is one :class:`AdjointOperator` at the ends of ``op``. The fold is total: it answers by a refusal, never by a ``KeyError`` or a ``ValueError``.
+    (:class:`Unbound`); (3) the identification does not apply at an OWN end of the operator (:class:`UnmetIdentification`; a middle space of a word without the label is legal); (4) an atom under ``op`` lies across
+    ``identification`` and is no leg of it (:class:`AcrossPairing`, the guard at atoms of ruling SQ51 (1), computed through the wrappers; a part with an end the identification does not meet does not cross). The VALUE never depends on the route
+    of the fold: it is one :class:`AdjointOperator` at the ends of ``op``. The fold is total: it answers by a refusal, never by a ``KeyError`` or a ``ValueError``, because
+    the identification's applicability is read as a value (:meth:`~orpheus.numerics.identification.Identification.meets`) and :meth:`~orpheus.numerics.identification.Identification.at` refuses an unmet space.
 
     SCOPE-BOUNDARY[guard] — machinery: the kind of a space as a type, so that an atom lying across an identification dispatches to its pairing's adjoint instead of being refused (arm 4),
     and the identification of a formless slot (arm 3, where the slot named has no form).
@@ -1344,8 +1356,8 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
         return unbound
     unmet = _unmet(op, identification)
     if unmet is not None:
-        node, end, reason = unmet
-        return NotIdentifiable(f"{type(node).__name__}: the identification {identification!r} does not apply at {end!r}: {reason}")
+        end, reason = unmet
+        return UnmetIdentification(f"{type(op).__name__}: the identification {identification!r} does not apply at its end {end!r}: {reason}")
     offender = _across_offender(op, identification)
     if offender is not None:
         return AcrossPairing(
@@ -2063,7 +2075,7 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
         return all(part.is_metric_free_adjoint for part in _parts(self))
 
     def _adjoint(self, relative_to: Identification) -> "LinearOperator[Codomain, Domain]":
-        r"""The value rule of :math:`A^d`; on a combination of canonical maps, the combination of their adjoints.
+        r"""The value rule of :math:`A^d`; on a combination whose adjoint is metric-free (:attr:`is_metric_free_adjoint`, the one question the fold asks too), the combination of their adjoints.
 
         The canonical maps are closed under linear combination and the adjoint
         is linear on them: :math:`(\sum_i c_i K_i)^{*} = \sum_i \bar c_i K_i^{*}`
@@ -2074,7 +2086,7 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
         SCOPE-BOUNDARY[guard] — machinery: the quotient (orbit-space) adjoint of a sum, which reads the kernel (the identity term of a mixed sum is no canonical map there).
         ruling: SQ42 and SQ50, ``scratch/ontology/w2/spec/rulings_spec.md``; W3 owns the quotient.
         revisit: when W3 lands the quotient adjoint."""
-        if all(isinstance(w, CanonicalMap) for _, w in self._terms):
+        if self.is_metric_free_adjoint:
             return linear_combination((c, w.adjoint(relative_to)) for c, w in self._terms)
         return super()._adjoint(relative_to)
 

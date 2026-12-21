@@ -253,11 +253,7 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         return super().adjoint(relative_to)
 
     def _adjoint(self, relative_to: Identification) -> "AxisPullbackOperator | LinearOperator[Any, Any]":
-        r"""The value rule: the pullback, relative to the whole identification (the pair's quotient adjoint relative to a label identification is the generic arrow).
-
-        SCOPE-BOUNDARY[guard] — machinery: the quotient adjoint of the marginal pair relative to a label identification (W3), which would return a pullback relative to the label.
-        ruling: SQ59 O4 (b), ``scratch/ontology/w2/spec/rulings_spec.md``.
-        revisit: when W3 lands the quotient."""
+        r"""The value rule: the pullback, relative to the whole identification; relative to a label identification the generic arrow (the pair's quotient adjoint relative to a label is W3's, SQ59 O4 (b))."""
         return self._pullback if relative_to == WHOLE else super()._adjoint(relative_to)
 
     @property

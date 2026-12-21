@@ -23,6 +23,13 @@ from typing import Any, Final, Optional
 from orpheus.numerics.space import FunctionSpace
 
 
+class NotIdentifiable(TypeError):  # concept: identification | role: annex | kind: record
+    r"""The refusal of an identification at a space it does not apply to: a label the space does not hold, or a slot of the label set that carries no form.
+
+    The identification's own vocabulary: :meth:`Identification.at`, the one constructor of a Riesz pair, raises it, so no leg exists at such a space. The adjoint's refusal that wraps it,
+    :class:`~orpheus.numerics.operator.UnmetIdentification`, is also a ``MissingAdjoint``."""
+
+
 class Identification(metaclass=ABCMeta):  # concept: identification | role: head | kind: element
     r"""The rule that gives every space its identification with a partner: two arms, :class:`WholeIdentification` and :class:`LabelIdentification`.
 
@@ -42,7 +49,15 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
         r"""The action of the raising leg of ``space``: ``partner(space) -> space``, the pseudo-inverse forms."""
 
     def at(self, space: FunctionSpace) -> "RieszPair":
-        r"""This identification evaluated at ``space``: the one constructor of a :class:`RieszPair`."""
+        r"""This identification evaluated at ``space``: the one constructor of a :class:`RieszPair`.
+
+        Raises
+        ------
+        NotIdentifiable
+            Where the identification does not meet ``space`` (:meth:`meets`): a pair at such a space would have no partner, so it is not spellable."""
+        reason = self.meets(space)
+        if reason is not None:
+            raise NotIdentifiable(f"the identification {self!r} does not apply at {space!r}: {reason}")
         return RieszPair(space, self)
 
     def adjoint_end(self, space: FunctionSpace) -> FunctionSpace:
@@ -52,17 +67,20 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
         adjoints, and by the placement of an adjoint word. For ``WHOLE`` it is ``space`` itself (``V**`` is ``V``); it is an involution on the ends the identification reaches."""
         return self.at(space.dual()).partner
 
+    @abstractmethod
     def meets(self, space: FunctionSpace) -> Optional[str]:
         r"""Why this identification does not apply at ``space`` (the reason, in words), or ``None`` where it does: the one predicate of "the identification meets the space".
 
-        The whole arm applies at every space (a formless slot is the canonical identification of weight one); a label arm applies where :meth:`partner` is defined, that is where every
-        label of ``on`` names a slot of the space and the slot has a form."""
-        return None
+        Abstract: a new arm states where it applies, and does not inherit "everywhere"."""
 
 
 @dataclass(frozen=True)
 class WholeIdentification(Identification):  # concept: identification | role: arm | kind: element
     r"""Every space with its dual, through the forms of all its formed slots (a formless slot is the canonical identification of weight one): ``.H``."""
+
+    def meets(self, space: FunctionSpace) -> Optional[str]:
+        r"""The whole arm applies at every space: a formless slot is the canonical identification of weight one."""
+        return None
 
     def partner(self, space: FunctionSpace) -> FunctionSpace:
         return space.dual()
@@ -83,25 +101,24 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
     r"""Every space with its Riesz image on the slots ``on``: the forms of those slots only, the others untouched (the transport pairing, ``DualPairing(left, on)``).
 
     ``on`` is PARSED here: any iterable of labels is frozen to a ``frozenset`` (so a set, a list or a generator names the same identification and the value hashes), a bare string is refused
-    (it would read as its characters) and the EMPTY set is refused: the adjoint relative to no identification is the dual (``A.dual()``), which has its one spelling, and an identification
+    (it would read as its characters) and the EMPTY set is refused, both as misuse checks under ``if __debug__:`` (SQ60.6): the adjoint relative to no identification is the dual (``A.dual()``), which has its one spelling, and an identification
     with ``partner(V) == V`` would make every endomorphism lie across it. Whether the labels name slots of a given space is the question of :meth:`meets`."""
 
     on: frozenset[str]
 
     def __init__(self, on: Iterable[str]) -> None:
-        if isinstance(on, str):
-            raise TypeError(f"LabelIdentification: the labels are given as a collection, not the string {on!r}")
         labels = frozenset(on)
-        if not labels:
-            raise ValueError("LabelIdentification: the label set is empty; the adjoint relative to no identification is the dual (A.dual()), not an identification")
+        if __debug__:
+            if isinstance(on, str):
+                raise TypeError(f"LabelIdentification: the labels are given as a collection, not the string {on!r}")
+            if not labels:
+                raise ValueError("LabelIdentification: the label set is empty; the adjoint relative to no identification is the dual (A.dual()), not an identification")
         object.__setattr__(self, "on", labels)
 
     def meets(self, space: FunctionSpace) -> Optional[str]:
-        try:
-            self.partner(space)
-        except (KeyError, ValueError) as refusal:
-            return str(refusal.args[0]) if refusal.args else type(refusal).__name__
-        return None
+        r"""A label arm applies where every label of ``on`` names a slot of the space and the slot carries a form: the space's own parse of the labels, read as a value
+        (:meth:`~orpheus.numerics.space.FunctionSpace.riesz_refusal`), not a refusal caught out of :meth:`partner`."""
+        return space.riesz_refusal(self.on)
 
     def partner(self, space: FunctionSpace) -> FunctionSpace:
         return space.riesz(on=self.on)

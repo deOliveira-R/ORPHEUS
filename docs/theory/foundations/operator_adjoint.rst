@@ -680,13 +680,30 @@ with 0 of 520 disagreements (`[M]`, ``test_g3a_the_three_doors_agree_over_the_po
 
 **What the fold reads, in order.** (1) The operator has no adjoint kind: a
 ``MissingAdjoint``. (2) An end is unbound: ``Unbound``. (3) The
-identification does not meet an end of the operator or of an atom under it, an
-unknown label or a formless slot: ``NotIdentifiable`` (a ``MissingAdjoint``),
-read through ``Identification.meets``. (4) An atom lies across the pairing:
-``AcrossPairing``, judged over the atoms of sums, words, duals and
+identification does not meet an end of the operator ITSELF, an
+unknown label or a formless slot: ``UnmetIdentification`` (a
+``NotIdentifiable`` and a ``MissingAdjoint``), read through
+``Identification.meets``, which is the space's own parse of the labels as a
+value; the value ``lower . A^T . raise`` reads only the operator's own ends, so
+a middle space of a word without the label is legal. (4) An atom lies across
+the pairing: ``AcrossPairing``, judged over the atoms of sums, words, duals and
 adjoints relative to the same identification, never over an atom whose
-adjoint is metric free (a canonical map, a zero, a metric-free word of them)
-and never over a leg of the same identification. The end of an adjoint is
+adjoint is metric free (a canonical map, a zero, a metric-free word of them),
+never over a leg of the same identification and never over an atom with an end
+the identification does not meet (it has no partner there to be related to).
+``Identification.at(V)``, the one constructor of a Riesz pair, itself refuses
+such a space with ``NotIdentifiable``, so the fold never meets a ``KeyError``
+or a ``ValueError``.
+
+Where the refusals sit with respect to ``python -O`` (SQ60.6, SQ64.4): the two
+misuse checks of ``LabelIdentification``'s parse (a bare string, an empty label
+set) are under ``if __debug__:``. The refusals of an identification at a space
+(``meets``, ``at``, the fold's arms) are NOT: they decide which adjoints exist,
+so they are the semantics and not a check on a caller, and the value of
+``meets`` is the same in both interpreters. The parse of labels by a space
+(``factor_labels_in``, ``formed_labels_in``) stays unconditional for the same
+reason; ``DualPairing.identification`` on a pairing with no labels raises
+``ValueError`` in both. The end of an adjoint is
 named once, ``Identification.adjoint_end(E) = d.at(E.dual()).partner``, by
 ``AdjointOperator.domain`` and ``codomain``, by the canonical map's and the
 zero's adjoint and by the placing of an adjoint's inner. A

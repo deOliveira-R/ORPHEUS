@@ -286,7 +286,11 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
 
     def _act_held(self, cut: _Cut, labels: Any, verb: str, leg: Callable[[FunctionSpace, Any, frozenset], Any]) -> Any:
         r"""``leg`` on each summand's operand of a cut the door made, with the labels that summand holds (:meth:`_held`, the one spelling of the rule), the others passed through,
-        rebuilt as the argument's own kind; a summand that is a sum and holds a typed block is acted on by its own body, never by its door, as :meth:`_act` does."""
+        rebuilt as the argument's own kind; a summand that is a sum and holds a typed block is acted on by its own body, never by its door, as :meth:`_act` does.
+
+        Why this is not :meth:`_act`: the whole metric acts on EVERY summand and a formless slot carries weight one there, so no summand is skipped and none refuses; a label selection
+        passes a summand holding none of its labels through untouched and REFUSES a selected slot that has no form. One body would need both a ``held`` gate and a refusal that the
+        whole metric lacks."""
         parts, rebuild = cut
         return rebuild([
             (cast("DirectSumSpace", s)._act_held(self._block_cut(label, s, operand, verb), held, verb, leg) if typed else leg(s, operand, held)) if held else operand
@@ -378,6 +382,17 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
         if on is None:
             return cast("DirectSumSpace", self._dual)
         return self._flip(on, lambda s, mine: s.dual(on=mine))
+
+    def riesz_refusal(self, on: frozenset[str]) -> Optional[str]:
+        r"""Why :meth:`riesz` refuses ``on``, as a value: a label no summand holds, or the first summand holding labels of ``on`` whose own refusal applies (a formless slot)."""
+        refusal = self.factor_labels_refusal(on)
+        if refusal is not None:
+            return refusal
+        for (_, summand), mine in zip(self.summands, self._held(on), strict=True):
+            refusal = summand.riesz_refusal(mine) if mine else None
+            if refusal is not None:
+                return refusal
+        return None
 
     def riesz(self, on: Any = None) -> "DirectSumSpace":
         r"""The Riesz image: summand-wise (the chart flipped through each form), or with ``on=`` the factors with those labels (law L6).
@@ -477,7 +492,10 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
 
     def _act(self, cut: _Cut, verb: str, leg: Callable[[FunctionSpace, Any], Any]) -> Any:
         r"""A block-diagonal action on a cut that the door made: the summands' ``leg`` over its parts, in label order, rebuilt as the argument's own kind. A summand that is a sum and holds a typed block is
-        acted on by its own body, never by its door."""
+        acted on by its own body, never by its door.
+
+        Why this is not :meth:`_act_held`: the whole metric acts on every summand (a formless slot is the canonical identification of weight one, so nothing is refused or passed through);
+        :meth:`_act_held` acts only where a summand holds a selected label and refuses a selected slot without a form."""
         parts, rebuild = cut
         return rebuild([cast("DirectSumSpace", s)._act(self._block_cut(label, s, operand, verb), verb, leg) if typed else leg(s, operand) for label, s, operand, typed in parts])
 

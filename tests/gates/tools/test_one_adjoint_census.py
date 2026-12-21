@@ -216,5 +216,7 @@ def test_g3a_the_label_arm_refuses_at_an_own_end_only_over_the_population() -> N
         if own_met and outcome == "UnmetIdentification":
             interior.append((inst.path, type(op).__name__))
     assert not interior, f"{len(interior)} of 174 refused at an interior atom with both own ends met: {interior[:3]}"
-    assert table[(True, "built")] > 0 and table[(False, "UnmetIdentification")] > 0, dict(table)
-    assert sum(v for (met, r), v in table.items() if met and r not in ("built", "Unbound", "MissingAdjoint", "AcrossPairing")) == 0, dict(table)
+    assert dict(table) == {(True, "built"): 98, (False, "UnmetIdentification"): 76}, dict(table)  # the 25 of 174 that were refused at an interior atom now build (73 + 25)
+    disagree = [(inst.path, type(inst.op).__name__) for inst in read
+                if not (O.posed(inst.op, L) is (_outcome(lambda op=inst.op: op.adjoint(L)) == "built") and _outcome(lambda op=inst.op: op.adjoint(L)) == _outcome(lambda op=inst.op: O.AdjointOperator(op, L)))]
+    assert not disagree, f"{len(disagree)} of 174: the three doors disagree under the label arm: {disagree[:3]}"

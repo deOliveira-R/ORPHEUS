@@ -9392,7 +9392,7 @@ The energy slot's form, and the Riesz legs
 
 ``RieszLowerOperator(WHOLE.at(V))`` has codomain ``V.dual()`` and applies the whole identification's ``lower``, which is ``apply_metric``, which on a formless slot maps a measure to a function with weight one. That counting form is legitimate where the
 two legs meet, in the adjoint :math:`\sharp \circ \operatorname{dual} \circ \flat`, because the formless parts of the two legs are each other's inverse: the adjoint along a formless slot is
-the coordinate transpose (the Banach dual map). The four arithmetic lines of the legs call the pair's ``lower`` and ``raise_``, which on the whole arm are ``apply_metric`` and ``apply_inverse_metric``, and ``apply_metric`` is itself ``apply_form_on`` over the formed labels (one body with the label arm's),
+the coordinate transpose (the Banach dual map). The four arithmetic lines of the legs call the pair's ``lower`` and ``raise_``, which on the whole arm are ``space.apply_metric`` and ``space.dual().apply_metric`` (the dual space's metric is the pseudo-inverse form, so ``WholeIdentification.raise_`` does not call ``apply_inverse_metric``), and ``apply_metric`` is itself ``apply_form_on`` over the formed labels (one body with the label arm's),
 so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGANCE-DEBT`` tag is written, because the counting form is a law and not a debt (the counting-measure identification of :ref:`spaces-counting-measure-theorem`).
 
 .. math::
