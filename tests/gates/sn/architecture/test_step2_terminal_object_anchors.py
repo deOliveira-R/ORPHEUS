@@ -89,8 +89,9 @@ import pytest
 import orpheus.sn.coupled_system as _cs_mod
 import orpheus.sn.solver as _solver_mod
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
+from tests._harness import meshes
 from orpheus.numerics.coupled_system import CoupledField
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.coupled_system import (
@@ -144,7 +145,7 @@ _STRATEGY_FIELDS = frozenset({"implicit_operator", "explicit_gains"})
 # cross-section library instead.
 
 
-def _fissile_slab() -> "tuple[dict[int, Mixture], Mesh1D, Quadrature, int]":
+def _fissile_slab() -> "tuple[dict[int, Mixture], StructuredMesh, Quadrature, int]":
     """A solvable 1-D slab: fuel | moderator, 2G, GL-8, reflective|vacuum.
 
     ``[M]`` ``probes2/p1_counts.py`` — converges in 4 outer steps at the
@@ -153,14 +154,11 @@ def _fissile_slab() -> "tuple[dict[int, Mixture], Mesh1D, Quadrature, int]":
     from orpheus.data.macro_xs.synthetic import get_mixture
 
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    geometry = Domain.slab(
-        (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
-    )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.layered_slab((1.0, 1.0), (0, 1), CellsByCount.uniform_width(4), roles=(MirrorDeck(), 0))
     return materials, mesh, Quadrature.gauss_legendre(n_ordinates=8), 0
 
 
-def _fissile_cart2d() -> "tuple[dict[int, Mixture], Mesh2D, Quadrature, int]":
+def _fissile_cart2d() -> "tuple[dict[int, Mixture], StructuredMesh, Quadrature, int]":
     """A solvable 2-D Cartesian box, heterogeneous, P1, ``nx != ny``, LS-4.
 
     The geometry choices mirror :func:`cart2d_seedless` for the SAME reasons
@@ -176,16 +174,9 @@ def _fissile_cart2d() -> "tuple[dict[int, Mixture], Mesh2D, Quadrature, int]":
     mat_map = np.zeros((nx, ny), dtype=int)
     mat_map[nx // 2:, :] = 1
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 3.0, ny + 1),
-        mat_map=mat_map,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): 0,
-        },
+    mesh = meshes.box_with_cell_table(
+        mat_map, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 3.0, ny + 1),
+        roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
     )
     return materials, mesh, Quadrature.level_symmetric(4), 1
 

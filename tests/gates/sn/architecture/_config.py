@@ -49,9 +49,8 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
-from orpheus.mesh import Mesh2D
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.coupled_system import build_within_group_system
@@ -114,17 +113,9 @@ def cart2d_seedless() -> SNProblem:
     nx, ny = 4, 5
     mat_map = np.zeros((nx, ny), dtype=int)
     mat_map[nx // 2:, :] = 1                      # heterogeneous: 2 regions
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 3.0, ny + 1),
-        mat_map=mat_map,
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): 0,
-        },
+    mesh = meshes.box_with_cell_table(
+        mat_map, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 3.0, ny + 1),
+        roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
     )
     return SNProblem(
         mesh, Quadrature.level_symmetric(sn_order=4), _two_region_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
@@ -140,9 +131,7 @@ def sphere_carrying() -> SNProblem:
     the campaign's P3 makes the seedless arm match.
     """
     n = 6
-    mesh = Mesher(Domain.sphere(
-        (0.0, 1.5, 3.0), (0, 1), outer=0,
-    )).partition(CellsByCount.uniform_width(n // 2)).mesh
+    mesh = meshes.layered_sphere((1.5, 3.0), (0, 1), CellsByCount.uniform_width(n // 2), outer=0)
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=8), _two_region_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
@@ -151,9 +140,7 @@ def sphere_carrying() -> SNProblem:
 def slab_seedless() -> SNProblem:
     """1-D Cartesian slab — the R7 **trap** control (G-S falls back to Jacobi)."""
     n = 8
-    mesh = Mesher(Domain.slab(
-        (0.0, 2.0, 4.0), (0, 1), left=MirrorDeck(), right=0,
-    )).partition(CellsByCount.uniform_width(n // 2)).mesh
+    mesh = meshes.layered_slab((2.0, 2.0), (0, 1), CellsByCount.uniform_width(n // 2), roles=(MirrorDeck(), 0))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=8), _two_region_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
@@ -171,9 +158,7 @@ def isotropic_slab(*, c: float = 0.9, sig_t: float = 1.0, n: int = 40) -> SNProb
     ``c = 0.9`` is the #215 divergence regime (``ρ = c/(1−c) = 9`` in the
     infinite medium; ≈ 6.91 measured with leakage).
     """
-    mesh = Mesher(Domain.from_homogeneous(4.0, 0)).partition(
-        CellsByCount.uniform_width(n),
-    ).mesh
+    mesh = meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(n), roles=(0, 0))
     scatter = [[c * sig_t, 0.0], [0.0, c * sig_t]]
     mats = {0: anisotropic_mixture([sig_t, sig_t], scatter)}
     return SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=8), mats, boundary_conditions=conditions_for(mesh, _CONDITIONS))
