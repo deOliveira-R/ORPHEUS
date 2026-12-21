@@ -49,8 +49,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from tests._harness import meshes
 from orpheus.numerics.operator import LinearOperator
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import (
@@ -68,7 +67,6 @@ from dataclasses import replace
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck, FaceRole
-from orpheus.geometry.face import Face
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -91,8 +89,7 @@ def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 2) -> SNProblem:
     path-forward matvec (the mesh.ng vs sig_t.ng dimensional sin per
     #205 closes at the test boundary).
     """
-    geom = Domain.slab((0.0, length), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(length, nx, roles=(0, 0))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -100,8 +97,7 @@ def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 2) -> SNProblem:
 def _stretched_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
     """Doubled width, same shape — the VOLUMES differ, so the carrier mints
     an UNEQUAL space (the F2 content discriminator)."""
-    geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(2.0, nx, roles=(0, 0))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -111,8 +107,7 @@ def _spherical_mesh(nx: int = 4, radius: float = 1.0, ng: int = 2) -> SNProblem:
 
     R-1 Step 4 Step G0 — see ``_slab_mesh`` re: ``ng`` default.
     """
-    geom = Domain.sphere((0.0, radius), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(radius, nx, outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -122,10 +117,7 @@ def _cylindrical_mesh(nx: int = 4, radius: float = 1.0, ng: int = 2) -> SNProble
 
     R-1 Step 4 Step G0 — see ``_slab_mesh`` re: ``ng`` default.
     """
-    geom = Domain.cylinder(
-        (0.01, radius), (0,), inner=1, outer=0,
-    )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_cylinder(radius, nx, outer=0, inner=(0.01, 1))
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -492,7 +484,6 @@ class TestCompositeInvariants:
         arrow ``FullField -> FullField`` (history-free; was: pinned the
         history-bearing ``TimedFullField`` — re-pointed).
         """
-        from orpheus.mesh import Mesh2D
         from orpheus.transport.fields.angular_flux import (
             AngularFlux,
         )
@@ -500,12 +491,7 @@ class TestCompositeInvariants:
         from orpheus.transport.fields import AngularSourceSink
         from orpheus.transport.timed_full_field import TimedFullField
 
-        mesh = Mesh2D(
-            edges_x=np.linspace(0.0, 1.0, 4),
-            edges_y=np.linspace(0.0, 1.0, 4),
-            mat_map=np.zeros((3, 3), dtype=int),
-            face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-        )
+        mesh = meshes.box(np.linspace(0.0, 1.0, 4), np.linspace(0.0, 1.0, 4), role=MirrorDeck())
         quad = Quadrature.level_symmetric(sn_order=4)
         problem = SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         sig_t = _sig_t_uniform(problem)
@@ -636,8 +622,7 @@ def _slab_for_snapshot_arm(*, ng: int, left: FaceRole, right: FaceRole) -> SNPro
         )
         mix = replace(mix, SigS=[csr_matrix(p0), csr_matrix(p1)])
 
-    geom = Domain.slab((0.0, 4.0), (0,), left=left, right=right)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(20)).mesh
+    mesh = meshes.homogeneous_slab(4.0, 20, roles=(left, right))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return SNProblem(mesh, quad, {0: mix}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

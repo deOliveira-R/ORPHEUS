@@ -56,16 +56,14 @@ from pathlib import Path
 
 import numpy as np
 from scipy.sparse import csr_matrix
-from orpheus.geometry.face import Face
 
 # Ensure the orpheus package on the path when running standalone.
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_REPO_ROOT))
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from tests._harness import meshes
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -144,18 +142,14 @@ def _slab_mesh(
     *, ng: int, bc_left, bc_right, nx: int = 20, N: int = 8,
 ) -> SNProblem:
     mix = _mix_1g() if ng == 1 else _mix_2g_p1_asymmetric()
-    mesh = Mesher(Domain.slab((0.0, 4.0), (0,), left=bc_left, right=bc_right)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(4.0, nx, roles=(bc_left, bc_right))
     quad = Quadrature.gauss_legendre(N)
     return SNProblem(mesh, quad, {0: mix}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _sphere_mesh(*, ng: int, nx: int = 20, N: int = 8) -> SNProblem:
     mix = _mix_1g() if ng == 1 else _mix_2g_p1_asymmetric()
-    mesh = Mesher(Domain.sphere((0.0, 4.0), (0,), outer=0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_sphere(4.0, nx, outer=0)
     quad = Quadrature.gauss_legendre(N)
     return SNProblem(mesh, quad, {0: mix}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -163,9 +157,7 @@ def _sphere_mesh(*, ng: int, nx: int = 20, N: int = 8) -> SNProblem:
 def _cylinder_mesh(*, ng: int, nx: int = 20, sn_order: int = 4) -> SNProblem:
     """Cylinder on the carrying folded family (μ-levels; LS until Q5.6.3)."""
     mix = _mix_1g() if ng == 1 else _mix_2g_p1_asymmetric()
-    mesh = Mesher(Domain.cylinder((0.0, 4.0), (0,), outer=0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_cylinder(4.0, nx, outer=0)
     quad = Quadrature.folded_product(n_mu=sn_order, n_phi=2 * sn_order)
     return SNProblem(mesh, quad, {0: mix}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -176,12 +168,7 @@ def _cart2d_mesh(
     """2-D Cartesian — exercises the 2-D representation ``loss_action`` path (the matvec walk that since S6.3 lives on the loss representation, off the operator; ScanMarch default since S6.9)."""
     mix = _mix_1g() if ng == 1 else _mix_2g_p1_asymmetric()
     bc = MirrorDeck() if bc_kind == "specular" else 0
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 2.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={Face(0, -1): bc, Face(0, +1): bc, Face(1, -1): bc, Face(1, +1): bc},
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 2.0, ny + 1), role=bc)
     quad = Quadrature.level_symmetric(sn_order=sn_order)
     return SNProblem(mesh, quad, {0: mix}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
