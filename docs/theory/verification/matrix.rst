@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24371**
+Total tests collected: **24381**
 
 V&V level distribution
 ----------------------
@@ -18,7 +18,7 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2361, 9.7%
+   L0, 2371, 9.7%
    L1, 3040, 12.5%
    L2, 85, 0.3%
    L3, 0, 0.0%
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23793
+   explicit, 23803
    class-name, 46
    func-name, 0
    case, 33
@@ -524,7 +524,7 @@ Module × level grid
    numerics/test_axis_marginal_lift, 0, 0, 0, 0, 315, 0
    numerics/test_axis_metric_is_a_derived_object, 0, 0, 0, 0, 11, 0
    numerics/test_basis_domain, 0, 0, 0, 0, 24, 0
-   numerics/test_canonical_maps, 34, 0, 0, 0, 0, 0
+   numerics/test_canonical_maps, 44, 0, 0, 0, 0, 0
    numerics/test_concept_order, 0, 0, 0, 0, 0, 8
    numerics/test_content_identity_axis, 0, 0, 0, 0, 87, 0
    numerics/test_content_identity_mesh_free, 0, 0, 0, 0, 14, 0
