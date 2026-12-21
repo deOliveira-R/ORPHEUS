@@ -145,6 +145,48 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
         )
 
 
+# ------------------------------------------------------------ the test harness
+
+#: The debts a TEST harness module holds (R77): ``tests/_harness/`` carries interim doors too (the builders' ``structured_of`` call, ``door-builders`` #646), and a
+#: ledger that reads ``orpheus/`` only counts none of them and checks no retirement. The tree walk is ``_tagged_guards`` on the harness directory, the predicate the same.
+_HARNESS_DEBTS = ("door-builders",)
+
+
+def _harness_tags(root: pathlib.Path | None = None) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+    """``_tagged_guards`` over ``tests/_harness`` (or the ``tests/_harness`` of a copy rooted at ``root``)."""
+    return _tagged_guards(_repo_root() / "tests" / "_harness" if root is None else root)
+
+
+def test_the_harness_ledger_counts_the_builders_door_and_reads_its_retirement():
+    """The builders' interim door is in the ledger (a planted token is read as well as the real one), carries its issue and its retiring change, and is the only harness debt."""
+    sites, violations, token_lines = _harness_tags()
+    words = {m.group(0) for _, line in token_lines for m in [_TOKEN.search(line)] if m}
+    if not any("door-builders" in w for w in words) or not any(site.startswith("_harness/meshes.py:") for site in sites):
+        pytest.fail(f"the builders' ELEGANCE-DEBT[door-builders] is not in the harness ledger: {sorted(words)}, {sites}")
+    unknown = sorted(w for w in words if not any(d in w for d in _HARNESS_DEBTS))
+    if unknown:
+        pytest.fail(f"a harness debt this row does not know (add it to _HARNESS_DEBTS with its retirement): {unknown}")
+    if violations:
+        pytest.fail("harness ELEGANCE-DEBT ledger violations:\n  " + "\n  ".join(violations))
+
+
+def test_the_harness_ledger_flags_a_planted_tag_without_its_retirement(tmp_path):
+    """POSITIVE CONTROL for the harness walk: a copy of ``tests/_harness`` with one tag stripped of its issue, and one with its retiring sentence, is read red."""
+    copy = tmp_path / "tests" / "_harness"
+    copy.mkdir(parents=True)
+    text = (_repo_root() / "tests" / "_harness" / "meshes.py").read_text(encoding="utf-8")
+    (copy / "meshes.py").write_text(text, encoding="utf-8")
+    _, clean, _ = _harness_tags(copy)
+    if clean:
+        raise RuntimeError(f"UNINSTALLABLE: the unmutated copy is already red: {clean}")
+    (copy / "meshes.py").write_text(text.replace("ELEGANCE-DEBT[door-builders] #646", "ELEGANCE-DEBT[door-builders]"), encoding="utf-8")
+    _, no_issue, _ = _harness_tags(copy)
+    (copy / "meshes.py").write_text(text.replace("retires at step 3", "stays").replace("retires", "stays").replace("when ", "while "), encoding="utf-8")
+    _, no_change, _ = _harness_tags(copy)
+    if not no_issue or not no_change:
+        pytest.fail(f"the harness walk missed a planted violation: no issue {no_issue}, no retiring change {no_change}")
+
+
 # ------------------------------------------------------------ scope boundaries
 
 #: A guard at the declared edge of machinery a user ruling chose not to build
