@@ -23,13 +23,10 @@ pytestmark = pytest.mark.foundation
 
 
 def _cells_of(*edges: np.ndarray):
-    """The cells of a product of bounded axis factors, one per axis, cut at the interior edges."""
-    from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
+    """The cells of a product of bounded axis factors, one per axis: the one production door."""
+    from orpheus.geometry.region_partition import RegionPartition
 
-    box = Box(tuple(float(e[0]) for e in edges), tuple(float(e[-1]) for e in edges))
-    return RegionPartition(
-        tuple(LevelCuts(Level.axis(a), tuple(float(x) for x in e[1:-1]), Bounded(float(e[0])), Bounded(float(e[-1]))) for a, e in enumerate(edges)), box
-    )
+    return RegionPartition.of_edges(edges)
 
 
 def _body(word: str):

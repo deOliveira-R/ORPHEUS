@@ -2,51 +2,58 @@ r"""The test builders of meshes (R35, W6 unit U9b): what a test means by a mesh,
 
 A builder is named by what a test MEANS (a homogeneous slab of ``n`` cells, a two-region cylinder, a box with a cell table, a pin cell) and takes physical
 arguments only: extents, cell counts, materials, face roles. It encodes no expected value and re-implements no production computation: the domain is the
-product of ``Domain``'s factories, the cells of a 1-D body are ``Mesher.partition``'s, the cells of a box are placed by the production cell-table door
-:meth:`~orpheus.geometry.domain.Domain.carrying` and ``StructuredMesh.over``. The aim is that U10 and the later units edit THIS file, not the tests.
+product of ``Domain``'s factories, the cells of a 1-D body are ``Mesher.partition``'s, the cells of a box are ``RegionPartition.of_edges`` (the one production
+door of "the cells of a box at these edges") placed over the domain of the production cell-table door ``Domain.carrying`` by ``StructuredMesh.over``. The aim is
+that U10 and the later units edit THIS file, not the tests.
 
 What every builder returns, today and after
 ===========================================
 
 Every builder returns a :class:`~orpheus.mesh.structured.StructuredMesh` (ruling R71), so a migrated test reads ``mesh.domain``, ``mesh.cell_materials``,
-``mesh.edges_along(0)`` and never an old member. Two spellings produce it, and which one is in use TODAY (at the tip of step 2a):
-
-- the 2-D and 3-D boxes (:func:`box`, :func:`box_3d`, :func:`box_with_cell_table`) and the 1-D bodies' cells over a domain the door builds go through the
-  production doors that already return a ``StructuredMesh`` (``Domain.carrying`` and ``StructuredMesh.over``);
-- the 1-D bodies (:func:`homogeneous_slab` to :func:`mesh_of`, :func:`pin_cell_concentric`, :func:`pin_cell_slab`) take the production ``Mesher``'s result, which
-  TODAY is a :class:`~orpheus.mesh.structured.Mesh1D`, through the interim door ``structured_of`` (in the ONE private function :func:`_structured_mesh`), and
-  :func:`pin_cell_2d` takes the :class:`~orpheus.mesh.structured.Mesh2D` of ``pwr_pin_2d`` through the same function.
-
-At step 3 the Mesher returns the new class, :func:`_structured_mesh` becomes the identity and is deleted, and no test is edited (the sentence of the gate
-``tests/gates/tools/test_mesh_builders.py`` that names the debt changes with it).
+``mesh.edges_along(0)`` and never an old member. The boxes go through production doors that already return it. The 1-D bodies (:func:`homogeneous_slab` to
+:func:`mesh_of`, :func:`pin_cell_concentric`, :func:`pin_cell_slab`) take the production ``Mesher``'s result, which TODAY is a
+:class:`~orpheus.mesh.structured.Mesh1D`, through the interim door ``structured_of``, and :func:`pin_cell_2d` takes the
+:class:`~orpheus.mesh.structured.Mesh2D` of ``pwr_pin_2d`` through it; both calls are in the ONE private function :func:`_structured_mesh`.
+At step 3 the Mesher and ``pwr_pin_2d`` return the new class, :func:`_structured_mesh` becomes the identity and is deleted, and no test is edited.
 
 ELEGANCE-DEBT[door-builders] #646: the ``structured_of`` call of :func:`_structured_mesh` retires at step 3 of the flip of the consumers (U9b), when ``Mesher.mesh`` and ``pwr_pin_2d`` return a ``StructuredMesh``.
+
+The shape of the arguments, and why
+===================================
+
+A builder's argument is the argument of the production door it calls (R75), so that a re-spelling of the door is one edit here: the roles of a 1-D body are a pair
+``(low, high)`` (the faces of ``Domain.interval``, whose two ends are two faces) and the roles of a box are a mapping by ``Face`` over one role for every face
+(``Domain.carrying``'s roles, a box having a face per side and axis); the radial bodies take ``outer`` and ``inner=(radius, role)`` (the inner face of a hollow body is
+its radius and its role together, ``(0.0, None)`` being the solid body, whose centre is no face). ``cells`` is one argument (R74): an ``int`` (that many cells of equal
+width, the sugar of ``CellsByCount.uniform_width``) or the production rule itself (``CellsByCount.uniform_volume(n)``, ``CellsByMaxWidth``, ``CellEdges``); a layered
+builder takes one per layer, or a single one for every layer. Two builders for two bodies (a sphere and a cylinder, not a coordinate word), and one ``box`` that takes
+as many edge arrays as the box has axes (it refuses more than the three named axes, and none). A function that receives raw input parses it before it branches and
+refuses a malformed one by name.
+
+What a builder cannot say. Regions: a 1-D body keeps one region per layer (two layers of one material are two regions, R56), while a cell table (:func:`box_with_cell_table`)
+holds no region, so its domain is the coarsest one carrying the table (two separated blocks of one colour are three regions with materials ``(0, 1, 0)``, one colour
+on two diagonal cells nine). No 2-D builder declares two regions of one material; the regions of a 2-D mesh are settled at step 3 (R68).
 
 Rules every builder holds
 =========================
 
-(a) no expected value and no production computation; (b) it returns the mesh and nothing else (a test that needs the domain reads ``mesh.domain``);
-(c) an argument is what the test means, so a re-spelling of a production door is one edit here; (d) no ``isinstance`` and no mode flag that swaps a door:
-the rule that places the cells is an argument (``rule``, a function of the cell count, ``CellsByCount.uniform_width`` by default), a pair of constructors is
-two builders; (e) the module source holds no numeric literal except the defaults of its signatures (``tests/gates/tools/test_mesh_builders.py`` reads that row);
-(f) a function that receives raw input parses it before it branches, and refuses a malformed one by name. The default extents of a test are the test's own:
-nothing here is dyadic by accident, because no extent is defaulted.
-
-The faces are named by the production inventory (``Face.all()`` and ``face_inventory``), the roles by ``Face``; a role is a tag (an ``int``) or a deck.
+(a) no expected value and no production computation; (b) it returns the mesh and nothing else (a test that needs the domain reads ``mesh.domain``); (c) no ``isinstance``
+that swaps a door: the ``isinstance`` calls of this module parse an argument at the edge; (d) the module source holds no numeric literal except the defaults of its
+signatures (``tests/gates/tools/test_mesh_builders.py`` reads that row); (e) no extent is defaulted, so no extent is dyadic by accident.
 """
 from __future__ import annotations
 
 import types
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
 
-from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry.coord import AXIS_NAMES, CoordSystem
 from orpheus.geometry.deck import FaceRole
 from orpheus.geometry.domain import Domain, face_inventory, orbit_space_of
 from orpheus.geometry.face import Face
-from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
+from orpheus.geometry.region_partition import RegionPartition
 from orpheus.mesh.factories import pwr_pin_2d
 from orpheus.mesh.legacy_adapter import structured_of
 from orpheus.mesh.mesher import Mesher
@@ -57,22 +64,19 @@ from orpheus.values.scalars import parse_positive_real, parse_real
 
 __all__ = [
     "box",
-    "box_3d",
     "box_with_cell_table",
     "homogeneous_cylinder",
     "homogeneous_slab",
     "homogeneous_sphere",
-    "layered_body",
+    "layered_cylinder",
     "layered_slab",
+    "layered_sphere",
     "material_mesh",
     "mesh_of",
     "pin_cell_2d",
     "pin_cell_concentric",
     "pin_cell_slab",
 ]
-
-#: The rule that places the cells of an interval from its count: a function of the count, the argument ``rule`` of the 1-D builders.
-Rule = Callable[[int], IntervalRule]
 
 _NO_ROLES: Mapping[Face, FaceRole] = types.MappingProxyType({})
 
@@ -94,18 +98,27 @@ def _mesh_over(domain: Domain, rules: "IntervalRule | tuple[IntervalRule, ...]")
 
 # -- parsing at the edge ------------------------------------------------------------------------------------------------------------
 
-def _per_layer(cells: object, what: str) -> tuple[int, ...]:
-    """The cell count of each layer, a sequence of counts (a bare number is refused by name: one count per layer is given)."""
-    if isinstance(cells, (str, bytes)) or not isinstance(cells, Iterable):
-        raise TypeError(f"{what}: cells is one cell count per layer (a sequence), got {type(cells).__name__} {cells!r}")
-    return tuple(cells)
-
-
 def _sequence(values: object, what: str) -> tuple[Any, ...]:
     """``values`` as a tuple, refusing a string, a mapping and a non-iterable by name."""
     if isinstance(values, (str, bytes, Mapping)) or not isinstance(values, Iterable):
         raise TypeError(f"{what} is a sequence, got {type(values).__name__} {values!r}")
     return tuple(values)
+
+
+def _rule(cells: object, what: str) -> IntervalRule:
+    """One ``cells`` argument as the production rule: an ``int`` is that many cells of equal width, a rule is itself; anything else (a ``bool``, a float) is refused by name."""
+    if isinstance(cells, IntervalRule):
+        return cells
+    if isinstance(cells, bool) or not isinstance(cells, (int, np.integer)):
+        raise TypeError(f"{what}: cells is a cell count (an int) or an interval rule (CellsByCount, CellsByMaxWidth, CellEdges), got {type(cells).__name__} {cells!r}")
+    return CellsByCount.uniform_width(int(cells))
+
+
+def _rules(cells: object, what: str) -> "IntervalRule | tuple[IntervalRule, ...]":
+    """``cells`` as the rule the Mesher takes: one cells argument for every interval, or a sequence of them, one per interval."""
+    if isinstance(cells, (IntervalRule, int, np.integer)):
+        return _rule(cells, what)
+    return tuple(_rule(c, what) for c in _sequence(cells, f"{what}: cells"))
 
 
 def _pair(roles: object, what: str) -> tuple[FaceRole, FaceRole]:
@@ -123,138 +136,110 @@ def _ends() -> tuple[Face, Face]:
     return low, high
 
 
+def _hollow(inner: object, what: str) -> tuple[float, FaceRole | None]:
+    """The inner face of a radial body as ``(radius, role)``: ``(0.0, None)`` is the solid body, any other pair a hollow one."""
+    given = _sequence(inner, f"{what}: inner")
+    if len(given) != len(_ends()):
+        raise ValueError(f"{what}: inner is the pair (inner radius, the role of the inner face), got {len(given)} entries")
+    radius, role = given
+    return parse_real(radius, f"{what}: the inner radius"), role
+
+
 # -- 1-D bodies (the production Mesher) ------------------------------------------------------------------------------------------
 
-def homogeneous_slab(
-    width: float, cells: int, *, roles: tuple[FaceRole, FaceRole] = (0, 0), material: int = 0, lo: float = 0.0, rule: Rule = CellsByCount.uniform_width,
-) -> StructuredMesh:
-    r"""The mesh of a slab of one material from ``lo`` to ``lo + width``, ``cells`` cells by ``rule``, ``roles`` = (the low face's role, the high face's).
-
-    Calls ``Domain.slab`` and ``Mesher.partition``.
-    """
-    extent = parse_positive_real(width, "homogeneous_slab", "width")
-    start = parse_real(lo, "homogeneous_slab: lo")
-    left, right = _pair(roles, "homogeneous_slab: roles")
-    domain = Domain.slab((start, start + extent), (material,), left=left, right=right)
-    return _mesh_over(domain, rule(cells))
-
-
-def _homogeneous_body(
-    make: Callable[..., Domain], name: str, radius: float, cells: int, outer: FaceRole, inner: FaceRole | None, inner_radius: float, material: int, rule: Rule,
-) -> StructuredMesh:
-    """The shared body of the sphere and the cylinder: one material between ``inner_radius`` and ``radius``; ``inner`` is the role of the inner face of a hollow body."""
-    outside = parse_positive_real(radius, name, "radius")
-    start = parse_real(inner_radius, f"{name}: inner_radius")
-    domain = make((start, outside), (material,), outer=outer, inner=inner)
-    return _mesh_over(domain, rule(cells))
-
-
-def homogeneous_sphere(
-    radius: float, cells: int, *, outer: FaceRole = 0, inner: FaceRole | None = None, inner_radius: float = 0.0, material: int = 0,
-    rule: Rule = CellsByCount.uniform_width,
-) -> StructuredMesh:
-    r"""The mesh of a sphere of one material (hollow when ``inner`` is a role: its inner face, at ``inner_radius``), ``outer`` the role of the outer surface.
-
-    Calls ``Domain.sphere`` and ``Mesher.partition``.
-    """
-    return _homogeneous_body(Domain.sphere, "homogeneous_sphere", radius, cells, outer, inner, inner_radius, material, rule)
-
-
-def homogeneous_cylinder(
-    radius: float, cells: int, *, outer: FaceRole = 0, inner: FaceRole | None = None, inner_radius: float = 0.0, material: int = 0,
-    rule: Rule = CellsByCount.uniform_width,
-) -> StructuredMesh:
-    r"""The mesh of a cylinder of one material (hollow when ``inner`` is a role: its inner face, at ``inner_radius``), ``outer`` the role of the outer surface.
-
-    Calls ``Domain.cylinder`` and ``Mesher.partition``.
-    """
-    return _homogeneous_body(Domain.cylinder, "homogeneous_cylinder", radius, cells, outer, inner, inner_radius, material, rule)
-
-
 def layered_slab(
-    thicknesses: Sequence[float], materials: Sequence[int], cells: Sequence[int], *, roles: tuple[FaceRole, FaceRole] = (0, 0), lo: float = 0.0,
-    rule: Rule = CellsByCount.uniform_width,
+    thicknesses: Sequence[float], materials: Sequence[int], cells: object, *, roles: tuple[FaceRole, FaceRole] = (0, 0), lo: float = 0.0,
 ) -> StructuredMesh:
-    r"""The mesh of a slab of layers from ``lo``: layer ``k`` has thickness ``thicknesses[k]``, material ``materials[k]`` and ``cells[k]`` cells by ``rule``.
+    r"""The mesh of a slab of layers from ``lo``: layer ``k`` has thickness ``thicknesses[k]`` and material ``materials[k]``; ``cells`` one cells argument per layer, or one for all;
+    ``roles`` = (the low face's role, the high face's).
 
     Calls ``Domain.from_thicknesses`` and ``Mesher.partition`` with one rule per layer.
     """
-    layers = _sequence(thicknesses, "layered_slab: thicknesses")
-    counts = _per_layer(cells, "layered_slab")
+    layers = tuple(parse_positive_real(t, "layered_slab", f"thicknesses[{k}]") for k, t in enumerate(_sequence(thicknesses, "layered_slab: thicknesses")))
     left, right = _pair(roles, "layered_slab: roles")
     low, high = _ends()
     domain = Domain.from_thicknesses(
-        coord=CoordSystem.CARTESIAN, thicknesses=layers, mat_ids=_sequence(materials, "layered_slab: materials"), roles={low: left, high: right}, r_0=lo,
+        coord=CoordSystem.CARTESIAN, thicknesses=layers, mat_ids=_sequence(materials, "layered_slab: materials"), roles={low: left, high: right},
+        r_0=parse_real(lo, "layered_slab: lo"),
     )
-    return _mesh_over(domain, tuple(rule(n) for n in counts))
+    return _mesh_over(domain, _rules(cells, "layered_slab"))
 
 
-def layered_body(
-    coord: CoordSystem, radii: Sequence[float], materials: Sequence[int], cells: Sequence[int], *, outer: FaceRole = 0, inner: FaceRole | None = None,
-    inner_radius: float = 0.0, rule: Rule = CellsByCount.uniform_width,
+def homogeneous_slab(
+    width: float, cells: object, *, roles: tuple[FaceRole, FaceRole] = (0, 0), material: int = 0, lo: float = 0.0,
 ) -> StructuredMesh:
-    r"""The mesh of a layered sphere or cylinder (``coord`` the word): layer ``k`` ends at ``radii[k]``, from ``inner_radius``; ``outer`` is the role of the outer surface, ``inner`` the role of the inner face of a hollow body.
-
-    Calls the production factory of the word (``Domain.sphere`` or ``Domain.cylinder``) and ``Mesher.partition`` with one rule per layer.
-    """
-    factory = {CoordSystem.SPHERICAL: Domain.sphere, CoordSystem.CYLINDRICAL: Domain.cylinder}.get(coord)
-    if factory is None:
-        raise ValueError(f"layered_body: coord is CoordSystem.SPHERICAL or CoordSystem.CYLINDRICAL (a slab is layered_slab), got {coord!r}")
-    breakpoints = (parse_real(inner_radius, "layered_body: inner_radius"), *_sequence(radii, "layered_body: radii"))
-    counts = _per_layer(cells, "layered_body")
-    domain = factory(breakpoints, _sequence(materials, "layered_body: materials"), outer=outer, inner=inner)
-    return _mesh_over(domain, tuple(rule(n) for n in counts))
+    r"""The mesh of a slab of one material from ``lo`` to ``lo + width``: the one-layer :func:`layered_slab`."""
+    return layered_slab((width,), (material,), cells, roles=roles, lo=lo)
 
 
-def pin_cell_concentric(cells: int, *, rule: Rule = CellsByCount.uniform_width, **physical: float) -> StructuredMesh:
-    r"""The mesh of the Wigner-Seitz cylinder of a square pin cell, ``cells`` cells in each of its three regions; ``physical`` is ``r_fuel``, ``r_clad``, ``pitch``.
+def layered_sphere(
+    radii: Sequence[float], materials: Sequence[int], cells: object, *, outer: FaceRole = 0, inner: tuple[float, FaceRole | None] = (0.0, None),
+) -> StructuredMesh:
+    r"""The mesh of a layered sphere: layer ``k`` ends at ``radii[k]``, the first starts at the inner radius of ``inner = (radius, role)`` (``(0.0, None)`` is solid);
+    ``outer`` is the role of the outer surface. Calls ``Domain.sphere`` and ``Mesher.partition``."""
+    return _layered_body(Domain.sphere, "layered_sphere", radii, materials, cells, outer, inner)
+
+
+def layered_cylinder(
+    radii: Sequence[float], materials: Sequence[int], cells: object, *, outer: FaceRole = 0, inner: tuple[float, FaceRole | None] = (0.0, None),
+) -> StructuredMesh:
+    r"""The mesh of a layered cylinder: as :func:`layered_sphere`, over ``Domain.cylinder``."""
+    return _layered_body(Domain.cylinder, "layered_cylinder", radii, materials, cells, outer, inner)
+
+
+def _layered_body(
+    make: Any, name: str, radii: Sequence[float], materials: Sequence[int], cells: object, outer: FaceRole, inner: tuple[float, FaceRole | None],
+) -> StructuredMesh:
+    """The one body of the two layered radial builders: ``make`` is the production factory of the word."""
+    start, inner_role = _hollow(inner, name)
+    breakpoints = (start, *(parse_positive_real(r, name, f"radii[{k}]") for k, r in enumerate(_sequence(radii, f"{name}: radii"))))
+    domain = make(breakpoints, _sequence(materials, f"{name}: materials"), outer=outer, inner=inner_role)
+    return _mesh_over(domain, _rules(cells, name))
+
+
+def homogeneous_sphere(
+    radius: float, cells: object, *, outer: FaceRole = 0, inner: tuple[float, FaceRole | None] = (0.0, None), material: int = 0,
+) -> StructuredMesh:
+    r"""The mesh of a sphere of one material: the one-layer :func:`layered_sphere`."""
+    return layered_sphere((radius,), (material,), cells, outer=outer, inner=inner)
+
+
+def homogeneous_cylinder(
+    radius: float, cells: object, *, outer: FaceRole = 0, inner: tuple[float, FaceRole | None] = (0.0, None), material: int = 0,
+) -> StructuredMesh:
+    r"""The mesh of a cylinder of one material: the one-layer :func:`layered_cylinder`."""
+    return layered_cylinder((radius,), (material,), cells, outer=outer, inner=inner)
+
+
+def pin_cell_concentric(cells: object, **physical: float) -> StructuredMesh:
+    r"""The mesh of the Wigner-Seitz cylinder of a square pin cell, ``cells`` in each of its three regions; ``physical`` is ``r_fuel``, ``r_clad``, ``pitch``.
 
     Calls ``Domain.wigner_seitz_pin_cell`` and ``Mesher.partition``.
     """
-    return _mesh_over(Domain.wigner_seitz_pin_cell(**physical), rule(cells))
+    return _mesh_over(Domain.wigner_seitz_pin_cell(**physical), _rules(cells, "pin_cell_concentric"))
 
 
-def pin_cell_slab(cells: int, *, rule: Rule = CellsByCount.uniform_width, **physical: float) -> StructuredMesh:
-    r"""The mesh of the PWR half cell as a slab (fuel, clad, coolant), ``cells`` cells in each; ``physical`` is ``fuel_half``, ``clad_thick``, ``cool_thick``.
+def pin_cell_slab(cells: object, **physical: float) -> StructuredMesh:
+    r"""The mesh of the PWR half cell as a slab (fuel, clad, coolant), ``cells`` in each; ``physical`` is ``fuel_half``, ``clad_thick``, ``cool_thick``.
 
     Calls ``Domain.pwr_slab_half_cell`` and ``Mesher.partition``.
     """
-    return _mesh_over(Domain.pwr_slab_half_cell(**physical), rule(cells))
+    return _mesh_over(Domain.pwr_slab_half_cell(**physical), _rules(cells, "pin_cell_slab"))
 
 
-def mesh_of(domain: Domain, cells: int, *, rule: Rule = CellsByCount.uniform_width) -> StructuredMesh:
-    r"""The mesh of a one-axis domain the test built itself, ``cells`` cells in each interval by ``rule``. Calls ``Mesher.partition``."""
+def mesh_of(domain: Domain, cells: object) -> StructuredMesh:
+    r"""The mesh of a one-axis domain the test built itself, ``cells`` in each interval (or one per interval). Calls ``Mesher.partition``."""
     if not isinstance(domain, Domain):
         raise TypeError(f"mesh_of: domain is a Domain, got {type(domain).__name__}")
-    return _mesh_over(domain, rule(cells))
+    return _mesh_over(domain, _rules(cells, "mesh_of"))
 
 
 # -- boxes (the production cell-table door) --------------------------------------------------------------------------------------
 
-def _cells_of(edges: Sequence[Sequence[float]], what: str) -> RegionPartition:
-    """The cells of a product of bounded axes: one axis factor per axis, cut at the interior edges, the first and last edges its bounds (public constructors only)."""
-    factors = []
-    for axis, given in enumerate(_sequence(edges, f"{what}: edges")):
-        first, *rest = (float(x) for x in _sequence(given, f"{what}: edges of axis {axis}"))
-        if not rest:
-            raise ValueError(f"{what}: the edges of axis {axis} are at least two positions, got {given!r}")
-        *interior, last = rest
-        factors.append(LevelCuts(Level.axis(axis), tuple(interior), Bounded(first), Bounded(last)))
-    lower = tuple(factor.lower.value for factor in factors)
-    upper = tuple(factor.upper.value for factor in factors)
-    return RegionPartition(tuple(factors), Box(lower, upper))
-
-
-def _cell_shape(edges: Sequence[Sequence[float]], what: str) -> tuple[int, ...]:
-    """The number of cells along each axis of the box cut at ``edges`` (one array of edges per axis)."""
-    return tuple(np.diff(_sequence(axis, f"{what}: edges of an axis")).size for axis in _sequence(edges, f"{what}: edges"))
-
-
-def _box_over(
-    coord: CoordSystem, edges: Sequence[Sequence[float]], table: object, role: FaceRole, roles: Mapping[Face, FaceRole], what: str,
+def _over(
+    coord: CoordSystem, cells: RegionPartition, table: object, role: FaceRole, roles: Mapping[Face, FaceRole], what: str,
 ) -> StructuredMesh:
-    """The mesh of the box cut at ``edges`` whose cell materials are ``table``: ``role`` on every face of the inventory, ``roles`` overriding a face."""
-    cells = _cells_of(edges, what)
+    """The mesh of ``cells`` whose cell materials are ``table``: ``role`` on every face of the inventory, ``roles`` overriding a face."""
     quotient = orbit_space_of(coord, cells.box.dimension)
     inventory = face_inventory(quotient, cells.box)
     if not isinstance(roles, Mapping):
@@ -266,36 +251,33 @@ def _box_over(
     return StructuredMesh.over(domain, cells)
 
 
+def _cells(edges: Sequence[Sequence[float]], what: str) -> RegionPartition:
+    """The cells of the box cut at ``edges`` (one array per axis): the production door, after the count of axes is checked here."""
+    if len(edges) > len(AXIS_NAMES):
+        raise ValueError(f"{what}: a box has at most {len(AXIS_NAMES)} axes, got {len(edges)} edge arrays")
+    return RegionPartition.of_edges(edges)
+
+
 def box(
-    edges_x: Sequence[float], edges_y: Sequence[float], *, material: int = 0, role: FaceRole = 0, roles: Mapping[Face, FaceRole] = _NO_ROLES,
-    coord: CoordSystem = CoordSystem.CARTESIAN,
+    *edges: Sequence[float], material: int = 0, role: FaceRole = 0, roles: Mapping[Face, FaceRole] = _NO_ROLES, coord: CoordSystem = CoordSystem.CARTESIAN,
 ) -> StructuredMesh:
-    r"""The mesh of a 2-D box cut at ``edges_x`` and ``edges_y``, one ``material`` in every cell; ``role`` on every face, ``roles`` (a mapping of ``Face``) overriding some.
+    r"""The mesh of a box cut at ``edges`` (one array of edges per axis, as many as the box has axes, at most three), one ``material`` in every cell; ``role`` on every face, ``roles``
+    (a mapping of ``Face``) overriding some. ``coord`` is the word: Cartesian by default, or cylindrical for the (r, z) box of two axes.
 
-    ``coord`` is the word: Cartesian (x, y) by default, or cylindrical for the (r, z) box. Calls ``Domain.carrying`` and ``StructuredMesh.over``.
+    Calls ``RegionPartition.of_edges``, ``Domain.carrying`` and ``StructuredMesh.over``.
     """
-    return _box_over(coord, (edges_x, edges_y), np.full(_cell_shape((edges_x, edges_y), "box"), material), role, roles, "box")
-
-
-def box_3d(
-    edges: Sequence[Sequence[float]], *, material: int = 0, role: FaceRole = 0, roles: Mapping[Face, FaceRole] = _NO_ROLES,
-) -> StructuredMesh:
-    r"""The mesh of a Cartesian box of ``edges`` (one array per axis), one ``material`` in every cell; ``role`` on every face, ``roles`` overriding some.
-
-    Calls ``Domain.carrying`` and ``StructuredMesh.over``.
-    """
-    return _box_over(CoordSystem.CARTESIAN, edges, np.full(_cell_shape(edges, "box_3d"), material), role, roles, "box_3d")
+    cells = _cells(edges, "box")
+    return _over(coord, cells, np.full(cells.shape, material), role, roles, "box")
 
 
 def box_with_cell_table(
-    edges_x: Sequence[float], edges_y: Sequence[float], table: Any, *, role: FaceRole = 0, roles: Mapping[Face, FaceRole] = _NO_ROLES,
-    coord: CoordSystem = CoordSystem.CARTESIAN,
+    table: Any, *edges: Sequence[float], role: FaceRole = 0, roles: Mapping[Face, FaceRole] = _NO_ROLES, coord: CoordSystem = CoordSystem.CARTESIAN,
 ) -> StructuredMesh:
-    r"""The mesh of a 2-D box coloured by ``table``, one material id per cell, shape (cells along x, cells along y).
+    r"""The mesh of a box cut at ``edges`` (one array per axis) coloured by ``table``, one material id per cell, shape (cells along each axis).
 
-    The domain is the coarsest one carrying the table (``Domain.carrying``). Calls ``Domain.carrying`` and ``StructuredMesh.over``.
+    The domain is the coarsest one carrying the table (``Domain.carrying``). Calls ``RegionPartition.of_edges``, ``Domain.carrying`` and ``StructuredMesh.over``.
     """
-    return _box_over(coord, (edges_x, edges_y), table, role, roles, "box_with_cell_table")
+    return _over(coord, _cells(edges, "box_with_cell_table"), table, role, roles, "box_with_cell_table")
 
 
 def pin_cell_2d(*, role: FaceRole, **physical: Any) -> StructuredMesh:

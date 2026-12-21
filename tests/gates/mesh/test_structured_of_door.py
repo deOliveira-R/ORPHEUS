@@ -203,9 +203,9 @@ def test_domain_carrying_refuses_a_table_that_is_not_the_cells() -> None:
     from orpheus.geometry.coord import CoordSystem
     from orpheus.geometry.domain import Domain, orbit_space_of
     from orpheus.geometry.face import Face
-    from orpheus.mesh.legacy_adapter import _cells_of
+    from orpheus.geometry.region_partition import RegionPartition
 
-    cells = _cells_of((np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 3.0])))
+    cells = RegionPartition.of_edges((np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 3.0])))
     quotient = orbit_space_of(CoordSystem.CARTESIAN, 2)
     roles = {Face(a, s): 1 for a in (0, 1) for s in (-1, 1)}
     carried = Domain.carrying(quotient, cells, [[0, 0], [1, 1]], roles)

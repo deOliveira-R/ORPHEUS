@@ -35,7 +35,7 @@ from orpheus.geometry.deck import FaceRole
 from orpheus.geometry.face import Face
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.domain import Domain, coordinate_word, orbit_space_of
-from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition
+from orpheus.geometry.region_partition import RegionPartition
 from orpheus.mesh.axis import (
     AXIS_COORD_OF_WORD,
     Axis1D,
@@ -224,20 +224,11 @@ def legacy_mesh_from_axes(
 # Old mesh / axis tuple → StructuredMesh (the door of the carriers)
 # ═══════════════════════════════════════════════════════════════════════
 
-def _cells_of(edges_per_axis: tuple[np.ndarray, ...]) -> RegionPartition:
-    """The cells of a product of bounded axes: one factor per axis, cut at the interior edges, the ends its bounds."""
-    factors = tuple(
-        LevelCuts(Level.axis(a), tuple(float(x) for x in e[1:-1]), Bounded(float(e[0])), Bounded(float(e[-1])))
-        for a, e in enumerate(edges_per_axis)
-    )
-    return RegionPartition(factors, Box(tuple(float(e[0]) for e in edges_per_axis), tuple(float(e[-1]) for e in edges_per_axis)))
-
-
 def _structured_of_table(
     coord: CoordSystem, edges_per_axis: tuple[np.ndarray, ...], table: np.ndarray, roles: "Mapping[Face, FaceRole]",
 ) -> StructuredMesh:
     """The mesh of the cells cut by ``edges_per_axis`` over the coarsest domain carrying ``table``, one material per cell (the integrated measures)."""
-    cells = _cells_of(edges_per_axis)
+    cells = RegionPartition.of_edges(edges_per_axis)
     domain = Domain.carrying(orbit_space_of(coord, len(edges_per_axis)), cells, np.asarray(table, dtype=int), roles)
     return StructuredMesh.over(domain, cells)
 
@@ -263,7 +254,7 @@ def _structured_of_mesh1d(mesh: Mesh1D) -> StructuredMesh:
         )
     breakpoints = [float(edges[0]), *(float(edges[j]) for j in starts[1:]), float(edges[-1])]
     domain = Domain.interval(mesh.coord, breakpoints, [int(mesh.mat_ids[j]) for j in starts], dict(mesh.face_roles))
-    structured = StructuredMesh(domain, _cells_of((edges,)), (np.asarray(mesh.volumes),))
+    structured = StructuredMesh(domain, RegionPartition.of_edges((edges,)), (np.asarray(mesh.volumes),))
     structured.__dict__["areas"] = mesh.areas  # the old mesh's own array, so the face areas stay one object through the door
     return structured
 

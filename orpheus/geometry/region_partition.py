@@ -482,6 +482,29 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
         """
         return cls((LevelCuts(Level.radial(axes, centre), cuts, Bounded(0.0), Unbounded()),), box)
 
+    @classmethod
+    def of_edges(cls, edges: object) -> "RegionPartition":
+        r"""The cells of a box cut at given edges: one axis factor per axis, in order, cut at the interior edges, its two ends the first and the last edge, and the box the product of the axes' extents.
+
+        ``edges`` is a sequence of one-dimensional arrays, one per axis, each of at least two finite values, strictly increasing. This is the one place that spells "the cells of a
+        box at these edges" (the mesh of a cell table, the upgrade of an old mesh and the test builders call it); it is the sibling of :meth:`shells`.
+        A malformed argument is refused by name: no axis, an axis with fewer than two edges, a non-finite or non-increasing edge.
+        """
+        try:
+            per_axis = tuple(edges)  # type: ignore[call-overload]
+        except TypeError as error:
+            raise ValueError(f"RegionPartition.of_edges: edges is a sequence of one array per axis; got {type(edges).__name__}") from error
+        if len(per_axis) == 0:
+            raise ValueError("RegionPartition.of_edges: a box has at least one axis; got no edges")
+        factors = []
+        for axis, given in enumerate(per_axis):
+            first, *rest = _reals(given, f"RegionPartition.of_edges: the edges of axis {axis}")
+            if not rest:
+                raise ValueError(f"RegionPartition.of_edges: axis {axis} has at least two edges (a cell has two); got {given!r}")
+            *interior, last = rest
+            factors.append(LevelCuts(Level.axis(axis), tuple(interior), Bounded(first), Bounded(last)))
+        return cls(tuple(factors), Box(tuple(f.lower.value for f in factors), tuple(f.upper.value for f in factors)))  # type: ignore[union-attr]
+
     @property
     def outside(self) -> int:
         """The one exterior code of a product, ``count``: read where any factor reads one of its own exterior codes."""
