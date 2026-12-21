@@ -23,7 +23,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
 from orpheus.numerics.operator import AdjointOperator, OperatorProduct, OperatorSum, adjointable
 from orpheus.numerics.quadrature import Quadrature
@@ -33,6 +33,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates.numerics._space_oracles import project_live
 from tests.gates.numerics._euclidean_pairing import pair
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -56,7 +57,7 @@ def _require(cond: object, msg: str) -> None:
 
 
 def _mesh(geom):
-    return Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(4))
 
 
 #: the census's cases: (geometry, quadrature, number of faces carrying a trace)

@@ -55,8 +55,8 @@ import numpy as np
 import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import StreamingOperator
@@ -66,7 +66,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [
     pytest.mark.foundation,
@@ -82,25 +82,14 @@ def _slab_2g(nx: int = 5) -> SNProblem:
     geom = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     return SNProblem(mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=2))
 
 
 def _cart2d_2g(nx: int = 4, ny: int = 5) -> SNProblem:
     """2-D Cartesian, reflective, 2G, NON-SQUARE (the d=2 representation
     walk — ScanMarch default since S6.9)."""
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 2.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 2.0, ny + 1), role=MirrorDeck())
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=2))
 
 

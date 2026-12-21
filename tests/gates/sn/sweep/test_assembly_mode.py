@@ -64,7 +64,7 @@ from scipy.linalg import solve_triangular
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
-from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 from orpheus.numerics.assembled_operator import MissingAssembly
 from orpheus.numerics.quadrature import Quadrature
@@ -89,6 +89,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -106,11 +107,7 @@ def _heterogeneous_slab_mesh1d():
     geom = Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=0, right=0,
     )
-    return Mesher(geom).partition((
-        CellEdges(np.array([0.0, 0.5])),
-        CellEdges(np.array([0.5, 1.5, 3.0])),
-        CellEdges(np.array([3.0, 5.0])),
-    )).mesh
+    return meshes.mesh_of(geom, (CellEdges(np.array([0.0, 0.5])), CellEdges(np.array([0.5, 1.5, 3.0])), CellEdges(np.array([3.0, 5.0]))))
 
 
 def _slab_mesh() -> SNProblem:
@@ -122,17 +119,7 @@ def _slab_mesh() -> SNProblem:
 
 
 def _cartesian_2d_mesh() -> SNProblem:
-    geom = Mesh2D(
-        edges_x=np.array([0.0, 0.4, 1.1, 2.1, 3.0]),     # non-uniform
-        edges_y=np.array([0.0, 0.7, 1.5, 2.0]),
-        mat_map=np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    geom = meshes.box_with_cell_table(np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]), np.array([0.0, 0.4, 1.1, 2.1, 3.0]), np.array([0.0, 0.7, 1.5, 2.0]), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0, })
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(
         geom, quad, {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions=conditions_for(geom, _CONDITIONS),
@@ -399,17 +386,7 @@ def _ld_mesh(geometry: str) -> SNProblem:
         mesh1d = _heterogeneous_slab_mesh1d()
         quad = Quadrature.gauss_legendre(n_ordinates=4)
         return SNProblem(mesh1d, quad, materials, scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh1d, _CONDITIONS))
-    geom = Mesh2D(
-        edges_x=np.array([0.0, 0.4, 1.1, 2.1, 3.0]),
-        edges_y=np.array([0.0, 0.7, 1.5, 2.0]),
-        mat_map=np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    geom = meshes.box_with_cell_table(np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]), np.array([0.0, 0.4, 1.1, 2.1, 3.0]), np.array([0.0, 0.7, 1.5, 2.0]), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0, })
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(geom, quad, materials, scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(geom, _CONDITIONS))
 
@@ -536,9 +513,7 @@ def test_curvilinear_refuses_the_cartesian_walk():
     Cartesian accessor's own gate refuses, and this assembler inherits
     that honesty (the per-ordinate factorization does not exist there;
     see the #282 characterization below for WHY)."""
-    mesh1d = Mesher(
-        Domain.sphere((0.0, 1.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(4)).mesh
+    mesh1d = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(4), outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     problem = SNProblem(mesh1d, quad, {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(mesh1d, _CONDITIONS))
     with pytest.raises(AttributeError, match="Cartesian-only"):
@@ -709,7 +684,7 @@ def test_282_augmented_walk_order_is_triangular(coord):
       a Gauss-Lobatto sphere rule, #415. (The α-dome "telescoping the
       seed away" misreading stays corrected per #280 Phase 2.5b.)
     """
-    mesh1d = Mesher(Domain.interval(coord, (0.0, 0.3, 0.8, 1.0), (0, 1, 0), by_face((0,)))).partition(CellsByCount.uniform_width(1)).mesh
+    mesh1d = meshes.mesh_of(Domain.interval(coord, (0.0, 0.3, 0.8, 1.0), (0, 1, 0), by_face((0,))), CellsByCount.uniform_width(1))
     quad = (
         Quadrature.gauss_legendre(n_ordinates=4)
         if coord is CoordSystem.SPHERICAL
@@ -745,9 +720,7 @@ def test_282_teeth_coupling_direction_swap_reds():
     """
     from orpheus.sn.angular.closure import MorelMontryAngularSweep
 
-    mesh1d = Mesher(Domain.sphere(
-        (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    mesh1d = meshes.mesh_of(Domain.sphere((0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0), CellsByCount.uniform_width(1))
     problem = SNProblem(
         mesh1d, Quadrature.gauss_legendre(n_ordinates=4),
         {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions=conditions_for(mesh1d, _CONDITIONS),

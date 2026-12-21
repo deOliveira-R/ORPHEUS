@@ -53,7 +53,7 @@ from tests.gates.sn._test_helpers import rc_march
 import orpheus.sn.operators.radial_characteristic as _rc_mod
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellEdges, Mesher
+from orpheus.mesh import CellEdges
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.radial_characteristic import RadialCharacteristicOperator
@@ -63,6 +63,7 @@ from orpheus.transport.radial_characteristic_field import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -96,7 +97,7 @@ def _mixture(ng: int):
 def _sphere(edges: np.ndarray, ng: int = _NG):
     """A seed-carrying sphere (GL S4) on the given radial edges."""
     geom = Domain.sphere((edges[0], edges[-1]), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellEdges(edges)).mesh
+    mesh = meshes.mesh_of(geom, CellEdges(edges))
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: _mixture(ng)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 

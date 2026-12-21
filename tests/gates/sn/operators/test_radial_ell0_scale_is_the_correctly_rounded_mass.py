@@ -36,13 +36,14 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.axis_marginal import AxisSectionOperator
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.operators.radial_characteristic import RadialCharacteristicReconstruction
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l0
 
@@ -59,7 +60,7 @@ def _mixture():
 
 def _cylinder(rule: tuple[int, int]) -> SNProblem:
     geom = Domain.cylinder((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(10)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(10))
     return SNProblem(
         mesh, Quadrature.folded_product(*rule), {0: _mixture()}, boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
@@ -67,7 +68,7 @@ def _cylinder(rule: tuple[int, int]) -> SNProblem:
 
 def _sphere() -> SNProblem:
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(10)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(10))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=8), {0: _mixture()}, boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )

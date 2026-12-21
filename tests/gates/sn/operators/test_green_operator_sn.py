@@ -56,7 +56,7 @@ from scipy.sparse import csr_matrix
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.green_operator import ConvergenceFailure, GreenOperator
 from orpheus.numerics.iteration import SourceIteration, seeded_inverse
 from orpheus.numerics.operator import (
@@ -78,6 +78,7 @@ from tests.gates.sn.operators.test_removal_form_matvec_sweep import _random_stat
 from dataclasses import replace
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -105,7 +106,7 @@ def _mix(sig_t, p0):
 def _het_scattering_slab() -> SNProblem:
     """Two-material 2G VACUUM slab, GL-4 — het σ_t AND het asymmetric SigS."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0, 2.0), mat_ids=(0, 1), roles={Face(0, -1): 0, Face(0, 1): 0})
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(3)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(3))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=4),
         {0: _mix([1.0, 1.5], [[0.38, 0.10], [0.05, 0.60]]),

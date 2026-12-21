@@ -43,7 +43,6 @@ import pytest
 from orpheus.sn.operators.scheduled_invertible import ScheduledInvertibleOperator
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.loss_representation.sweep_schedule import (
     SweepSchedule,
@@ -72,6 +71,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -324,17 +324,7 @@ def test_w2_fixed_point_equivalence_diagonal_cubature():
     nx, ny = 8, 4
     mat = np.zeros((nx, ny), dtype=int)
     mat[:4, :] = 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=mat,
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     quad = Quadrature.level_symmetric(sn_order=4)
     q_ext = np.full((quad.n_ordinates, 2, nx, ny), 1.0 / float(quad.weights.sum()))
     inner_tol = 1e-12

@@ -34,7 +34,6 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.mesh import Mesh2D
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.operators.isotropic_transfer import IsotropicFission
@@ -42,6 +41,7 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -74,12 +74,7 @@ def _mat_xs():
     }
     mat_map = np.zeros((_NX, 1), dtype=int)
     mat_map[_NX // 2:, :] = 1
-    mesh = Mesh2D(
-        edges_x=np.arange(_NX + 1, dtype=float),
-        edges_y=np.arange(2, dtype=float),
-        mat_map=mat_map,
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box_with_cell_table(mat_map, np.arange(_NX + 1, dtype=float), np.arange(2, dtype=float), roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
     return MaterialMesh(mesh, materials).mat_xs
 
 
@@ -105,9 +100,8 @@ def _scalar_composite_cotangent():
     """
     from orpheus.data.macro_xs.synthetic import make_mixture
     from orpheus.diffusion import DiffusionMesh
-    from orpheus.geometry import Domain
     from orpheus.transport.boundary_conditions import WallCondition
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
     from orpheus.transport.fields.scalar_flux import ScalarFlux
     from orpheus.transport.full_field import FullField
@@ -121,9 +115,7 @@ def _scalar_composite_cotangent():
         sig_s=np.array([[0.38, 0.10], [0.05, 0.90]]),
     )
     mesh = DiffusionMesh(
-        Mesher(Domain.slab(
-            (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
-        )).partition(CellsByCount.uniform_width(4)).mesh,
+        meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), 0)),
         {0: mix},
         boundary_conditions={0: WallCondition.vacuum()},
     )

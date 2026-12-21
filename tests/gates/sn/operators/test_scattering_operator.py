@@ -26,7 +26,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.operator import LinearOperator
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -54,6 +53,7 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation  # software-invariant tier
 
@@ -105,12 +105,7 @@ def _energy_pair_on(solver, trailing):
 
 def _uniform_2d(nx, ny, delta, mat_map):
     """Helper: build a uniform Mesh2D."""
-    return Mesh2D(
-        edges_x=np.linspace(0, nx * delta, nx + 1),
-        edges_y=np.linspace(0, ny * delta, ny + 1),
-        mat_map=np.asarray(mat_map, dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    return meshes.box_with_cell_table(np.asarray(mat_map, dtype=int), np.linspace(0, nx * delta, nx + 1), np.linspace(0, ny * delta, ny + 1), roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
 
 
 @pytest.fixture
