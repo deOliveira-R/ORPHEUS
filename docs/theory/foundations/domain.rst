@@ -790,13 +790,14 @@ domain (:func:`~orpheus.geometry.domain.coordinate_word`). A carrier asks no cla
 (:func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`, the faces of the domain less the inner face of a radial axis, #511).
 
 A region of a domain is one connected interval of its cuts, numbered in geometric order, and a regionwise field is indexed by that number. The flux integral a
-solution reads (:meth:`~orpheus.sn.solution.Solution.read`) is the integral of the structured mesh the problem holds, refused on a mesh of two or more axes under the
-issues that name the missing integrals. The areas of the faces of a body of one axis are derived once and read-only, so the problem and the reduced operator share one array.
+solution reads (:meth:`~orpheus.sn.solution.Solution.read`) is the integral of the structured mesh the problem holds. The structured mesh does integrate a regionwise weight over a 2-D or 3-D cell, but the read
+refuses a mesh of two or more axes for now, an interim guard on a capability whose verification is owed: the region labels a 2-D problem's mesh carries (#569), the
+second coordinate of a symbolic weight (#824) and a hand-valued reading of a 2-D flux integral are not yet settled; the guard retires in U9b step 3. The areas of the faces of a body of one axis are derived once and read-only, so the problem and the reduced operator share one array.
 
 Three members are interim and retire when the old mesh classes do (step 5 of the flip of the consumers): the door ``structured_of`` upgrades an old
 :class:`~orpheus.mesh.structured.Mesh1D`, :class:`~orpheus.mesh.structured.Mesh2D` or an axis tuple with its cell table; the carrier's public ``mesh`` is a read-only
-view of the one object it was given, which no code of the carrier reads; and the axis tuple ``axes`` of a carrier, derived from the mesh on first read, for the tests
-that still pass one to the scheme (the carriers pass the mesh to ``moment_axis`` and ``trial_space``). The door refuses a ``Mesh1D`` whose region label of a
+view of the one object it was given, which no code of the carrier reads; and the axis tuple ``axes`` of a carrier, derived from the mesh on first read, for the readers that still take one: the tests that pass one to the scheme (the carriers
+pass the mesh to ``moment_axis`` and ``trial_space``) and the production trace (``trace_faces``, and the method mesh of CP, MoC and MC, which read their own ``axes``). The door refuses a ``Mesh1D`` whose region label of a
 cell is not the number of its run (a permuted order, or one label on two separated runs): such a labelling colours the regions a second time beside the material, which
 a domain does not carry, so a regionwise field of that mesh is re-posed per region.
 

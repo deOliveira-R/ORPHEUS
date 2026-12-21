@@ -95,6 +95,8 @@ from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 
 if TYPE_CHECKING:
+    from orpheus.mesh.axis import AxisMesh
+    from orpheus.mesh.structured import Mesh1D, Mesh2D, StructuredMesh
     # Annotation-only names for the late-imported operator/driver types
     # (their runtime imports stay inside the function bodies — the
     # boundary/iteration modules are one-way late imports here).
@@ -139,7 +141,7 @@ def _refuse_a_boundary_source(problem: "SNProblem", entry: str) -> None:
 
 
 def _as_problem(
-    geometry: "object",
+    geometry: "StructuredMesh | Mesh1D | Mesh2D | Sequence[AxisMesh]",
     quadrature: "Quadrature",
     materials: "dict[int, Mixture]",
     mat_map: "np.ndarray | None" = None,
@@ -2118,7 +2120,7 @@ class SNSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
 
 def solve_sn(
     materials: dict[int, Mixture],
-    mesh: "object",
+    mesh: "StructuredMesh | Mesh1D | Mesh2D | Sequence[AxisMesh]",
     quadrature: Quadrature,
     inner_solver: str = "source_iteration",
     scattering_order: int = 0,
@@ -2514,7 +2516,7 @@ def _adjoint_posing_parts(problem: SNProblem):
 
 def solve_sn_adjoint(
     materials: dict[int, Mixture],
-    mesh: "object",
+    mesh: "StructuredMesh | Mesh1D | Mesh2D | Sequence[AxisMesh]",
     quadrature: Quadrature,
     scattering_order: int = 0,
     max_outer: int = 500,
@@ -2684,7 +2686,7 @@ def solve_sn_adjoint(
 
 def solve_sn_adjoint_fixed_source(
     materials: dict[int, Mixture],
-    mesh: "object",
+    mesh: "StructuredMesh | Mesh1D | Mesh2D | Sequence[AxisMesh]",
     quadrature: Quadrature,
     detector_response: "np.ndarray | FullField",
     scattering_order: int = 0,
@@ -3107,7 +3109,7 @@ def _lift_external_source_to_moments(
 
 def solve_sn_fixed_source(
     materials: dict[int, Mixture],
-    mesh: "object",
+    mesh: "StructuredMesh | Mesh1D | Mesh2D | Sequence[AxisMesh]",
     quadrature: Quadrature,
     external_source: "np.ndarray | TimedFullField",
     scattering_order: int = 0,
@@ -3402,7 +3404,7 @@ class SupercriticalSourceProblem(ValueError):  # concept: posing | role: annex |
 
 def solve_sn_multiplying_source(
     materials: dict[int, Mixture],
-    mesh: "object",
+    mesh: "StructuredMesh | Mesh1D | Mesh2D | Sequence[AxisMesh]",
     quadrature: Quadrature,
     external_source: "np.ndarray | TimedFullField",
     scattering_order: int = 0,

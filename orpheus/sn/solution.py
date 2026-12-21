@@ -121,7 +121,7 @@ if TYPE_CHECKING:
     from orpheus.data.macro_xs.mixture import Mixture
     from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
     from orpheus.transport.fields.scalar_flux import ScalarFlux
-    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.mesh.structured import Mesh1D, Mesh2D, StructuredMesh
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.transport.radial_characteristic_field import (
         RadialCharacteristicField,
@@ -449,13 +449,15 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
         ratio reads the quotient of its operands' readings
         (:meth:`~orpheus.numerics.observable.Ratio.quotient`); a point value
         is refused, because a cell-average answer has no point evaluation;
-        so are a weight whose group count is not the answer's and, on a 2-D
-        mesh, every flux integral (#569). A reading is
+        so are a weight whose group count is not the answer's and, on a mesh of
+        two or more axes, every flux integral (an interim guard, below). A reading is
         :class:`~orpheus.numerics.evidence.Measured`: a self-report that
         verification puts on trial, never a guarantee.
 
-        The cell integrals are those of the problem's structured mesh. ELEGANCE-DEBT[guard] #824: the refusals of a flux integral on a mesh of two or more axes
-        stand until the structured mesh integrates a weight over a 2-D or 3-D cell, and retire with it.
+        The cell integrals are those of the problem's structured mesh. The structured mesh does integrate a regionwise weight over a 2-D or 3-D cell; what is missing is
+        the region labels a 2-D problem's mesh carries (#569), the second coordinate of a symbolic weight (#824) and a hand-valued reading of a 2-D flux integral.
+        ELEGANCE-DEBT[guard] #569: the refusals of a flux integral on a mesh of two or more axes are an interim guard on a capability whose verification is owed;
+        retires in U9b step 3, where the regions of a 2-D mesh are settled and a gate reads a 2-D flux integral against a hand value.
 
         Declared limits. The answer is read as its cell averages under every
         spatial scheme: a linear-discontinuous answer's slopes are not read,
@@ -477,12 +479,12 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
                 mesh = self.problem.structured
                 if mesh.ndim == 2:
                     raise NotImplementedError(
-                        "Solution.read: a flux integral over a 2-D mesh is not built: its cell integrals need the region labels of a 2-D weight (#569) "
-                        "and the second coordinate of a symbolic weight (#824)"
+                        "Solution.read: a flux integral over a 2-D mesh is refused for now: the region labels a 2-D problem's mesh carries (#569), the second coordinate of a "
+                        "symbolic weight (#824) and a hand-valued reading of it are not yet settled"
                     )
                 if mesh.ndim > 2:
                     raise ValueError(
-                        f"Solution.read: the problem holds no mesh a flux integral can read: the cell integrals of a mesh of {mesh.ndim} axes are not built (#824)"
+                        f"Solution.read: the problem holds no mesh a flux integral can read: a flux integral over a mesh of {mesh.ndim} axes has no hand-valued reading yet (#824)"
                     )
                 integrals = mesh.cell_integrals(weight)
                 phi = self.problem.bulk_space
@@ -498,7 +500,7 @@ class Solution(SolutionBase[O]):  # concept: solution | role: weld | kind: recor
 
     def homogenize(
         self,
-        coarse: "StructuredMesh",
+        coarse: "StructuredMesh | Mesh1D | Mesh2D",
         *,
         adjoint: "AdjointSolution | None" = None,
     ) -> "MaterialMesh":

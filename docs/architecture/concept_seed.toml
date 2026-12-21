@@ -391,7 +391,7 @@ fingerprint = "blake2b:ab811e9e3d05d1b510263c89efa96dca41453709cd3aa1a8bbb7d0727
 
 [[seed]]
 class = "orpheus/sn/solution.py::Solution"
-fingerprint = "blake2b:9c94a7dc9ffd6d8f80e15b1fe7898e9a29680a32fdf742c5573aba72a27d582e"
+fingerprint = "blake2b:2aa2d5d1a2b76296333c9d92799e02aebe9d2bfadd62564df38ac76caa0e5271"
 
 [[seed]]
 class = "orpheus/sn/solver.py::SNSolver"

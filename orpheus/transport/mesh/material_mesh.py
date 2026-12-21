@@ -241,8 +241,9 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
     def axes(self) -> tuple:
         """The axis tuple this carrier's mesh describes, derived on first read.
 
-        ELEGANCE-DEBT[axes-derived] #646: an interim for the readers that still take an axis tuple (``scheme.moment_axis``, ``scheme.trial_space`` and the tests that pass
-        them); retires at step 5 of the flip of the consumers (U9b), when those take the mesh. No code of the carrier reads it.
+        ELEGANCE-DEBT[axes-derived] #646: an interim for the readers that still take an axis tuple: ``scheme.moment_axis`` and ``scheme.trial_space`` (and the tests that
+        pass them), and the production trace (``SNProblem`` hands the carrier to ``trace_faces``, which reads ``mesh.axes``; ``Mesh1DMethodMesh``, the base of CP, MoC and MC,
+        reads its own ``axes``); retires at step 5 of the flip of the consumers (U9b), when those take the mesh. No other code of the carrier reads it.
         """
         return axes_of_structured(self._structured)
 

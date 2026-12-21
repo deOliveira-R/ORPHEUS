@@ -260,7 +260,11 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
         return _axis_face_labels(self.axes)
 
     def face_site(self, face: "Face") -> FaceSite:
-        """Where ``face`` sits: the face, the orbit space the mesh's coordinate system poses and the box of its axes (the table's site key)."""
+        """Where ``face`` sits: the face, the orbit space the mesh's coordinate system poses and the box of its axes (the table's site key).
+
+        ELEGANCE-DEBT[axes-method] #646: this method mesh reads its own ``axes`` (and ``face_labels`` above) and its old ``mesh``; retires in U9b step 4, when the
+        methods (CP, MoC, MC) take the structured mesh.
+        """
         return FaceSite(face, orbit_space_of(self.mesh.coord, len(self.axes)), box_of_axes(self.axes))
 
     def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: "Face") -> OpT:
