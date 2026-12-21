@@ -33,8 +33,7 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.convergence import (
     IterationBudget,
@@ -63,6 +62,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -74,9 +74,7 @@ pytestmark = pytest.mark.foundation
 
 def _slab_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
     """Build a small slab :class:`SNProblem` for unit testing."""
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -84,9 +82,7 @@ def _slab_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
 def _quad8_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
     """GL(8) sibling — the ANGULAR-only discriminator: the (energy,
     spatial) marginal is identical, so only the ψ gate can refuse it."""
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=8),
         placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS),
@@ -412,9 +408,7 @@ class TestSolutionCompare:
         """Two SNProblem wrappers over the same constituents realize ONE phase
         space (content identity) — ``compare`` must accept, and so must the
         state-on-Problem law (the state's space equals the sibling's by content)."""
-        geometry = Mesher(Domain.slab(
-            (0.0, 1.0), (0,), left=0, right=0,
-        )).partition(CellsByCount.uniform_width(4)).mesh
+        geometry = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(0, 0))
         quad = Quadrature.gauss_legendre(n_ordinates=4)
         materials = placeholder_materials(ng=2)
         m1 = SNProblem(geometry, quad, materials, boundary_conditions=conditions_for(geometry, _CONDITIONS))

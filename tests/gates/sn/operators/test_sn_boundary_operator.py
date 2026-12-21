@@ -73,7 +73,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.operator import (
     IncompatibleOperatorComposition,
     LinearOperator,
@@ -90,6 +90,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
@@ -103,7 +104,7 @@ _CONDITIONS = {0: WallCondition.vacuum(), 1: WallCondition.specular(1.0)}
 
 def _sn(coord: CoordSystem, bcs: tuple, nx: int = 4, ng: int = 1) -> SNProblem:
     geom = Domain.interval(coord, (0.0, 2.0), (0,), by_face(bcs))
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     # Cylinder's angular redistribution needs a level-structured quadrature;
     # slab / sphere accept the 1-D Gauss–Legendre set.
     quad = (
@@ -158,17 +159,7 @@ def _sn_2d(nx: int = 4, ny: int = 4, ng: int = 2) -> SNProblem:
     interleave. Hence a 2-D mesh, and hence ``ng=2`` and a non-square-free
     trailing shape so an axis mix-up cannot hide either.
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((ny, nx), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=MirrorDeck())
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=ng))
 
 
@@ -192,7 +183,7 @@ def _scatter(rows: np.ndarray, values: np.ndarray, n_face: int) -> np.ndarray:
 
 def _boundary_under_test(declared: WallCondition):
     """The realized operator of ``xmin`` when it declares ``declared``, posed through a real slab whose other face is vacuum."""
-    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(4)).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_volume(4), roles=(0, 1))
     sn = SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
         boundary_conditions={0: declared, 1: WallCondition.vacuum()},
@@ -210,7 +201,7 @@ class TestBoundaryLeaves:
         this tier does not carry. If a future edit gave prescribed inflow its
         own zero-ish operator again, this row would fail.
         """
-        mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_volume(4)).mesh
+        mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_volume(4), roles=(0, 1))
         sn = SNProblem(
             mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
             boundary_conditions={0: WallCondition.vacuum(), 1: WallCondition.uniform(2.5)},

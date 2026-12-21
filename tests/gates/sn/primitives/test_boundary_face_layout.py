@@ -29,8 +29,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -40,6 +39,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -56,33 +56,19 @@ pytestmark = [pytest.mark.foundation]
 
 
 def _slab_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _spherical_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
-    mesh = Mesher(Domain.sphere(
-        (0.0, 1.0), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _2d_mesh(nx: int = 3, ny: int = 2, ng: int = 2) -> SNProblem:
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, nx + 1),
-        edges_y=np.linspace(0, 1, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0, 1, nx + 1), np.linspace(0, 1, ny + 1), role=MirrorDeck())
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

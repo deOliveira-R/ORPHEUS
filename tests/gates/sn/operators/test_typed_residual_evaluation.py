@@ -29,7 +29,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.operator import IncompatibleOperatorComposition
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
@@ -59,6 +59,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from orpheus.numerics.coupled_system import CoupledField
@@ -81,7 +82,7 @@ def _converged_slab_2g(nx: int = 24, n_ord: int = 8):
     geom = Domain.slab(  # fuel | moderator split
         (0.0, 2.0, 4.0), (2, 0), left=0, right=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx // 2)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx // 2))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     problem = SNProblem(mesh, quad, {2: fuel, 0: mod}, scattering_order=1, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     solver = SNSolver(problem, inner_solver="source_iteration")
@@ -115,7 +116,7 @@ def test_from_balance_mints_residual_with_correct_type_units_space():
     on the ``"angular_residual"`` space; a flux operand (wrong units) RAISES."""
     fuel = get_mixture("A", "2g")
     geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(8))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     problem = SNProblem(mesh, quad, {0: fuel}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     rng = np.random.default_rng(208)
@@ -234,7 +235,7 @@ def _slab_2g_het_triple(nx: int = 12, n_ord: int = 8):
     geom = Domain.slab(  # fuel | moderator split
         (0.0, 2.0, 4.0), (2, 0), left=0, right=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx // 2)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx // 2))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     problem = SNProblem(mesh, quad, {2: fuel, 0: mod}, scattering_order=1, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     solver = SNSolver(
@@ -392,7 +393,7 @@ def test_mis_spaced_collision_reds_the_production_loss_build():
 def _tiny_sphere_2g(nx: int = 5):
     fuel = get_mixture("A", "2g")
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: fuel}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
@@ -609,7 +610,7 @@ class TestSolutionRayMember:
         geom = Domain.slab(
             (0.0, 2.0), (0,), left=0, right=0,
         )
-        mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
+        mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(5))
         sol = solve_sn_fixed_source(
             {0: fuel}, mesh, Quadrature.gauss_legendre(4),
             np.ones((4, 2, 5)),

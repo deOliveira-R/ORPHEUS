@@ -22,6 +22,7 @@ from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -231,13 +232,11 @@ class TestAlphaRedistribution:
     def test_alpha_dome_non_negative(self, factory, kwargs):
         """α values must form a non-negative dome on each level."""
         from orpheus.geometry import Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
         from orpheus.sn.problem import SNProblem
 
         quad = factory(**kwargs)
-        mesh = Mesher(Domain.cylinder(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_cylinder(1.0, CellsByCount.uniform_width(1), outer=0)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
         reduced = problem.reduced
@@ -254,13 +253,11 @@ class TestAlphaRedistribution:
     def test_alpha_boundary_zero(self, factory, kwargs):
         """α must be zero at both dome boundaries (conservation)."""
         from orpheus.geometry import Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
         from orpheus.sn.problem import SNProblem
 
         quad = factory(**kwargs)
-        mesh = Mesher(Domain.cylinder(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_cylinder(1.0, CellsByCount.uniform_width(1), outer=0)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
         reduced = problem.reduced
@@ -275,13 +272,11 @@ class TestAlphaRedistribution:
     def test_spherical_alpha_dome_non_negative(self):
         """Spherical α (cumsum(−w·μ)) must be non-negative for GL quadrature."""
         from orpheus.geometry import Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
         from orpheus.sn.problem import SNProblem
 
         quad = Quadrature.gauss_legendre(8)
-        mesh = Mesher(Domain.sphere(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(1), outer=0)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
         reduced = problem.reduced
@@ -311,7 +306,7 @@ class TestL0TermVerification:
         The ΔA/w factor ensures exact per-ordinate cancellation.
         """
         from orpheus.geometry import CoordSystem, Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
         from orpheus.sn.problem import SNProblem
 
         if coord == CoordSystem.SPHERICAL:
@@ -319,7 +314,7 @@ class TestL0TermVerification:
         else:
             quad = Quadrature.folded_product(n_mu=4, n_phi=8)
 
-        mesh = Mesher(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_volume(10)).mesh
+        mesh = meshes.mesh_of(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,))), CellsByCount.uniform_volume(10))
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         reduced = sn.reduced
         assert reduced is not None  # 1-D mesh => minted by the ctor (narrowing)
@@ -356,17 +351,17 @@ class TestL0TermVerification:
     def test_delta_A_magnitude(self, coord):
         """L0-SN-004: ΔA = A[i+1] − A[i], hand-computed for known mesh."""
         from orpheus.geometry import CoordSystem, Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
         from orpheus.sn.problem import SNProblem
 
-        mesh = Mesher(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_volume(5)).mesh
+        mesh = meshes.mesh_of(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,))), CellsByCount.uniform_volume(5))
         if coord == CoordSystem.SPHERICAL:
             quad = Quadrature.gauss_legendre(4)
         else:
             quad = Quadrature.folded_product(n_mu=4, n_phi=8)
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
-        edges = mesh.edges
+        edges = mesh.edges_along(0)
         if coord == CoordSystem.SPHERICAL:
             expected = 4 * np.pi * (edges[1:]**2 - edges[:-1]**2)
         else:

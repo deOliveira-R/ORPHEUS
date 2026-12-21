@@ -59,6 +59,7 @@ from orpheus.mesh import AxisMesh
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -1310,10 +1311,10 @@ class TestExitBalanceDefect:
         rather than wrong.
         """
         from orpheus.geometry import Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
 
         geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-        mesh = Mesher(geom).partition(CellsByCount.uniform_volume(20)).mesh
+        mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(20))
         with pytest.warns(ConvergenceWarning) as caught:
             sol = solve_sn(
                 {0: get_mixture("A", "2g")}, mesh,

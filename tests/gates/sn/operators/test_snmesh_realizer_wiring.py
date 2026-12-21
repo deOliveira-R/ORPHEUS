@@ -41,7 +41,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.boundary.realized_operators import ScaledOrdinatePermutation, ZeroMap
 from orpheus.numerics.elementary_operators import PermutationOperator
 from orpheus.numerics.operator import ZeroMorphism
@@ -58,6 +58,7 @@ from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -125,16 +126,7 @@ def test_2d_cartesian_vacuum_xmin_is_the_zero_map(quad_2d):
     is :math:`R = 0`, so it realizes as the honest zero map and the preserved
     rows leave the picture rather than being justified.
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
-        mat_map=np.zeros((4, 3), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(np.zeros((4, 3), dtype=int), np.linspace(0, 1, 5), np.linspace(0, 1, 4), roles={ Face(0, -1): 0, Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     assert isinstance(sn.bc[Face(0, -1)], ZeroMap)
 
@@ -163,16 +155,7 @@ def test_2d_cartesian_reflective_ymax_returns_narrowed_permutation(quad_2d):
     production pairing derivation, so neither a remap error nor a pairing
     error can cancel against it.
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
-        mat_map=np.zeros((4, 3), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0, 1, 5), np.linspace(0, 1, 4), role=MirrorDeck())
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     assert isinstance(sn.bc[Face(1, +1)], ScaledOrdinatePermutation) and sn.bc[Face(1, +1)].alpha == 1.0
 
@@ -204,16 +187,7 @@ def test_2d_reflective_y_face_builds_y_axis_permutation(quad_2d):
     asked here is the one that actually matters: on THIS face, does the WRONG
     axis produce a different narrowed permutation (or refuse outright)?
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
-        mat_map=np.zeros((4, 3), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0, 1, 5), np.linspace(0, 1, 4), role=MirrorDeck())
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     for face, axis, wrong_axis in (
         (Face(1, -1), "y", "x"), (Face(1, +1), "y", "x"), (Face(0, -1), "x", "y"),
@@ -247,11 +221,7 @@ def test_2d_cartesian_construction_populates_trace(quad_2d):
     """SNProblem on a Cartesian mesh populates the unified trace of :attr:`method_space`.
     Carries the per-face inflow indices used by the realizer.
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
-        mat_map=np.zeros((4, 3), dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box(np.linspace(0, 1, 5), np.linspace(0, 1, 4), role=MirrorDeck())
     sn = SNProblem(mesh, quad_2d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     assert sn.method_space.trace is not None
     assert tuple(face.key for face in sn.faces) == (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
@@ -275,7 +245,7 @@ def test_1d_cartesian_vacuum_right_is_the_zero_map(quad_1d):
     through" — see the 2-D sibling for why the pass-through claim retired.
     """
     geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(8))
     sn = SNProblem(mesh, quad_1d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
 
@@ -305,27 +275,19 @@ def test_bc_inventory_equals_face_layout_across_geometries(quad_1d, quad_2d):
     code ever read) are retired, dict misses fail loud below.
     """
     slab = SNProblem(
-        Mesher(Domain.slab(
-            (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-        )).partition(CellsByCount.uniform_width(4)).mesh,
+        meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), MirrorDeck())),
         quad_1d, placeholder_materials(),
     )
     two_d = SNProblem(
-        (_carrier1 := Mesh2D(edges_x=np.linspace(0, 1, 5), edges_y=np.linspace(0, 1, 4),
-               mat_map=np.zeros((4, 3), dtype=int),
-               face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})),
+        (_carrier1 := meshes.box(np.linspace(0, 1, 5), np.linspace(0, 1, 4), role=MirrorDeck())),
         quad_2d, placeholder_materials(), boundary_conditions=conditions_for(_carrier1, _CONDITIONS),
     )
     sphere = SNProblem(
-        Mesher(Domain.sphere(
-            (0.1, 1.0), (0,), inner=1, outer=1,
-        )).partition(CellsByCount.uniform_width(5)).mesh,
+        meshes.mesh_of(Domain.sphere((0.1, 1.0), (0,), inner=1, outer=1), CellsByCount.uniform_width(5)),
         quad_1d, placeholder_materials(), boundary_conditions=_REFLECTING_CURVED,
     )
     cylinder = SNProblem(
-        Mesher(Domain.cylinder(
-            (0.1, 1.0), (0,), inner=1, outer=1,
-        )).partition(CellsByCount.uniform_width(5)).mesh,
+        meshes.mesh_of(Domain.cylinder((0.1, 1.0), (0,), inner=1, outer=1), CellsByCount.uniform_width(5)),
         Quadrature.folded_product(n_mu=4, n_phi=8), placeholder_materials(), boundary_conditions=_REFLECTING_CURVED,
     )
     expected = {
@@ -349,9 +311,7 @@ def test_bc_dict_misses_and_retired_attributes_fail_loud(quad_1d):
     cycle).
     """
     slab = SNProblem(
-        Mesher(Domain.slab(
-            (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-        )).partition(CellsByCount.uniform_width(4)).mesh,
+        meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), MirrorDeck())),
         quad_1d, placeholder_materials(),
     )
     with pytest.raises(KeyError):
@@ -384,7 +344,7 @@ def test_1d_spherical_vacuum_routes_through_realizer(quad_1d):
     object at the end of that path moved.
     """
     geom = Domain.sphere((0.1, 1.0), (0,), inner=1, outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(5))
     sn = SNProblem(mesh, quad_1d, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     # Realizer path: the entry is the realized 1-arg op — since B3.2 the honest
     # ``Γ₊ → Γ₋`` zero map (no tensor-product lift: there is no full-face
@@ -435,7 +395,7 @@ def test_1d_cylindrical_one_boundary_outer_reflective():
     geom = Domain.cylinder(
         (0.1, 1.0), (0,), inner=1, outer=1,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(5))
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     # ONE boundary: no inner-face entry at the pole (the inner-face

@@ -34,7 +34,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -43,6 +43,7 @@ from orpheus.transport.fields import AngularBoundarySourceSink
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 
@@ -70,7 +71,7 @@ def _slab(ng: int = 2, n_ord: int = 8, nx: int = 4, xmin=None, xmax=None) -> SNP
     declaration rides the posing path, the channel a user travels (until wave 2 the realized law was installed on a built problem)."""
     (left, right), conditions = _faces(xmin, xmax)
     geom = Domain.slab((0.0, 2.0), (0,), left=left, right=right)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions)
 
@@ -244,7 +245,7 @@ def _het_slab(n_ord: int = 8, xmin=None) -> SNProblem:
 
     (left, right), conditions = _faces(xmin, None)
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0, 2.0), mat_ids=(0, 1), roles={Face(0, -1): left, Face(0, 1): right})
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(6)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(6))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=n_ord),
         {0: get_mixture("A", "2g"), 1: get_mixture("D", "2g")}, boundary_conditions=conditions,

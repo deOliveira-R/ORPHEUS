@@ -27,7 +27,8 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.loss_representation import (
@@ -42,7 +43,7 @@ from tests.gates.sn.sweep._sweep_graph_faces import face_in_x, face_in_y, face_o
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -52,18 +53,8 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 pytestmark = pytest.mark.foundation
 
 
-def _build_2d_mesh(nx: int = 3, ny: int = 3) -> Mesh2D:
-    return Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+def _build_2d_mesh(nx: int = 3, ny: int = 3) -> StructuredMesh:
+    return meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
 
 
 def _build_mesh(coord: str) -> SNProblem:
@@ -83,7 +74,7 @@ def _build_mesh(coord: str) -> SNProblem:
         (MirrorDeck(), 0) if coord_sys is CoordSystem.CARTESIAN
         else (0,)
     )
-    mesh = Mesher(Domain.interval(coord_sys, (0.0, 1.0), (0,), by_face(laws))).partition(CellsByCount.uniform_width(3)).mesh
+    mesh = meshes.mesh_of(Domain.interval(coord_sys, (0.0, 1.0), (0,), by_face(laws)), CellsByCount.uniform_width(3))
     quad = (
         Quadrature.gauss_legendre(8)
         if coord in ("slab", "sphere")

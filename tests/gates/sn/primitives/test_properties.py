@@ -13,29 +13,28 @@ import pytest
 from orpheus.derivations import get
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 
-def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> Mesh1D:
+def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> StructuredMesh:
     """Single-region Cartesian mesh helper."""
     geom = Domain.slab(
         (0.0, total_width), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
 
 
 def _slab_fuel_moderator_mesh(
     n_fuel: int, n_mod: int, t_fuel: float, t_mod: float,
-) -> Mesh1D:
+) -> StructuredMesh:
     """Two-region fuel-moderator slab mesh."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(t_fuel, t_mod), mat_ids=(2, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
-    return Mesher(geom).partition((
-        CellsByCount.uniform_volume(n_fuel),
-        CellsByCount.uniform_volume(n_mod),
-    )).mesh
+    return meshes.mesh_of(geom, (CellsByCount.uniform_volume(n_fuel), CellsByCount.uniform_volume(n_mod)))
 
 pytestmark = pytest.mark.l0  # SN property checks (quadrature weights, symmetry, balance)
 
@@ -105,7 +104,7 @@ def test_particle_balance():
 
     # Volume-weighted production and absorption rates.
     # PR-INDEX-5: scalar_flux principled (ng, nx, ny=1) → (ng, nx).
-    dx = mesh.widths
+    dx = mesh.widths_along(0)
     flux = result.scalar_flux.values  # (ng, nx)
     sig_p = mix.SigP
     sig_a = mix.SigC + mix.SigF

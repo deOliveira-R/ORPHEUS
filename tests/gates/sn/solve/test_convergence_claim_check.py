@@ -36,7 +36,8 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.convergence import IterationRecord, StoppingCriterion
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -51,6 +52,7 @@ from orpheus.transport.radial_characteristic_field import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -62,10 +64,8 @@ pytestmark = pytest.mark.foundation
 _MATERIALS = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
 
 
-def _mesh1d() -> Mesh1D:
-    return Mesher(Domain.sphere(
-        (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+def _mesh1d() -> StructuredMesh:
+    return meshes.mesh_of(Domain.sphere((0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0), CellsByCount.uniform_width(1))
 
 
 def _sphere() -> SNProblem:
