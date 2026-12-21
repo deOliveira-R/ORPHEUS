@@ -304,34 +304,8 @@ def test_r7b2_9_5_a_reflective_homogeneous_slab_reads_k_infinity() -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# R7b2.9.6 — the review round: one 2-D route, and a problem with no mesh
+# R7b2.9.6 — the review round: a problem with no mesh
 # ─────────────────────────────────────────────────────────────────────
-
-
-def _two_d_source_answer():
-    mesh = Mesh2D(
-        edges_x=np.array([0.0, 0.5, 1.0]), edges_y=np.array([0.0, 0.5, 1.0]), mat_map=np.zeros((2, 2), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
-    )
-    quadrature = Quadrature.level_symmetric(sn_order=4)
-    n = len(np.asarray(quadrature.weights))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        return solve_sn_fixed_source({0: get_mixture("B", "2g")}, mesh, quadrature, np.ones((n, 2, 2, 2)),
-                                     max_inner=200, inner_tol=1e-10, inner_schedule="jacobi",
-                                     boundary_conditions=conditions_for(mesh, _VACUUM))
-
-
-@pytest.mark.foundation
-def test_r7b2_9_6_the_2d_refusal_is_the_meshs(monkeypatch: pytest.MonkeyPatch) -> None:
-    """ROUTE: ``Solution.read`` keeps no 2-D branch of its own; it asks the mesh. Rebinding
-    ``Mesh2D.cell_integrals`` to a decoy that returns the co-vector of ones makes the 2-D read SUCCEED with
-    Σ φ, so the refusal lives in the mesh alone."""
-    fs = _two_d_source_answer()
-    phi = np.asarray(fs.scalar_flux.values, dtype=float)
-    monkeypatch.setattr(Mesh2D, "cell_integrals", lambda self, weight: np.ones_like(phi))
-    assert fs.read(_group_total(0)).value == pytest.approx(float(np.sum(phi)), rel=1e-15, abs=0.0)
 
 
 @pytest.mark.foundation

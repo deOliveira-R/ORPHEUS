@@ -112,7 +112,7 @@ def test_there_is_one_reader_of_the_roles() -> None:
     assert sum(defined_in(p.read_text()) for p in files) == 1, "roles_of_axes is defined more than once"
     prop = MaterialMesh.face_roles
     getter = getattr(prop, "fget", None) or getattr(prop, "func")
-    assert "roles_of_axes" in inspect.getsource(getter), "MaterialMesh.face_roles does not read roles_of_axes"
+    assert "domain.roles" in inspect.getsource(getter), "MaterialMesh.face_roles does not read the roles of the mesh's domain"
 
 
 @pytest.mark.rests_on(f"{_THIS}::test_the_roles_are_the_axes_roles_inner_included")

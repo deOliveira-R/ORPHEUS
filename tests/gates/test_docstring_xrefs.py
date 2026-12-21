@@ -392,9 +392,9 @@ class TestTheTwoHalvesOfTheInterlock:
         """
         from orpheus.sn.problem import SNProblem
 
-        assert not hasattr(SNProblem, "mesh"), "premise: `mesh` is per-instance"
-        assert "mesh" in _self_attributes(SNProblem)
-        assert resolve("orpheus.sn.problem.SNProblem.mesh") == (True, None)
+        assert not hasattr(SNProblem, "quad"), "premise: `quad` is per-instance"
+        assert "quad" in _self_attributes(SNProblem)
+        assert resolve("orpheus.sn.problem.SNProblem.quad") == (True, None)
 
 
 class TestTheTargetIsReadTheWaySphinxReadsIt:

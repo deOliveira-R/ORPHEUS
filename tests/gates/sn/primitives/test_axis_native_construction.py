@@ -157,19 +157,29 @@ def test_1d_slab_metadata_byte_identical_axis_vs_legacy() -> None:
 
 
 def test_from_axes_stores_axes_verbatim() -> None:
-    """The supplied axis OBJECTS are the mesh's axes — no re-derivation."""
+    """The mesh's axes are the supplied axes in every field (edges, both roles, both labels): the pre-C5.1 round-trip re-derived them. The two ends of
+    each axis carry DIFFERENT roles (and the two axes differ), so a swap of the low and the high role is seen."""
     axes = (
-        AxisMesh(edges=np.linspace(0.0, 1.0, 5), role_low=_REFLECTIVE, role_high=_REFLECTIVE),
-        AxisMesh(edges=np.linspace(0.0, 1.0, 4), role_low=_REFLECTIVE, role_high=_REFLECTIVE),
+        AxisMesh(edges=np.linspace(0.0, 1.0, 5), role_low=_REFLECTIVE, role_high=0),
+        AxisMesh(edges=np.linspace(0.0, 1.0, 4), role_low=0, role_high=_REFLECTIVE),
     )
     mesh = SNProblem.from_axes(
         axes, Quadrature.lebedev(17), _MATERIALS, boundary_conditions=conditions_for(axes, _CONDITIONS),
     )
+    assert len(mesh.axes) == len(axes)
     for supplied, stored in zip(axes, mesh.axes):
-        if stored is not supplied:
+        same = (
+            type(stored) is type(supplied)
+            and np.array_equal(stored.edges, supplied.edges)
+            and stored.role_low == supplied.role_low
+            and stored.role_high == supplied.role_high
+            and stored.label_low == supplied.label_low
+            and stored.label_high == supplied.label_high
+        )
+        if not same:
             pytest.fail(
-                "from_axes re-derived its axes instead of storing the "
-                "caller's objects verbatim (the pre-C5.1 round-trip)."
+                "from_axes re-derived its axes instead of keeping every field of the "
+                "caller's axes (the pre-C5.1 round-trip)."
             )
 
 

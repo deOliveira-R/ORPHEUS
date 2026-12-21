@@ -104,14 +104,14 @@ def _cylinder_mesh() -> SNProblem:
 def test_slab_reduced_is_reduced_streaming_operator() -> None:
     sn = _slab_mesh()
     assert isinstance(sn.reduced, ReducedStreamingOperator)
-    assert sn.reduced.mesh is sn.mesh
+    assert sn.reduced.mesh is sn.structured
 
 
 @pytest.mark.foundation
 def test_sphere_reduced_is_reduced_streaming_operator() -> None:
     sn = _sphere_mesh()
     assert isinstance(sn.reduced, ReducedStreamingOperator)
-    assert sn.reduced.mesh is sn.mesh
+    assert sn.reduced.mesh is sn.structured
     # The sphere's ANGULAR factor is one level, and its dome is a real
     # dome — not merely "populated".  (Issue #236 Step C retired the
     # geometry-side tau_mm; the 2026-08-26 un-weld moved α and μ_start
@@ -127,7 +127,7 @@ def test_sphere_reduced_is_reduced_streaming_operator() -> None:
 def test_cylinder_reduced_is_reduced_streaming_operator() -> None:
     sn = _cylinder_mesh()
     assert isinstance(sn.reduced, ReducedStreamingOperator)
-    assert sn.reduced.mesh is sn.mesh
+    assert sn.reduced.mesh is sn.structured
     # The cylinder's ANGULAR factor carries one dome per μ-level.
     # (See the spherical twin for the 2026-08-26 un-weld note.)
     assert sn.reduced.angular.n_levels == len(sn.quad.level_indices)
