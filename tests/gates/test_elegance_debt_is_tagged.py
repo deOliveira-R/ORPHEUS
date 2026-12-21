@@ -230,81 +230,253 @@ def test_the_harness_ledger_flags_a_planted_tag_without_its_retirement(tmp_path)
         pytest.fail(f"the harness walk missed a planted violation: harness no issue {bool(no_issue)}, harness no change {bool(no_change)}, helper no issue {bool(helper_no_issue)}, helper no change {bool(helper_no_change)}")
 
 
-def _old_class_builders(tests_root: pathlib.Path) -> dict[str, list[str]]:
-    """The helper modules of ``tests_root`` that call ``Mesher``, ``Mesh1D`` or ``Mesh2D`` (an AST read of the calls, not of the prose) and carry no ``door-builders`` tag, with the classes they call; the two capture scripts are named apart."""
+def _old_factories(orpheus_root: pathlib.Path | None = None) -> frozenset[str]:
+    """The names of the old mesh classes and of every module-level callable of ``orpheus/`` that returns one (R102, computed, not listed): ``Mesher``, ``Mesh1D``, ``Mesh2D``, and each function whose return annotation names ``Mesh1D`` or ``Mesh2D`` or that
+    returns a call of one of them (``pwr_pin_2d``, ``default_pin_cell_mesh``, ``legacy_mesh_from_axes``, today)."""
     import ast
 
+    root = _repo_root() / "orpheus" if orpheus_root is None else orpheus_root
+    names = set(_OLD_CLASSES)
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            annotated = node.returns is not None and any(c in ast.unparse(node.returns) for c in ("Mesh1D", "Mesh2D"))
+            returned = any(isinstance(r, ast.Return) and isinstance(r.value, ast.Call) and isinstance(r.value.func, ast.Name) and r.value.func.id in {"Mesh1D", "Mesh2D"} for r in ast.walk(node))
+            if annotated or returned:
+                names.add(node.name)
+    return frozenset(names)
+
+
+def _called_old_objects(text: str, old: frozenset[str]) -> list[str]:
+    """The old-class callables ``text`` calls, by the object called: an import with ``as``, an ``import m as a`` and a plain assignment ``X = Y`` are followed to the name they stand for (the static leg reads the called object, not its spelling)."""
+    import ast
+
+    tree = ast.parse(text)
+    alias: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            alias.update({(a.asname or a.name): a.name for a in node.names})
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            value = node.value
+            if isinstance(value, ast.Name):
+                alias[node.targets[0].id] = value.id
+            elif isinstance(value, ast.Attribute):
+                alias[node.targets[0].id] = value.attr
+
+    def resolve(name: str) -> str:
+        seen: set[str] = set()
+        while name in alias and name not in seen and alias[name] != name:
+            seen.add(name)
+            name = alias[name]
+        return name
+
+    called = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
+            name = resolve(node.func.id if isinstance(node.func, ast.Name) else node.func.attr)
+            if name in old:
+                called.add(name)
+    return sorted(called)
+
+
+def _old_class_builders(tests_root: pathlib.Path, old: frozenset[str] | None = None) -> dict[str, list[str]]:
+    """The helper modules of ``tests_root`` that call an old-class callable (see :func:`_called_old_objects`) and carry no ``door-builders`` tag, with what they call; the two capture scripts are named apart."""
+    old = _old_factories() if old is None else old
     found: dict[str, list[str]] = {}
     for path in _helper_files(tests_root):
         rel = path.relative_to(tests_root.parent).as_posix()
         text = path.read_text(encoding="utf-8")
         if "ELEGANCE-DEBT[door-builders]" in text or rel in _PRE_FLIP_CAPTURE_SCRIPTS:
             continue
-        called = sorted({n.func.id if isinstance(n.func, ast.Name) else n.func.attr for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call) and isinstance(n.func, (ast.Name, ast.Attribute)) and (n.func.id if isinstance(n.func, ast.Name) else n.func.attr) in _OLD_CLASSES})
+        called = _called_old_objects(text, old)
         if called:
             found[rel] = called
     return found
 
 
 def test_a_helper_that_builds_the_old_mesh_class_carries_the_debt(tmp_path):
-    """R98: a helper that flipped returns a ``StructuredMesh`` and one that did not says so. No untagged helper of ``tests/_harness`` or ``tests/gates/**`` calls ``Mesher``, ``Mesh1D`` or ``Mesh2D``. PLANTED CONTROL: a copy of the helper population
-    in which one helper is reverted to ``Mesher(..).partition(..).mesh`` is read red; the same helper with the tag is clean; a capture script that is not named apart is read red."""
-    found = _old_class_builders(_repo_root() / "tests")
+    """R98, R102: a helper that flipped returns a ``StructuredMesh`` and one that did not says so. No untagged helper of ``tests/_harness`` or ``tests/gates/**`` calls ``Mesher``, ``Mesh1D``, ``Mesh2D`` or a callable of ``orpheus/`` that returns one, under any
+    local name. PLANTED CONTROLS: a helper reverted to ``Mesher(..).partition(..).mesh``; the same through ``import Mesher as M`` and through ``M = Mesher``; one call of each factory; a tagged helper (clean); a capture script not named apart."""
+    old = _old_factories()
+    factories = sorted(old - _OLD_CLASSES)
+    if len(factories) < 3:
+        pytest.fail(f"the computed old-class factories of orpheus/ are {factories}: expected pwr_pin_2d, default_pin_cell_mesh and legacy_mesh_from_axes at least")
+    found = _old_class_builders(_repo_root() / "tests", old)
     if found:
         pytest.fail(f"helpers that build the old mesh class and carry no ELEGANCE-DEBT[door-builders]: {found}")
     copy = tmp_path / "tests"
     (copy / "_harness").mkdir(parents=True)
     (copy / "gates" / "transport").mkdir(parents=True)
     helper = copy / "gates" / "transport" / "_planted_helper.py"
-    helper.write_text("def carried_mesh(geometry, rule):\n    return Mesher(geometry).partition(rule).mesh\n", encoding="utf-8")
-    if _old_class_builders(copy) != {"tests/gates/transport/_planted_helper.py": ["Mesher"]}:
-        pytest.fail(f"the reader missed a helper reverted to the old class: {_old_class_builders(copy)}")
-    helper.write_text("# ELEGANCE-DEBT[door-builders] #646: waits; retires when x.\n" + helper.read_text(encoding="utf-8"), encoding="utf-8")
-    if _old_class_builders(copy):
+    planted = {
+        "plain": ("def carried_mesh(geometry, rule):\n    return Mesher(geometry).partition(rule).mesh\n", ["Mesher"]),
+        "import as": ("from orpheus.mesh.mesher import Mesher as M\n\ndef carried_mesh(geometry, rule):\n    return M(geometry).partition(rule).mesh\n", ["Mesher"]),
+        "assigned": ("from orpheus.mesh import mesher\nM = mesher.Mesher\n\ndef carried_mesh(geometry, rule):\n    return M(geometry).partition(rule).mesh\n", ["Mesher"]),
+        **{f"factory {name}": (f"from orpheus.mesh.factories import {name} as made\n\ndef carried_mesh():\n    return made()\n", [name]) for name in factories},
+    }
+    for label, (source, want) in planted.items():
+        helper.write_text(source, encoding="utf-8")
+        got = _old_class_builders(copy, old)
+        if got != {"tests/gates/transport/_planted_helper.py": want}:
+            pytest.fail(f"the reader missed a planted helper ({label}): {got}")
+    helper.write_text("# ELEGANCE-DEBT[door-builders] #646: waits; retires when x.\n" + planted["plain"][0], encoding="utf-8")
+    if _old_class_builders(copy, old):
         pytest.fail("the reader flagged a tagged helper")
+    helper.write_text("def carried_mesh(geometry):\n    return geometry\n", encoding="utf-8")
+    if _old_class_builders(copy, old):
+        pytest.fail("the reader flagged a helper that calls no old-class callable")
+    helper.unlink()
     script = copy / "gates" / "transport" / "capture_other.py"
     script.write_text("m = Mesh2D(1)\n", encoding="utf-8")
-    if _old_class_builders(copy) != {"tests/gates/transport/capture_other.py": ["Mesh2D"]}:
-        pytest.fail(f"the reader missed a capture script that is not named apart: {_old_class_builders(copy)}")
+    if _old_class_builders(copy, old) != {"tests/gates/transport/capture_other.py": ["Mesh2D"]}:
+        pytest.fail(f"the reader missed a capture script that is not named apart: {_old_class_builders(copy, old)}")
 
 
-def _not_structured(builders: dict[str, "object"]) -> list[str]:
-    """The names of ``builders`` (zero-argument callables returning a mesh, or a carrier whose ``.mesh`` is one) whose mesh is not a :class:`~orpheus.mesh.structured.StructuredMesh`."""
-    from orpheus.mesh.structured import StructuredMesh
+def _flipped_helper_files(tests_root: pathlib.Path) -> list[pathlib.Path]:
+    """The flipped helper modules: the helpers of ``tests/_harness`` and ``tests/gates/**`` that carry no ``door-builders`` tag, are not a capture script, and read the builders (``tests._harness.meshes``): computed."""
+    import re
 
-    bad = []
-    for name, build in builders.items():
-        built = build()  # type: ignore[operator]
-        mesh = built if not hasattr(built, "mesh") else built.mesh
-        if not isinstance(mesh, StructuredMesh):
-            bad.append(f"{name}: {type(mesh).__name__}")
-    return bad
+    reads = re.compile(r"from tests\._harness import[^\n]*\bmeshes\b|tests\._harness\.meshes|from tests\._harness\.meshes import|^\s+from tests\._harness import \(\s*$")
+    return [
+        p for p in _helper_files(tests_root)
+        if p.name != "meshes.py" and p.parent.name != "_harness" and "ELEGANCE-DEBT[door-builders]" not in p.read_text(encoding="utf-8") and reads.search(p.read_text(encoding="utf-8"))
+        and p.relative_to(tests_root.parent).as_posix() not in _PRE_FLIP_CAPTURE_SCRIPTS
+    ]
 
 
-def test_the_flipped_helpers_return_the_structured_mesh():
-    """R98, the dynamic leg: one call of each flipped helper that takes no argument (the geometry table of the phase-space cases, its two-region 2-D mesh, the functional helpers' rectangle, the hollow bodies) returns a ``StructuredMesh``. PLANTED CONTROL: the same reader
-    reads a builder reverted to the old class (``Mesher(..).partition(..).mesh``) red, and a ``MaterialMesh`` of one green."""
+#: The annotation tokens of a zero-argument helper whose result is a mesh, a carrier or a problem: it is called.
+_BUILT = ("MaterialMesh", "StructuredMesh", "SNProblem", "SNSolver", "DiffusionMesh", "Callable[[], ", "dict[str, object]")
+#: A helper that writes a snapshot or runs a capture is never called.
+_NOT_CALLED = ("main", "regenerate", "capture", "generate", "_git_short")
+#: The flipped helper modules no call reaches, each with its reason: they are read by the static leg only.
+_STATIC_ONLY = {
+    "tests/gates/sn/_fixtures/wave_t_t4/_capture_pre_t4_snapshots.py": "a snapshot capture script: its builders are called only by its main, which writes the .npz",
+    "tests/gates/sn/regression/_generate_snapshots.py": "a snapshot generator: every builder runs a solve and returns its result for the file it writes",
+}
+
+
+def _constructions_by(calls: "list[tuple[str, object]]", files: "set[str]") -> list[str]:
+    """Call each ``(label, callable)`` with the constructors of ``Mesh1D`` and ``Mesh2D`` recording their caller: the first frame outside ``orpheus/mesh/`` (the Mesher, the factories and the adapter pass the call through; a production consumer such as ``SNProblem.from_axes`` that builds its own legacy adapter is its own caller). A construction whose caller is a file of ``files`` is returned (the runtime leg: whatever the spelling, the old class
+    was built by that helper)."""
+    import sys
+
+    from orpheus.mesh.structured import Mesh1D, Mesh2D
+
+    root = str(_repo_root() / "orpheus" / "mesh")
+    seen: list[str] = []
+    originals = {cls: cls.__init__ for cls in (Mesh1D, Mesh2D)}
+
+    def traced(cls):
+        def init(self, *args, **kwargs):
+            frame = sys._getframe(1)
+            while frame is not None and frame.f_code.co_filename.startswith(root):
+                frame = frame.f_back
+            if frame is not None and pathlib.Path(frame.f_code.co_filename).resolve().as_posix() in files:
+                seen.append(f"{cls.__name__} built in {pathlib.Path(frame.f_code.co_filename).name}:{frame.f_lineno}")
+            originals[cls](self, *args, **kwargs)
+        return init
+
+    for cls in originals:
+        cls.__init__ = traced(cls)  # type: ignore[method-assign]
+    try:
+        for _, call in calls:
+            built = call()  # type: ignore[operator]
+            if isinstance(built, dict):
+                for member in built.values():
+                    if callable(member):
+                        member()
+    finally:
+        for cls, init in originals.items():
+            cls.__init__ = init  # type: ignore[method-assign]
+    return sorted(set(seen))
+
+
+def _flipped_calls(files: list[pathlib.Path]) -> "tuple[list[tuple[str, object]], dict[str, int]]":
+    """Every zero-argument function of the flipped modules whose annotation names a built thing (``_BUILT``) and whose name is not a capture, plus the calls of :func:`_argument_calls`; with the count of calls per module."""
+    import ast
+    import importlib
+
+    calls: list[tuple[str, object]] = []
+    per_module: dict[str, int] = {}
+    argument_calls = _argument_calls()
+    for path in files:
+        rel = path.relative_to(_repo_root()).as_posix()
+        module = importlib.import_module(rel[:-3].replace("/", "."))
+        per_module[rel] = 0
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if not isinstance(node, ast.FunctionDef) or node.name.startswith(_NOT_CALLED) or node.returns is None:
+                continue
+            a = node.args
+            if len(a.args) - len(a.defaults) or any(d is None for d in a.kw_defaults) or not any(tok in ast.unparse(node.returns) for tok in _BUILT):
+                continue
+            calls.append((f"{rel}::{node.name}", getattr(module, node.name)))
+            per_module[rel] += 1
+        for name, args, *kwargs in argument_calls.get(rel, ()):
+            calls.append((f"{rel}::{name}", lambda f=getattr(module, name), args=args, kw=(kwargs or [{}])[0]: f(*args, **kw)))
+            per_module[rel] += 1
+    return calls, per_module
+
+
+def _argument_calls() -> "dict[str, list[tuple]]":
+    """The helpers that take arguments, with the arguments of one call each (a mesh builder with a required argument is not reached by a call of no arguments)."""
+    import numpy as np
+
     from orpheus.geometry.coord import CoordSystem
-    from orpheus.geometry.domain import Domain
-    from orpheus.mesh.mesher import Mesher
-    from orpheus.mesh.partition import CellsByCount
-    from tests.gates.transport import _functional_helpers as functional
-    from tests.gates.transport import _hollow_inner_helpers as hollow
-    from tests.gates.transport import _phase_space_cases as phase
+    from tests.gates.transport._carry_cases import BODIES
+    from tests.gates.transport._materials import placeholder_materials
 
-    flipped: dict[str, object] = {f"_phase_space_cases.{name}": build for name, build in phase.GEOMETRIES.items()}
-    flipped["_phase_space_cases.cart2d_two_region_mesh"] = phase.cart2d_two_region_mesh
-    flipped["_functional_helpers.cartesian_2d_mesh"] = functional.cartesian_2d_mesh
-    for coord in (CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL):
-        flipped[f"_hollow_inner_helpers._hollow_mesh[{coord.name}]"] = lambda coord=coord: hollow._hollow_mesh(coord)
-    if len(flipped) < 10:
-        pytest.fail(f"the population is {len(flipped)} helpers: {sorted(flipped)}")
-    bad = _not_structured(flipped)
-    if bad:
-        pytest.fail(f"flipped helpers that return the old class: {bad}")
-    reverted = {"reverted": lambda: Mesher(Domain.slab((0.0, 1.0), (0,), left=0, right=0)).partition(CellsByCount.uniform_width(2)).mesh}
-    if len(_not_structured(reverted)) != 1:
-        pytest.fail("the reader missed a builder reverted to the old class")
+    cells_by_mat = {0: (np.array([0, 1]), np.array([0, 0]))}
+    return {
+        "tests/gates/transport/_hollow_inner_helpers.py": [("_hollow_mesh", (CoordSystem.CYLINDRICAL,)), ("_hollow_mesh", (CoordSystem.SPHERICAL,))],
+        "tests/gates/transport/_phase_space_cases.py": [("two_region_mesh", (CoordSystem.CARTESIAN, np.linspace(0.0, 1.0, 6), (0, 0)))],
+        "tests/gates/sn/verification/analytical/_aba_reference.py": [("aba_uniform_width_mesh", (CoordSystem.SPHERICAL, 4))],
+        "tests/gates/sn/verification/analytical/_case_slab_reference.py": [("case_slab_mesh", (2,))],
+        "tests/gates/cross_method/_true_ends_acceptance_cases.py": [("_diffusion_mesh", ("CARTESIAN",))],
+        "tests/gates/cross_method/w1/_fixtures.py": [("sn_problem", (kind, 2)) for kind in ("slab", "box", "sphere", "cylinder")] + [("diffusion_problem", (2,))],
+        "tests/gates/sn/operators/_full_space_states.py": [("mesh_slab", ("vacuum",))],
+        "tests/gates/sn/architecture/_sn_consumers_helpers.py": [("mesh_of", (next(iter(BODIES)),), {"left": 0, "right": 0, "outer": 0})],
+        "tests/gates/sn/_singular_loss_box.py": [("box_mesh", ((3, 2), ((0, 0), (0, 0))))],
+        "tests/gates/transport/_carrier_helpers.py": [("unit_cell_carrier", (placeholder_materials(),))],
+        "tests/gates/transport/_materials.py": [("material_xs_from_raw", (), {"sig_s": {0: [np.eye(1)]}, "cells_by_mat": cells_by_mat, "ng": 1, "nx": 2})],
+    }
+
+
+def test_the_flipped_helpers_build_no_old_class_when_called(monkeypatch):
+    """R98, R102, the runtime leg: every flipped helper module (computed, see :func:`_flipped_helper_files`) is called (the zero-argument builders by annotation, the others by ``_argument_calls``) with ``Mesh1D`` and ``Mesh2D`` recording their caller; no construction has a flipped
+    helper as its caller, whatever the helper's spelling. A module no call reaches is named in ``_STATIC_ONLY`` with its reason and is read by the static leg only. PLANTED CONTROL: a module written to disk that builds the old class through an alias in a zero-argument function is read red by the same reader."""
+    import importlib.util
+    import sys
+
+    files = _flipped_helper_files(_repo_root() / "tests")
+    calls, per_module = _flipped_calls(files)
+    unreached = sorted(m for m, n in per_module.items() if n == 0)
+    if unreached != sorted(_STATIC_ONLY):
+        pytest.fail(f"the flipped helper modules no call reaches are the {len(_STATIC_ONLY)} named in _STATIC_ONLY (a module that gains a call leaves it); unreached: {unreached}")
+    if len(files) < 18 or len(calls) < 25:
+        pytest.fail(f"the population is {len(files)} flipped helper modules and {len(calls)} calls")
+    built = _constructions_by(calls, {p.resolve().as_posix() for p in files})
+    if built:
+        pytest.fail(f"flipped helpers that build the old class when called: {built}")
+    # the planted control: a helper module in a scratch directory
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as scratch:
+        planted = pathlib.Path(scratch) / "planted_helper.py"
+        planted.write_text(
+            "from orpheus.geometry.domain import Domain\nfrom orpheus.mesh.mesher import Mesher as M\nfrom orpheus.mesh.partition import CellsByCount\n\n"
+            "def slab_mesh():\n    return M(Domain.slab((0.0, 1.0), (0,), left=0, right=0)).partition(CellsByCount.uniform_width(2)).mesh\n", encoding="utf-8")
+        spec = importlib.util.spec_from_file_location("planted_helper", planted)
+        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        sys.modules["planted_helper"] = module
+        try:
+            spec.loader.exec_module(module)  # type: ignore[union-attr]
+            hit = _constructions_by([("planted", module.slab_mesh)], {planted.resolve().as_posix()})
+            miss = _constructions_by([("planted", module.slab_mesh)], {"/nowhere.py"})
+        finally:
+            del sys.modules["planted_helper"]
+    if len(hit) != 1 or miss:
+        pytest.fail(f"the runtime reader missed a planted helper (hit {hit}) or flagged a helper that is not of the population (miss {miss})")
 
 
 # ------------------------------------------------------------ scope boundaries
