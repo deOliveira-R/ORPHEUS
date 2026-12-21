@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24383**
+Total tests collected: **24495**
 
 V&V level distribution
 ----------------------
@@ -18,11 +18,11 @@ V&V level distribution
    :header: Level, Count, Share
    :widths: 15, 10, 10
 
-   L0, 2373, 9.7%
-   L1, 3040, 12.5%
+   L0, 2465, 10.1%
+   L1, 3040, 12.4%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18386, 75.4%
+   foundation, 18406, 75.1%
    unmarked, 499, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23805
+   explicit, 23917
    class-name, 46
    func-name, 0
    case, 33
@@ -589,6 +589,7 @@ Module × level grid
    numerics/test_moment_layout_retired, 0, 0, 0, 0, 7, 0
    numerics/test_near_kernel, 12, 0, 0, 0, 0, 0
    numerics/test_observable, 0, 0, 0, 0, 50, 0
+   numerics/test_one_adjoint, 0, 0, 0, 0, 17, 0
    numerics/test_operator, 0, 0, 0, 0, 59, 0
    numerics/test_operator_capability_predicates, 0, 0, 0, 0, 27, 0
    numerics/test_ordinate_pairing, 0, 6, 0, 0, 19, 0
@@ -612,6 +613,7 @@ Module × level grid
    numerics/test_rules_circle, 0, 93, 0, 0, 57, 0
    numerics/test_rules_product, 0, 3, 0, 0, 45, 0
    numerics/test_rules_sphere, 0, 7, 0, 0, 67, 0
+   numerics/test_shortcut_prediction, 92, 0, 0, 0, 0, 0
    numerics/test_slab_orbit_space, 0, 0, 0, 0, 17, 0
    numerics/test_space, 0, 0, 0, 0, 11, 0
    numerics/test_space_algebra, 0, 0, 0, 0, 18, 0
@@ -815,7 +817,7 @@ Module × level grid
    test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
-   test_layer_imports, 0, 0, 0, 0, 590, 0
+   test_layer_imports, 0, 0, 0, 0, 591, 0
    test_memo_old_path, 0, 0, 0, 0, 8, 0
    test_one_real_parser_census, 0, 0, 0, 0, 4, 0
    test_pending_ports, 5, 0, 0, 0, 0, 0
@@ -847,6 +849,7 @@ Module × level grid
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
+   tools/test_one_adjoint_census, 0, 0, 0, 0, 2, 0
    tools/test_operator_ends, 0, 0, 0, 0, 102, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
    tools/test_w2_donewhen, 0, 0, 0, 0, 24, 0
@@ -1090,6 +1093,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``scalar-flux-integral``, 48
    ``pn-scatter``, 47
    ``geometry-directions-at``, 46
+   ``g-adjoint-definition``, 45
    ``azimuthal-angles``, 44
    ``spaces-pairing-value``, 44
    ``geometry-line-domain``, 41
@@ -1168,6 +1172,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``energy-condensation-rate-preservation``, 17
    ``fission-weight``, 17
    ``geometry-measure-on-lines``, 17
+   ``inverse-as-operator``, 17
    ``keff-cycle``, 17
    ``roulette-conservation``, 17
    ``roulette-prob``, 17
@@ -1247,7 +1252,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``diffusion-transcendental``, 7
    ``diffusion-trigonometric-branch``, 7
    ``gauss-legendre-visibility-cone``, 7
-   ``inverse-as-operator``, 7
    ``peierls-greens-annulus-through-rank2``, 7
    ``peierls-greens-cylinder-T``, 7
    ``peierls-greens-hollow-sph-through-rank2``, 7
@@ -1268,6 +1272,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``singular-eigenfunction-eq54``, 6
    ``sn-space-angle-separability``, 6
    ``characteristic-one-group-bound``, 5
+   ``combination-inverse``, 5
    ``combination-scalar-laws``, 5
    ``cp-outer-integral-antiderivative``, 5
    ``en-kernel-special-values``, 5
@@ -1279,12 +1284,12 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``sn-direct-seed-augmented-composite``, 5
    ``sn-dsa-sweep-inverse-identity``, 5
    ``sn-mms-nonvacuum-psi``, 5
+   ``spaces-collapse-adjoint-is-pullback``, 5
    ``spaces-contraction-one-body``, 5
    ``spaces-pairing-sites-contraction``, 5
    ``streaming-equilibrium``, 5
    ``xs-interp``, 5
    ``bc-single-delivery``, 4
-   ``combination-inverse``, 4
    ``combination-normal-form``, 4
    ``dd-slab-scalar``, 4
    ``en-kernel-integral``, 4
@@ -1344,6 +1349,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``cp-second-difference-operator``, 2
    ``diffusion-mms``, 2
    ``fredholm-deflated-loss``, 2
+   ``green-split-inverse``, 2
    ``harmonic-moment-projection``, 2
    ``hebert-3-432-source``, 2
    ``inflow-mask-discrete``, 2
@@ -1402,7 +1408,6 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``gendf-mf6-yield``, 1
    ``geometry-cauchy-mean-chord``, 1
    ``geometry-radial-coordinate``, 1
-   ``green-split-inverse``, 1
    ``harmonic-discrete-orthogonality``, 1
    ``hebert-3-323``, 1
    ``ld-cartesian-2d-bilinear-coeffs``, 1
@@ -1410,6 +1415,7 @@ Every Sphinx ``.. math:: :label:`` block declared under ``docs/theory/**/*.rst``
    ``ld-ubld-pure-z-collision``, 1
    ``majorant``, 1
    ``manifold-s2-mod-so2``, 1
+   ``matrix-inverse-materialise``, 1
    ``mc-lethargy-width-sign``, 1
    ``mg-inscatter-source``, 1
    ``moment-projection-transpose-T``, 1
