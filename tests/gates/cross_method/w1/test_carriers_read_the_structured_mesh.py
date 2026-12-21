@@ -97,6 +97,8 @@ def _reads_of_the_given_mesh(tree: ast.AST) -> int:
             if isinstance(call.func, ast.Name) and call.func.id == "structured_of":
                 handed |= {id(a) for a in call.args}
         loads = [n for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr in ("mesh", "_given_mesh") and isinstance(n.ctx, ast.Load)]
+        loads += [n for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "getattr" and len(n.args) >= 2   # ``getattr(o, "mesh")``
+                  and isinstance(n.args[1], ast.Constant) and n.args[1].value in ("mesh", "_given_mesh")]
         locals_: set[str] = {a.arg for a in fn.args.args + fn.args.kwonlyargs if a.arg == "given"}  # a parameter ``given`` IS the object given
         for store in (n for n in ast.walk(fn) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "_given_mesh" for t in n.targets)):
             handed |= {id(a) for a in ast.walk(store.value)}  # the one slot that holds it
@@ -117,11 +119,14 @@ _PLANTED = {
     "given mesh": "class A:\n    def f(self, other):\n        return other._given_mesh.volumes\n",
     "given mesh through a local": "class A:\n    def f(self, other):\n        g = other.mesh\n        return g.volumes\n",
     "given mesh as a parameter": "class A:\n    def f(self, given):\n        return slab_streaming(given, 4)\n",
+    "given mesh through getattr": "class A:\n    def f(self, other):\n        return getattr(other, 'mesh').volumes\n",
+    "given mesh through getattr and a local": "class A:\n    def f(self, other):\n        g = getattr(other, '_given_mesh', None)\n        return g.volumes\n",
 }
 
 
 @pytest.mark.parametrize(("scan", "kind"), [(_isinstance_on_old_mesh, "isinstance"), (_union_over_old_mesh, "union"), (_union_over_old_mesh, "union-string"),
-                                            (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh"), (_reads_of_the_given_mesh, "given mesh through a local"), (_reads_of_the_given_mesh, "given mesh as a parameter")])
+                                            (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh"), (_reads_of_the_given_mesh, "given mesh through a local"), (_reads_of_the_given_mesh, "given mesh as a parameter"),
+                                            (_reads_of_the_given_mesh, "given mesh through getattr"), (_reads_of_the_given_mesh, "given mesh through getattr and a local")])
 def test_each_scanner_finds_a_planted_violation(scan, kind: str) -> None:
     """The positive control of the four scans below: a known violation of each kind is counted once."""
     assert scan(ast.parse(_PLANTED[kind])) == 1
@@ -378,42 +383,65 @@ def _layered_sphere():
     return Mesher(domain).partition(tuple(CellsByCount.uniform_width(n) for n in (2, 4, 2))).mesh
 
 
-def _solved_both_ways():
+_FROZEN = pathlib.Path(__file__).with_name("both_ways_base_frozen.json")
+
+
+def _four_region_readings(structured: bool) -> dict[str, float]:
+    """The reading the frozen file holds: a slab and a sphere of four regions on materials (5, 7, 7, 5) (regions 1 and 2 adjacent, one material), solved posed as the
+    ``Mesh1D`` or as its upgrade, and the five regionwise weights and keff read. The same fixture ``both_ways_capture.py`` of the oracle ran on the base tree."""
     import warnings
 
     from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import MirrorDeck
+    from orpheus.geometry.face import Face
     from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.structured import Mesh1D
+    from orpheus.numerics.mesh_free_function import RegionwiseConstant
+    from orpheus.numerics.observable import FluxIntegral
     from orpheus.numerics.quadrature import Quadrature
-    from orpheus.sn import solve_sn
+    from orpheus.sn import solver
     from orpheus.transport.boundary_conditions import WallCondition
 
-    old = _layered_sphere()
-    mixtures = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    out = []
-    for given in (old, structured_of(old)):
+    out: dict[str, float] = {}
+    for coord in (CoordSystem.CARTESIAN, CoordSystem.SPHERICAL):
+        edges = np.array([0.0, 0.3, 0.7, 1.2, 1.5, 2.1, 2.6, 3.0])
+        roles = {Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck()} if coord is CoordSystem.CARTESIAN else {Face(0, +1): 0}
+        volumes = np.diff(edges) if coord is CoordSystem.CARTESIAN else 4.0 * np.pi / 3.0 * np.diff(edges**3)
+        old = Mesh1D(coord=coord, edges=edges, volumes=volumes, region_ids=np.array([0, 1, 1, 2, 3, 3, 3]), region_materials=(5, 7, 7, 5), face_roles=roles)
+        weights = {"distinct": np.array([[1.0, 0.5], [3.0, 2.0], [7.0, 11.0], [13.0, 17.0]])}
+        for k in range(4):
+            table = np.zeros((4, 2))
+            table[k, 1] = 1.0
+            weights[f"region{k}"] = table
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            out.append(solve_sn(mixtures, given, Quadrature.gauss_legendre(n_ordinates=4), keff_tol=1e-10, flux_tol=1e-9, max_inner=200, inner_tol=1e-11,
-                                boundary_conditions={0: WallCondition.specular(1.0)}))
+            sol = solver.solve_sn({5: get_mixture("A", "2g"), 7: get_mixture("B", "2g")}, structured_of(old) if structured else old, Quadrature.gauss_legendre(n_ordinates=8),
+                                  keff_tol=1e-12, flux_tol=1e-11, max_inner=400, inner_tol=1e-12,
+                                  **({} if coord is CoordSystem.CARTESIAN else {"boundary_conditions": {0: WallCondition.vacuum()}}))
+        for name, table in weights.items():
+            out[f"{coord.name}/{name}"] = float(sol.read(FluxIntegral(RegionwiseConstant(table))).value)
+        out[f"{coord.name}/keff"] = float(sol.outcome.keff)
     return out
 
 
-def test_r57_one_layered_problem_reads_the_same_regionwise_integral_given_the_old_mesh_and_its_upgrade() -> None:
-    """``Solution.read`` reads the structured mesh the problem holds: the A|B|A sphere posed as its ``Mesh1D`` and as the upgrade reads each regionwise integral and
-    each symbolic integral bit for bit (the region labels are run numbers, so the door numbers them as the old mesh did), and the regions are told apart."""
-    from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
-    from orpheus.numerics.observable import FluxIntegral
+@pytest.mark.parametrize("structured", [False, True], ids=["the Mesh1D", "its upgrade"])
+def test_r65_the_regionwise_integrals_read_the_values_the_base_tree_read_off_the_mesh1d(structured: bool) -> None:
+    """The both-ways row of R57, against a FROZEN reading. ``both_ways_base_frozen.json`` holds the 12 values (a slab and a sphere, four regions on materials
+    (5, 7, 7, 5), five regionwise weights and keff) read on the base tree ``b56eb1c6f`` off the ``Mesh1D``; the tip reads them posed as the ``Mesh1D`` and as its upgrade.
+    The tolerance is a relative 1e-8 because the file is a record taken on one platform (the solves end at a 1e-12 tolerance, so another BLAS may move the last digits);
+    the same capture agreed with the base bit for bit on the platform that took it (``oracle/diff_oracle.py``). A region read as another region, or two regions merged,
+    moves a value by a factor of order one, and the four regions read four distinct values."""
+    import json
 
-    old, new = _solved_both_ways()
-    reads = []
-    for k in range(3):
-        table = np.zeros((3, 2))
-        table[k, 0] = 1.0
-        reads.append(FluxIntegral(RegionwiseConstant(table)))
-    reads.append(FluxIntegral(Symbolic.of(1, 0)))
-    values = [(old.read(r).value, new.read(r).value) for r in reads]
-    assert all(a == b for a, b in values), values
-    assert len({a for a, _ in values[:3]}) == 3, "the three regions read as fewer than three"
+    frozen = json.loads(_FROZEN.read_text())
+    got = _four_region_readings(structured)
+    assert set(got) == {k.replace("/Mesh1D/", "/") for k in frozen}, sorted(got)
+    for key, value in got.items():
+        base = float.fromhex(frozen[key.replace("/", "/Mesh1D/", 1)])
+        assert value == pytest.approx(base, rel=1e-8, abs=0.0), (key, value, base)
+    for coord in ("CARTESIAN", "SPHERICAL"):
+        assert len({got[f"{coord}/region{k}"] for k in range(4)}) == 4, f"the four regions of the {coord} problem read as fewer than four"
 
 
 def test_r57_the_two_and_three_axis_reads_are_refused_by_the_problems_dimension() -> None:
@@ -556,3 +584,24 @@ def test_no_carrier_code_reads_the_axes_derived_from_its_mesh() -> None:
     assert _axes_reads(ast.parse("class A:\n    def f(self, other):\n        return other.axes\n")) == 1
     modules = (*CARRIER_MODULES, "sn/solution.py", "sn/solver.py", "sn/coupled_system.py", "diffusion/operators.py")  # ``_bases.py`` reads ``space.axes``, a homonym
     assert {m: _axes_reads(_tree(m)) for m in modules} == dict.fromkeys(modules, 0)
+
+
+@pytest.mark.parametrize("coord_name", ["CARTESIAN", "SPHERICAL", "CYLINDRICAL"])
+def test_r66_the_derived_areas_of_the_structured_mesh_equal_the_areas_of_the_old_mesh_bit_for_bit(coord_name: str) -> None:
+    """R66: the door seeds the areas of an old ``Mesh1D`` into its upgrade, so on that path the body of ``StructuredMesh.areas`` never runs and a comparison of the
+    seeded array with the old one compares an object with itself. This row runs the DERIVED body (the function of the cached property, on the upgrade, ignoring the seed)
+    and compares it with ``Mesh1D.areas``, bitwise, on a non-uniform mesh (three regions of 3, 5 and 2 cells) of each coordinate system."""
+    from orpheus.geometry import CoordSystem, Domain
+    from orpheus.geometry.face import Face
+    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.structured import StructuredMesh
+
+    coord = CoordSystem[coord_name]
+    roles = {Face(0, 1): 0, **({Face(0, -1): 0} if coord is CoordSystem.CARTESIAN else {})}
+    domain = Domain.from_thicknesses(coord=coord, thicknesses=(0.37, 1.1, 0.53), mat_ids=(0, 1, 0), roles=roles)
+    old = Mesher(domain).partition(tuple(CellsByCount.uniform_width(n) for n in (3, 5, 2))).mesh
+    upgrade = structured_of(old)
+    assert upgrade.__dict__["areas"] is old.areas, "the door no longer seeds the areas: this row's premise (and the one-array identity of R59) has moved"
+    derived = np.asarray(StructuredMesh.areas.func(upgrade))
+    assert derived.shape == old.areas.shape and derived.tobytes() == np.asarray(old.areas).tobytes()

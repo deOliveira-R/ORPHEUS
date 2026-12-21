@@ -1,0 +1,14 @@
+{
+ "CARTESIAN/Mesh1D/distinct": "0x1.ec8eaf8d5cb68p+6",
+ "CARTESIAN/Mesh1D/keff": "0x1.608675cf3d23ap+0",
+ "CARTESIAN/Mesh1D/region0": "0x1.a65e2a652b8d2p-1",
+ "CARTESIAN/Mesh1D/region1": "0x1.46ae9ca37e314p+1",
+ "CARTESIAN/Mesh1D/region2": "0x1.a2a799a6d0d1ep-1",
+ "CARTESIAN/Mesh1D/region3": "0x1.e1581e98ba124p+1",
+ "SPHERICAL/Mesh1D/distinct": "0x1.c14b63c41330ap+7",
+ "SPHERICAL/Mesh1D/keff": "0x1.51400a4f6a7c9p-3",
+ "SPHERICAL/Mesh1D/region0": "0x1.51c5d5ea2de77p-7",
+ "SPHERICAL/Mesh1D/region1": "0x1.3442733f988e5p-1",
+ "SPHERICAL/Mesh1D/region2": "0x1.f0d48df07818dp-2",
+ "SPHERICAL/Mesh1D/region3": "0x1.c67a669bdc915p+1"
+}
