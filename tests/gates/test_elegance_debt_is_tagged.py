@@ -230,6 +230,83 @@ def test_the_harness_ledger_flags_a_planted_tag_without_its_retirement(tmp_path)
         pytest.fail(f"the harness walk missed a planted violation: harness no issue {bool(no_issue)}, harness no change {bool(no_change)}, helper no issue {bool(helper_no_issue)}, helper no change {bool(helper_no_change)}")
 
 
+def _old_class_builders(tests_root: pathlib.Path) -> dict[str, list[str]]:
+    """The helper modules of ``tests_root`` that call ``Mesher``, ``Mesh1D`` or ``Mesh2D`` (an AST read of the calls, not of the prose) and carry no ``door-builders`` tag, with the classes they call; the two capture scripts are named apart."""
+    import ast
+
+    found: dict[str, list[str]] = {}
+    for path in _helper_files(tests_root):
+        rel = path.relative_to(tests_root.parent).as_posix()
+        text = path.read_text(encoding="utf-8")
+        if "ELEGANCE-DEBT[door-builders]" in text or rel in _PRE_FLIP_CAPTURE_SCRIPTS:
+            continue
+        called = sorted({n.func.id if isinstance(n.func, ast.Name) else n.func.attr for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call) and isinstance(n.func, (ast.Name, ast.Attribute)) and (n.func.id if isinstance(n.func, ast.Name) else n.func.attr) in _OLD_CLASSES})
+        if called:
+            found[rel] = called
+    return found
+
+
+def test_a_helper_that_builds_the_old_mesh_class_carries_the_debt(tmp_path):
+    """R98: a helper that flipped returns a ``StructuredMesh`` and one that did not says so. No untagged helper of ``tests/_harness`` or ``tests/gates/**`` calls ``Mesher``, ``Mesh1D`` or ``Mesh2D``. PLANTED CONTROL: a copy of the helper population
+    in which one helper is reverted to ``Mesher(..).partition(..).mesh`` is read red; the same helper with the tag is clean; a capture script that is not named apart is read red."""
+    found = _old_class_builders(_repo_root() / "tests")
+    if found:
+        pytest.fail(f"helpers that build the old mesh class and carry no ELEGANCE-DEBT[door-builders]: {found}")
+    copy = tmp_path / "tests"
+    (copy / "_harness").mkdir(parents=True)
+    (copy / "gates" / "transport").mkdir(parents=True)
+    helper = copy / "gates" / "transport" / "_planted_helper.py"
+    helper.write_text("def carried_mesh(geometry, rule):\n    return Mesher(geometry).partition(rule).mesh\n", encoding="utf-8")
+    if _old_class_builders(copy) != {"tests/gates/transport/_planted_helper.py": ["Mesher"]}:
+        pytest.fail(f"the reader missed a helper reverted to the old class: {_old_class_builders(copy)}")
+    helper.write_text("# ELEGANCE-DEBT[door-builders] #646: waits; retires when x.\n" + helper.read_text(encoding="utf-8"), encoding="utf-8")
+    if _old_class_builders(copy):
+        pytest.fail("the reader flagged a tagged helper")
+    script = copy / "gates" / "transport" / "capture_other.py"
+    script.write_text("m = Mesh2D(1)\n", encoding="utf-8")
+    if _old_class_builders(copy) != {"tests/gates/transport/capture_other.py": ["Mesh2D"]}:
+        pytest.fail(f"the reader missed a capture script that is not named apart: {_old_class_builders(copy)}")
+
+
+def _not_structured(builders: dict[str, "object"]) -> list[str]:
+    """The names of ``builders`` (zero-argument callables returning a mesh, or a carrier whose ``.mesh`` is one) whose mesh is not a :class:`~orpheus.mesh.structured.StructuredMesh`."""
+    from orpheus.mesh.structured import StructuredMesh
+
+    bad = []
+    for name, build in builders.items():
+        built = build()  # type: ignore[operator]
+        mesh = built if not hasattr(built, "mesh") else built.mesh
+        if not isinstance(mesh, StructuredMesh):
+            bad.append(f"{name}: {type(mesh).__name__}")
+    return bad
+
+
+def test_the_flipped_helpers_return_the_structured_mesh():
+    """R98, the dynamic leg: one call of each flipped helper that takes no argument (the geometry table of the phase-space cases, its two-region 2-D mesh, the functional helpers' rectangle, the hollow bodies) returns a ``StructuredMesh``. PLANTED CONTROL: the same reader
+    reads a builder reverted to the old class (``Mesher(..).partition(..).mesh``) red, and a ``MaterialMesh`` of one green."""
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.domain import Domain
+    from orpheus.mesh.mesher import Mesher
+    from orpheus.mesh.partition import CellsByCount
+    from tests.gates.transport import _functional_helpers as functional
+    from tests.gates.transport import _hollow_inner_helpers as hollow
+    from tests.gates.transport import _phase_space_cases as phase
+
+    flipped: dict[str, object] = {f"_phase_space_cases.{name}": build for name, build in phase.GEOMETRIES.items()}
+    flipped["_phase_space_cases.cart2d_two_region_mesh"] = phase.cart2d_two_region_mesh
+    flipped["_functional_helpers.cartesian_2d_mesh"] = functional.cartesian_2d_mesh
+    for coord in (CoordSystem.CYLINDRICAL, CoordSystem.SPHERICAL):
+        flipped[f"_hollow_inner_helpers._hollow_mesh[{coord.name}]"] = lambda coord=coord: hollow._hollow_mesh(coord)
+    if len(flipped) < 10:
+        pytest.fail(f"the population is {len(flipped)} helpers: {sorted(flipped)}")
+    bad = _not_structured(flipped)
+    if bad:
+        pytest.fail(f"flipped helpers that return the old class: {bad}")
+    reverted = {"reverted": lambda: Mesher(Domain.slab((0.0, 1.0), (0,), left=0, right=0)).partition(CellsByCount.uniform_width(2)).mesh}
+    if len(_not_structured(reverted)) != 1:
+        pytest.fail("the reader missed a builder reverted to the old class")
+
+
 # ------------------------------------------------------------ scope boundaries
 
 #: A guard at the declared edge of machinery a user ruling chose not to build
