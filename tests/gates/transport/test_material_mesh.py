@@ -74,8 +74,10 @@ def test_material_mesh_holds_mesh_and_materials():
     assert mm.ng == 2
     assert mm.ndim == 1
     assert mm.spatial_shape == (5,)
-    np.testing.assert_array_equal(mm.mat_map, mesh.cell_materials)
-    np.testing.assert_array_equal(mm.volumes, mesh.volumes)
+    # Hand-given from the builder's own arguments (R99): the slab (0, 2, 4, 5) of materials (0, 1, 0) cut in 2, 2 and 1 equal cells has the five unit cells
+    # of materials 0, 0, 1, 1, 0; the carrier answers the table and the volumes, not the mesh it was handed (a read of the mesh against itself is a tautology).
+    np.testing.assert_array_equal(mm.mat_map, np.array([0, 0, 1, 1, 0]))
+    np.testing.assert_array_equal(mm.volumes, np.ones(5))
 
 
 def test_material_mesh_volume_measure_matches_mesh():
