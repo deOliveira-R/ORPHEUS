@@ -587,4 +587,23 @@ def test_g2z_a_tensor_product_and_a_fused_atom_of_unplaced_identities_are_refuse
     atom = Atom(I + I)
     _require(unplaced(atom), "a fused atom over I + I awaits its ends through its expansion")
     _refused(lambda: atom + A)
-    _require((atom + _carrier(4, 4, V, V, 1)).domain is V, "control: beside an endomorphism the atom builds")
+    B = _carrier(4, 4, V, V, 1)
+    _refused(lambda: atom + B)  # SQ52: the placement inside an atom is not built, so even beside an endomorphism the atom is refused
+    _refused(lambda: tensor + B)
+
+
+@pytest.mark.l0
+def test_g2z_an_unplaced_zero_inside_a_tensor_product_or_a_fused_atom_is_refused_beside_a_placed_operand() -> None:
+    _, A, I, Z = _fixtures()
+    _refused(lambda: TensorProductOperator((Z, Z)) + A)
+    _refused(lambda: Atom(Z) + A)
+    _refused(lambda: Atom(Z @ I) + A)
+    _require((Atom(Z) + Atom(Z)).domain is None, "control: with no end determined nothing is refused")
+
+
+@pytest.mark.l0
+def test_g2z_the_inverse_node_of_the_parts_definition_has_a_witness() -> None:
+    _, A, I, _ = _fixtures()
+    inverse = op_mod.InverseOperator(2.0 * I)
+    _require(isinstance(inverse, op_mod.InverseOperator) and unplaced(inverse), "premise: the wrapper stands over an unplaced scalar identity")
+    _refused(lambda: inverse + A)

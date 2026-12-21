@@ -2714,13 +2714,13 @@ def _placed(
     on :math:`(D, C)` is the dual of the word placed on
     :math:`(C^{*}, D^{*})`, and the adjoint and the inverse the same with the
     swapped pair and the spaces themselves. A word made of identities alone
-    maps a space to itself, so it is refused on two unequal spaces, here and
-    nowhere else.
+    maps a space to itself, so it is refused on two unequal spaces: by the
+    predicate of this function for a word, by ``admits`` for a leaf.
 
     SCOPE-BOUNDARY[guard] machinery: the ends of a tensor product and of a fused atom's
-    expansion. ruling: SQ44, the orchestrator, 2026-12-20. revisit: when W2b gives the tensor
-    product its ends. A word that holds one keeps its unplaced canonical maps inside it, as
-    before the canonical maps existed.
+    expansion. ruling: SQ44 and SQ52, the orchestrator, 2026-12-20. revisit: when W2b gives the
+    tensor product its ends. A tensor product or a fused atom that awaits its ends is refused
+    beside an operand that determines an end; one that holds a placed part keeps it as it is.
     """
     if isinstance(word, CanonicalMap):
         ends = None if word._placement is not None else word._determined_on(domain, codomain)
@@ -2743,6 +2743,11 @@ def _placed(
         swapped = _placed(cast("LinearOperator", word.inner), codomain, domain)
         return swapped.adjoint() if isinstance(word, AdjointOperator) else cast("Any", swapped).inverse()
     if isinstance(word, (FusedAtom, TensorProductOperator)):
+        if unplaced(word) and (domain is not None or codomain is not None):
+            raise IncompatibleOperatorComposition(
+                f"{type(word).__name__} awaits its ends and cannot be placed on the pair domain {domain!r}, "
+                f"codomain {codomain!r}: placing inside a tensor product or a fused atom is not built (W2b)."
+            )
         return word
     raise TypeError(f"_placed: no placement law for {type(word).__name__}; the node set of _parts names it.")
 

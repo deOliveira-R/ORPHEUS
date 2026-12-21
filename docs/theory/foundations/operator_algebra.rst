@@ -11111,8 +11111,8 @@ holds both states.
 A sum or a product REPLACES an unplaced canonical map by its component on the spaces its neighbours already hold; no space is built
 for it. The identity is placed as soon as one space is determined and the zero when both are; with less it stays unplaced, and that state
 folds through sums, products, scalars, the dual, the adjoint and the inverse, so no wrapper lets an identity through where it does not
-fit: the fused atom is read through its expansion, and the tensor product through its factors (an unplaced factor makes it unplaced and
-refused beside a non-endomorphism; placing inside a tensor product is W2b's). Because :math:`\mathrm{id}_V` maps :math:`V` to itself, :math:`I + A` for :math:`A : V \to W` with :math:`V \ne W`, and
+fit: the fused atom is read through its expansion, and the tensor product through its factors: one that awaits its ends (every factor an
+unplaced canonical map) is refused beside an operand that fixes an end, since placing inside a tensor product or a fused atom is W2b's. Because :math:`\mathrm{id}_V` maps :math:`V` to itself, :math:`I + A` for :math:`A : V \to W` with :math:`V \ne W`, and
 :math:`A_b + I` for :math:`A_b : V \to V^{*}`, are refused with
 :class:`~orpheus.numerics.operator.IncompatibleOperatorComposition`, by the one law of placement, which refuses a word of identities
 alone on two unequal spaces wherever it is met. Placement is total: a word that holds a placed leaf beside an unplaced one is placed
