@@ -780,9 +780,9 @@ def test_g3u_a_label_identification_parses_its_labels() -> None:
         made = LabelIdentification(spelled)
         assert made == ref and hash(made) == hash(ref) and isinstance(made.on, frozenset)
     if __debug__:  # the two misuse checks of the parse are under ``if __debug__:`` (SQ60.6)
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="label set is empty"):
             LabelIdentification(frozenset())
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="label set is empty"):
             LabelIdentification([])
         with pytest.raises(TypeError):
             LabelIdentification("ab")
