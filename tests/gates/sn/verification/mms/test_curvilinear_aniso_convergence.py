@@ -143,7 +143,7 @@ def test_cyl_aniso_floor_scales_with_quadrature():
             max_inner=500, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # (ng=1, nx)
-        phi_ref = case.phi_exact(mesh.centers)
+        phi_ref = case.phi_exact(mesh.centres_along(0))
         errors[n_phi] = volume_weighted_l2(phi_num, phi_ref, mesh.volumes)
 
     print(f"cyl_aniso floor nx={nx}: n_phi8={errors[8]:.3e} "
@@ -176,7 +176,7 @@ def test_sn_spherical_angular_convergence_at_fixed_mesh():
             max_inner=500, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # (ng=1, nx, ny=1)
-        phi_ref = case.phi_exact(mesh.centers)
+        phi_ref = case.phi_exact(mesh.centres_along(0))
         errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.volumes))
 
     print(f"angular convergence errors: {errors}")
@@ -233,7 +233,7 @@ def test_sn_spherical_aniso_mms_converges_second_order():
             max_inner=500, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # (ng=1, nx)
-        phi_ref = case.phi_exact(mesh.centers)
+        phi_ref = case.phi_exact(mesh.centres_along(0))
         errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.volumes))
 
     errors = np.asarray(errors)
@@ -294,7 +294,7 @@ def test_sn_cylindrical_aniso_mms_converges_second_order():
             max_inner=500, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # (ng=1, nx)
-        phi_ref = case.phi_exact(mesh.centers)
+        phi_ref = case.phi_exact(mesh.centres_along(0))
         errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.volumes))
 
     errors = np.asarray(errors)

@@ -95,7 +95,7 @@ def test_sn_spherical_mms_converges_second_order():
             max_inner=500, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # PR-INDEX-5: g=0 radial slice
-        phi_ref = case.phi_exact(mesh.centers)
+        phi_ref = case.phi_exact(mesh.centres_along(0))
         errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.volumes))
 
     errors = np.asarray(errors)
@@ -143,7 +143,7 @@ def test_sn_cylindrical_mms_converges_second_order():
             max_inner=500, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # PR-INDEX-5: g=0 radial slice
-        phi_ref = case.phi_exact(mesh.centers)
+        phi_ref = case.phi_exact(mesh.centres_along(0))
         errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.volumes))
 
     errors = np.asarray(errors)

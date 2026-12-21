@@ -51,9 +51,9 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.continuous.mms.sn import _make_1g_mixture
-from orpheus.geometry import Domain, MirrorDeck
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
-from orpheus.geometry.coord import CoordSystem
+from orpheus.geometry import MirrorDeck
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 from orpheus.numerics.iteration import SourceIteration
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -170,26 +170,16 @@ def test_prescribed_inflow_consistency_si_jacobi_gs_krylov(config: str):
 
     if config == "slab_1d":
         quad = Quadrature.gauss_legendre(n_ordinates=8)
-        mesh = Mesher(Domain.slab(
-            (0.0, 2.0), (0,), left=0, right=0,
-        )).partition(CellsByCount.uniform_width(20)).mesh
+        mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(20), roles=(0, 0))
         run_gs = False
     elif config == "cart2d_reflective_y":
         quad = Quadrature.level_symmetric(4)
         n = 8
         # Reflective-y declared on the Mesh2D faces (a Cartesian mirror deck): the mesh is the only
         # place a face's role is declared.
-        mesh = Mesh2D(
-            edges_x=np.linspace(0.0, 2.0, n + 1),
-            edges_y=np.linspace(0.0, 2.0, n + 1),
-            mat_map=np.zeros((n, n), dtype=int),
-            coord=CoordSystem.CARTESIAN,
-            face_roles={
-                Face(0, -1): 0,
-                Face(0, +1): 0,
-                Face(1, -1): MirrorDeck(),
-                Face(1, +1): MirrorDeck(),
-            },
+        mesh = meshes.box(
+            np.linspace(0.0, 2.0, n + 1), np.linspace(0.0, 2.0, n + 1),
+            roles={Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
         )
         run_gs = True
     else:  # pragma: no cover - guarded by parametrize

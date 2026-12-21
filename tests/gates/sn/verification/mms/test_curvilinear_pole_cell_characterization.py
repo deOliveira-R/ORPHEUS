@@ -157,8 +157,8 @@ def _shell_avg_reference(case, mesh, weight_power: int) -> np.ndarray:
     radius = case.radius
     profile = lambda r: np.sin(np.pi * r / radius)  # noqa: E731 (the MMS ansatz A(r))
     return np.array([
-        _shell_avg(profile, mesh.edges[i], mesh.edges[i + 1], weight_power)
-        for i in range(mesh.N)
+        _shell_avg(profile, mesh.edges_along(0)[i], mesh.edges_along(0)[i + 1], weight_power)
+        for i in range(mesh.shape[0])
     ])
 
 
@@ -230,7 +230,7 @@ def test_sphere_global_L2_second_order_dual_reference():
             max_inner=8000, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi = np.asarray(sol.scalar_flux.values)[0]
-        ref_mid = case.phi_exact(mesh.centers)
+        ref_mid = case.phi_exact(mesh.centres_along(0))
         ref_va = _shell_avg_reference(case, mesh, weight_power=2)
         err_mid.append(volume_weighted_l2(phi, ref_mid, mesh.volumes))
         err_va.append(volume_weighted_l2(phi, ref_va, mesh.volumes))
@@ -279,7 +279,7 @@ def test_cylinder_global_L2_second_order():
             max_inner=8000, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi = np.asarray(sol.scalar_flux.values)[0]
-        ref_mid = case.phi_exact(mesh.centers)
+        ref_mid = case.phi_exact(mesh.centres_along(0))
         errors.append(volume_weighted_l2(phi, ref_mid, mesh.volumes))
 
     errors = np.asarray(errors)
@@ -340,8 +340,8 @@ def test_sphere_pole_cell_first_order_and_Linf_dominant():
             max_inner=8000, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi = np.asarray(sol.scalar_flux.values)[0]
-        abs_err = np.abs(phi - case.phi_exact(mesh.centers))
-        frac = mesh.centers / case.radius
+        abs_err = np.abs(phi - case.phi_exact(mesh.centres_along(0)))
+        frac = mesh.centres_along(0) / case.radius
         pole_err.append(abs_err[0])
         interior_err.append(abs_err[frac > 0.1].max())
         pole_fraction.append(abs_err[0] / abs_err.max())
@@ -406,7 +406,7 @@ def test_cylinder_pole_first_order_vs_volume_average_masked_by_midpoint():
             max_inner=8000, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi = np.asarray(sol.scalar_flux.values)[0]
-        ref_mid = case.phi_exact(mesh.centers)
+        ref_mid = case.phi_exact(mesh.centres_along(0))
         ref_va = _shell_avg_reference(case, mesh, weight_power=1)
         pole_mid.append(abs(phi[0] - ref_mid[0]))
         pole_va.append(abs(phi[0] - ref_va[0]))

@@ -87,11 +87,11 @@ def test_sn_heterogeneous_mms_converges_second_order():
         )
 
         phi_solver = result.scalar_flux.values.T  # PR-INDEX-5: (nx, ng) view of (ng, nx)  # (n_cells, n_groups)
-        phi_ref_g0 = np.asarray(ref.phi(mesh.centers, 0), dtype=float)
-        phi_ref_g1 = np.asarray(ref.phi(mesh.centers, 1), dtype=float)
+        phi_ref_g0 = np.asarray(ref.phi(mesh.centres_along(0), 0), dtype=float)
+        phi_ref_g1 = np.asarray(ref.phi(mesh.centres_along(0), 1), dtype=float)
 
-        errs_g0.append(volume_weighted_l2(phi_solver[:, 0], phi_ref_g0, mesh.widths))
-        errs_g1.append(volume_weighted_l2(phi_solver[:, 1], phi_ref_g1, mesh.widths))
+        errs_g0.append(volume_weighted_l2(phi_solver[:, 0], phi_ref_g0, mesh.widths_along(0)))
+        errs_g1.append(volume_weighted_l2(phi_solver[:, 1], phi_ref_g1, mesh.widths_along(0)))
 
     errs_g0_arr = np.asarray(errs_g0)
     errs_g1_arr = np.asarray(errs_g1)
@@ -184,7 +184,7 @@ def test_sn_heterogeneous_mms_manufactured_source_couples_groups():
     # A1") — the streaming and removal terms cancel in the g=1 difference
     # (c_1 is identical in both cases), leaving only the isotropic g0→g1
     # in-scatter contribution, itself emitted as a per-ordinate density.
-    x = mesh.centers
+    x = mesh.centres_along(0)
     L = case_coupled.slab_length
     A = np.sin(np.pi * x / L)
     sig_s_01 = np.asarray(case_coupled.sigma_s_fn(x, 0, 1), dtype=float)

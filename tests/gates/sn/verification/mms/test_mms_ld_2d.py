@@ -43,8 +43,7 @@ from orpheus.derivations.continuous.mms.sn import (
     build_2d_cartesian_heterogeneous_mms_case,
     build_2d_cartesian_ld_stress_mms_case,
 )
-from orpheus.geometry import CoordSystem
-from orpheus.mesh import Mesh2D
+from tests._harness import meshes
 from orpheus.numerics.basis import AVERAGE_MOMENT
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
@@ -75,13 +74,7 @@ def _nonsquare_het_2g_mesh(nx: int = 5, ny: int = 4):
     NON-SQUARE (``nx ≠ ny``) is the x↔y-swap defence; ``level_symmetric``
     supplies genuine ``mu_y`` (#214-safe); vacuum edges keep the domain inflow
     zero (no S4 boundary-trace widening needed)."""
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.3, nx + 1),
-        edges_y=np.linspace(0.0, 0.9, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0},
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.3, nx + 1), np.linspace(0.0, 0.9, ny + 1), role=0)
     return SNProblem(
         mesh, Quadrature.level_symmetric(4), {0: get_mixture("A", "2g")},
         scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
@@ -125,7 +118,7 @@ def test_ld_2d_converges_second_order_smoke():
         phi = result.scalar_flux.values                     # (ng, nx, ny)
         sq = 0.0
         for g in range(phi.shape[0]):
-            ref = case.phi_exact(mesh.centers_x, mesh.centers_y, g)
+            ref = case.phi_exact(mesh.centres_along(0), mesh.centres_along(1), g)
             sq += volume_weighted_l2(phi[g], ref, mesh.volumes) ** 2
         errors.append(np.sqrt(sq))
 
@@ -266,13 +259,7 @@ def test_ld_2d_krylov_equals_si_pure_z_quadrature():
     nx, ny = 5, 4                                   # NON-SQUARE (x↔y-swap defence)
     mat_map = np.zeros((nx, ny), dtype=int)
     mat_map[nx // 2:, :] = 1                         # heterogeneous: A | B split
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.3, nx + 1),
-        edges_y=np.linspace(0.0, 0.9, ny + 1),
-        mat_map=mat_map,
-        coord=CoordSystem.CARTESIAN,
-        face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0},
-    )
+    mesh = meshes.box_with_cell_table(mat_map, np.linspace(0.0, 1.3, nx + 1), np.linspace(0.0, 0.9, ny + 1), role=0)
     # Lebedev order 5 (N=14) carries 2 pure-z ordinates (the ±z poles) AND
     # genuine mu_y — the cheap pure-z habitat (the production 2-D Cartesian MMS
     # uses Lebedev order 17 / N=110 with the same 2 pure-z ordinates).
@@ -342,7 +329,7 @@ def _ld_stress_l2_errors(case, n_cells):
         phi = result.scalar_flux.values                 # (ng, nx, ny)
         sq = 0.0
         for g in range(phi.shape[0]):
-            ref = case.phi_exact(mesh.centers_x, mesh.centers_y, g)
+            ref = case.phi_exact(mesh.centres_along(0), mesh.centres_along(1), g)
             sq += volume_weighted_l2(phi[g], ref, mesh.volumes) ** 2
         errors.append(np.sqrt(sq))
     return np.asarray(errors)
@@ -456,11 +443,11 @@ def test_ld_2d_stress_two_paths_ffw_equals_mfw():
     mesh = case.build_mesh(10)                       # coarse, NON-SQUARE (10×7)
     materials = case.build_materials(mesh)
     sn = SNProblem(mesh, case.quadrature, materials, scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-    nx, ny = mesh.mat_map.shape
+    nx, ny = mesh.cell_materials.shape
     ng = case.n_groups
     Q = case.external_source(mesh)                   # (N, ng, nx, ny)
     sig_t = np.stack([
-        case.sigma_t_fn(*np.meshgrid(mesh.centers_x, mesh.centers_y,
+        case.sigma_t_fn(*np.meshgrid(mesh.centres_along(0), mesh.centres_along(1),
                                      indexing="ij"), g)
         for g in range(ng)
     ])                                               # (ng, nx, ny)
@@ -528,8 +515,8 @@ def _project_scalar_to_tensor_legendre(mesh, fn, *, ng, q_nodes=6, per_ord=None)
     W2 = wq.sum()
     leg = {0: np.ones_like(xi), 1: xi}
     mean_p2 = {0: 1.0, 1: float((wq * xi * xi).sum() / W2)}  # mean(P1²)=1/3
-    ex, ey = mesh.edges_x, mesh.edges_y
-    cx, cy = mesh.centers_x, mesh.centers_y
+    ex, ey = mesh.edges_along(0), mesh.edges_along(1)
+    cx, cy = mesh.centres_along(0), mesh.centres_along(1)
     nx, ny = len(cx), len(cy)
     lead = () if per_ord is None else (per_ord,)
     out = np.zeros((*lead, ng, nx, ny, 4))
@@ -722,7 +709,7 @@ def _A_l2_err(case, phi, mesh):
     the manufactured average :math:`\phi = A` over all groups."""
     sq = 0.0
     for g in range(phi.shape[0]):
-        ref = case.phi_exact(mesh.centers_x, mesh.centers_y, g)
+        ref = case.phi_exact(mesh.centres_along(0), mesh.centres_along(1), g)
         sq += volume_weighted_l2(phi[g], ref, mesh.volumes) ** 2
     return float(np.sqrt(sq))
 
@@ -999,7 +986,7 @@ def test_moment_resolved_bulk_still_rejects_wrong_trailing_axis():
     materials = case.build_materials(mesh)
     N = case.quadrature.n_ordinates
     ng = case.n_groups
-    nx, ny = mesh.mat_map.shape
+    nx, ny = mesh.cell_materials.shape
 
     # LD: a trailing axis of length 5 (≠ 2^d = 4) is a real shape bug.
     bad_width = np.zeros((N, ng, nx, ny, 5))
@@ -1136,7 +1123,7 @@ def test_face_projection_slot0_is_transverse_cell_average():
     ``-O``-safe."""
     case = build_2d_cartesian_ld_stress_mms_case()
     mesh = case.build_mesh(8)
-    ey = mesh.edges_y
+    ey = mesh.edges_along(1)
     # Manufactured inflow on face xmin (x=0, transverse y), ordinate 0, group 0.
     quad = case.quadrature
     W = float(quad.weights.sum())
@@ -1146,7 +1133,7 @@ def test_face_projection_slot0_is_transverse_cell_average():
         A, _, _, B, _, _, C, _, _ = case._drivers(np.array([0.0]), tq, 0)
         return (A.reshape(-1) + mu_x0 * B.reshape(-1) + mu_y0 * C.reshape(-1)) / W
 
-    for j in range(len(mesh.centers_y)):
+    for j in range(len(mesh.centres_along(1))):
         bar_coarse, _ = _face_transverse_legendre(ey, j, fn_t, q_nodes=6)
         bar_fine, _ = _face_transverse_legendre(ey, j, fn_t, q_nodes=12)
         np.testing.assert_allclose(
@@ -1181,16 +1168,16 @@ def test_case_projector_agrees_with_test_face_projector():
     ng = case.n_groups
     # Face xmin (x=0, transverse y) — exercise the production projector directly.
     prod = case._project_inflow_to_face_moments(
-        "x", 0.0, mesh.edges_y, 2,
+        "x", 0.0, mesh.edges_along(1), 2,
     )                                              # (N, ng, n_t, 2)
-    ey = mesh.edges_y
+    ey = mesh.edges_along(1)
     for g in range(ng):
         for n in range(len(mu_x)):
             def fn_t(tq, _g=g, _n=n):  # ψ_{n,g}(x=0, y=tq)/W
                 A, _, _, B, _, _, C, _, _ = case._drivers(np.array([0.0]), tq, _g)
                 return (A.reshape(-1) + mu_x[_n] * B.reshape(-1)
                         + mu_y[_n] * C.reshape(-1)) / W
-            for j in range(len(mesh.centers_y)):
+            for j in range(len(mesh.centres_along(1))):
                 _, slope_ref = _face_transverse_legendre(ey, j, fn_t, q_nodes=6)
                 np.testing.assert_array_equal(
                     prod[n, g, j, 1], slope_ref,
@@ -1222,8 +1209,8 @@ def _face_transverse_buffers(case, mesh):
     mu_x, mu_y = quad.mu_x, quad.mu_y
     ng = case.n_groups
     N = len(mu_x)
-    ex, ey = mesh.edges_x, mesh.edges_y
-    cx, cy = mesh.centers_x, mesh.centers_y
+    ex, ey = mesh.edges_along(0), mesh.edges_along(1)
+    cx, cy = mesh.centres_along(0), mesh.centres_along(1)
     Lx, Ly = case.length_x, case.length_y
     out: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     specs = {
@@ -1321,7 +1308,7 @@ def _solve_with_boundary_slope(case, nc, *, slope_sign):
 
 def _edge_cell_mask(mesh):
     r"""Boolean ``(nx, ny)`` mask of cells adjacent to any domain edge."""
-    nx, ny = mesh.mat_map.shape
+    nx, ny = mesh.cell_materials.shape
     mask = np.zeros((nx, ny), dtype=bool)
     mask[0, :] = mask[-1, :] = mask[:, 0] = mask[:, -1] = True
     return mask

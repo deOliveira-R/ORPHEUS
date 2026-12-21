@@ -240,7 +240,7 @@ def test_spherical_aniso_numerical_qext_matches_sympy():
         Q_closed,
         modules="numpy",
     )
-    r_centers = mesh.centers
+    r_centers = mesh.centres_along(0)
     mu_n = case.quadrature.mu_x
 
     # Evaluate on the (N, nx) grid. r_centers is (nx,), mu_n is (N,).
@@ -300,7 +300,7 @@ def test_cylindrical_aniso_numerical_qext_matches_sympy():
     phi_az = np.arctan2(xi, eta)
     theta = np.arcsin(np.clip(sin_theta, -1.0, 1.0))
 
-    r_centers = mesh.centers
+    r_centers = mesh.centres_along(0)
     rr = r_centers[None, :].repeat(len(eta), axis=0)
     tt = theta[:, None].repeat(len(r_centers), axis=1)
     pp = phi_az[:, None].repeat(len(r_centers), axis=1)

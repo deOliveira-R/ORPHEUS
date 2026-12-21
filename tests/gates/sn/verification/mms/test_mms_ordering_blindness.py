@@ -78,7 +78,9 @@ from orpheus.derivations.continuous.mms.sn import (
     build_cylindrical_anisotropic_mms_case,
 )
 from orpheus.geometry import CoordSystem, Domain, mirror_motion
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
+from tests._harness import meshes
 from orpheus.numerics.quadrature import (
     STAGGERED,
     Quadrature,
@@ -284,7 +286,7 @@ def _ladder(case, n_cells):
         )
         errors.append(volume_weighted_l2(
             np.asarray(result.scalar_flux.values)[0, :],
-            case.phi_exact(mesh.centers), mesh.volumes,
+            case.phi_exact(mesh.centres_along(0)), mesh.volumes,
         ))
     return np.asarray(errors)
 
@@ -335,13 +337,11 @@ class _CylXiOddMMSCase:
     def phi_exact(self, r):
         return self.A(r)
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(Domain.cylinder(
-            (0.0, self.radius), (self.mat_id,), outer=0,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
+        return meshes.mesh_of(Domain.cylinder((0.0, self.radius), (self.mat_id,), outer=0), CellsByCount.uniform_width(n_cells))
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
-        r = mesh.centers
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
+        r = mesh.centres_along(0)
         A_, Ap_, B_, Bp_ = self.A(r), self.Ap(r), self.B(r), self.Bp(r)
         eta, xi = self.quadrature.eta, self.quadrature.xi
         W = float(self.quadrature.weights.sum())

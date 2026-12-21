@@ -69,7 +69,7 @@ def test_sn_2d_cartesian_mms_converges_second_order():
         )
         # PR-INDEX-5: scalar_flux principled (ng=1, nx, ny) → g=0 slice.
         phi_num = result.scalar_flux.values[0, :, :]          # (nx, ny)
-        phi_ref = case.phi_exact(mesh.centers_x, mesh.centers_y)
+        phi_ref = case.phi_exact(mesh.centres_along(0), mesh.centres_along(1))
         errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.volumes))
 
     errors = np.asarray(errors)
@@ -118,7 +118,7 @@ def test_sn_2d_cartesian_2g_heterogeneous_mms_converges_second_order():
         # PR-INDEX-5: scalar_flux principled (ng, nx, ny).
         phi_solver = result.scalar_flux.values  # (ng, nx, ny)
         for g, errs in [(0, errs_g0), (1, errs_g1)]:
-            phi_ref = case.phi_exact(mesh.centers_x, mesh.centers_y, g)
+            phi_ref = case.phi_exact(mesh.centres_along(0), mesh.centres_along(1), g)
             errs.append(volume_weighted_l2(phi_solver[g, :, :], phi_ref, mesh.volumes))
 
     errs_g0_arr = np.asarray(errs_g0)

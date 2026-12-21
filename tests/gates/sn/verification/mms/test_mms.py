@@ -57,8 +57,8 @@ def test_sn_1d_slab_mms_converges_second_order():
             inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # PR-INDEX-5: g=0 radial slice
-        phi_ref = case.phi_exact(mesh.centers)
-        errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.widths))
+        phi_ref = case.phi_exact(mesh.centres_along(0))
+        errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.widths_along(0)))
 
     errors = np.asarray(errors)
     ratios = errors[:-1] / errors[1:]
@@ -112,6 +112,6 @@ def test_sn_mms_manufactured_source_vanishes_at_zero_material():
     # residual after symmetric-μ averaging is therefore
     # :math:`(\Sigma_t - \Sigma_s) A / \sum_n w_n`.
     sum_w = float(case.quadrature.weights.sum())
-    removal = (case.sigma_t - case.sigma_s) * case.phi_exact(mesh.centers) / sum_w
+    removal = (case.sigma_t - case.sigma_s) * case.phi_exact(mesh.centres_along(0)) / sum_w
     np.testing.assert_allclose(Q_sym, np.broadcast_to(removal, Q_sym.shape),
                                 rtol=1e-13, atol=1e-13)

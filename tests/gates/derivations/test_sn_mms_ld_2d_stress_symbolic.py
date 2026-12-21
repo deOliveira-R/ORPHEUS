@@ -242,7 +242,7 @@ def test_ld2d_stress_branch2_matches_branch1_source():
     case = build_2d_cartesian_ld_stress_mms_case()
     mesh = case.build_mesh(8)
     Q_b2 = case.external_source(mesh)              # (N, ng, nx, ny)
-    cx, cy = mesh.centers_x, mesh.centers_y
+    cx, cy = mesh.centres_along(0), mesh.centres_along(1)
     sum_w = float(case.quadrature.weights.sum())
     ng = case.n_groups
 

@@ -83,11 +83,11 @@ def _lc_apply_on_psi_ref(case, nc: int):
     mesh = case.build_mesh(nc)
     problem = SNProblem(mesh, case.quadrature, case.materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
-    r = mesh.centers                                   # (nx,)
+    r = mesh.centres_along(0)                                   # (nx,)
     mu = case.quadrature.mu_x                           # (N,)
     W = float(case.quadrature.weights.sum())
     N = case.quadrature.n_ordinates
-    nx = mesh.N
+    nx = mesh.shape[0]
     ng = 1
 
     # ── ψ_ref,n(r) = (A(r) + B(r)·μ_n) / W  (NON-FLAT in μ) ──
@@ -202,7 +202,7 @@ def test_sphere_lc_matvec_redistribution_term_is_active():
     """
     case = build_spherical_anisotropic_mms_case(n_ordinates=16)
     mesh = case.build_mesh(40)
-    r = mesh.centers
+    r = mesh.centres_along(0)
     mu = case.quadrature.mu_x
     W = float(case.quadrature.weights.sum())
     B_ = case.B(r)

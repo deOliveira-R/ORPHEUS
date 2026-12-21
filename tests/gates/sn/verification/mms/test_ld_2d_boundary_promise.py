@@ -138,11 +138,11 @@ def _errors(case, nc, sign):
     (slope dropped); +1 = moment-resolved with the projected transverse slope;
     -1 = flipped slope."""
     phi, mesh = _solve_with_boundary_slope(case, nc, slope_sign=sign)
-    ref = case.phi_exact(mesh.centers_x, mesh.centers_y, 0)
+    ref = case.phi_exact(mesh.centres_along(0), mesh.centres_along(1), 0)
     num = phi[0]
     err = num - ref
-    hx = mesh.edges_x[1] - mesh.edges_x[0]
-    hy = mesh.edges_y[1] - mesh.edges_y[0]
+    hx = mesh.edges_along(0)[1] - mesh.edges_along(0)[0]
+    hy = mesh.edges_along(1)[1] - mesh.edges_along(1)[0]
     vol = hx * hy
     glob = float(np.sqrt((err ** 2 * vol).sum()))
     ring = np.zeros_like(err, dtype=bool)
@@ -184,9 +184,9 @@ def test_first_cell_row_already_second_order():
     for nc in ncs:
         for sign, name in [(None, "flat"), (+1.0, "mom")]:
             phi, mesh = _solve_with_boundary_slope(case, nc, slope_sign=sign)
-            ref = case.phi_exact(mesh.centers_x, mesh.centers_y, 0)
+            ref = case.phi_exact(mesh.centres_along(0), mesh.centres_along(1), 0)
             err = phi[0] - ref
-            hy = mesh.edges_y[1] - mesh.edges_y[0]
+            hy = mesh.edges_along(1)[1] - mesh.edges_along(1)[0]
             # 1-D L2 along the first column i=0 (the boundary-cell-row norm).
             rows[name].append(float(np.sqrt((err[0, :] ** 2 * hy).sum())))
 

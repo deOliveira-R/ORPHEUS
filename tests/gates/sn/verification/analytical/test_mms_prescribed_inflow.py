@@ -162,8 +162,8 @@ def test_mms_prescribed_inflow_slab_converges_second_order(case_kind: str):
         finest = None
         for nc in n_cells:
             mesh, sn, psi, phi = _solve(case, nc, g=g)
-            ref = case.phi_exact(mesh.centers, g)
-            errors.append(volume_weighted_l2(phi, ref, mesh.widths))
+            ref = case.phi_exact(mesh.centres_along(0), g)
+            errors.append(volume_weighted_l2(phi, ref, mesh.widths_along(0)))
             finest = (mesh, sn, psi, phi, ref)
         errors = np.asarray(errors)
         orders = np.log2(errors[:-1] / errors[1:])
@@ -246,7 +246,7 @@ def test_mms_prescribed_inflow_sphere_activates_redistribution():
     finest = None
     for nc in n_cells:
         mesh, sn, psi, phi = _solve(case, nc, g=0)
-        ref = case.phi_exact(mesh.centers)
+        ref = case.phi_exact(mesh.centres_along(0))
         # volume-weighted L2 (curvilinear — H-vol note).
         errors.append(volume_weighted_l2(phi, ref, mesh.volumes))
         finest = (mesh, sn, psi, phi, ref)
@@ -314,7 +314,7 @@ def test_sphere_nonvacuum_inflow_honoured_and_redistribution_live():
 
     # (2) the redistribution source (1-μ²)B(r)/r is non-zero on the mesh
     # interior (B(0)=0 pole-regular; B(r)≠0 elsewhere → ERR-026 path live).
-    r = mesh.centers
+    r = mesh.centres_along(0)
     B_r = case.B(r)                                # (nx,)
     redistribution = (1.0 - mu[:, None] ** 2) * (B_r / r)[None, :]  # (N, nx)
     _require(

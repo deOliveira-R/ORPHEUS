@@ -166,8 +166,11 @@ def test_no_carrier_code_reads_the_object_it_was_given() -> None:
 
 
 def test_the_door_is_called_by_constructors_only() -> None:
-    """``structured_of`` is called in the modules of the carriers and the entry that builds a problem from axes (and nowhere else in ``orpheus/``)."""
-    allowed = {"transport/mesh/material_mesh.py", "sn/problem.py", "diffusion/augmented_mesh.py", "sn/mesh/reduced_operator.py"}
+    """``structured_of`` is called in the modules of the carriers and the entry that builds a problem from axes, and in the one MMS harness whose cases return a mesh (and nowhere else in ``orpheus/``).
+
+    ELEGANCE-DEBT[door-builders] #646: ``derivations/continuous/mms/sn.py`` is allowed only while ``Mesher.partition(...).mesh`` returns the old ``Mesh1D``; it retires when the Mesher returns a ``StructuredMesh`` (the Mesher flip), which removes the module's one call and this entry.
+    """
+    allowed = {"transport/mesh/material_mesh.py", "sn/problem.py", "diffusion/augmented_mesh.py", "sn/mesh/reduced_operator.py", "derivations/continuous/mms/sn.py"}
     callers = set()
     for path in ROOT.rglob("*.py"):
         tree = ast.parse(path.read_text())

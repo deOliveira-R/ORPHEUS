@@ -170,7 +170,7 @@ def _sphere_per_ordinate_max_l2_ladder(case, n_cells) -> np.ndarray:
             max_inner=500, inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         psi = result.angular_flux.interior.values  # (N, ng, nx)
-        centers = mesh.centers
+        centers = mesh.centres_along(0)
         V = mesh.volumes
         worst = 0.0
         for n in range(psi.shape[0]):

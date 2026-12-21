@@ -63,8 +63,8 @@ def test_sn_p1_aniso_mms_converges_second_order():
             inner_tol=1e-13, boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
         phi_num = result.scalar_flux.values[0, :]  # PR-INDEX-5: g=0 radial slice
-        phi_ref = case.phi_exact(mesh.centers)
-        errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.widths))
+        phi_ref = case.phi_exact(mesh.centres_along(0))
+        errors.append(volume_weighted_l2(phi_num, phi_ref, mesh.widths_along(0)))
 
     errors = np.asarray(errors)
     orders = np.log2(errors[:-1] / errors[1:])

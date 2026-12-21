@@ -64,9 +64,12 @@ from scipy.sparse import csr_matrix
 
 from orpheus.geometry.face import Face
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
+from orpheus.geometry.domain import Domain, orbit_space_of
+from orpheus.geometry.region_partition import RegionPartition
+from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh.legacy_adapter import structured_of
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry import Domain
 from orpheus.numerics.quadrature import Quadrature
 
 from ...common.continuous_reference import (
@@ -89,6 +92,26 @@ _VACUUM_FACES_2D = {face: VACUUM_TAG for face in (Face(0, -1), Face(0, +1), Face
 product of ``sin(pi x / L_x)`` and ``sin(pi y / L_y)`` factors, which vanishes on
 all four faces, so the inflow the solution prescribes is vacuum, and the four faces carry the one
 vacuum tag (:data:`~orpheus.derivations.common.continuous_reference.VACUUM_EXTERIOR` binds it)."""
+
+
+def _structured_mesh(mesh: object) -> StructuredMesh:
+    """The mesh the Mesher returned, as the one mesh class every reader of these cases reads.
+
+    ELEGANCE-DEBT[door-builders] #646: ``Mesher.partition(...).mesh`` still returns the old ``Mesh1D`` and this one call upgrades it;
+    it retires when the Mesher returns a ``StructuredMesh`` (the Mesher flip), and these cases then return its result as it is.
+    """
+    return structured_of(mesh)
+
+
+def _structured_box_2d(edges_x: np.ndarray, edges_y: np.ndarray, cell_materials: np.ndarray) -> StructuredMesh:
+    """The 2-D Cartesian box cut at ``edges_x`` and ``edges_y`` with one material id per cell, the vacuum tag on its four faces.
+
+    The material table enters the domain through the one door of a cell table, :meth:`Domain.carrying` (the coarsest domain carrying it:
+    a constant fill is one region, a table of distinct ids one region per cell), and the mesh is that domain's cells.
+    """
+    cells = RegionPartition.of_edges((edges_x, edges_y))
+    domain = Domain.carrying(orbit_space_of(CoordSystem.CARTESIAN, 2), cells, cell_materials, _VACUUM_FACES_2D)
+    return StructuredMesh.over(domain, cells)
 
 @dataclass(frozen=True)
 class SNSlabMMSCase:
@@ -145,14 +168,14 @@ class SNSlabMMSCase:
 
     # ── Mesh + source construction ────────────────────────────────────
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
         """Uniform Cartesian slab mesh with ``n_cells`` equal cells."""
-        return Mesher(Domain.slab(
+        return _structured_mesh(Mesher(Domain.slab(
             (0.0, self.slab_length), (self.mat_id,),
             left=VACUUM_TAG, right=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate-density external source :math:`Q^{\text{ext}}_n` on ``mesh``.
 
         Evaluated at cell centres to match the diamond-difference
@@ -167,7 +190,7 @@ class SNSlabMMSCase:
         contract this is divided by :math:`\sum_n w_n` at the producer
         boundary (Pattern 7 of ``coding-elegance``).
         """
-        x = mesh.centers                          # (nx,)
+        x = mesh.centres_along(0)                          # (nx,)
         A = self.phi_exact(x)                     # (nx,)
         Ap = self.dphi_exact(x)                   # (nx,)
         mu = self.quadrature.mu_x                 # (N,)
@@ -412,17 +435,17 @@ class SNSlab2GHeterogeneousMMSCase:
 
     # ── Mesh + materials construction ────────────────────────────────
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
         """Uniform Cartesian slab mesh with ``n_cells`` cells and
         a unique material ID per cell."""
         # One interval per cell: the cross sections vary continuously, and
         # each cell samples them at its centre as its own material.
-        return Mesher(Domain.slab(
+        return _structured_mesh(Mesher(Domain.slab(
             np.linspace(0.0, self.slab_length, n_cells + 1), range(n_cells),
             left=VACUUM_TAG, right=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        )).partition(CellsByCount.uniform_width(1)).mesh)
 
-    def build_materials(self, mesh: Mesh1D) -> dict[int, Mixture]:
+    def build_materials(self, mesh: StructuredMesh) -> dict[int, Mixture]:
         r"""Build a per-cell material dictionary by sampling the
         continuous cross-section functions at each cell's centre.
 
@@ -437,7 +460,7 @@ class SNSlab2GHeterogeneousMMSCase:
         diamond-difference design order and does not degrade the
         measured convergence rate.
         """
-        centers = mesh.centers  # (n_cells,)
+        centers = mesh.centres_along(0)  # (n_cells,)
         materials: dict[int, Mixture] = {}
         for i, x_i in enumerate(centers):
             sig_t = np.array([
@@ -473,7 +496,7 @@ class SNSlab2GHeterogeneousMMSCase:
 
     # ── Manufactured source on the mesh ──────────────────────────────
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate, per-cell, per-group external source.
 
         Shape ``(N_ord, n_groups, n_cells)`` — the principled
@@ -490,7 +513,7 @@ class SNSlab2GHeterogeneousMMSCase:
         per-ordinate; the removal and in-scatter terms are
         isotropic across ordinates.
         """
-        x = mesh.centers
+        x = mesh.centres_along(0)
         L = self.slab_length
         # Compute the spatial ansatz shape A(x) directly rather than
         # dividing phi_exact(x, 0) by c_spectrum[0] — the latter would
@@ -715,7 +738,7 @@ class SN2DCartesianMMSCase:
 
     # ── Mesh + source construction ────────────────────────────────────
 
-    def build_mesh(self, nx: int, ny: int | None = None) -> Mesh2D:
+    def build_mesh(self, nx: int, ny: int | None = None) -> StructuredMesh:
         """Uniform Cartesian 2D mesh with ``nx × ny`` cells.
 
         If ``ny`` is None, uses ``ny = nx`` for a square mesh.
@@ -725,17 +748,17 @@ class SN2DCartesianMMSCase:
         edges_x = np.linspace(0.0, self.length_x, nx + 1)
         edges_y = np.linspace(0.0, self.length_y, ny + 1)
         mat_map = np.full((nx, ny), self.mat_id, dtype=int)
-        return Mesh2D(edges_x, edges_y, mat_map, face_roles=_VACUUM_FACES_2D)
+        return _structured_box_2d(edges_x, edges_y, mat_map)
 
-    def external_source(self, mesh: Mesh2D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate external source on a 2D mesh.
 
         Returns shape ``(N, 1, nx, ny)`` (Issue #196 PR-INDEX-5 —
         principled).  Per ordinate, one energy group, per cell (x, y).
         Evaluated at cell centres.
         """
-        cx = mesh.centers_x                          # (nx,)
-        cy = mesh.centers_y                          # (ny,)
+        cx = mesh.centres_along(0)                          # (nx,)
+        cy = mesh.centres_along(1)                          # (ny,)
         Lx, Ly = self.length_x, self.length_y
 
         # Spatial ansatz and its partial derivatives
@@ -870,16 +893,16 @@ class SN2DCartesian2GHeterogeneousMMSCase:
 
     # ── Mesh + materials construction ────────────────────────────────
 
-    def build_mesh(self, nx: int, ny: int | None = None) -> Mesh2D:
+    def build_mesh(self, nx: int, ny: int | None = None) -> StructuredMesh:
         """Uniform 2D mesh with unique material ID per cell."""
         if ny is None:
             ny = nx
         edges_x = np.linspace(0.0, self.length_x, nx + 1)
         edges_y = np.linspace(0.0, self.length_y, ny + 1)
         mat_map = np.arange(nx * ny, dtype=int).reshape(nx, ny)
-        return Mesh2D(edges_x, edges_y, mat_map, face_roles=_VACUUM_FACES_2D)
+        return _structured_box_2d(edges_x, edges_y, mat_map)
 
-    def build_materials(self, mesh: Mesh2D) -> dict[int, Mixture]:
+    def build_materials(self, mesh: StructuredMesh) -> dict[int, Mixture]:
         """Build per-cell materials by sampling Σ(x,y) at cell centres."""
         return _build_per_cell_hetero_materials(
             mesh, self.sigma_t_fn, self.sigma_s_fn, self.n_groups,
@@ -887,14 +910,14 @@ class SN2DCartesian2GHeterogeneousMMSCase:
 
     # ── Manufactured source ──────────────────────────────────────────
 
-    def external_source(self, mesh: Mesh2D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate, per-cell, per-group external source.
 
         Shape ``(N_ord, n_groups, nx, ny)`` (Issue #196 PR-INDEX-5 —
         principled).
         """
-        cx = mesh.centers_x
-        cy = mesh.centers_y
+        cx = mesh.centres_along(0)
+        cy = mesh.centres_along(1)
         Lx, Ly = self.length_x, self.length_y
         ng = self.n_groups
 
@@ -995,7 +1018,7 @@ def _default_hetero_2d_xs_functions(
 
 
 def _build_per_cell_hetero_materials(
-    mesh: Mesh2D,
+    mesh: StructuredMesh,
     sigma_t_fn: "Callable[[np.ndarray, np.ndarray, int], np.ndarray]",
     sigma_s_fn: "Callable[[np.ndarray, np.ndarray, int, int], np.ndarray]",
     n_groups: int,
@@ -1011,12 +1034,12 @@ def _build_per_cell_hetero_materials(
     grid), while the MMS independence lives in each case's ``external_source`` /
     ``phi_exact``.  Single-sourced here so a future :class:`Mixture` field change
     cannot silently diverge the two references (Cardinal Rule 2)."""
-    cx = mesh.centers_x
-    cy = mesh.centers_y
+    cx = mesh.centres_along(0)
+    cy = mesh.centres_along(1)
     materials: dict[int, Mixture] = {}
     for i, xi in enumerate(cx):
         for j, yj in enumerate(cy):
-            cell_id = mesh.mat_map[i, j]
+            cell_id = mesh.cell_materials[i, j]
             xa = np.array([xi])
             ya = np.array([yj])
             sig_t = np.array([
@@ -1475,7 +1498,7 @@ class SN2DCartesianLDStressMMSCase:
 
     # ── Mesh + materials construction (mirror the 2G het 2-D case) ────────
 
-    def build_mesh(self, nx: int, ny: int | None = None) -> Mesh2D:
+    def build_mesh(self, nx: int, ny: int | None = None) -> StructuredMesh:
         """VACUUM-BC 2-D mesh with a unique material ID per cell.
 
         Non-square by default (``ny = max(1, round(nx · Ly/Lx))`` when ``ny``
@@ -1485,12 +1508,9 @@ class SN2DCartesianLDStressMMSCase:
         edges_x = np.linspace(0.0, self.length_x, nx + 1)
         edges_y = np.linspace(0.0, self.length_y, ny + 1)
         mat_map = np.arange(nx * ny, dtype=int).reshape(nx, ny)
-        return Mesh2D(
-            edges_x, edges_y, mat_map,
-            face_roles=_VACUUM_FACES_2D, coord=CoordSystem.CARTESIAN,
-        )
+        return _structured_box_2d(edges_x, edges_y, mat_map)
 
-    def build_materials(self, mesh: Mesh2D) -> dict[int, Mixture]:
+    def build_materials(self, mesh: StructuredMesh) -> dict[int, Mixture]:
         """Per-cell materials sampling :math:`\\Sigma(x,y)` at cell centres
         (the shared 2-D heterogeneous-MMS material builder)."""
         return _build_per_cell_hetero_materials(
@@ -1499,7 +1519,7 @@ class SN2DCartesianLDStressMMSCase:
 
     # ── Manufactured source (Branch 2 numpy — the lambdified Branch 1) ────
 
-    def external_source(self, mesh: Mesh2D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate, per-cell, per-group external source — shape
         ``(N_ord, ng, nx, ny)`` (the FLAT per-ordinate density; the widened
         public solve lifts this onto slot-0 with zero slope rows, the honest
@@ -1522,8 +1542,8 @@ class SN2DCartesianLDStressMMSCase:
         volume).  Bit-equal to the lambdified Branch-1 SymPy closed form
         (:func:`derive_2d_cartesian_ld_stress_mms`) on a sample cell.
         """
-        cx = mesh.centers_x
-        cy = mesh.centers_y
+        cx = mesh.centres_along(0)
+        cy = mesh.centres_along(1)
         ng = self.n_groups
         nx, ny_ = len(cx), len(cy)
 
@@ -1573,7 +1593,7 @@ class SN2DCartesianLDStressMMSCase:
         return Q
 
     def inflow_face_values(
-        self, mesh: Mesh2D, n_face_moments: int,
+        self, mesh: StructuredMesh, n_face_moments: int,
     ) -> dict[str, np.ndarray]:
         r"""The manufactured inflow trace on each domain face, as plain arrays.
 
@@ -1627,10 +1647,10 @@ class SN2DCartesianLDStressMMSCase:
         mu_x = self.quadrature.mu_x
         mu_y = self.quadrature.mu_y
         ng = self.n_groups
-        cx = mesh.centers_x
-        cy = mesh.centers_y
-        ex = mesh.edges_x
-        ey = mesh.edges_y
+        cx = mesh.centres_along(0)
+        cy = mesh.centres_along(1)
+        ex = mesh.edges_along(0)
+        ey = mesh.edges_along(1)
         Lx, Ly = self.length_x, self.length_y
 
         # Each face's transverse direction: x-faces vary in y (transverse edges
@@ -1863,13 +1883,13 @@ class SNP1AnisoMMSCase:
         r"""Scalar flux :math:`\phi(x) = A(x) = \sin(\pi x/L)`."""
         return np.sin(np.pi * np.asarray(x) / self.slab_length)
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(Domain.slab(
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
+        return _structured_mesh(Mesher(Domain.slab(
             (0.0, self.slab_length), (self.mat_id,),
             left=VACUUM_TAG, right=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate external source for the P1 MMS ansatz.
 
         .. math::
@@ -1881,7 +1901,7 @@ class SNP1AnisoMMSCase:
         where :math:`A = B = \sin(\pi x/L)`, :math:`A' = B' = (\pi/L)\cos(\pi x/L)`.
         Shape ``(N, ng=1, nx)``.
         """
-        x = mesh.centers
+        x = mesh.centres_along(0)
         L = self.slab_length
         A = np.sin(np.pi * x / L)
         Ap = (np.pi / L) * np.cos(np.pi * x / L)
@@ -1993,13 +2013,13 @@ class SNSphericalMMSCase:
         R = self.radius
         return (np.pi / R) * np.cos(np.pi * np.asarray(r) / R)
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(Domain.sphere(
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
+        return _structured_mesh(Mesher(Domain.sphere(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
-        r = mesh.centers
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
+        r = mesh.centres_along(0)
         A = self.phi_exact(r)
         Ap = self.dphi_exact(r)
         mu = self.quadrature.mu_x
@@ -2075,13 +2095,13 @@ class SNCylindricalMMSCase:
         R = self.radius
         return (np.pi / R) * np.cos(np.pi * np.asarray(r) / R)
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(Domain.cylinder(
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
+        return _structured_mesh(Mesher(Domain.cylinder(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
-        r = mesh.centers
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
+        r = mesh.centres_along(0)
         A = self.phi_exact(r)
         Ap = self.dphi_exact(r)
         # mu_x is the radial direction cosine (η) for cylindrical
@@ -3125,12 +3145,12 @@ class SNSphericalAnisotropicMMSCase:
 
     # ── Mesh + source construction ───────────────────────────────────
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(Domain.sphere(
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
+        return _structured_mesh(Mesher(Domain.sphere(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate external source :math:`Q^{\rm ext}_n(r)` on
         ``mesh``. Shape ``(N, ng=1, nx)``.
 
@@ -3147,7 +3167,7 @@ class SNSphericalAnisotropicMMSCase:
         :func:`derive_spherical_anisotropic_mms` returns (cross-checked
         in :file:`tests/gates/derivations/test_sn_mms_anisotropic_symbolic.py`).
         """
-        r = mesh.centers                              # (nx,)
+        r = mesh.centres_along(0)                              # (nx,)
         A_ = self.A(r)                                # (nx,)
         Ap_ = self.Ap(r)                              # (nx,)
         B_ = self.B(r)                                # (nx,)
@@ -3312,14 +3332,14 @@ class SNSlabNonVacuumMMSCase:
 
     # ── Mesh + source construction ───────────────────────────────────
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
         """VACUUM-BC slab mesh; prescribed inflow is the ``q.boundary`` slot."""
-        return Mesher(Domain.slab(
+        return _structured_mesh(Mesher(Domain.slab(
             (0.0, self.slab_length), (self.mat_id,),
             left=VACUUM_TAG, right=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate-density bulk source on ``mesh``. Shape
         ``(N, ng, nx, 1)``.
 
@@ -3337,7 +3357,7 @@ class SNSlabNonVacuumMMSCase:
         form (:func:`derive_nonvacuum_slab_mms`).  Divided by
         :math:`\sum_n w_n` at the producer boundary (Pattern 7).
         """
-        x = mesh.centers                              # (nx,)
+        x = mesh.centres_along(0)                              # (nx,)
         mu = self.quadrature.mu_x                     # (N,)
         sum_w = float(self.quadrature.weights.sum())
         N = len(mu)
@@ -3370,7 +3390,7 @@ class SNSlabNonVacuumMMSCase:
         return Q
 
     def inflow_face_values(
-        self, mesh: Mesh1D, n_face_moments: int,
+        self, mesh: StructuredMesh, n_face_moments: int,
     ) -> dict[str, np.ndarray]:
         r"""The manufactured inflow trace on each slab face, as plain arrays.
 
@@ -3607,15 +3627,15 @@ class SNSphericalNonVacuumMMSCase:
 
     # ── Mesh + source construction ───────────────────────────────────
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
         r"""Spherical mesh; r=0 symmetry (reflective), r=R VACUUM — the
         prescribed inflow at r=R is the ``q.boundary`` slot (NOT a mesh
         BC)."""
-        return Mesher(Domain.sphere(
+        return _structured_mesh(Mesher(Domain.sphere(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate-density bulk source on ``mesh``. Shape
         ``(N, ng=1, nx, 1)``.
 
@@ -3630,7 +3650,7 @@ class SNSphericalNonVacuumMMSCase:
         (:func:`derive_nonvacuum_spherical_mms`), divided by
         :math:`\sum_n w_n` at the producer boundary (Pattern 7).
         """
-        r = mesh.centers                              # (nx,)
+        r = mesh.centres_along(0)                              # (nx,)
         A_ = self.A(r)
         Ap_ = self.Ap(r)
         B_ = self.B(r)
@@ -3649,7 +3669,7 @@ class SNSphericalNonVacuumMMSCase:
         return Q[:, None, :]                     # (N, 1, nx, 1)
 
     def inflow_face_values(
-        self, mesh: Mesh1D, n_face_moments: int,
+        self, mesh: StructuredMesh, n_face_moments: int,
     ) -> dict[str, np.ndarray]:
         r"""The manufactured inflow trace on the r=R face, as plain arrays.
 
@@ -3801,12 +3821,12 @@ class SNCylindricalAnisotropicMMSCase:
 
     # ── Mesh + source construction ───────────────────────────────────
 
-    def build_mesh(self, n_cells: int) -> Mesh1D:
-        return Mesher(Domain.cylinder(
+    def build_mesh(self, n_cells: int) -> StructuredMesh:
+        return _structured_mesh(Mesher(Domain.cylinder(
             (0.0, self.radius), (self.mat_id,), outer=VACUUM_TAG,
-        )).partition(CellsByCount.uniform_width(n_cells)).mesh
+        )).partition(CellsByCount.uniform_width(n_cells)).mesh)
 
-    def external_source(self, mesh: Mesh1D) -> np.ndarray:
+    def external_source(self, mesh: StructuredMesh) -> np.ndarray:
         r"""Per-ordinate external source on ``mesh``. Shape
         ``(N, ng=1, nx)``.
 
@@ -3822,7 +3842,7 @@ class SNCylindricalAnisotropicMMSCase:
         (``quadrature.mu_y``). Bit-equal to the SymPy form derived
         in :func:`derive_cylindrical_anisotropic_mms`.
         """
-        r = mesh.centers
+        r = mesh.centres_along(0)
         A_ = self.A(r)
         Ap_ = self.Ap(r)
         B_ = self.B(r)

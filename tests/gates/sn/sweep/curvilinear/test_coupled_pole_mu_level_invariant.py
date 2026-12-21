@@ -75,8 +75,9 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.continuous.mms.sn import _make_1g_mixture
-from orpheus.geometry import Domain, mirror_motion
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry import mirror_motion
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import WallCondition
@@ -246,9 +247,7 @@ def test_a_sigma_x_unclosed_rule_refuses_through_the_public_funnel():
     """
     nx = 4
     # Vacuum outer surface: no mirror demand from the boundary tier.
-    mesh = Mesher(
-        Domain.cylinder((0.0, 2.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_cylinder(2.0, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.product(n_mu=4, n_phi=5)
     Q = np.full((quad.n_ordinates, 1, nx), 1.0)
     with pytest.raises(ValueError, match="non-carrying"):

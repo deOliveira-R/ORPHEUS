@@ -210,7 +210,7 @@ def test_slab_nonvacuum_numerical_qext_matches_sympy():
         (x_s, mu_s, k_s, a0_s, a1_s, b0_s, St_s, Ss_s),
         Q_closed, modules="numpy",
     )
-    x_centers = mesh.centers
+    x_centers = mesh.centres_along(0)
     mu_n = case.quadrature.mu_x
     xx = x_centers[None, :].repeat(len(mu_n), axis=0)
     mm = mu_n[:, None].repeat(len(x_centers), axis=1)
@@ -251,7 +251,7 @@ def test_sphere_nonvacuum_numerical_qext_matches_sympy():
     Q_lam = sp.lambdify(
         (r_s, mu_s, R_s, St_s, Ss_s, k_s), Q_closed, modules="numpy",
     )
-    r_centers = mesh.centers
+    r_centers = mesh.centres_along(0)
     mu_n = case.quadrature.mu_x
     rr = r_centers[None, :].repeat(len(mu_n), axis=0)
     mm = mu_n[:, None].repeat(len(r_centers), axis=1)

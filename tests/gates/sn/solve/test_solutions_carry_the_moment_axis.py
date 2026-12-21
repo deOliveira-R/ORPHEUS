@@ -13,8 +13,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import WallCondition
@@ -39,9 +39,7 @@ def _solve_1g_slab(scheme):
 
     nx = 8
     materials = {0: _make_1g_mixture(1.0, 0.5)}
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     quad = Quadrature.gauss_legendre(8)
     Q = np.ones((quad.n_ordinates, 1, nx)) / quad.weights.sum()
     return solve_sn_fixed_source(

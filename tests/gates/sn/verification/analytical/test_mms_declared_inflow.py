@@ -152,7 +152,7 @@ def _face_spec(case, face: str, x_face: float) -> _ManufacturedFaceInflow:
 
 def _declare(mesh0, specs):
     """The mesh with two tags (``xmin`` 0, ``xmax`` 1: one per prescribed face) and the table binding each to its spec."""
-    mesh = replace(mesh0, face_roles={Face(0, -1): 0, Face(0, +1): 1})
+    mesh = replace(mesh0, domain=replace(mesh0.domain, roles={Face(0, -1): 0, Face(0, +1): 1}))
     return mesh, {tag: WallCondition.framed(LabFrameInflow(specs[face])) for tag, face in enumerate((Face(0, -1), Face(0, +1)))}
 
 
@@ -322,7 +322,7 @@ def test_the_declared_route_converges_second_order() -> None:
         mesh = sn.mesh
         for g in range(case.n_groups):
             phi = np.asarray(solution.scalar_flux.values)[g, :]
-            exact = case.phi_exact(mesh.centers, g)
+            exact = case.phi_exact(mesh.centres_along(0), g)
             errors[g].append(volume_weighted_l2(phi, exact, mesh.volumes))
 
     for g in range(case.n_groups):
@@ -352,7 +352,7 @@ def test_it_converges_to_the_manufactured_value_not_merely_at_a_rate() -> None:
     sn, solution, _ = _declared_solve(case, 80)
     for g in range(case.n_groups):
         phi = np.asarray(solution.scalar_flux.values)[g, :]
-        exact = case.phi_exact(sn.mesh.centers, g)
+        exact = case.phi_exact(sn.mesh.centres_along(0), g)
         np.testing.assert_allclose(
             phi, exact, rtol=5e-3,
             err_msg=f"group {g} converged to the wrong limit",
@@ -440,7 +440,7 @@ def test_the_spec_is_asked_exactly_ONCE_and_for_gamma_minus_ITSELF() -> None:
     mesh0 = case.build_mesh(20)
     spec = _face_spec(case, Face(0, -1), 0.0)
 
-    mesh = replace(mesh0, face_roles={Face(0, -1): 0, Face(0, +1): 1})
+    mesh = replace(mesh0, domain=replace(mesh0.domain, roles={Face(0, -1): 0, Face(0, +1): 1}))
     conditions = {0: WallCondition.framed(LabFrameInflow(spec)), 1: WallCondition.vacuum()}
     sn = SNProblem(mesh, case.quadrature, case.materials, boundary_conditions=conditions)
     q = AngularBoundarySourceSink.from_method(sn)
@@ -486,7 +486,7 @@ def test_the_krylov_path_reproduces_the_manufactured_solution() -> None:
     sn, solution, _ = _declared_solve(case, 40, "krylov")
     for g in range(case.n_groups):
         phi = np.asarray(solution.scalar_flux.values)[g, :]
-        exact = case.phi_exact(sn.mesh.centers, g)
+        exact = case.phi_exact(sn.mesh.centres_along(0), g)
         np.testing.assert_allclose(
             phi, exact, rtol=1e-2,
             err_msg=(
