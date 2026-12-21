@@ -216,3 +216,21 @@ def test_domain_carrying_refuses_a_table_that_is_not_the_cells() -> None:
         Domain.carrying(quotient, cells, [0, 1, 2], roles)
     with pytest.raises(TypeError, match="is an int"):
         Domain.carrying(quotient, cells, [[0.5, 0], [1, 1]], roles)
+
+
+def test_the_tags_of_a_carrier_are_read_from_the_domain_of_its_mesh_and_the_mesh_class_does_not_matter() -> None:
+    """Step 2, ``tests/_harness/exterior.py``: ``tags_of_carrier`` (so ``conditions_for``) reads the roles from the domain, so the Mesher's mesh, its upgrade, a
+    ``Mesh2D`` and the upgrade of it carry the tags the roles GIVEN above state (slab: 3; cylinder: 1; hollow cylinder: 1 and 2; sphere: 1; the box: 1 and 2), whichever class
+    the mesh is. The expected tags are the ones the fixtures spell, not read off a mesh."""
+    from orpheus.mesh.legacy_adapter import structured_of
+    from tests._harness.exterior import conditions_for, tags_of_carrier
+
+    expected = [(3,), (3,), (1,), (1,), (1, 2), (1, 2), (1,), (1,)]
+    for mesh, tags in zip(_mesher_meshes(), expected, strict=True):
+        assert tags_of_carrier(mesh) == tags == tags_of_carrier(structured_of(mesh))
+    box = _mesh2d(_TABLES["free"])
+    assert tags_of_carrier(box) == (1, 2) == tags_of_carrier(structured_of(box))
+    table = {1: "one", 2: "two", 3: "three"}
+    assert conditions_for(structured_of(box), table) == {1: "one", 2: "two"}
+    with pytest.raises(KeyError, match=r"no condition for \[2\]"):
+        conditions_for(structured_of(box), {1: "one"})
