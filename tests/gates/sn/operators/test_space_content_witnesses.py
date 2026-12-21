@@ -26,7 +26,7 @@ import pytest
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellEdges, CellsByCount, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.boundary import SNBoundaryOperator
@@ -53,6 +53,7 @@ from orpheus.transport.fields import (
 from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import placeholder_materials
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -64,7 +65,7 @@ def _slab(*, width: float = 1.0, nx: int = 4, ng: int = 2) -> SNProblem:
     geom = Domain.slab(
         (0.0, width), (0,), left=0, right=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=ng), boundary_conditions=_CONDITIONS,
     )
@@ -75,7 +76,7 @@ def _sphere(*, power: float = 1.0, nx: int = 5, ng: int = 2) -> SNProblem:
     discriminator — same shape, different Δr, different ray metric)."""
     radii = 4.0 * (np.arange(nx + 1) / nx) ** power
     geom = Domain.sphere((0.0, 4.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellEdges(radii)).mesh
+    mesh = meshes.mesh_of(geom, CellEdges(radii))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(4), placeholder_materials(ng=ng), boundary_conditions=_CONDITIONS,
     )
@@ -100,7 +101,7 @@ class TestO4DiffusionBoundaryOperator:
             geom = Domain.slab(
                 (0.0, width), (0,), left=MirrorDeck(), right=MirrorDeck(),
             )
-            m = Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
+            m = meshes.mesh_of(geom, CellsByCount.uniform_width(4))
             return DiffusionMesh(m, {0: get_mixture("A", "2g")})
 
         op = DiffusionBoundaryOperator(_dmesh(10.0))
@@ -124,9 +125,7 @@ class TestO5AdjointEntryDetector:
         with pytest.raises(ValueError, match="space-content"):
             solve_sn_adjoint_fixed_source(
                 base.materials,
-                Mesher(Domain.slab(
-                    (0.0, 1.0), (0,), left=0, right=0,
-                )).partition(CellsByCount.uniform_width(4)).mesh,
+                meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(0, 0)),
                 Quadrature.gauss_legendre(4),
                 q_star,
                 boundary_conditions=_CONDITIONS,

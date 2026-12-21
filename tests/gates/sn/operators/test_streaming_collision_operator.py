@@ -46,7 +46,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.operator import OperatorSum
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.radial_characteristic import (
@@ -67,6 +67,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -115,7 +116,7 @@ pytestmark = [pytest.mark.foundation]
 
 def _slab_mesh(nx: int = 4, n_ord: int = 4, ng: int = 1) -> SNProblem:
     geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -126,14 +127,14 @@ def _stretched_mesh(nx: int = 4, ng: int = 2) -> SNProblem:
     geom = Domain.slab(
         (0.0, 2.0), (0,), left=0, right=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _sphere_mesh(nx: int = 4, n_ord: int = 4, ng: int = 1) -> SNProblem:
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

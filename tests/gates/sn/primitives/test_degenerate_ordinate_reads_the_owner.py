@@ -30,8 +30,7 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -40,6 +39,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._half_range_helpers import census_rules
 from tests.gates.sn._test_helpers import placeholder_materials
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -64,9 +64,7 @@ def _nudged() -> Quadrature:
 
 def _cylinder(quad: Quadrature) -> SNProblem:
     mesh = (
-        Mesher(Domain.cylinder((0.0, 1.5), (0,), outer=0))
-        .partition(CellsByCount.uniform_width(NX))
-        .mesh
+        meshes.homogeneous_cylinder(1.5, CellsByCount.uniform_width(NX), outer=0)
     )
     return SNProblem(
         mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, {0: WallCondition.vacuum()})

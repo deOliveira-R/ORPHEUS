@@ -31,7 +31,7 @@ from scipy.sparse.linalg import LinearOperator as SciLinearOperator
 from scipy.sparse.linalg import gmres
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import (
     StreamingOperator,
@@ -48,6 +48,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -63,25 +64,19 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 
 
 def _build_cylinder(nx: int, sn_order: int = 4) -> SNProblem:
-    mesh = Mesher(Domain.cylinder(
-        (0.01, 2.0), (0,), inner=0, outer=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(Domain.cylinder((0.01, 2.0), (0,), inner=0, outer=0), CellsByCount.uniform_width(nx))
     quad = Quadrature.folded_product(n_mu=sn_order, n_phi=2 * sn_order)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _build_sphere(nx: int, n_ord: int = 8) -> SNProblem:
-    mesh = Mesher(Domain.sphere(
-        (0.0, 2.0), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(2.0, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _build_slab(nx: int, n_ord: int = 8) -> SNProblem:
-    mesh = Mesher(Domain.from_homogeneous(2.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(nx), roles=(MirrorDeck(), MirrorDeck()))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

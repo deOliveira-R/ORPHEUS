@@ -33,12 +33,13 @@ import pytest
 
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis, WallCondition
 from tests.gates.sn._test_helpers import placeholder_materials
 from tests.gates.transport._boundary_conditions_helpers import local
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l1
 
@@ -56,9 +57,9 @@ def _solve(xmin_condition, inner: str = "source_iteration") -> np.ndarray:
     """
     left = xmin_condition if isinstance(xmin_condition, MirrorDeck) else 0
     geom = Domain.slab((0.0, 2.0), (0,), left=left, right=1)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(_NX)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(_NX))
     quad = Quadrature.gauss_legendre(n_ordinates=_N_ORD)
-    source = np.ones((quad.n_ordinates, _NG, len(mesh.centers)))
+    source = np.ones((quad.n_ordinates, _NG, len(mesh.centres_along(0))))
     conditions = {1: WallCondition.vacuum()}
     if left == 0:
         conditions[0] = xmin_condition

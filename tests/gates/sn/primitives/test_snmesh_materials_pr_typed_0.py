@@ -17,12 +17,14 @@ from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByMaxWidth, EqualWidth, Mesh1D, Mesher
+from orpheus.mesh import CellsByMaxWidth, EqualWidth
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.data.materials import InconsistentMaterialsError
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -44,11 +46,9 @@ def _mix(ng: int) -> Mixture:
 
 def _slab_mesh(
     breakpoints: tuple[float, ...] = (0.0, 1.0), mat_ids: tuple[int, ...] = (0,),
-) -> Mesh1D:
+) -> StructuredMesh:
     """A vacuum slab over ``[0, 1]`` in cells of width 1/4, one material per interval."""
-    return Mesher(Domain.slab(
-        breakpoints, mat_ids, left=0, right=0,
-    )).partition(CellsByMaxWidth(0.25, EqualWidth())).mesh
+    return meshes.mesh_of(Domain.slab(breakpoints, mat_ids, left=0, right=0), CellsByMaxWidth(0.25, EqualWidth()))
 
 
 def test_materials_required_positional_arg() -> None:

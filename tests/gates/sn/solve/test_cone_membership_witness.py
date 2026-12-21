@@ -40,12 +40,12 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -71,9 +71,7 @@ def _mix() -> Mixture:
 
 
 def _solve(nx: int, width: float):
-    mesh = Mesher(Domain.from_homogeneous(width, 0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(width, CellsByCount.uniform_width(nx), roles=(0, 0))
     quad = Quadrature.gauss_legendre(n_ordinates=2)
     q = np.zeros((quad.n_ordinates, 1, nx))
     # Per-ordinate source of 100 in cell 0 — the asymmetry that drives the

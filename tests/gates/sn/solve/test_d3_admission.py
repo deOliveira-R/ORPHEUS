@@ -42,8 +42,7 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.mesh import AxisMesh
 from orpheus.sn.solver import (
@@ -57,6 +56,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -103,23 +103,14 @@ def test_kinf_3d_equals_2d_equals_1d_homogeneous_reflective(ng_key) -> None:
     )
     sol2 = solve_sn(
         materials,
-        (_carrier2 := Mesh2D(
-            edges_x=np.linspace(0.0, 0.5, 3),
-            edges_y=np.linspace(0.0, 0.75, 4),
-            mat_map=np.zeros((2, 3), dtype=int),
-            face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-        )),
+        (_carrier2 := meshes.box(np.linspace(0.0, 0.5, 3), np.linspace(0.0, 0.75, 4), role=MirrorDeck())),
         quad3, keff_tol=1e-10, inner_tol=1e-11, boundary_conditions=conditions_for(_carrier2, _CONDITIONS),
     )
     sol1 = solve_sn(
         materials,
-        Mesher(Domain.from_homogeneous(0.5, MirrorDeck())).partition(
-            CellsByCount.uniform_width(2),
-        ).mesh,
+        meshes.homogeneous_slab(0.5, CellsByCount.uniform_width(2), roles=(MirrorDeck(), MirrorDeck())),
         Quadrature.gauss_legendre(n_ordinates=8),
-        keff_tol=1e-10, inner_tol=1e-11, boundary_conditions=conditions_for(Mesher(Domain.from_homogeneous(0.5, MirrorDeck())).partition(
-            CellsByCount.uniform_width(2),
-        ).mesh, _CONDITIONS),
+        keff_tol=1e-10, inner_tol=1e-11, boundary_conditions=conditions_for(meshes.homogeneous_slab(0.5, CellsByCount.uniform_width(2), roles=(MirrorDeck(), MirrorDeck())), _CONDITIONS),
     )
 
     for label, sol in (("3-D", sol3), ("2-D", sol2), ("1-D", sol1)):

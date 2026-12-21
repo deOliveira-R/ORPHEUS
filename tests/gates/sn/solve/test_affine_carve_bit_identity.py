@@ -100,8 +100,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
-from orpheus.mesh import Mesh2D
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
 from tests.gates.sn._test_helpers import SN_TESTS_ROOT
@@ -110,6 +109,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -246,17 +246,7 @@ def _build_2d():
     nx, ny = 8, 4
     mat = np.zeros((nx, ny), dtype=int)
     mat[:4, :] = 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=mat,
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     quad = Quadrature.level_symmetric(sn_order=4)
     sum_w = float(quad.weights.sum())
     q_ext = np.full((quad.n_ordinates, 2, nx, ny), 1.0 / sum_w)
@@ -268,9 +258,7 @@ def _build_slab():
     fuel = get_mixture("A", "2g")
     mod = get_mixture("B", "2g")
     nx = 16
-    mesh = Mesher(Domain.slab(
-        (0.0, 2.0, 4.0), (2, 0), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(nx // 2)).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 2.0, 4.0), (2, 0), left=0, right=0), CellsByCount.uniform_width(nx // 2))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     sum_w = float(quad.weights.sum())
     q_ext = np.full((quad.n_ordinates, 2, nx), 1.0 / sum_w)

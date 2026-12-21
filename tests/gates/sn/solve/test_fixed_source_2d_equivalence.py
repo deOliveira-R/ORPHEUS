@@ -40,8 +40,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem
-from orpheus.mesh import Mesh2D
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -51,6 +49,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -72,18 +71,7 @@ def test_2d_homogeneous_reflective_krylov_hits_q_over_sigma_t() -> None:
     (Σ_t = 1 here).  ≥2G (each group an independent absorber).  The
     closed form is structurally independent of the solver (L11).
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, 5),
-        edges_y=np.linspace(0.0, 2.0, 5),
-        mat_map=np.zeros((4, 4), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, 5), np.linspace(0.0, 2.0, 5), role=MirrorDeck())
     # Genuine 2-D Cartesian reflective box ⟹ O_h symmetry. The SN-canonical
     # level-symmetric set is the right tool; Lebedev is the SO(3) moment
     # cubature (over-quadrature: O_h N=110 doe=17). level_symmetric(4) is the
@@ -136,18 +124,7 @@ def test_2d_heterogeneous_si_krylov_equivalence() -> None:
     """
     mat_map = np.zeros((8, 4), dtype=int)
     mat_map[:4, :] = 2  # fuel half
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 4.0, 9),
-        edges_y=np.linspace(0.0, 2.0, 5),
-        mat_map=mat_map,
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat_map, np.linspace(0.0, 4.0, 9), np.linspace(0.0, 2.0, 5), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     # SI-vs-Krylov EQUIVALENCE on a genuine 2-D Cartesian (8×4, fuel|mod,
     # vacuum-x/reflective-y) heterogeneous case ⟹ O_h symmetry. Both inners
     # solve the identical (L+C−S−B)ψ=q operator on the SAME quadrature, so the
