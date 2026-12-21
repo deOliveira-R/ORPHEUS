@@ -42,6 +42,7 @@ from tests.gates._content_identity_helpers import (
 )
 from tests.gates.data.test_mixture_identity_anchors import _perturb
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -230,11 +231,11 @@ def test_s5_2_a_material_mesh_pickles() -> None:
     import pickle
 
     from orpheus.geometry import CoordSystem, Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
     geometry = Domain.slab((0.0, 1.0, 2.0), (0, 3), left=MirrorDeck(), right=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(2))
     mm = MaterialMesh(mesh, _materials())
     twin = pickle.loads(pickle.dumps(mm))
     require(type(twin) is type(mm), "the reloaded type")

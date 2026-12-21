@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pytest
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
@@ -172,9 +173,8 @@ def _family_spaces() -> dict[str, object]:
     import numpy as np
 
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.axis import EnergyAxis
     from orpheus.numerics.direct_sum import DirectSumSpace
     from orpheus.numerics.factor import Factor, Kind, Variance
@@ -186,7 +186,7 @@ def _family_spaces() -> dict[str, object]:
     from orpheus.transport.phase_spaces import angular_bulk_space, angular_trace_space, scalar_trace_space
     from orpheus.transport.spatial import DiamondDifference
 
-    mesh = MaterialMesh(Mesher(Domain.from_homogeneous(10.0, MirrorDeck())).partition(CellsByCount.uniform_width(4)).mesh, {0: get_mixture("A", "2g")})
+    mesh = MaterialMesh(meshes.homogeneous_slab(10.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), MirrorDeck())), {0: get_mixture("A", "2g")})
     energy = Factor.whole_on(EnergyAxis.synthetic(2), Kind.MEASURE, VarianceChart.DENSITY)
     volumes = np.array([1.5, 2.5, 3.5, 4.5])
     plain = TensorSpace.declared("plain", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY))

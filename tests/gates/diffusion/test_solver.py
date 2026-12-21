@@ -40,13 +40,14 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import declare_sides
 from tests.gates.transport.fields._scalar_boundary_oracles import p1_boundary_scalar_flux
-from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount, Mesh1D
 from orpheus.homogeneous import solve_homogeneous_infinite
 from orpheus.numerics.eigenvalue import ProductionRateSolver
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates.numerics._dense_eigen_oracle import direct_eigenvalue
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 # ═══════════════════════════════════════════════════════════════════════
 # Materials — heterogeneous asymmetric 2G (the P4 anti-degeneracy tables)
@@ -107,11 +108,7 @@ def _het_mesh(left, right) -> tuple[Mesh1D, dict]:
     geometry = Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=role_left, right=role_right,
     )
-    mesh = Mesher(geometry).partition((
-        CellEdges(np.array([0.0, 0.5])),
-        CellEdges(np.array([0.5, 1.5, 3.0])),
-        CellEdges(np.array([3.0, 5.0])),
-    )).mesh
+    mesh = meshes.mesh_of(geometry, (CellEdges(np.array([0.0, 0.5])), CellEdges(np.array([0.5, 1.5, 3.0])), CellEdges(np.array([3.0, 5.0]))))
     return mesh, conditions
 
 
@@ -190,9 +187,7 @@ class TestInfiniteMedium:
         ng = mix.ng
         # Non-uniform mesh — the constant mode is annihilated by L on ANY
         # spacing (the P4 gate), so k∞ must be reproduced exactly.
-        mesh = Mesher(
-            Domain.from_homogeneous(2.2, MirrorDeck()),
-        ).partition(CellEdges(np.array([0.0, 0.7, 1.5, 2.2]))).mesh
+        mesh = meshes.homogeneous_slab(2.2, CellEdges(np.array([0.0, 0.7, 1.5, 2.2])), roles=(MirrorDeck(), MirrorDeck()))
         result = _solve_tight({0: mix}, mesh)
         reference = solve_homogeneous_infinite(mix)
 
@@ -212,9 +207,7 @@ class TestInfiniteMedium:
         skip-scatter 1→3 and a split χ) IS the structural kill of the
         flip trick — no 2G rearrangement reproduces it."""
         mix = _fuel_3g()
-        mesh = Mesher(
-            Domain.from_homogeneous(40.0, 0),
-        ).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = meshes.homogeneous_slab(40.0, CellsByCount.uniform_width(8), roles=(0, 0))
         result = _solve_tight({0: mix}, mesh, {0: ZeroFluxCondition()})
         # Leaky ⟹ strictly below k∞; positive fundamental mode.
         assert 0.0 < result.keff < solve_homogeneous_infinite(mix).k_inf

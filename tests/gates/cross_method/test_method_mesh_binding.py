@@ -53,6 +53,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from tests._harness import meshes
 
 _THIS = "tests/gates/cross_method/test_method_mesh_binding.py"
 #: The scanner row the key row rests on stayed in transport.
@@ -61,24 +62,22 @@ _SCANNER = "tests/gates/transport/test_method_mesh_binding.py"
 
 def _sn(condition: Any) -> Any:
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.problem import SNProblem
 
-    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), 0))
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: get_mixture("B", "2g")}, boundary_conditions={0: condition})
 
 
 def _diffusion(condition: Any) -> Any:
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.diffusion.augmented_mesh import DiffusionMesh
-    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
 
-    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=0)).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), 0))
     return DiffusionMesh(mesh, {0: get_mixture("B", "2g")}, boundary_conditions={0: condition})
 
 

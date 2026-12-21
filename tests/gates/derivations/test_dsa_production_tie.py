@@ -33,12 +33,13 @@ import pytest
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.derivations.discrete.sn import dsa
 from orpheus.geometry import Domain
-from orpheus.mesh import CellEdges, CellsByCount, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn.sweep._ordinate_assembly import assemble_ordinate_blocks
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -56,11 +57,7 @@ def slab() -> SNProblem:
     geom = Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=0, right=0,
     )
-    mesh1d = Mesher(geom).partition((
-        CellsByCount.uniform_width(1),
-        CellEdges(np.array([0.5, 1.5, 3.0])),
-        CellsByCount.uniform_width(1),
-    )).mesh
+    mesh1d = meshes.mesh_of(geom, (CellsByCount.uniform_width(1), CellEdges(np.array([0.5, 1.5, 3.0])), CellsByCount.uniform_width(1)))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(
         mesh1d, quad, {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions=conditions_for(mesh1d, _CONDITIONS)
@@ -107,7 +104,7 @@ class TestParentTie:
     """Weld 1: the derivation's parent ≡ the production assembler."""
 
     def test_edge_eliminated_parent_matches_assembled_blocks(self, slab):
-        h = np.diff(np.asarray(slab.mesh.edges, float))
+        h = np.diff(np.asarray(slab.mesh.edges_along(0), float))
         sigma_t = np.asarray(
             CrossSectionField.total_of(slab.mat_xs).values, float
         )  # (ng, K)
@@ -138,11 +135,11 @@ class TestRealizedLowOrderSystem:
 
     @pytest.fixture(scope="class")
     def data(self, slab):
-        h = np.diff(np.asarray(slab.mesh.edges, float))
+        h = np.diff(np.asarray(slab.mesh.edges_along(0), float))
         xs = slab.mat_xs
         sigma_t = np.asarray(CrossSectionField.total_of(xs).values, float)
         fold = xs.foldable_sigma()  # {mid: (ng,)}
-        mat_ids = np.asarray(slab.mesh.mat_ids, int).ravel()
+        mat_ids = np.asarray(slab.mesh.cell_materials, int).ravel()
         sig_s0_gg = np.stack(
             [fold[int(m)] for m in mat_ids], axis=1
         )  # (ng, K)

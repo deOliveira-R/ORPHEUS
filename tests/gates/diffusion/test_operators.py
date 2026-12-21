@@ -58,7 +58,7 @@ from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import declare_sides
-from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount, Mesh1D
 from orpheus.numerics.assembled_operator import assemble, dense
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
@@ -82,6 +82,7 @@ from orpheus.transport.fields import (
     ScalarSourceSink,
 )
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 # Per-class V&V marks (the stencil gate is l0 term-verification; the
 # rest foundation) — a file-level mark would conflict with the class
@@ -136,9 +137,7 @@ def _fixture_mesh1d(left: Any, right: Any, scale: float = 1.0) -> Mesh1D:
     geometry = Domain.slab(
         tuple(scale * b for b in _BREAKPOINTS), _REGION_MATS, left=left, right=right,
     )
-    return Mesher(geometry).partition(tuple(
-        CellEdges(edges[(edges >= a) & (edges <= b)]) for a, b in tuple(pairwise(geometry.one_axis_factor().breakpoints))
-    )).mesh
+    return meshes.mesh_of(geometry, tuple(CellEdges(edges[(edges >= a) & (edges <= b)]) for a, b in tuple(pairwise(geometry.one_axis_factor().breakpoints))))
 
 
 def _diffusion_mesh(
@@ -544,9 +543,7 @@ class TestLeakageOperator:
         """Uniform-h single-material sanity: (Lφ)_i = −D(φ_{i+1} − 2φ_i
         + φ_{i−1})/h² in the interior — the classic 3-point stencil."""
         mats = _fixture_materials()
-        mesh1d = Mesher(
-            Domain.from_homogeneous(4.0, MirrorDeck()),
-        ).partition(CellsByCount.uniform_width(4)).mesh
+        mesh1d = meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), MirrorDeck()))
         mm = DiffusionMesh(mesh1d, {0: mats[0]})
         L = LeakageOperator(mm)
         rng = np.random.default_rng(3)

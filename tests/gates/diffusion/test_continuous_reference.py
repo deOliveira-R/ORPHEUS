@@ -53,7 +53,8 @@ from orpheus.diffusion import solve_diffusion_1d
 from orpheus.diffusion import ZeroFluxCondition
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
+from tests._harness import meshes
 
 
 pytestmark = [pytest.mark.l1, pytest.mark.verifies(
@@ -97,10 +98,8 @@ def _zero_flux_problem(
     reference is evaluated at.
     """
     geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=region_heights, mat_ids=range(len(region_heights)), roles={Face(0, -1): 0, Face(0, 1): 0})
-    mesh = Mesher(geometry).partition(
-        tuple(CellsByCount.uniform_width(round(h / dz)) for h in region_heights),
-    ).mesh
-    z_cells = 0.5 * (mesh.edges[:-1] + mesh.edges[1:])
+    mesh = meshes.mesh_of(geometry, tuple(CellsByCount.uniform_width(round(h / dz)) for h in region_heights))
+    z_cells = 0.5 * (mesh.edges_along(0)[:-1] + mesh.edges_along(0)[1:])
     return mesh, z_cells
 
 

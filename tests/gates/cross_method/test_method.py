@@ -45,13 +45,14 @@ from orpheus.diffusion import DiffusionMesh
 from orpheus.diffusion import ZeroFluxCondition
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import BoundaryCondition, BoundaryRefused, WallCondition
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.method import TransportMethod
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
@@ -62,7 +63,7 @@ def _mesh1d(right: "MirrorDeck | int" = MirrorDeck()) -> Mesh1D:
     geometry = Domain.slab(
         (0.0, 10.0), (0,), left=MirrorDeck(), right=right,
     )
-    return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
 
 
 def _sn_mesh(*, right: BoundaryCondition | None = None) -> SNProblem:

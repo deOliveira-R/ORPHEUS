@@ -23,7 +23,8 @@ from orpheus.diffusion import DiffusionMesh, solve_diffusion_1d
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -48,7 +49,7 @@ def _keff(hub: DiffusionMesh) -> float:
 def test_a_sigma_variant_hub_reaches_the_diffusion_removal_term() -> None:
     mats = {0: get_mixture("A", "2g")}
     geometry = Domain.slab((0.0, 4.0), (0,), left=MirrorDeck(), right=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(8))
     hub = DiffusionMesh(mesh, mats, boundary_conditions=_CONDITIONS)
     hub_b = hub.with_cross_sections(3.0 * hub.sigma_t_cell)
     _require(hub_b != hub and hub_b.same_phase_space(hub), "a σ-variant: another Problem, the same phase space")

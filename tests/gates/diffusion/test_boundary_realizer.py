@@ -39,10 +39,11 @@ from orpheus.diffusion.method_space import DiffusionMethodSpace
 from orpheus.diffusion.zero_flux import ZeroFluxCondition
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.operator import IdentityOperator, ZeroOperator
 from orpheus.transport.boundary_conditions import BoundaryCondition, BoundaryRefused, FaceSite, RefusalAxis, WallCondition
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 # V&V LEVELS — B0.3 REPAIR (2026-07-30). This file used to carry a module-level ``pytestmark = [pytest.mark.foundation]`` blanket
 # while ``TestRulingThreeSemantics`` also carried ``@pytest.mark.l0``. The two stack, so all FOUR tests in that class resolved with
@@ -245,7 +246,7 @@ class TestDiffusionMethodSpace:
     @staticmethod
     def _mesh() -> DiffusionMesh:
         geometry = Domain.from_homogeneous(10.0, MirrorDeck())
-        mesh1d = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+        mesh1d = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
         return DiffusionMesh(mesh1d, {0: get_mixture("A", "2g")})
 
     def test_the_default_construction_is_metadata_free(self):
