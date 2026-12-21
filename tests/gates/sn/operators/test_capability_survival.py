@@ -25,7 +25,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.green_operator import GreenOperator
 from orpheus.numerics.operator import NotInvertible
 from orpheus.geometry.deck import MirrorDeck
@@ -68,6 +68,7 @@ from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -79,7 +80,7 @@ pytestmark = [pytest.mark.foundation]
 
 def _slab_mesh(nx: int = 4, n_ord: int = 4, ng: int = 1) -> SNProblem:
     geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -88,7 +89,7 @@ def _sphere_mesh(nx: int = 4, n_ord: int = 4, ng: int = 1) -> SNProblem:
     # The seed-carrying geometry (R12a): the only mesh on which System B —
     # and therefore A_BB — exists.
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -119,7 +120,7 @@ class TestRealizedPrescribedInflowCapabilities:
     def _realized(self):
         """The realized operator of a face declaring a pure inflow (a wall with no return), read off the posing path: a ``ZeroMap``
         whose inflow is the binding's source, not the operator's."""
-        mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=MirrorDeck())).partition(CellsByCount.uniform_volume(4)).mesh
+        mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_volume(4), roles=(0, MirrorDeck()))
         sn = SNProblem(
             mesh, Quadrature.gauss_legendre(n_ordinates=4), placeholder_materials(ng=1),
             boundary_conditions={0: WallCondition.uniform(2.5)},

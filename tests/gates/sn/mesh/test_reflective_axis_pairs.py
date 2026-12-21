@@ -22,14 +22,14 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import Mesh2D
+from orpheus.geometry.face import Face
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import _as_problem
-from orpheus.geometry.face import Face
 from orpheus.mesh import AxisMesh
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: The roles this file is written in: a mirror deck is the reflective face, the tag 0 (declared the vacuum wall) the vacuum one.
 _R = MirrorDeck()
@@ -39,11 +39,7 @@ _EDGES = np.linspace(0.0, 1.0, 4)
 
 
 def _sn_mesh_2d(conditions=None, **face_roles) -> SNProblem:
-    mesh = Mesh2D(
-        edges_x=_EDGES, edges_y=_EDGES,
-        mat_map=np.zeros((3, 3), dtype=int),
-        face_roles={Face.parse(name): role for name, role in face_roles.items()},
-    )
+    mesh = meshes.box(_EDGES, _EDGES, roles={Face.parse(name): role for name, role in face_roles.items()})
     return SNProblem(
         mesh, Quadrature.level_symmetric(4), {0: get_mixture("B", "2g")},
         boundary_conditions=conditions_for(mesh, _CONDITIONS if conditions is None else conditions),

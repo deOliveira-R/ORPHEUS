@@ -120,7 +120,7 @@ import pytest
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.coupled_system import build_within_group_system
@@ -132,6 +132,7 @@ from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields import AngularBoundarySourceSink
 from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
@@ -206,7 +207,7 @@ def _slab(xmin=_PRESCRIBED, xmax=None) -> SNProblem:
         else:
             roles.append(face)
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(1.0, 2.0), mat_ids=(0, 1), roles=by_face(tuple(roles)))
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(6)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(6))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=_N_ORD),
         {0: get_mixture("A", "2g"), 1: get_mixture("D", "2g")},

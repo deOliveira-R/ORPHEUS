@@ -25,7 +25,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.units import ANGULAR_FLUX_UNITS, ANGULAR_RATE_UNITS
@@ -43,6 +43,7 @@ from orpheus.transport.fields.radial_characteristic_interior_source_sink import 
 )
 from tests.gates.sn._test_helpers import placeholder_materials, CURVED_REFLECTIVE, reflective_role
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -51,7 +52,7 @@ _NG, _NX = 2, 4
 
 def _mesh_1d(coord: CoordSystem, quad, *, nx: int = _NX, ng: int = _NG) -> SNProblem:
     geometry = Domain.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord))
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, CURVED_REFLECTIVE))
 
 

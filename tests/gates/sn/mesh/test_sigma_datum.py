@@ -27,13 +27,14 @@ import pytest
 from orpheus.data.cell_xs import assemble_cell_xs
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -53,7 +54,7 @@ def _mesh() -> Mesh1D:
     geometry = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
     )
-    return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
 
 
 def _mats():

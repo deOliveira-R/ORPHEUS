@@ -72,7 +72,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.sn.solver import solve_sn_adjoint
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.operators.isotropic_transfer import (
@@ -83,6 +83,7 @@ from orpheus.transport.operators.isotropic_transfer import (
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -115,7 +116,7 @@ def _mesh(coord: CoordSystem) -> Mesh1D:
         if coord is CoordSystem.CARTESIAN
         else Domain.uniform_boundary(coord, (0.0, 5.0), (0,), 0)
     )
-    return Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(4))
 
 
 def _solve(coord: CoordSystem):

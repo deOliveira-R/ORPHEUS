@@ -56,7 +56,6 @@ import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.operators.boundary import SNBoundaryOperator
 from orpheus.sn.problem import SNProblem
@@ -71,6 +70,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -101,34 +101,14 @@ def _homogeneous_reflective_2d(nx: int = 4, ny: int = 4) -> SNProblem:
     k = νΣ_f/Σ_a = k_inf (1.875 for mixture A 2g) for ALL meshes, and the
     spatially-flat fundamental mode is annihilated by ``(L − B)``.
     """
-    geom = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 2.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    geom = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 2.0, ny + 1), role=MirrorDeck())
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(geom, quad, {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(geom, _CONDITIONS))
 
 
 def _vacuum_2d(nx: int = 4, ny: int = 4) -> SNProblem:
     r"""Vacuum-on-all-faces 2-D Cartesian mesh; mixture A 2g homogeneous."""
-    geom = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    geom = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(geom, quad, {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(geom, _CONDITIONS))
 

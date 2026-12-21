@@ -55,7 +55,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.axis import EnergyAxis
 from orpheus.numerics.factor import Factor, Kind
@@ -74,6 +74,7 @@ from tests.gates._exterior import conditions_for
 from orpheus.numerics.spaces.radial_characteristic_space import leg_label
 from tests.gates.sn._test_helpers import radial_leg_view
 from tests.gates.numerics._euclidean_pairing import pair
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -85,7 +86,7 @@ pytestmark = pytest.mark.foundation
 
 def _mesh_1d(coord: CoordSystem, quad, *, nx: int = 4, ng: int = 2) -> SNProblem:
     geometry = Domain.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord))
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, CURVED_REFLECTIVE))
 
 

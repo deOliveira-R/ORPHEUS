@@ -31,7 +31,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.axis import EnergyAxis
 from orpheus.numerics.direct_sum import DirectSumSpace
@@ -42,6 +42,7 @@ from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import placeholder_materials, CURVED_REFLECTIVE, radial_leg_view, reflective_role
 from tests.gates._exterior import conditions_for
 from orpheus.transport.radial_characteristic_field import RadialCharacteristicField
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -79,7 +80,7 @@ def _mesh_1d(coord: CoordSystem, quad, *, nx: int = 4, ng: int = 2) -> SNProblem
     # Reflective on every boundary point: both slab faces; on a solid body
     # the r = 0 pole/axis is an interior point and carries no law.
     geometry = Domain.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord))
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, CURVED_REFLECTIVE))
 
 

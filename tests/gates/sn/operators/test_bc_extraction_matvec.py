@@ -121,8 +121,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import StreamingOperator, StreamingCollisionOperator
@@ -141,6 +141,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -202,7 +203,7 @@ def _build_sn_mesh(
         quad = Quadrature.folded_product(n_mu=n_ord, n_phi=2 * n_ord)
     else:
         raise ValueError(geometry)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(n_cells))
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
@@ -450,18 +451,7 @@ class TestVacuumMatvecBitIdentity:
         """
         ng = 1
         nx, ny = 3, 4
-        mesh = Mesh2D(
-            edges_x=np.linspace(0.0, 2.0, nx + 1),
-            edges_y=np.linspace(0.0, 3.0, ny + 1),
-            mat_map=np.zeros((nx, ny), dtype=int),
-            coord=CoordSystem.CARTESIAN,
-            face_roles={
-                Face(0, -1): 0,
-                Face(0, +1): 0,
-                Face(1, -1): 0,
-                Face(1, +1): 0,
-            },
-        )
+        mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 3.0, ny + 1), role=0)
         quad = Quadrature.level_symmetric(sn_order=4)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         # A hard assertion, NOT a skip: if the mesh ever degenerates to

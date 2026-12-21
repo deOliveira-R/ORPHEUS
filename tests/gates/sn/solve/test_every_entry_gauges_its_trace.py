@@ -75,7 +75,6 @@ from tests.gates.sn._test_helpers import face_omega_dot_n, trace_face_block, tra
 from orpheus.numerics.evidence import Measured
 
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
-from orpheus.mesh import Mesh2D
 pass
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solver as solver_module
@@ -90,7 +89,7 @@ from orpheus.sn.solver import (
 )
 from orpheus.mesh import AxisMesh
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 _R = MirrorDeck()
 _QUAD = Quadrature.level_symmetric(sn_order=4)
@@ -112,12 +111,7 @@ def _absorber(ng: int = 2):
 
 
 def _reflective_mesh2d(cells):
-    return Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, cells[0] + 1),
-        edges_y=np.linspace(0.0, 2.0, cells[1] + 1),
-        mat_map=np.zeros(cells, dtype=int),
-        face_roles={Face(0, -1): _R, Face(0, +1): _R, Face(1, -1): _R, Face(1, +1): _R},
-    )
+    return meshes.box(np.linspace(0.0, 1.0, cells[0] + 1), np.linspace(0.0, 2.0, cells[1] + 1), role=_R)
 
 
 def _reflective_axes(cells):

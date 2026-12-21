@@ -95,7 +95,8 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.geometry.domain import coordinate_word
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.transport.spatial.scheme import StreamingTerms
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.quadrature import Quadrature
@@ -108,6 +109,7 @@ from orpheus.sn.mesh.reduced_operator import (
 )
 from orpheus.sn.angular.redistribution import angular_redistribution
 from tests.gates.sn._test_helpers import placeholder_materials, reflective_role
+from tests._harness import meshes
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -125,19 +127,19 @@ _CONDITIONS = {0: WallCondition.vacuum(), 1: WallCondition.specular(1.0)}
 def _slab_mesh() -> Mesh1D:
     """Cartesian slab — 5-cell uniform mesh on [0, 1]."""
     geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
-    return Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(5))
 
 
 def _spherical_mesh() -> Mesh1D:
     """Spherical 5-cell mesh on [0, 1]."""
     geometry = Domain.sphere((0.0, 1.0), (0,), outer=0)
-    return Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(5))
 
 
 def _cylindrical_mesh() -> Mesh1D:
     """Cylindrical 5-cell mesh on [0, 1]."""
     geometry = Domain.cylinder((0.0, 1.0), (0,), outer=0)
-    return Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(5))
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -342,7 +344,7 @@ class TestProperties:
         the fact they pinned is pinned here."""
         quad = Quadrature.gauss_legendre(8)
         op = slab_streaming(_slab_mesh(), quad)
-        assert op.mesh.coord is CoordSystem.CARTESIAN
+        assert coordinate_word(op.mesh.domain) is CoordSystem.CARTESIAN
 
         for wrong in (_spherical_mesh(), _cylindrical_mesh()):
             with pytest.raises(ValueError, match="requires CARTESIAN mesh"):
@@ -380,8 +382,8 @@ class TestProperties:
         # The SPATIAL factor is present and NEUTRAL: unit cross-section,
         # zero area change.  These are the values the collapsed body reads
         # where the retired CARTESIAN arm carried the literals 1.0 and 0.0.
-        assert np.array_equal(op.face_areas, np.ones(mesh.N + 1))
-        assert np.array_equal(op.delta_A, np.zeros(mesh.N))
+        assert np.array_equal(op.face_areas, np.ones(mesh.shape[0] + 1))
+        assert np.array_equal(op.delta_A, np.zeros(mesh.shape[0]))
         # The ANGULAR factor is present and NEUTRAL.
         assert op.angular.n_levels == 1
         assert np.array_equal(
@@ -393,7 +395,7 @@ class TestProperties:
     def test_sphere_is_posed_on_the_spherical_chart(self):
         quad = Quadrature.gauss_legendre(8)
         op = spherical_streaming(_spherical_mesh(), quad)
-        assert op.mesh.coord is CoordSystem.SPHERICAL
+        assert coordinate_word(op.mesh.domain) is CoordSystem.SPHERICAL
 
         for wrong in (_slab_mesh(), _cylindrical_mesh()):
             with pytest.raises(ValueError, match="requires SPHERICAL mesh"):
@@ -403,7 +405,7 @@ class TestProperties:
     def test_cylinder_is_posed_on_the_cylindrical_chart(self):
         quad = Quadrature.product(n_mu=2, n_phi=4)
         op = cylindrical_streaming(_cylindrical_mesh(), quad)
-        assert op.mesh.coord is CoordSystem.CYLINDRICAL
+        assert coordinate_word(op.mesh.domain) is CoordSystem.CYLINDRICAL
 
         for wrong in (_slab_mesh(), _spherical_mesh()):
             with pytest.raises(ValueError, match="requires CYLINDRICAL mesh"):
@@ -543,7 +545,7 @@ class TestStreamingTermsVolumeAndAbsMu:
         mesh = _spherical_mesh()
         quad = Quadrature.gauss_legendre(N)
         op = spherical_streaming(mesh, quad)
-        for cell_idx in (0, mesh.N - 1):
+        for cell_idx in (0, mesh.shape[0] - 1):
             for direction_idx in (0, N - 1):
                 st = op.streaming_terms(
                     cell_idx=cell_idx, direction_idx=direction_idx,
@@ -562,7 +564,7 @@ class TestStreamingTermsVolumeAndAbsMu:
         level = 0
         m = 0
         absolute_idx = quad.level_indices[level][m]
-        for cell_idx in (0, mesh.N - 1):
+        for cell_idx in (0, mesh.shape[0] - 1):
             st = op.streaming_terms(
                 cell_idx=cell_idx, direction_idx=m, mu_level_idx=level,
             )
@@ -776,7 +778,7 @@ class TestP4RemTheProducerBindsTheAxis:
 
         quad = quad_factory()
         geometry = Domain.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord, 1))
-        mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+        mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
         from orpheus.sn.problem import SNProblem
 
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -895,7 +897,7 @@ class TestP4RemTheProducerBindsTheAxis:
         """
         quad = quad_factory()
         geometry = Domain.uniform_boundary(coord, (0.0, 1.0), (0,), reflective_role(coord, 1))
-        mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+        mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
         ar_true = angular_redistribution(quad, coord)
         decoy = _scale_decoy(quad)
 

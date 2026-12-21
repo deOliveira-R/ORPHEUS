@@ -47,7 +47,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.boundary.realizer import SN_REALIZERS
 from orpheus.sn.problem import SNProblem
@@ -61,6 +61,7 @@ from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -76,7 +77,7 @@ pytestmark = [pytest.mark.foundation]
 
 def _sn_1d(coord: CoordSystem, bcs: tuple, nx: int = 4, ng: int = 2) -> SNProblem:
     geom = Domain.interval(coord, (0.0, 2.0), (0,), by_face(bcs))
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = (
         Quadrature.folded_product(n_mu=2, n_phi=4)
         if coord is CoordSystem.CYLINDRICAL
@@ -86,16 +87,7 @@ def _sn_1d(coord: CoordSystem, bcs: tuple, nx: int = 4, ng: int = 2) -> SNProble
 
 
 def _sn_2d(ng: int = 2) -> SNProblem:
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, 5), edges_y=np.linspace(0.0, 1.0, 4),
-        mat_map=np.zeros((4, 3), dtype=int),   # (nx, ny) — deliberately nx != ny
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(np.zeros((4, 3), dtype=int), np.linspace(0.0, 1.0, 5), np.linspace(0.0, 1.0, 4), roles={ Face(0, -1): 0, Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
@@ -134,7 +126,7 @@ def _declared_axis(sn: SNProblem, face: Face) -> "str | None":
 
     Read off the mesh's roles and this file's condition table, never off a realized operator (the independence the old reference had
     by reading the law descriptor)."""
-    role = sn.mesh.face_roles[face]
+    role = sn.mesh.domain.roles[face]
     if isinstance(role, MirrorDeck):
         return face.name[0]
     return face.name[0] if _CONDITIONS[role] == WallCondition.specular(1.0) else None
@@ -316,7 +308,7 @@ def _posed_xmax(declared) -> SNProblem:
     else:
         left, right = 1, 0
         conditions = {0: declared, 1: WallCondition.vacuum()}
-    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=left, right=right)).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(4), roles=(left, right))
     return SNProblem(mesh, _QUAD, placeholder_materials(ng=1), boundary_conditions=conditions)
 
 
@@ -402,7 +394,7 @@ class TestEveryLawsDomain:
         from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis
         from tests.gates.transport._boundary_conditions_helpers import local
 
-        mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0, right=1)).partition(CellsByCount.uniform_width(4)).mesh
+        mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(4), roles=(0, 1))
         with pytest.raises(BoundaryRefused) as refused:
             SNProblem(
                 mesh, _QUAD, placeholder_materials(ng=1),
