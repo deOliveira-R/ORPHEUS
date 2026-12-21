@@ -369,6 +369,9 @@ def test_a_material_mesh_holds_the_builder_s_mesh() -> None:
     _require_true(carrier.ng == mixtures[0].ng, "material_mesh: the carrier's group count is the materials'")
     other = {0: get_mixture("B", "2g"), 1: get_mixture("A", "2g")}
     _require_true(not np.array_equal(meshes.material_mesh(mesh, other).sigma_t_cell, carrier.sigma_t_cell), "material_mesh: the materials argument reaches the carrier")
+    cell_ids = np.asarray(mesh.cell_materials).ravel()
+    for cell, material in enumerate(cell_ids):
+        np.testing.assert_array_equal(carrier.sigma_t_cell[:, cell], np.asarray(mixtures[int(material)].SigT), err_msg=f"material_mesh: cell {cell} carries the total cross section of its own material {int(material)}")
     given = 2.0 * carrier.sigma_t_cell
     _require_true(np.array_equal(meshes.material_mesh(mesh, mixtures, sigma_t_cell=given).sigma_t_cell, given), "material_mesh: sigma_t_cell reaches the carrier")
     with pytest.raises(TypeError, match="material_mesh: mesh is a StructuredMesh"):
