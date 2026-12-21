@@ -41,8 +41,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.numerics.direct_sum import DirectSumSpace
@@ -67,6 +66,7 @@ from orpheus.numerics.factor import Factor, Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.direct_sum import BULK, DirectSumSpace, TRACE
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -77,9 +77,7 @@ _L1_ABS_BAND = 2.3e-16
 
 def _sn() -> MaterialMesh:
     materials = {0: get_mixture("A", "2g")}
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellsByCount.uniform_width(20),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(20), roles=(0, 0))
     return MaterialMesh(mesh, materials)
 
 

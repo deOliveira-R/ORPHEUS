@@ -51,7 +51,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.field import Field
 from orpheus.numerics.vector import Vector
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -70,6 +70,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -80,7 +81,7 @@ _LEAVES = ["angular", "scalar", "moment", "boundary"]
 
 def _mesh() -> MaterialMesh:
     geometry = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
-    m = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    m = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
     return MaterialMesh(m, placeholder_materials())
 
 
@@ -88,7 +89,7 @@ def _stretched_mesh() -> MaterialMesh:
     """Doubled width, same shape — the cell VOLUMES differ, so the carrier
     mints an UNEQUAL space (the F2 content discriminator)."""
     geometry = Domain.slab((0.0, 4.0), (0,), left=0, right=0)
-    m = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    m = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
     return MaterialMesh(m, placeholder_materials())
 
 
@@ -357,7 +358,7 @@ def test_scalar_algebra_unchanged(leaf, mesh, rng):
 
 def _slab_mesh(nx: int = 4, ng: int = 2) -> MaterialMesh:
     geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 

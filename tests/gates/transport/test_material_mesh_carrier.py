@@ -32,6 +32,7 @@ import pytest
 
 import orpheus
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 _THIS = "tests/gates/transport/test_material_mesh_carrier.py"
@@ -128,7 +129,6 @@ def test_the_symmetry_is_the_colouring_symmetry() -> None:
     """
     from orpheus.geometry import ColouringSymmetry, UncomputedSymmetries
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import Mesh2D
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
     import numpy as np
@@ -142,7 +142,7 @@ def test_the_symmetry_is_the_colouring_symmetry() -> None:
     radial, _ = _material_mesh("cylinder", (0.0, 1.0, 2.0), (0, 1), outer=0)
     assert isinstance(radial.symmetry, ColouringSymmetry) and len(radial.symmetry.elements) == 1
 
-    plane = Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), np.zeros((2, 2), dtype=int), face_roles={f: 0 for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
+    plane = meshes.box(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), role=0)
     assert isinstance(MaterialMesh(plane, _materials((0,))).symmetry, UncomputedSymmetries)
 
 

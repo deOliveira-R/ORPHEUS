@@ -77,7 +77,7 @@ from orpheus.derivations.continuous.analytical.homogeneous import (
     derive_2g_continuous,
 )
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
@@ -85,7 +85,7 @@ from orpheus.transport.fields import AngularSourceSink
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -130,7 +130,7 @@ def _reflective_slab(mat: str, ng_key: str, nx: int = 20, length: float = 2.0):
     geom = Domain.slab(
         (0.0, length), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return m, mats, mesh, quad
 
@@ -148,7 +148,7 @@ def _vacuum_slab(mat: str, ng_key: str, nx: int = 20, length: float = 2.0):
     geom = Domain.slab(
         (0.0, length), (0,), left=0, right=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return m, mats, mesh, quad
 
@@ -213,16 +213,7 @@ def test_boundary_gs_recovers_reflective_2d_si():
     edges = np.linspace(0.0, 2.0, nx + 1)
 
     def _mesh():
-        return Mesh2D(
-            edges_x=edges, edges_y=edges,
-            mat_map=np.zeros((nx, ny), dtype=int),
-            face_roles={
-                Face(0, -1): MirrorDeck(),
-                Face(0, +1): MirrorDeck(),
-                Face(1, -1): MirrorDeck(),
-                Face(1, +1): MirrorDeck(),
-            },
-        )
+        return meshes.box(edges, edges, role=MirrorDeck())
 
     quad = Quadrature.product(n_mu=2, n_phi=4)
     source = _iso_source(m, _mesh(), quad, mats)
@@ -352,7 +343,7 @@ def test_recovery_preserves_kinf_2g():
     geom = Domain.slab(
         (0.0, 2.0), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(10)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(10))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     sol = solve_sn(
         case.problem.materials, mesh, quad,
@@ -476,7 +467,7 @@ def test_eigenvalue_path_surfaces_total_inner_iterations():
     geom = Domain.slab(
         (0.0, 2.0), (mat_id,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(10)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(10))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     sol = solve_sn(
         case.problem.materials, mesh, quad, inner_solver="source_iteration",

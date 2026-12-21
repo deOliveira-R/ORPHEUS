@@ -32,7 +32,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellEdges, Mesher
+from orpheus.mesh import CellEdges
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import angular_bulk_space
@@ -40,6 +40,7 @@ from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields import AngularSourceSink
 from tests.gates.transport._materials import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 #: The roles this file's tests name by kind: the vacuum tag (declared by ``_CONDITIONS``) and the mirror deck.
 _ROLE = {"vacuum": 0, "reflective": MirrorDeck()}
@@ -66,7 +67,7 @@ def _mesh(
     geometry = Domain.slab(
         (edges[0], edges[-1]), (0,), left=_ROLE[left], right=0,
     )
-    mesh = Mesher(geometry).partition(CellEdges(edges)).mesh
+    mesh = meshes.mesh_of(geometry, CellEdges(edges))
     return MaterialMesh(mesh, placeholder_materials(ng=ng)), Quadrature.gauss_legendre(n_ord)
 
 

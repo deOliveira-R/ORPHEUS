@@ -30,8 +30,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.basis import SPATIAL_MOMENT_AXIS_LABEL
 from orpheus.numerics.space import FunctionSpace
@@ -48,7 +48,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 def _check(cond: bool, msg: str) -> None:
@@ -63,24 +63,13 @@ def _check(cond: bool, msg: str) -> None:
 
 
 def _mesh_2d(scheme):
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, 4),   # nx = 3
-        edges_y=np.linspace(0.0, 3.0, 5),   # ny = 4
-        mat_map=np.zeros((3, 4), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, 4), np.linspace(0.0, 3.0, 5), role=MirrorDeck())
     return Posed(MaterialMesh(mesh, placeholder_materials(ng=2)), Quadrature.level_symmetric(4), scheme)
 
 
 def _mesh_1d(scheme):
     geometry = Domain.slab((0.0, 1.0), (0,), left=0, right=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh     # nx = 5
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(5))     # nx = 5
     return Posed(MaterialMesh(mesh, placeholder_materials(ng=2)), Quadrature.gauss_legendre(4), scheme)
 
 

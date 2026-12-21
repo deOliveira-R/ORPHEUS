@@ -43,11 +43,12 @@ from orpheus.transport.phase_spaces import scalar_trace_space
 from tests.gates.transport._phase_space_cases import scalar_full_field_space
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellEdges, Mesher
+from orpheus.mesh import CellEdges
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
 from orpheus.transport.fields.scalar_flux import ScalarFlux
 from orpheus.numerics.direct_sum import BULK, TRACE
 from orpheus.transport.full_field import Composite, FullField
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -85,7 +86,7 @@ def _materials() -> dict[int, object]:
 
 @pytest.fixture
 def mesh() -> MaterialMesh:
-    mesh1d = Mesher(_GEOMETRY).partition(_CELLS).mesh
+    mesh1d = meshes.mesh_of(_GEOMETRY, _CELLS)
     return MaterialMesh(mesh1d, _materials())
 
 

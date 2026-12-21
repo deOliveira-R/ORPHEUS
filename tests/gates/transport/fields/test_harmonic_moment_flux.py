@@ -17,8 +17,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 
 from tests.gates.transport._phase_space_cases import Posed, moment_space
@@ -29,6 +28,7 @@ from tests.gates.transport._materials import placeholder_materials
 from orpheus.numerics.coefficient_layout import DegreeLayout
 from orpheus.numerics.spaces.moment_head import head_layout
 from orpheus.numerics import frame_faces
+from tests._harness import meshes
 
 
 pytestmark = [pytest.mark.foundation]
@@ -53,9 +53,7 @@ def _sn(family: str = "flat") -> Posed:
     ``"rectangular"`` — ``level_symmetric(4)``: a full-sphere rule, so the head
     is the harmonics' ``(L+1, 2L+1)``.
     """
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellsByCount.uniform_width(_NX),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(_NX), roles=(0, 0))
     quadrature = (
         Quadrature.gauss_legendre(4) if family == "flat"
         else Quadrature.level_symmetric(4)

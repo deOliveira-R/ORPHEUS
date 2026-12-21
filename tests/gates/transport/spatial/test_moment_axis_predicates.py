@@ -36,11 +36,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.spatial import DiamondDifference, LinearDiscontinuous
 from orpheus.transport.fields.angular_flux import AngularFlux
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -128,9 +128,7 @@ def test_spatial_moment_axis_absent_on_hand_built_ld_field() -> None:
     from tests.gates.transport._materials import placeholder_materials
 
     nx = 5
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     quad = Quadrature.gauss_legendre(4)
     scheme = LinearDiscontinuous()
     material_mesh = MaterialMesh(mesh, placeholder_materials(ng=2))
