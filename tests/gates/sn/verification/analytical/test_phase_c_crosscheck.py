@@ -82,8 +82,9 @@ import numpy as np
 import pytest
 
 from orpheus.derivations.common.eigenvalue import kinf_homogeneous
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry import CoordSystem
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 from orpheus.numerics.observable import Eigenvalue
 from orpheus.reference.verification import compare_uncertified, verify_agreement
 from orpheus.transport.boundary_conditions import WallCondition
@@ -150,9 +151,7 @@ def test_sn_spherical_homogeneous_kinf_recovery_2g():
     )
 
     nx = 20
-    mesh = Mesher(Domain.sphere(
-        (0.0, 2.0), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(2.0, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     result = solve_sn(
         materials={0: mat},

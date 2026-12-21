@@ -41,7 +41,8 @@ import numpy as np
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
 from orpheus.geometry.deck import MirrorDeck
@@ -69,7 +70,7 @@ def _n_groups(ng: str) -> int:
 def _slab_homogeneous(ng: str, n_cells: int) -> dict:
     fuel = get_mixture("A", ng)
     geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     return dict(
         materials={0: fuel}, mesh=mesh,
         quadrature=Quadrature.gauss_legendre(n_ordinates=8),
@@ -84,9 +85,7 @@ def _slab_3region(ng: str, n_cells: int) -> dict:
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
     # equal subdivision across regions: total cells split per outer thickness
     n_per_region = (n_cells // 4, n_cells // 2, n_cells // 4)
-    mesh = Mesher(geom).partition(
-        tuple(CellsByCount.uniform_volume(n) for n in n_per_region),
-    ).mesh
+    mesh = meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for n in n_per_region))
     return dict(
         materials={0: fuel, 1: mod}, mesh=mesh,
         quadrature=Quadrature.gauss_legendre(n_ordinates=8),
@@ -97,7 +96,7 @@ def _slab_3region(ng: str, n_cells: int) -> dict:
 def _sphere_homogeneous(ng: str, n_cells: int) -> dict:
     fuel = get_mixture("A", ng)
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     return dict(
         materials={0: fuel}, mesh=mesh,
         quadrature=Quadrature.gauss_legendre(n_ordinates=8),
@@ -110,9 +109,7 @@ def _sphere_3region(ng: str, n_cells: int) -> dict:
     mod = get_mixture("B", ng)
     geom = Domain.from_thicknesses(coord=CoordSystem.SPHERICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
     n_per_region = (n_cells // 4, n_cells // 2, n_cells // 4)
-    mesh = Mesher(geom).partition(
-        tuple(CellsByCount.uniform_volume(n) for n in n_per_region),
-    ).mesh
+    mesh = meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for n in n_per_region))
     return dict(
         materials={0: fuel, 1: mod}, mesh=mesh,
         quadrature=Quadrature.gauss_legendre(n_ordinates=8),
@@ -123,7 +120,7 @@ def _sphere_3region(ng: str, n_cells: int) -> dict:
 def _cylinder_homogeneous(ng: str, n_cells: int, quad_kind: str) -> dict:
     fuel = get_mixture("A", ng)
     geom = Domain.cylinder((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     if quad_kind == "folded_4x8":
         quadrature = Quadrature.folded_product(n_mu=4, n_phi=8)
     elif quad_kind == "folded_4x6":
@@ -143,9 +140,7 @@ def _cylinder_3region(ng: str, n_cells: int, quad_kind: str) -> dict:
     mod = get_mixture("B", ng)
     geom = Domain.from_thicknesses(coord=CoordSystem.CYLINDRICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
     n_per_region = (n_cells // 4, n_cells // 2, n_cells // 4)
-    mesh = Mesher(geom).partition(
-        tuple(CellsByCount.uniform_volume(n) for n in n_per_region),
-    ).mesh
+    mesh = meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for n in n_per_region))
     if quad_kind == "folded_4x8":
         quadrature = Quadrature.folded_product(n_mu=4, n_phi=8)
     elif quad_kind == "folded_4x6":
@@ -179,7 +174,7 @@ def _slab_p1_aniso(ng: str, n_cells: int) -> dict:
     n_groups = _n_groups(ng)
     n_ord = 8
     geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     quadrature = Quadrature.gauss_legendre(n_ordinates=n_ord)
     # Iso scalar source magnitude 1.0 ⇒ per-ordinate density 1.0/sum_w
     # (R-1 Step 4 A1 producer-side /W projection convention).
@@ -209,7 +204,7 @@ def _sphere_p1_aniso(ng: str, n_cells: int) -> dict:
     n_groups = _n_groups(ng)
     n_ord = 8
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     quadrature = Quadrature.gauss_legendre(n_ordinates=n_ord)
     sum_w = float(quadrature.weights.sum())
     external_source = np.full((n_ord, n_groups, n_cells), 1.0 / sum_w)
@@ -229,17 +224,7 @@ def _cartesian_2d(ng: str, n_per_side: int) -> dict:
     """
     fuel = get_mixture("A", ng)
     L = 2.0
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, L, n_per_side + 1),
-        edges_y=np.linspace(0.0, L, n_per_side + 1),
-        mat_map=np.zeros((n_per_side, n_per_side), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, L, n_per_side + 1), np.linspace(0.0, L, n_per_side + 1), role=MirrorDeck())
     return dict(
         materials={0: fuel}, mesh=mesh,
         quadrature=Quadrature.level_symmetric(sn_order=4),
@@ -275,17 +260,7 @@ def _cartesian_2d_het_si(ng: str) -> dict:
     nx, ny = 8, 4
     mat = np.zeros((nx, ny), dtype=int)
     mat[:4, :] = 2  # fuel (mat id 2) | moderator (mat id 0) split across x
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=mat,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=MirrorDeck())
     return dict(
         materials={2: fuel, 0: mod}, mesh=mesh,
         quadrature=Quadrature.level_symmetric(sn_order=4),
@@ -330,18 +305,11 @@ def _cartesian_2d_p1_aniso_het_si(ng: str) -> dict:
     nx, ny = 8, 4
     mat = np.zeros((nx, ny), dtype=int)
     mat[:4, :] = 2                    # fuel (id 2) | moderator (id 0) split in x
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=mat,
+    mesh = meshes.box_with_cell_table(
+        mat, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1),
         # vacuum-x / reflective-y: the x-split + vacuum-x drives a non-flat
         # profile; reflective-y keeps the y-trace exercise (subtlety (c)).
-        face_roles={
-            Face(0, -1): 1,
-            Face(0, +1): 1,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
+        roles={Face(0, -1): 1, Face(0, +1): 1, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
     )
     quadrature = Quadrature.level_symmetric(sn_order=4)
     n_ord = quadrature.n_ordinates             # derive N from the quadrature (Pattern 14)
@@ -367,9 +335,7 @@ def _slab_fixed_source(ng: str, n_cells: int) -> dict:
     L = 2.0
     n_ord = 8
     n_groups = _n_groups(ng)
-    mesh = Mesher(Domain.from_homogeneous(L, 1)).partition(
-        CellsByCount.uniform_width(n_cells),
-    ).mesh
+    mesh = meshes.homogeneous_slab(L, CellsByCount.uniform_width(n_cells), roles=(1, 1))
     quadrature = Quadrature.gauss_legendre(n_ordinates=n_ord)
     # R-1 Step 4 A1 — ``external_source`` is **per-ordinate density**
     # (already projected via ``/sum_w`` at the caller boundary).

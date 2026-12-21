@@ -12,10 +12,12 @@ from __future__ import annotations
 
 from orpheus.derivations.reference_values import continuous_get
 from orpheus.geometry import Domain, MirrorDeck
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
+from tests._harness import meshes
 
 
-def case_slab_mesh(n_per: int) -> tuple[Mesh1D, dict, int]:
+def case_slab_mesh(n_per: int) -> tuple[StructuredMesh, dict, int]:
     r"""Build the ``sn_slab_1eg_2rg_S8`` Case singular-eigenfunction mesh.
 
     Returns ``(mesh, materials, N_ord)`` for direct use by ``solve_sn``.
@@ -29,7 +31,7 @@ def case_slab_mesh(n_per: int) -> tuple[Mesh1D, dict, int]:
     slab = Domain.slab(
         (0.0, H_A, H_A + H_B), (0, 1), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(slab).partition(CellsByCount.uniform_width(n_per)).mesh
+    mesh = meshes.mesh_of(slab, CellsByCount.uniform_width(n_per))
     return mesh, materials, N_ord
 
 

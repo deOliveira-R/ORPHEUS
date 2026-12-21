@@ -36,8 +36,11 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.materials import Materials
 from orpheus.data.macro_xs.synthetic import get_xs, make_mixture
 from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry.domain import coordinate_word
 from tests._harness.faces import by_face
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
+from tests._harness import meshes
 from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, Ratio
 from orpheus.numerics.evidence import NotYet
@@ -86,13 +89,13 @@ def aba_specification(coord: CoordSystem) -> GeometrySpecification:
     return GeometrySpecification(aba_materials(), aba_geometry(coord), Eigen(CellCoefficient.every(Channel.FISSION_EMISSION)), exterior=ABA_EXTERIOR)
 
 
-def aba_uniform_width_mesh(coord: CoordSystem, n_cells: int) -> Mesh1D:
+def aba_uniform_width_mesh(coord: CoordSystem, n_cells: int) -> StructuredMesh:
     """The A|B|A body meshed with ``n_cells`` cells of one width, each region holding its width's share of them."""
     geometry = aba_geometry(coord)
     outer = geometry.one_axis_factor().breakpoints[-1]
-    return Mesher(geometry).partition(tuple(
+    return meshes.mesh_of(geometry, tuple(
         CellsByCount.uniform_width(round(n_cells * (b - a) / outer)) for a, b in tuple(pairwise(geometry.one_axis_factor().breakpoints))
-    )).mesh
+    ))
 
 
 class AbaCrossSections(NamedTuple):
@@ -150,14 +153,14 @@ def fission_production_weight() -> RegionwiseConstant:
     return RegionwiseConstant(aba_xs_2g().nu_sigma_f)
 
 
-def shape_observables(mesh: Mesh1D) -> tuple[tuple[int, int, Ratio], ...]:
+def shape_observables(mesh: StructuredMesh) -> tuple[tuple[int, int, Ratio], ...]:
     """Per SN cell i and group g: the cell average of φ_g over cell i gauged to unit total fission production,
     ``Ratio(FluxIntegral(indicator of cell i in group g / V_i), FluxIntegral(νΣ_f))``. Mesh-free observables
     (a weight of r), so the reference reads them in its own representation; together they are the shape
     metric of 2026-09-26 (fission-gauged cell averages over the SN cells), exactly ([M] probe5)."""
-    n_groups = aba_specification(mesh.coord).n_groups
+    n_groups = aba_specification(coordinate_word(mesh.domain)).n_groups
     denominator = FluxIntegral(fission_production_weight())
-    edges, volumes = np.asarray(mesh.edges, dtype=float), np.asarray(mesh.volumes, dtype=float)
+    edges, volumes = np.asarray(mesh.edges_along(0), dtype=float), np.asarray(mesh.volumes, dtype=float)
     r = Symbolic.r
     out = []
     for i in range(len(volumes)):

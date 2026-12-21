@@ -23,6 +23,8 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem
+from orpheus.geometry.domain import coordinate_word
+from orpheus.geometry.face import Face
 from tests.gates.sn.verification.analytical._aba_reference import (
     ABA_MATERIAL_IDS,
     ABA_RADII,
@@ -63,10 +65,10 @@ def test_r7b2_1_the_snapshot_fixtures_mesh_the_specifications_body(coord) -> Non
     config = (generator._sphere_3region("2g", 40) if coord is CoordSystem.SPHERICAL
               else generator._cylinder_3region("2g", 40, "folded_4x8"))
     mesh, spec = config["mesh"], aba_specification(coord)
-    assert mesh.coord is coord
-    assert set(spec.geometry.one_axis_factor().breakpoints) <= set(float(e) for e in mesh.edges)
-    assert mesh.region_materials == tuple(spec.geometry.materials)
-    assert mesh.outer_role == 0
+    assert coordinate_word(mesh.domain) is coord
+    assert set(spec.geometry.one_axis_factor().breakpoints) <= set(float(e) for e in mesh.edges_along(0))
+    assert mesh.domain.materials == tuple(spec.geometry.materials)
+    assert mesh.domain.roles[Face(0, +1)] == 0
     for mid, mixture in config["materials"].items():
         for a, b in zip(_transport_data(mixture), _transport_data(spec.materials[mid])):
             np.testing.assert_array_equal(a, b)
@@ -78,8 +80,8 @@ def test_r7b2_1_the_uniform_width_mesh(coord) -> None:
     two builders and two ``_make_2g_mixture`` rebuilds): 40 cells of one width put 10, 20, 10 in the three regions,
     every breakpoint an edge, the labels the regions, the map the specification's."""
     mesh, spec = aba_uniform_width_mesh(coord, 40), aba_specification(coord)
-    assert set(spec.geometry.one_axis_factor().breakpoints) <= set(float(e) for e in mesh.edges)
+    assert set(spec.geometry.one_axis_factor().breakpoints) <= set(float(e) for e in mesh.edges_along(0))
     np.testing.assert_array_equal(np.bincount(mesh.region_ids), [10, 20, 10])
-    assert mesh.region_materials == tuple(spec.geometry.materials)
-    widths = np.diff(np.asarray(mesh.edges))
+    assert mesh.domain.materials == tuple(spec.geometry.materials)
+    widths = np.diff(np.asarray(mesh.edges_along(0)))
     assert float(np.max(np.abs(widths - 0.05))) <= 4 * np.spacing(2.0)

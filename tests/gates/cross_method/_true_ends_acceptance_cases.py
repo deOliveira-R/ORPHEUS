@@ -77,10 +77,11 @@ def _fuel_mod():
 def _slab_het_mesh(n: int, faces: tuple[Any, Any]):
     """Fuel | moderator slab, 2 regions of ``n`` cells each (``uniform_width`` counts per region), the two face roles given."""
     from orpheus.geometry import CoordSystem, Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
+    from tests._harness import meshes
 
     geom = Domain.interval(CoordSystem.CARTESIAN, (0.0, 1.5, 3.0), (1, 0), by_face(faces))
-    return Mesher(geom).partition(CellsByCount.uniform_width(n)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(n))
 
 
 def _sn_fields(sol, *, adjoint: bool = False) -> dict[str, np.ndarray]:
@@ -224,10 +225,11 @@ def _sn_cases() -> list[Case]:
 
 def _diffusion_mesh(coord: str):
     from orpheus.geometry import CoordSystem, Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
+    from tests._harness import meshes
 
     geom = Domain.interval(getattr(CoordSystem, coord), (0.0, 1.5, 3.0), (1, 0), by_face(_diffusion_faces(coord)))
-    return Mesher(geom).partition(CellsByCount.uniform_width(6)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(6))
 
 
 def _diffusion_faces(coord: str):

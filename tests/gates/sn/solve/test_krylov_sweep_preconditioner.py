@@ -432,8 +432,8 @@ def test_p200_5_no_inner_record_reads_unconverged_when_scipy_accepted(monkeypatc
     import warnings
 
     import orpheus.numerics.iteration as iteration_mod
-    from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
+    from tests._harness import meshes
 
     calls: list[tuple[int, float]] = []
     honest = iteration_mod.spla.gmres
@@ -444,8 +444,7 @@ def test_p200_5_no_inner_record_reads_unconverged_when_scipy_accepted(monkeypatc
         return x, info
 
     monkeypatch.setattr(iteration_mod.spla, "gmres", spy)
-    geometry = Domain.slab((0.0, 10.0, 20.0), (0, 1), left=0, right=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(2)).mesh
+    mesh = meshes.layered_slab((10.0, 10.0), (0, 1), CellsByCount.uniform_width(2), roles=(0, 0))
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         solution = sn_solver.solve_sn(

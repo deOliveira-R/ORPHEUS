@@ -28,8 +28,9 @@ from typing import Any
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellEdges, CellsByCount
+from tests._harness import meshes
 from orpheus.numerics.coupled_system import CoupledField, CoupledOperator
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -70,22 +71,17 @@ def mesh_slab(left: str) -> SNProblem:
         (0.0, 0.5, 3.0, 5.0, 6.0, 8.0), (0, 1, 0, 1, 0),
         left=_ROLE[left], right=0,
     )
+    mesh = meshes.mesh_of(geom, (
+        CellEdges(np.array([0.0, 0.5])),
+        CellEdges(np.array([0.5, 1.5, 3.0])),
+        CellEdges(np.array([3.0, 5.0])),
+        CellEdges(np.array([5.0, 6.0])),
+        CellEdges(np.array([6.0, 8.0])),
+    ))
     return SNProblem(
-        Mesher(geom).partition((
-            CellEdges(np.array([0.0, 0.5])),
-            CellEdges(np.array([0.5, 1.5, 3.0])),
-            CellEdges(np.array([3.0, 5.0])),
-            CellEdges(np.array([5.0, 6.0])),
-            CellEdges(np.array([6.0, 8.0])),
-        )).mesh,
+        mesh,
         Quadrature.gauss_legendre(n_ordinates=4),
-        mixtures(), boundary_conditions=conditions_for(Mesher(geom).partition((
-            CellEdges(np.array([0.0, 0.5])),
-            CellEdges(np.array([0.5, 1.5, 3.0])),
-            CellEdges(np.array([3.0, 5.0])),
-            CellEdges(np.array([5.0, 6.0])),
-            CellEdges(np.array([6.0, 8.0])),
-        )).mesh, _CONDITIONS),
+        mixtures(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
 
 
@@ -99,12 +95,11 @@ def mesh_cart2d() -> SNProblem:
     # ``product`` rule leaves half of each face's slots tangential). Seedless,
     # so the implicit operator is the bare (L+C).
     return SNProblem(
-        (_carrier1 := Mesh2D(
-            np.array([0.0, 0.4, 1.5, 2.0]), np.array([0.0, 0.7, 2.0]),
+        (_carrier1 := meshes.box_with_cell_table(
             np.array([[0, 1], [1, 0], [0, 0]]),
-            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0,
-                       Face(1, -1): 0, Face(1, +1): MirrorDeck()},
-            coord=CoordSystem.CARTESIAN,
+            np.array([0.0, 0.4, 1.5, 2.0]), np.array([0.0, 0.7, 2.0]),
+            roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0,
+                   Face(1, -1): 0, Face(1, +1): MirrorDeck()},
         )),
         Quadrature.level_symmetric(4),
         mixtures(), boundary_conditions=conditions_for(_carrier1, _CONDITIONS),
@@ -120,14 +115,11 @@ def mesh_cyl() -> SNProblem:
     # ordinates AND (like every admitted cylinder rule) a live ψ½
     # System B.  xmax-only trace layout — exercises the restore's
     # per-face membership loop on the curvilinear face set.
+    mesh = meshes.mesh_of(Domain.cylinder((0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0), CellsByCount.uniform_width(1))
     return SNProblem(
-        Mesher(Domain.cylinder(
-            (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh,
+        mesh,
         Quadrature.folded_product(n_mu=4, n_phi=6),
-        mixtures(), boundary_conditions=conditions_for(Mesher(Domain.cylinder(
-            (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh, _CONDITIONS),
+        mixtures(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
 
 
@@ -137,14 +129,11 @@ def mesh_sphere() -> SNProblem:
     # inverse reciprocity was explicitly deferred pre-6.3 (the "#29
     # domain" note in test_loss_transpose_solve.G3); ERR-078's fix
     # covers both curvilinear arms, so both are gated here.
+    mesh = meshes.mesh_of(Domain.sphere((0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0), CellsByCount.uniform_width(1))
     return SNProblem(
-        Mesher(Domain.sphere(
-            (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh,
+        mesh,
         Quadrature.gauss_legendre(n_ordinates=4),
-        mixtures(), boundary_conditions=conditions_for(Mesher(Domain.sphere(
-            (0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh, _CONDITIONS),
+        mixtures(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
 
 
