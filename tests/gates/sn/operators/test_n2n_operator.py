@@ -46,7 +46,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.basis.base import TruncatedBasis
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -73,6 +73,7 @@ from tests.gates.transport._transfer_oracles import on_frame
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -99,7 +100,7 @@ def _mesh():
     geom = Domain.slab(
         (0.0, 1.0), (0,), left=0, right=0,
     )
-    return Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(_NX))
 
 
 def _mat_xs(sig_s=_SIGS, sig2=_SIG2):

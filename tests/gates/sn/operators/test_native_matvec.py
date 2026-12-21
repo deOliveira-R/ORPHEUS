@@ -78,8 +78,8 @@ import numpy as np
 import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import _LC_matvec
 from orpheus.transport.fields.angular_flux import AngularFlux
@@ -94,6 +94,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -110,7 +111,7 @@ pytestmark = pytest.mark.foundation
 def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 1) -> SNProblem:
     """1-D slab with vacuum BCs + GL N=4."""
     geom = Domain.slab((0.0, length), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -118,7 +119,7 @@ def _slab_mesh(nx: int = 4, length: float = 1.0, ng: int = 1) -> SNProblem:
 def _sphere_mesh(nx: int = 4, radius: float = 1.0, ng: int = 1) -> SNProblem:
     """1-D sphere with reflective inner / vacuum outer + GL N=4."""
     geom = Domain.sphere((0.0, radius), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -128,7 +129,7 @@ def _cylinder_mesh(nx: int = 4, radius: float = 1.0, ng: int = 1) -> SNProblem:
     geom = Domain.cylinder(
         (0.01, radius), (0,), inner=1, outer=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -254,7 +255,7 @@ def _make_reflective_slab(nx: int = 4, length: float = 1.0) -> SNProblem:
     geom = Domain.slab(
         (0.0, length), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -265,7 +266,7 @@ def _make_reflective_sphere(nx: int = 4, radius: float = 1.0) -> SNProblem:
     radial streaming on uniform ψ cancels).  Pole at r=0 always
     handles regularity via M-M Carlson seed."""
     geom = Domain.sphere((0.0, radius), (0,), outer=1)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -275,7 +276,7 @@ def _make_reflective_cylinder(nx: int = 4, radius: float = 1.0) -> SNProblem:
     geom = Domain.cylinder(
         (0.01, radius), (0,), inner=1, outer=1,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -519,21 +520,9 @@ class TestTwoDCartesianRaises:
         the matvec.  The new
         contract: 2-D Cartesian (L+C).apply returns a valid
         TimedFullField result (no exception)."""
-        from orpheus.mesh import Mesh2D
         from orpheus.transport.timed_full_field import TimedFullField
         # Need ny > 1 for the 2-D path to fire.
-        mesh = Mesh2D(
-            edges_x=np.array([0.0, 1.0, 2.0]),
-            edges_y=np.array([0.0, 1.0, 2.0]),
-            mat_map=np.zeros((2, 2), dtype=int),
-            coord=CoordSystem.CARTESIAN,
-            face_roles={
-                Face(0, -1): 0,
-                Face(0, +1): 0,
-                Face(1, -1): 0,
-                Face(1, +1): 0,
-            },
-        )
+        mesh = meshes.box(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), role=0)
         # A genuine-2-D quadrature is required: the y-faces need ordinates
         # with non-zero mu_y. The 1-D gauss_legendre set has mu_y=0 for
         # every ordinate, which the trace-space guard correctly rejects.

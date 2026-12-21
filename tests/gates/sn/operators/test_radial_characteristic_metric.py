@@ -58,7 +58,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import StreamingOperator, StreamingCollisionOperator
@@ -72,6 +72,7 @@ from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
 from tests.gates.sn._test_helpers import radial_leg_view
 from tests.gates.numerics._euclidean_pairing import pair
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -126,7 +127,7 @@ def _build_sphere(nx: int, ng: int, sigma: float):
     specific σ values.
     """
     geom = Domain.sphere((0.0, 4.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     sn = SNProblem(mesh, Quadrature.gauss_legendre(4), {0: _mixture(sigma, 0.4 * sigma, ng)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.stack(
         [np.full(sn.spatial_shape, sigma * (1.0 + 0.3 * g)) for g in range(ng)], axis=0)

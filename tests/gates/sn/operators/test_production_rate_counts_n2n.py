@@ -13,7 +13,6 @@ import numpy as np
 import pytest
 
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver
@@ -23,7 +22,7 @@ from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from tests.gates._exterior import conditions_for
 from tests.gates.transport._functional_helpers import require
 from tests.gates.transport._materials import mixture_with_n2n
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -35,11 +34,7 @@ class TestN2NActivationInProductionRate:
 
     def test_production_includes_n2n_when_sig2_nonzero(self):
         mat = mixture_with_n2n("2g")  # Sig2 ≠ 0 (macro_xs.synthetic mixtures are all Sig2=0)
-        mesh = Mesh2D(
-            edges_x=np.linspace(0.0, 0.8, 5), edges_y=np.linspace(0.0, 0.6, 4),
-            mat_map=np.zeros((4, 3), dtype=int),
-            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-        )
+        mesh = meshes.box(np.linspace(0.0, 0.8, 5), np.linspace(0.0, 0.6, 4), role=MirrorDeck())
         solver = SNSolver(SNProblem(mesh, Quadrature.lebedev(order=17), {0: mat}, boundary_conditions=conditions_for(mesh, _CONDITIONS)))
         ng = solver.ng
         nx, ny = solver.problem.spatial_shape

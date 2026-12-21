@@ -36,7 +36,6 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver
@@ -48,6 +47,7 @@ from dataclasses import replace
 from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._transfer_oracles import on_basis
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -58,12 +58,7 @@ def require(condition: bool, message: str) -> None:
 
 
 def _uniform_2d(nx, ny, delta, mat_map):
-    return Mesh2D(
-        edges_x=np.linspace(0, nx * delta, nx + 1),
-        edges_y=np.linspace(0, ny * delta, ny + 1),
-        mat_map=np.asarray(mat_map, dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    return meshes.box_with_cell_table(np.asarray(mat_map, dtype=int), np.linspace(0, nx * delta, nx + 1), np.linspace(0, ny * delta, ny + 1), roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
 
 
 def _mix(p0, p1):

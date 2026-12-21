@@ -59,7 +59,7 @@ import pytest
 from numpy.typing import NDArray
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellEdges, CellsByCount, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.sn.boundary.realized_operators import RankOneReemission
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -178,6 +178,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -211,7 +212,7 @@ def _sphere(nx: int = 5, ng: int = 2, sigma: float = 1.0, c: float = 0.4,
     returns zeros for vacuum), so the ``B_b`` gates below need it.
     """
     geom = Domain.sphere((0.0, 4.0), (0,), outer=_OUTER_TAG[bc])
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: _mixture(sigma, c * sigma, ng)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
@@ -225,7 +226,7 @@ def _posed_curvilinear(coord: CoordSystem, wall: WallCondition):
     else:
         geometry = Domain.cylinder((0.0, 4.0), (0,), outer=0)
         quadrature = Quadrature.folded_product(n_mu=4, n_phi=8)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(5))
     return SNProblem(mesh, quadrature, {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={0: wall})
 
 
@@ -637,9 +638,7 @@ class TestBoundaryUnweld:
         ``(S, B_a)`` gains — DP-seedless). The ray of ``B_a``'s output stays
         ``None``."""
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         with pytest.raises(ValueError, match="carries no ψ½ ray"):
             RadialCharacteristicBoundaryOperator(slab.radial_characteristic_field_space, slab.bc[Face(0, +1)], levels=slab.radial_characteristic_levels)
@@ -976,7 +975,7 @@ def _graded_sphere(nx: int, ng: int = 2, p: float = 1.5, R: float = 4.0,
     vv Mode-5 vacuous — the grading breaks the blind spot (§0.6)."""
     edges = R * (np.arange(nx + 1, dtype=float) / nx) ** p
     geom = Domain.sphere((0.0, R), (0,), outer=_OUTER_TAG[bc])
-    mesh = Mesher(geom).partition(CellEdges(edges)).mesh
+    mesh = meshes.mesh_of(geom, CellEdges(edges))
     return SNProblem(mesh, Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, ng)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
@@ -1348,9 +1347,7 @@ class TestA_BB_RadialBVP:
         Positive control: a σ_t on THIS mesh constructs cleanly."""
         # Non-carrying CONTROL — the slab (the only admitted seedless geometry).
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         if slab.radial_characteristic_field_space is not None:
             pytest.fail("the slab carries a ray space — CONTROL invalid.")
@@ -1619,7 +1616,7 @@ def _fissile_mixture(sig_t: float, sig_s: float, ng: int):
 def _fissile_sphere(nx: int = 5, ng: int = 2, sigma: float = 1.0, c: float = 0.4):
     """A seed-carrying FISSILE sphere (GL S4) — the F-arm carrier (non-vacuous emission)."""
     geom = Domain.sphere((0.0, 4.0), (0,), outer=1)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     return SNProblem(mesh, Quadrature.gauss_legendre(4),
                   {0: _fissile_mixture(sigma, c * sigma, ng)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -1897,9 +1894,7 @@ class TestA_BA_SchurFold:
         (Until Q5.6.3 an LS cylinder was the second control; a non-carrying
         cylinder is unconstructible since the admission flip.)"""
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         for tag, sn in (("slab", slab),):
             if sn.radial_characteristic_field_space is not None:
@@ -2366,9 +2361,7 @@ class TestCoupledLift:
                         "RadialCharacteristicEmission at (B,A) — A_BA is not "
                         "wired as a block gain.")
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         slab_solver = SNSolver(slab)
         slab_system = build_within_group_system(
@@ -2945,9 +2938,7 @@ class TestA_AB_SeedInjection:
         ``apply`` / ``apply_transpose`` refuse a field on a DIFFERENT
         sphere."""
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         if slab.radial_characteristic_field_space is not None:
             pytest.fail("the slab carries a ray space — CONTROL invalid.")
@@ -3118,17 +3109,13 @@ class TestCoupledBuilder:
             pytest.fail(f"carrying sphere built {grid.n_rows}×{grid.n_cols}, "
                         f"expected 2×2.")
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         # Q5.6.3: the ADMITTED cylinder is folded = CARRYING, so its presence
         # row joins the sphere's 2x2 leg; the slab is the only admitted
         # 1x1 (non-carrying) geometry.
         cyl_folded = SNProblem(
-            Mesher(Domain.cylinder(
-                (0.05, 4.0), (0,), inner=0, outer=1,
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.mesh_of(Domain.cylinder((0.05, 4.0), (0,), inner=0, outer=1), CellsByCount.uniform_width(5)),
             Quadrature.folded_product(n_mu=4, n_phi=8),
             {0: _mixture(1.0, 0.4, 2)}, boundary_conditions=_CONDITIONS)
         wg_system = build_within_group_system(cyl_folded, cyl_folded.mat_xs)
@@ -3444,9 +3431,7 @@ class TestWithinGroupSystem:
         # rebuilding with injection and checking the seedless arm below.)
         # Seedless: the pure re-package.
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         slab_solver = SNSolver(slab)
         # C3b (2026-09-13): the record is the HUB's ONE posed record — built
@@ -3556,9 +3541,7 @@ class TestWithinGroupSystem:
         bypassing driver cannot even be CONSTRUCTED; the sentinel's teeth are
         now the type system plus this seedless control.)"""
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         counters = {"N": 0, "M": 0}
         real_n = CoupledOperator.apply
@@ -3767,9 +3750,7 @@ class TestWithinGroupSystem:
         also pins that the Green's default realisation hands the driver the
         same preconditioner and the same gains, in order, as the hand route."""
         slab = SNProblem(
-            Mesher(Domain.slab(
-                (0.0, 4.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width(5)).mesh,
+            meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(5), roles=(MirrorDeck(), MirrorDeck())),
             Quadrature.gauss_legendre(4), {0: _mixture(1.0, 0.4, 2)}, boundary_conditions={})
         tol, mi = 1e-11, 3000
         q_np = np.ones((slab.quad.n_ordinates, slab.ng, slab.nx))
@@ -3871,7 +3852,7 @@ def _pure_absorber_reflective_sphere(ng: int = 2, nx: int = 8):
     equilibrium ratio ``Q_g/Σ_t,g`` is distinct.
     """
     geom = Domain.sphere((0.0, 4.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     return mesh, Quadrature.gauss_legendre(4), {0: _mixture(1.3, 0.0, ng)}
 
 

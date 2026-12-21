@@ -40,7 +40,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.angular.closure import MorelMontryAngularSweep
 from orpheus.sn.problem import SNProblem
@@ -56,6 +56,7 @@ from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -77,7 +78,7 @@ _MEMO_SLOTS = ("_geom_cache", "_pole_mirror_cache")  # _coll_cache retired at C3
 
 def _slab_mesh() -> SNProblem:
     geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(_NX))
     return SNProblem(mesh, Quadrature.gauss_legendre(8), placeholder_materials(ng=_NG), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
@@ -85,14 +86,14 @@ def _cylinder_mesh(n_phi: int) -> SNProblem:
     geom = Domain.cylinder(
         (0.01, 2.0), (0,), inner=1, outer=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(_NX))
     quad = Quadrature.folded_product(n_mu=4, n_phi=n_phi)
     return SNProblem(mesh, quad, placeholder_materials(ng=_NG), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _sphere_mesh() -> SNProblem:
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(_NX))
     return SNProblem(mesh, Quadrature.gauss_legendre(8), placeholder_materials(ng=_NG), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
@@ -270,7 +271,7 @@ def _recording_subclass(base_cls, reads: list[str]):
 def _ld_slab_mesh() -> SNProblem:
     """The slab of ``_slab_mesh`` under Linear Discontinuous: the hub route of a multi-moment closure."""
     geom = Domain.slab((0.0, 2.0), (0,), left=0, right=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(_NX))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(8), placeholder_materials(ng=_NG), scheme=LinearDiscontinuous(),
         boundary_conditions=conditions_for(mesh, _CONDITIONS),

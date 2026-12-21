@@ -46,7 +46,8 @@ from tests.gates.sn._test_helpers import rc_march
 
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.sn.problem import SNProblem
@@ -60,6 +61,7 @@ from orpheus.transport.radial_characteristic_field import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -81,9 +83,9 @@ def _mixture(c: float):
     )
 
 
-def _folded_cylinder(c: float = 0.0) -> tuple[SNProblem, Mesh1D]:
+def _folded_cylinder(c: float = 0.0) -> tuple[SNProblem, StructuredMesh]:
     geom = Domain.cylinder((0.0, _RADIUS), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(_NX)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(_NX))
     sn = SNProblem(mesh, Quadrature.folded_product(4, 8), {0: _mixture(c)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     return sn, mesh
 
@@ -172,7 +174,7 @@ def test_the_march_rides_the_level_ray_exactly_for_linear_flux():
     """
     A, B = 0.7, 0.3
     sn, mesh = _folded_cylinder()
-    r = np.asarray(mesh.centers)
+    r = np.asarray(mesh.centres_along(0))
     sigma_field = CrossSectionField(values=np.full((1, _NX), _SIG_T), space=sn.bulk_space)
     op = rc_march(sn, sigma_field)
 

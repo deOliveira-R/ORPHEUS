@@ -100,11 +100,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, Domain
+from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.boundary import SNBoundaryOperator
@@ -117,7 +117,7 @@ from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import placeholder_materials
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [
     pytest.mark.foundation,
@@ -150,14 +150,14 @@ def _role(kind: str, *, cartesian: bool):
 
 def _slab(nx: int = 6, n_ord: int = 4, ng: int = 2, bc: str = "vacuum") -> SNProblem:
     geom = Domain.slab((0.0, 2.0), (0,), left=_role(bc, cartesian=True), right=_role(bc, cartesian=True))
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _sphere(nx: int = 6, ng: int = 2, bc: str = "vacuum") -> SNProblem:
     geom = Domain.sphere((0.0, 2.0), (0,), outer=_role(bc, cartesian=False))
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     # Gauss-Legendre, NOT level_symmetric: the 1-D spherical closure's
     # weight-sum edge convention needs a μ-LINE rule (sorted, Σw = 2).
     # This fixture shipped with level_symmetric(4) — a raw 3-D rule whose
@@ -172,7 +172,7 @@ def _sphere(nx: int = 6, ng: int = 2, bc: str = "vacuum") -> SNProblem:
 
 def _cyl(nx: int = 6, ng: int = 2, bc: str = "vacuum") -> SNProblem:
     geom = Domain.cylinder((0.0, 2.0), (0,), outer=_role(bc, cartesian=False))
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -180,13 +180,7 @@ def _cyl(nx: int = 6, ng: int = 2, bc: str = "vacuum") -> SNProblem:
 def _cart2d(nx: int = 4, ny: int = 5, ng: int = 2, bc: str = "reflective") -> SNProblem:
     """NON-SQUARE 2-D Cartesian, ``level_symmetric`` (genuine mu_y — avoids the
     #214 ``mu_y==0`` GL rank-mismatch). Non-square is the x↔y-swap catcher."""
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 2.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={face: _role(bc, cartesian=True) for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 2.0, ny + 1), role=_role(bc, cartesian=True))
     return SNProblem(mesh, Quadrature.level_symmetric(sn_order=4), placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 

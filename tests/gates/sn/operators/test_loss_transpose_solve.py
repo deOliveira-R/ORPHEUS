@@ -39,7 +39,8 @@ from scipy.linalg import solve_triangular
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import StreamingOperator, StreamingCollisionOperator
@@ -59,6 +60,7 @@ from tests.gates.sn.sweep.test_assembly_mode import (
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -68,20 +70,16 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 _RTOL = 1e-10
 
 
-def _het_slab_mesh() -> Mesh1D:
+def _het_slab_mesh() -> StructuredMesh:
     """Vacuum slab, materials 0 | 1 | 0, the middle region cut in two cells."""
     geom = Domain.slab(
         (0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=0, right=0,
     )
-    return Mesher(geom).partition((
-        CellEdges(np.array([0.0, 0.5])),
-        CellEdges(np.array([0.5, 1.5, 3.0])),
-        CellEdges(np.array([3.0, 5.0])),
-    )).mesh
+    return meshes.mesh_of(geom, (CellEdges(np.array([0.0, 0.5])), CellEdges(np.array([0.5, 1.5, 3.0])), CellEdges(np.array([3.0, 5.0]))))
 
 
-def _one_cell_per_region(geom: Domain) -> Mesh1D:
-    return Mesher(geom).partition(CellsByCount.uniform_width(1)).mesh
+def _one_cell_per_region(geom: Domain) -> StructuredMesh:
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(1))
 
 
 def _slab() -> SNProblem:
