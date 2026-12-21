@@ -167,3 +167,4 @@ tests/gates/geometry/test_domain_factories.py
 tests/gates/mesh/test_mesh1d_areas.py
 tests/gates/mc/test_mc_admits_what_it_samples.py
 tests/gates/numerics/test_stored_ends_operator.py
+tests/gates/numerics/test_canonical_maps.py

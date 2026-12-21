@@ -846,11 +846,16 @@ with every metric, then for any :math:`G_V = G_W = G`,
 the metric's range: the adjoint is the transpose whatever the metric, so
 it is posed with no ends at all. The operators that commute with every
 metric are the constant multipliers :math:`cI`, and those are the
-metric-free family,
-:class:`~orpheus.numerics.operator.ConstantMultiplier`
-(:class:`~orpheus.numerics.operator.IdentityOperator`,
+metric-free family, the canonical maps
+(:class:`~orpheus.numerics.operator.CanonicalMap`:
+:class:`~orpheus.numerics.operator.IdentityOperator`,
 :class:`~orpheus.numerics.operator.ZeroOperator`), whose ``adjoint()``
-returns the operator itself; :class:`~orpheus.numerics.operator.ZeroMorphism`
+returns the canonical map of the swapped ends (the operator itself where it
+awaits its ends), and the adjoint is linear on them: the adjoint of a scalar multiple, or of a sum, of canonical maps is the
+same combination of their adjoints, so ``(2.5 * I).H`` is ``2.5 * I`` and no wrapper stands between a canonical map and its
+combination. On a space whose metric has a kernel the identity is its own adjoint modulo that kernel
+(:math:`G^{+}G x` and :math:`x` are one element). The adjoint does not distribute over a general sum.
+:class:`~orpheus.numerics.operator.ZeroMorphism`
 (the swapped zero map) is metric-free too, and a composite of metric-free
 operands is metric-free. A field multiplier is not:
 :class:`~orpheus.numerics.elementary_operators.DiagonalOperator` and

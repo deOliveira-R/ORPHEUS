@@ -189,7 +189,7 @@ def test_the_two_direct_seeds_are_keyed_to_the_slab_hub_and_three_classes_read_t
     seeds that belong to no hub are the three pinned."""
     direct = {k: s for k, s in population().seeds.items() if k.startswith("direct_")}
     assert len(direct) == 2 and all(s.hub == "sn_slab" and not s.fixture for s in direct.values())
-    assert H.hubless_only_classes(population()) == ["ConstantMultiplier", "CrossGramInverse", "PointwiseOperator"]
+    assert H.hubless_only_classes(population()) == ["CrossGramInverse", "PointwiseOperator"]
 
 
 def test_a_seed_keyed_to_the_wrong_hub_is_a_misfit(monkeypatch):
@@ -296,7 +296,18 @@ def test_the_sum_law_reading_distinguishes_a_refusal_from_a_sum_that_builds():
 
     assert set(H.sum_law_reading(refuse).values()) == {"refused (IncompatibleOperatorComposition)"}
     assert set(H.sum_law_reading(lambda a, b: a + b)) == {"I + A", "Ab + I", "0 + A", "I + B"}
-    assert H.sum_law_reading(lambda a, b: a + b)["I + A"] == "built, apply raised ValueError"
+    library = H.sum_law_reading(lambda a, b: a + b)
+    assert library["I + A"] == library["Ab + I"] == "refused (IncompatibleOperatorComposition)"  # the identity beside a non-endomorphism is refused (SQ35)
+    assert library["0 + A"] == library["I + B"] == "built, applies"
+
+    def builds_then_fails(a, b):
+        class Built:
+            def apply(self, x):
+                raise ValueError("planted: the sum built and its apply fails")
+
+        return Built()
+
+    assert set(H.sum_law_reading(builds_then_fails).values()) == {"built, apply raised ValueError"}
 
 
 # ── G0f: the shortcut table ────────────────────────────────────────────────────────────────────────────────────────────

@@ -67,6 +67,9 @@ class = "orpheus/numerics/gauge.py::ScaleGauge"
 class = "orpheus/numerics/measure.py::BundleMeasure"
 
 [[twin]]
+class = "orpheus/numerics/operator.py::ZeroMorphism"
+
+[[twin]]
 class = "orpheus/numerics/operator.py::_KeyedEquality"
 
 [[twin]]
@@ -706,7 +709,7 @@ dst = "orpheus/sn/solver.py::SNSolver"
 kind = "typing"
 
 [[cycle]]
-concepts = ["adjoint", "axis", "block", "bsource", "closure", "compose", "covector", "ends", "faces", "factor", "fission", "fluxsrc", "four", "frame", "groups", "hub", "inverse", "member", "mesh", "multiplier", "natural", "nullspace", "otensor", "pair", "pairing", "rate", "realized", "realizer", "restrict", "scheme", "space", "streaming", "transfer", "transpose", "walllaw", "xsfield"]
+concepts = ["adjoint", "axis", "block", "bsource", "canonical-map", "closure", "compose", "covector", "ends", "faces", "factor", "fission", "fluxsrc", "four", "frame", "groups", "hub", "inverse", "member", "mesh", "multiplier", "natural", "nullspace", "otensor", "pair", "pairing", "rate", "realized", "realizer", "restrict", "scheme", "space", "streaming", "transfer", "transpose", "walllaw", "xsfield"]
 
 [[cycle]]
 concepts = ["group", "manifold", "measure", "orbit", "quadrature", "refmeasure"]

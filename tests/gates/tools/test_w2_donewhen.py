@@ -33,20 +33,20 @@ pytestmark = pytest.mark.foundation
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
-#: The printed table after A1: DW-A1, A2, A3 MET, A4, A5, A12 MISSED, the owned rows OWNED.
+#: The printed table after A2: DW-A1 to A5 and DW-A12 MET, the owned rows OWNED.
 PINNED_ROWS = (
-    'DW-A1 | 67 of 67 concrete classes reached, not reached: none; all 67: off-square 14, wrong space 4, wrong variance 23, no ends 8, undecided 2, FITS 16; numerics/ 31: off-square 4, wrong space 4, wrong variance 5, no ends 7, undecided 2, FITS 9; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects); 45 objects of 13 classes are built outside every hub and set no verdict | MET',
-    'DW-A2 | 3 of 8 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator | MET',
+    'DW-A1 | 66 of 66 concrete classes reached, not reached: none; all 66: off-square 14, wrong space 4, wrong variance 23, no ends 5, undecided 2, unplaced 2, FITS 16; numerics/ 30: off-square 4, wrong space 4, wrong variance 5, no ends 4, undecided 2, unplaced 2, FITS 9; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects); 38 objects of 12 classes are built outside every hub and set no verdict | MET',
+    'DW-A2 | 3 of 5 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator | MET',
     'DW-A3 | hand-assigning 3: CoupledOperator, OperatorSum, SystemRestrictionOperator; subclasses of StoredEndsOperator in numerics/ 5: CrossGramInverse, PermutationOperator, SparseAssembledOperator, TraceRestrictionOperator, ZeroMorphism | MET',
-    'DW-A4 | I + A: built, apply raised ValueError; Ab + I: built, applies; 0 + A: built, applies; I + B: built, applies | MISSED',
-    'DW-A5 | ConstantMultiplier: 1 class definition, 2 isinstance readers (orpheus/, tests/, tools/) | MISSED',
+    'DW-A4 | I + A: refused (IncompatibleOperatorComposition); Ab + I: refused (IncompatibleOperatorComposition); 0 + A: built, applies; I + B: built, applies | MET',
+    'DW-A5 | ConstantMultiplier: 0 class definition, 0 isinstance readers (orpheus/, tests/, tools/) | MET',
     'DW-A6 | SA-6 and NM-3: the strict xfail rows that the one adjoint flips (owned by the prototype, not read here) | OWNED',
     'DW-A7 | across-pairing objects (codomain == domain.dual()) are of the classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists | OWNED',
     'DW-A8 | test_dual_metric.py under the unified refusal predicate (owned by the prototype, not read here) | OWNED',
     'DW-A9 | shortcut table, codomain-side live block, singular space: inexact S1, S4, S21, S22, S23; S9, S10 (the stored pullback pair) recorded and excluded | OWNED',
     'DW-A10 | the #705 control: A.H of a leaking operator builds, A.H.H is A: True, the codomain-side leak |P A (I - P)| of A is 0.70 (absolute, read from the matrix) | OWNED',
     'DW-A11 | the ported shortcut gate, test_shortcut_prediction.py (owned by the prototype, not read here) | OWNED',
-    'DW-A12 | 0 classes under concept canonical_map (CanonicalMap does not exist) | MISSED',
+    'DW-A12 | 2 classes under CanonicalMap: IdentityOperator, ZeroOperator | MET',
 )
 #: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).
 PINNED_DIRECTION = 'CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: 612 of 850 Riesz-leg objects are judged by their law, and 612 of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED'
@@ -124,16 +124,16 @@ def test_each_row_has_a_control_that_the_tree_does_not_supply():
     assert [r.id for r in mod.build_rows()] == [f"DW-A{n}" for n in range(1, 13)]
 
 
-def test_a_script_that_prints_met_for_a_missed_row_is_not_the_pinned_table():
-    """Mutation (5), in-process: the first row that reads MISSED is read as at target; the printed line differs from the literal."""
+def test_a_script_that_prints_missed_for_a_met_row_is_not_the_pinned_table():
+    """Mutation (5), in-process: a row at target (DW-A4) is read as missing its target; the printed line differs from the literal in that one line."""
     mod = script()
-    missed = next(i for i, line in enumerate(PINNED_ROWS) if line.endswith("| MISSED"))
-    row_id = PINNED_ROWS[missed].split(" | ")[0]
-    rows = tuple(dataclasses.replace(r, target=lambda reading: True) if r.id == row_id else r for r in mod.build_rows())
+    met = next(i for i, line in enumerate(PINNED_ROWS) if line.startswith("DW-A4 ") and line.endswith("| MET"))
+    row_id = PINNED_ROWS[met].split(" | ")[0]
+    rows = tuple(dataclasses.replace(r, target=lambda reading: False) if r.id == row_id else r for r in mod.build_rows())
     lines, _ = mod.run(ROOT, rows=rows, population=_population(), shortcuts=_shortcuts())
     printed = [l for l in lines if l.startswith("DW-")]
     assert printed != list(PINNED_ROWS)
-    assert [p for p, q in zip(printed, PINNED_ROWS) if p != q] == [PINNED_ROWS[missed].replace("| MISSED", "| MET")]
+    assert [p for p, q in zip(printed, PINNED_ROWS) if p != q] == [PINNED_ROWS[met].replace("| MET", "| MISSED")]
 
 
 def test_the_script_exits_2_with_no_tree_and_with_a_tree_that_is_not_one():

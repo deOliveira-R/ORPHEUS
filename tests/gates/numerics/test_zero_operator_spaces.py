@@ -10,7 +10,7 @@ S4-amendment (2026-08-22) split the two roles the old single class straddled:
   its zeros from the bound shapes (the per-site ``codomain_zero`` /
   ``transpose_zero`` closures retired with their consumers);
 * :class:`~orpheus.numerics.operator.ZeroOperator` — the ENDOMORPHIC zero,
-  multiplication by ``0``: a stateless :class:`PointwiseOperator` member whose
+  multiplication by ``0``: an unplaced :class:`CanonicalMap` whose
   ``0.0 * x`` echo IS the zero of the operand's own space.
 
 ⭐ **Why the unequal-ends rows exist — the ``vv`` Mode-12 argument, inherited.**
@@ -44,7 +44,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.operator import ZeroMorphism, ZeroOperator
-from orpheus.numerics.operator import PointwiseOperator
+from orpheus.numerics.operator import CanonicalMap
 from orpheus.numerics.space import FunctionSpace
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
@@ -176,8 +176,8 @@ class TestTheTwoSpacesAreDemanded:
         )
 
 
-class TestTheEndomorphicZeroIsPointwise:
-    """The other half of the split: the stateless ×0 multiplier."""
+class TestTheUnplacedZeroEchoesItsOperand:
+    """The other half of the split: the unplaced zero, which acts at the space of its operand."""
 
     def test_the_endomorphic_echo(self) -> None:
         """``0.0 * x`` IS the zero of the operand's own space — correct
@@ -190,10 +190,10 @@ class TestTheEndomorphicZeroIsPointwise:
         )
 
     def test_membership_and_the_family_laws(self) -> None:
-        """A PointwiseOperator member: no stored pair (None BY LAW,
-        discriminated by type) and a metric-free self adjoint."""
+        """A CanonicalMap member: unplaced, so no ends (None until a
+        neighbour or ``placed_on`` gives it some) and a metric-free self adjoint."""
         op = ZeroOperator()
-        assert isinstance(op, PointwiseOperator)
+        assert isinstance(op, CanonicalMap)
         assert op.domain is None
         assert op.codomain is None
         assert op.H is op

@@ -166,6 +166,16 @@ wave = "W7"
 ruling = "O23"
 
 [[concept]]
+id = "canonical-map"
+name = "Canonical map"
+definition = "the map determined by its ends alone: the identity of a space and the zero of a pair of spaces; unplaced until a neighbour or an explicit placement gives it ends"
+kind = "morphism"
+phase = "structure"
+layer = "numerics"
+wave = "W2"
+ruling = "O41"
+
+[[concept]]
 id = "cellmoment"
 name = "Cell moment"
 definition = "the cell-moment factor and its member"
@@ -554,7 +564,7 @@ theory = ["ref:architecture-layering"]
 [[concept]]
 id = "multiplier"
 name = "Multiplier"
-definition = "multiplication by a function, `M_f`; identity and zero its unit and absorbing element"
+definition = "multiplication by a function, `M_f`"
 kind = "morphism"
 phase = "structure"
 layer = "numerics"

@@ -599,13 +599,13 @@ def test_Q1_a_bound_composite_with_a_pointwise_term_on_a_dense_metric(shape):
 
 
 @pytest.mark.parametrize("cls", [IdentityOperator, ZeroOperator])
-def test_Q2_a_constant_multiplier_is_its_own_adjoint_on_any_metric(cls):
-    """``cI`` commutes with every metric, so ``(cI).H is cI`` (a
-    :class:`ConstantMultiplier`, review F5/F6, #625): spaceless, metric-free,
+def test_Q2_a_canonical_map_is_its_own_adjoint_on_any_metric(cls):
+    """The identity and the zero commute with every metric, so ``D.H is D`` (a
+    :class:`CanonicalMap`, review F5/F6, #625): spaceless, metric-free,
     algebra-closed, and Euclidean reciprocity holds. First red: the metric-free
     law moved off the constants (``.H`` refuses as unbound)."""
     D = cls()
-    _require(isinstance(D, op_mod.ConstantMultiplier), f"{cls.__name__} is not a ConstantMultiplier")
+    _require(isinstance(D, op_mod.CanonicalMap), f"{cls.__name__} is not a CanonicalMap")
     _require(D.domain is None and D.codomain is None, f"{cls.__name__} has a bound end")
     _require(D.is_metric_free_adjoint is True and D.H is D, f"{cls.__name__}.H is not itself")
     x, y = _sample((3,), 61), _sample((3,), 62)
@@ -621,7 +621,7 @@ def test_Q2b_a_field_multiplier_has_no_spaceless_adjoint():
     ``PointwiseOperator.adjoint`` returning self."""
     d = np.array([1.0, 2.0, 3.0])
     D = DiagonalOperator(d, shape=(3,), spans=(0,))
-    _require(not isinstance(D, op_mod.ConstantMultiplier), "DiagonalOperator is a ConstantMultiplier")
+    _require(not isinstance(D, op_mod.CanonicalMap), "DiagonalOperator is a CanonicalMap")
     _require(D.is_metric_free_adjoint is False, "a field multiplier claims a metric-free adjoint")
     with pytest.raises(op_mod.MissingAdjoint, match="UNBOUND"):
         _ = D.H

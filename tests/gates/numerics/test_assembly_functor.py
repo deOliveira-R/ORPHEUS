@@ -168,9 +168,9 @@ class TestTheArms:
         atom = Atom(leaf(a) - 2.0 * leaf(b))
         assert atom.is_assemblable
         np.testing.assert_array_equal(assemble(atom).matrix.toarray(), a - 2.0 * b)
-        silent = Atom(leaf(a) + IdentityOperator())
+        silent = Atom(leaf(a) + _silent())
         assert not silent.is_assemblable
-        with pytest.raises(MissingAssembly, match="IdentityOperator emits no assembly"):
+        with pytest.raises(MissingAssembly, match="MatrixInverseOperator emits no assembly"):
             assemble(silent)
         bare = Atom(IdentityOperator())
         with pytest.raises(
@@ -286,16 +286,28 @@ class TestDomainCompositesRecurseThroughTheArgument:
 # ── G3: the refusal names the part and the law ─────────────────────────
 
 
+def _silent() -> MatrixInverseOperator:
+    """A production operator with no assembly by design: the inverse of a sparse matrix is dense, and it factors the matrix at construction."""
+    return MatrixInverseOperator(leaf(np.diag(np.arange(1.0, 5.0))))
+
+
+def test_g3_the_identity_beside_a_placed_operand_is_its_component_and_assembles() -> None:
+    """SQ35: ``a + I`` and ``b @ I`` hold ``id_V`` on the space of the operand, which emits ``eye``."""
+    a = integer(14)
+    np.testing.assert_array_equal(assemble(leaf(a) + IdentityOperator()).matrix.toarray(), a + np.eye(a.shape[0]))
+    np.testing.assert_array_equal(assemble(leaf(a) @ IdentityOperator()).matrix.toarray(), a)
+
+
 class TestRefusal:
     def test_g3_the_deepest_part_and_the_law_kind(self) -> None:
         a, b = leaf(integer(14)), leaf(integer(15))
         with pytest.raises(MissingAssembly) as nested:
-            assemble(a + b @ IdentityOperator())
-        assert re.search(re.escape(WORD_LAW) + ": IdentityOperator emits no assembly", str(nested.value))
+            assemble(a + b @ _silent())
+        assert re.search(re.escape(WORD_LAW) + ": MatrixInverseOperator emits no assembly", str(nested.value))
         assert SUM_LAW not in str(nested.value)
         with pytest.raises(MissingAssembly) as summed:
-            assemble(a + IdentityOperator())
-        assert re.search(re.escape(SUM_LAW) + ": IdentityOperator emits no assembly", str(summed.value))
+            assemble(a + _silent())
+        assert re.search(re.escape(SUM_LAW) + ": MatrixInverseOperator emits no assembly", str(summed.value))
         assert WORD_LAW not in str(summed.value)
         with pytest.raises(MissingAssembly, match="assemble: IdentityOperator emits no assembly"):
             assemble(IdentityOperator())
@@ -319,8 +331,8 @@ class TestRefusal:
                 return np.zeros(4)
 
         with pytest.raises(MissingAssembly) as flat:
-            assemble(FlattenedOperator(leaf(integer(16)) + IdentityOperator(), _Duck()))
-        assert re.search(re.escape(SUM_LAW) + ": IdentityOperator emits no assembly", str(flat.value))
+            assemble(FlattenedOperator(leaf(integer(16)) + _silent(), _Duck()))
+        assert re.search(re.escape(SUM_LAW) + ": MatrixInverseOperator emits no assembly", str(flat.value))
         assert "assemble: FlattenedOperator" not in str(flat.value)
         with pytest.raises(MissingAssembly) as bare:
             assemble(FlattenedOperator(IdentityOperator(), _Duck()))

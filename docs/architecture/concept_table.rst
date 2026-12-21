@@ -99,11 +99,11 @@ Summary
    * - classes
      - 705
    * - concepts
-     - 90
+     - 91
    * - classes by role: ``head``
-     - 67
+     - 68
    * - classes by role: ``arm``
-     - 131
+     - 129
    * - classes by role: ``weld``
      - 72
    * - classes by role: ``part``
@@ -113,7 +113,7 @@ Summary
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
-     - 60
+     - 61
    * - classes by role: ``annex``
      - 138
    * - classes by kind: ``set``
@@ -131,7 +131,7 @@ Summary
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 67
+     - 68
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
@@ -358,6 +358,17 @@ The concepts
      - ``InflowTerms`` (``orpheus/transport/boundary_conditions/inflow.py``)
      - head 1, weld 1, component 2, interface 1
      -
+   * - :ref:`canonical-map <concept-canonical-map>`
+     - Canonical map
+     - the map determined by its ends alone: the identity of a space and the zero of a pair of spaces; unplaced until a neighbour or an explicit placement gives it ends
+     - morphism
+     - structure
+     - numerics
+     - W2
+     - O41
+     - ``CanonicalMap`` (``orpheus/numerics/operator.py``)
+     - head 1, arm 2, twin 1
+     -
    * - :ref:`cellmoment <concept-cellmoment>`
      - Cell moment
      - the cell-moment factor and its member
@@ -500,7 +511,7 @@ The concepts
      - W2
      - O23
      - ``StoredEndsOperator`` (``orpheus/numerics/operator.py``)
-     - head 1, arm 6, weld 1, interface 2, annex 2
+     - head 1, arm 5, weld 1, interface 2, annex 2
      - - :ref:`cs4c-ends-select-the-body <cs4c-ends-select-the-body>`
        - :ref:`bound-operator <bound-operator>`
    * - :ref:`face <concept-face>`
@@ -803,14 +814,14 @@ The concepts
      - - :ref:`architecture-layering <architecture-layering>`
    * - :ref:`multiplier <concept-multiplier>`
      - Multiplier
-     - multiplication by a function, `M_f`; identity and zero its unit and absorbing element
+     - multiplication by a function, `M_f`
      - morphism
      - structure
      - numerics
      - W4
      - O29
      - ``PointwiseOperator`` (``orpheus/numerics/operator.py``)
-     - head 1, arm 4, weld 1
+     - head 1, arm 1, weld 1
      -
    * - :ref:`natural <concept-natural>`
      - Natural maps
@@ -1605,6 +1616,24 @@ bsource
 
 - ``InflowSampler`` (``orpheus/transport/boundary_conditions/inflow.py``) ``morphism``
 
+.. _concept-canonical-map:
+
+canonical-map
+~~~~~~~~~~~~~
+
+.. rubric:: head
+
+- ``CanonicalMap`` (``orpheus/numerics/operator.py``) ``morphism.operator``
+
+.. rubric:: arm
+
+- ``IdentityOperator`` (``orpheus/numerics/operator.py``) ``morphism.operator``
+- ``ZeroOperator`` (``orpheus/numerics/operator.py``) ``morphism.operator``
+
+.. rubric:: twin
+
+- ``ZeroMorphism`` (``orpheus/numerics/operator.py``) ``morphism.operator``
+
 .. _concept-cellmoment:
 
 cellmoment
@@ -1787,7 +1816,6 @@ ends
 
 - ``SparseAssembledOperator`` (``orpheus/numerics/assembled_operator.py``) ``morphism.operator``
 - ``FlattenedOperator`` (``orpheus/numerics/flat_operator.py``) ``morphism.operator``
-- ``ZeroMorphism`` (``orpheus/numerics/operator.py``) ``morphism.operator``
 - ``BoundOperator`` (``orpheus/transport/operators/bound_operator.py``) ``morphism.operator``
 - ``IntegralKernelOperator`` (``orpheus/transport/operators/integral_kernel_operator.py``) ``morphism.operator``
 - ``CompositeBound`` (``orpheus/transport/operators/lift.py``) ``morphism.operator``
@@ -2428,9 +2456,6 @@ multiplier
 .. rubric:: arm
 
 - ``DiagonalOperator`` (``orpheus/numerics/elementary_operators.py``) ``morphism.operator``
-- ``ConstantMultiplier`` (``orpheus/numerics/operator.py``) ``morphism.operator``
-- ``IdentityOperator`` (``orpheus/numerics/operator.py``) ``morphism.operator``
-- ``ZeroOperator`` (``orpheus/numerics/operator.py``) ``morphism.operator``
 
 .. rubric:: weld
 
@@ -3265,8 +3290,8 @@ The pending entries are the exceptions the gates pin by equality; the hand-writt
      - total
      - per wave
    * - ``twin``
-     - 60
-     - W2 7, W3 20, W4 1, W5 15, W6 5, W7 5, W8a 3, W9 4
+     - 61
+     - W2 8, W3 20, W4 1, W5 15, W6 5, W7 5, W8a 3, W9 4
    * - ``weld``
      - 81
      - W1 1, W2 20, W3 9, W4 14, W5 19, W6 7, W7 5, W8a 6
@@ -3369,7 +3394,7 @@ edge
 cycle
 ~~~~~
 
-- ``concepts [adjoint, axis, block, bsource, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pair, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
+- ``concepts [adjoint, axis, block, bsource, canonical-map, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pair, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
 - ``concepts [group, manifold, measure, orbit, quadrature, refmeasure]``
 - ``concepts [algorithm, green, schedule, strategy]``
 

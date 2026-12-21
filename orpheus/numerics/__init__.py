@@ -13,6 +13,7 @@ from .measure import (
 )
 from .elementary_operators import DiagonalOperator, RankOneOperator, outer
 from .operator import (
+    CanonicalMap,
     ZeroMorphism,
     ZeroOperator,
     IdentityOperator,
@@ -58,6 +59,7 @@ __all__ = [
     "InnerProductFunctional",
     "GalerkinFrame",
     "ReconstructionOperator",
+    "CanonicalMap",
     "IdentityOperator",
     "KEigenvalue",
     "LinearOperator",

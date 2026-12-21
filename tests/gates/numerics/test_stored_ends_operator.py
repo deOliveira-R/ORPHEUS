@@ -42,7 +42,7 @@ from orpheus.numerics.operator import (
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.space import TensorSpace, coordinate_space_of
-from orpheus.numerics.elementary_operators import PermutationOperator, TraceRestrictionOperator
+from orpheus.numerics.elementary_operators import DiagonalOperator, PermutationOperator, TraceRestrictionOperator
 from tests._harness.operator_spaces import assembled_on, permutation_on, trace_restriction_on
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -247,10 +247,18 @@ def test_g1i_the_base_is_abstract_and_a_subclass_without_an_apply_is_too() -> No
 
 @pytest.mark.l0
 def test_g1j_a_spaceless_term_plus_a_placed_zero_is_a_one_term_sum_on_the_zeros_spaces_and_its_dual_keeps_them() -> None:
-    total = IdentityOperator() + ZeroMorphism(domain=V, codomain=V)
+    total = DiagonalOperator(np.ones(3), shape=(3,), spans=(0,)) + ZeroMorphism(domain=V, codomain=V)
     if not (isinstance(total, OperatorSum) and len(total.terms) == 1):
         raise AssertionError(f"expected a one-term sum, got {total!r}")
     assert total.domain == V and total.codomain == V
+    dual = total.dual()
+    assert dual.domain == V.dual() and dual.codomain == V.dual()
+
+
+@pytest.mark.l0
+def test_g1j_the_identity_beside_a_placed_zero_is_the_component_on_the_zeros_space() -> None:
+    total = IdentityOperator() + ZeroMorphism(domain=V, codomain=V)
+    assert total == IdentityOperator().placed_on(V, V) and total.domain is V
     dual = total.dual()
     assert dual.domain == V.dual() and dual.codomain == V.dual()
 
@@ -326,11 +334,17 @@ def test_g1l_the_assembly_of_a_posed_operand_keeps_its_spaces_and_its_adjoint_is
 
 
 @pytest.mark.l0
+def test_g1h_the_identity_plus_p_minus_p_is_the_identity_placed_on_the_ends_of_p() -> None:
+    p = permutation_on(np.array([2, 0, 1]))
+    assert IdentityOperator() + p - p == IdentityOperator().placed_on(V, V)
+
+
+@pytest.mark.l0
 def test_g1h_the_ends_of_a_sum_are_the_pair_agreed_over_everything_that_entered_it() -> None:
     p, q = permutation_on(np.array([2, 0, 1])), permutation_on(np.array([1, 2, 0]))
     total = p + 2.0 * q
     assert isinstance(total, OperatorSum) and total.domain == V and total.codomain == V
-    cancelled = IdentityOperator() + p - p
+    cancelled = DiagonalOperator(np.ones(3), shape=(3,), spans=(0,)) + p - p
     assert isinstance(cancelled, OperatorSum) and len(cancelled.terms) == 1 and cancelled.domain == V and cancelled.codomain == V
     zero = ZeroMorphism(domain=V, codomain=W) + ZeroMorphism(domain=V, codomain=W)
     assert zero.domain == V and zero.codomain == W

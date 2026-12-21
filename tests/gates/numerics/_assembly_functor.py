@@ -17,6 +17,7 @@ from scipy import sparse
 from orpheus.numerics.assembled_operator import MissingAssembly, SparseAssembledOperator, assemble
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.flat_operator import FlattenedOperator
+from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.operator import FusedAtom, IdentityOperator, LinearOperator
 from tests._harness.operator_spaces import assembled_on
 
@@ -69,6 +70,8 @@ def registry() -> dict[str, "Any"]:
         "sum_with_identity": lambda: a + ident,
         "word_with_diagonal": lambda: a @ diag,
         "atom_over_identity": lambda: Atom(a + ident),
+        "sum_with_matrix_inverse": lambda: a + MatrixInverseOperator(leaf(np.diag(np.arange(1.0, 5.0)))),
+        "atom_over_matrix_inverse": lambda: Atom(a + MatrixInverseOperator(leaf(np.diag(np.arange(1.0, 5.0))))),
         "identity": lambda: ident,
         "diagonal": lambda: diag,
         "dual_of_carrier": lambda: a.dual(),
@@ -81,7 +84,11 @@ def registry() -> dict[str, "Any"]:
     return builders
 
 
-EXPECTED_ASSEMBLABLE = {"carrier", "sum", "word", "nested", "atom", "flattened", "coupled"}
+#: ``sum_with_identity`` and ``atom_over_identity`` emit since SQ35: the identity beside a placed operand is its
+#: component ``id_V``, which emits ``eye``. The unplaced identity ALONE (``identity``, ``flattened_identity``) does not.
+EXPECTED_ASSEMBLABLE = {
+    "carrier", "sum", "word", "nested", "atom", "flattened", "coupled", "sum_with_identity", "atom_over_identity",
+}
 
 
 def assert_is_assemblable_iff_assemble_succeeds(name: str, op: "Any", expected: set[str]) -> None:

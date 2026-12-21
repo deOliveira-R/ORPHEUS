@@ -33,7 +33,7 @@ from tools.concept_table.paths import DEBT_FILE, ROOT, SEED_FILE, TABLE_FILE
 
 pytestmark = pytest.mark.foundation
 
-EXPECTED_CONCEPTS = 90
+EXPECTED_CONCEPTS = 91
 
 
 class Uninstallable(Exception):
@@ -187,7 +187,7 @@ def test_g2_mutations():
     cat = {c.id: c for c in w.concepts}
     assert isinstance(cat["algorithm"].head, ct().table.MissingHead), "precondition of the control"
     heads = [c.id for c in w.concepts if isinstance(c.head, ct().table.ClassHead)]
-    assert len(heads) == 67, "control: 67 class-head concepts, one head each"  # 66 until U9a added mesh.structured.StructuredMesh as the head of mesh; 65 until U7a added geometry.domain.Domain; 64 until U1 added geometry.face.Face
+    assert len(heads) == 68, "control: 68 class-head concepts, one head each"  # 67 until W2 A2 added canonical_map; 66 until U9a added mesh.structured.StructuredMesh as the head of mesh; 65 until U7a added geometry.domain.Domain; 64 until U1 added geometry.face.Face
 
 
 # --- G3 ---------------------------------------------------------------------------------------------------------

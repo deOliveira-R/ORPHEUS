@@ -651,8 +651,8 @@ ends, and none of them can be spelled without them:
    operator has no Hilbert adjoint at all:
    :class:`~orpheus.numerics.operator.AdjointOperator` refuses it with
    :class:`~orpheus.numerics.operator.MissingAdjoint`. The one exemption
-   is the metric-free stratum, the constant multipliers :math:`cI`
-   (:class:`~orpheus.numerics.operator.ConstantMultiplier`) and
+   is the metric-free stratum, the canonical maps (the identity and
+   the zero, :class:`~orpheus.numerics.operator.CanonicalMap`) and
    compositions of such, which commute with every metric, so their
    Euclidean transpose is their Hilbert adjoint on any space
    (:attr:`~orpheus.numerics.operator.LinearOperator.is_metric_free_adjoint`).
@@ -11095,6 +11095,35 @@ postings that build its right-hand side.
 
 
 
+.. _canonical-maps:
+
+Canonical maps and fields
+=========================
+
+Two kinds of map were once filed together as pointwise. A *field* :math:`M_f` is multiplication by a function :math:`f` on one space; it
+is an element of that space's function algebra, so it names its space (:class:`~orpheus.numerics.elementary_operators.DiagonalOperator`
+takes ``space``, and a field built without one is the interim, skipped by sums and products). A *canonical map*
+(:class:`~orpheus.numerics.operator.CanonicalMap`) is determined by its ends alone: the identity :math:`\mathrm{id}_V : V \to V` of a
+space and the zero :math:`0_{V,W} : V \to W` of a pair of spaces. It names no space of its own, so it is *unplaced* until a neighbour
+places it, and one class each (:class:`~orpheus.numerics.operator.IdentityOperator`, :class:`~orpheus.numerics.operator.ZeroOperator`)
+holds both states.
+
+A sum or a product REPLACES an unplaced canonical map by its component on the spaces its neighbours already hold; no space is built
+for it. The identity is placed as soon as one space is determined and the zero when both are; with less it stays unplaced, and that state
+folds through sums, products, scalars, the dual, the adjoint and the inverse, so no wrapper lets an identity through where it does not
+fit: the fused atom is read through its expansion, and the tensor product through its factors: one that awaits its ends (every factor an
+unplaced canonical map) is refused beside an operand that fixes an end, since placing inside a tensor product or a fused atom is W2b's. Because :math:`\mathrm{id}_V` maps :math:`V` to itself, :math:`I + A` for :math:`A : V \to W` with :math:`V \ne W`, and
+:math:`A_b + I` for :math:`A_b : V \to V^{*}`, are refused with
+:class:`~orpheus.numerics.operator.IncompatibleOperatorComposition`, by the one law of placement, which refuses a word of identities
+alone on two unequal spaces wherever it is met. Placement is total: a word that holds a placed leaf beside an unplaced one is placed
+through, so :math:`0\,A + C` for :math:`A : V \to W` and :math:`C : V \to U` is :math:`0_{W,U} A + C`. The adjoint is linear on the canonical
+maps, so :math:`(c\,\mathrm{id}_V)^{*} = c\,\mathrm{id}_V` and a sum of canonical maps takes its adjoint term by term; the adjoint
+of a general sum stays a wrapper. The zero is asymmetric: a product
+:math:`0\,A` has no neighbour for the codomain of the zero, so that end stays undetermined and the adjoint of the word is not posed, while
+a sum absorbs the zero. :class:`~orpheus.numerics.operator.ZeroMorphism` is the same mathematical object as the placed zero and stays
+for now as its declared twin. The scalar multiple of the identity is the one-term sum with that coefficient, so there is no class for
+:math:`cI`.
+
 .. _ends-census:
 
 The ends census
@@ -11125,8 +11154,8 @@ once the question can be put (an object with an end that is ``None`` reads *no e
 end has a leaf on an axis the hub's four spaces do not carry (a Legendre or harmonic head, a ``cells`` and ``corner`` index);
 it is read first and for every pattern. *wrong space*: the ends are on the axes of the square but no space of the hub carries
 them. *wrong variance*: the ends are spaces of the hub but not the ones the pattern asks. *no
-ends*, *undecided* and *unplaced* as above, the last read only for a class under the canonical-map head, which does not exist
-yet. *FITS*. The verdict is read per axis label, kind and chart, not per space: the hub's table says which roles carry each
+ends*, *undecided* and *unplaced* as above, the last read only for a class under the canonical-map head
+(:class:`~orpheus.numerics.operator.CanonicalMap`). *FITS*. The verdict is read per axis label, kind and chart, not per space: the hub's table says which roles carry each
 (kind, chart) on each label, and an end reads the roles consistent with all its leaves. A Riesz leg that fails its own law reads *wrong variance*. A Riesz leg is judged by its own law,
 ``codomain == domain.dual()`` for the lowering leg and ``domain == codomain.dual()`` for the raising one, and not by the table. The dual is an
 involution and no space says which of a space and its dual is the primal one, so the two statements are one relation and a leg bound the wrong
@@ -11137,13 +11166,13 @@ The population
 --------------
 
 The population is a walk. It starts from the seeds, follows every attribute of an ``orpheus`` object and every container, and
-collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 67 of the 80 operator classes define no
+collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 64 of the 80 operator classes define no
 equality, and the identity of the object is also the guard against a cycle, so what is counted are objects and not distinct
-operators (36 identity objects stand on one pair of ends, ``None`` and ``None``). It then asks each object found for its adjoint, its inverse and its
+operators (38 identity objects stand on a few pairs of ends, ``None`` and ``None`` for the unplaced ones). It then asks each object found for its adjoint, its inverse and its
 dual, and walks the answers (one pass; the walk reports it if its node cap is hit, and reports the walks stopped at its depth
 cap of 14, and the number of derived forms the operators refuse, by reason). The classes are the mechanical walk of the
-subclasses of ``LinearOperator`` under ``orpheus/``: 80 classes, 67 of them concrete, 31 of those defined in ``numerics/``. The
-walk reaches 67 of the 67 concrete classes.
+subclasses of ``LinearOperator`` under ``orpheus/``: 80 classes, 66 of them concrete, 30 of those defined in ``numerics/``. The
+walk reaches 66 of the 66 concrete classes.
 
 A seed carries the hub whose spaces it is built on, and that is a fact the gates assert for the seeds the harness builds from spaces: every
 object such a seed holds has its ends among the end spaces the hub's own fixture builds (the assertion cannot fail for a seed the fixture
@@ -11152,12 +11181,12 @@ builds, which defines those end spaces). The seeds are the problems of the W1 fi
 production path builds. The realized-sum seed is made of the slab fixture's own boundary operators and the two ``direct_`` seeds (a transfer
 and an isotropic transfer) are built on the slab's spaces, so all three are keyed to the slab hub. A seed that
 belongs to no hub is keyed to none: its objects are counted beside their class and set no verdict, and a class reads *undecided* only when it
-has no object on a hub. 45 objects of 13 classes are built outside every hub; three classes are judged only through such seeds
-(``ConstantMultiplier``, ``CrossGramInverse`` and ``PointwiseOperator``). The restriction seed is the outflow restriction of a face of the box hub, on the hub's own bulk and trace spaces. The hubs that a mesh rewrite will add
+has no object on a hub. 38 objects of 12 classes are built outside every hub; two classes are judged only through such seeds
+(``CrossGramInverse`` and ``PointwiseOperator``). The restriction seed is the outflow restriction of a face of the box hub, on the hub's own bulk and trace spaces. The hubs that a mesh rewrite will add
 (the box with a mixed wall, the slab with both faces reflective, the diffusion slab with albedo-one walls) are not seeded until the mesh
 rewrite lands; the opening of the wave measured their object counts on 2026-12-19 in a walk outside the tracked tree, and that figure is not
-reproduced here. The population, read on the ``orpheus/`` tree after the stored-ends unit (A1), has 3139 objects,
-521 structural and 2618 reached through a derived form; the realized-sum seed contributes 22 objects to the 3117 of the fixtures alone.
+reproduced here. The population, read on the ``orpheus/`` tree after the canonical-maps unit (A2), has 3098 objects,
+520 structural and 2578 reached through a derived form; the realized-sum seed contributes 22 objects to the 3076 of the fixtures alone.
 
 The object counts are a record and not a law: the fixtures the instruments read are rewritten by later units, so each count is
 the reading of the tip it was taken at. The script prints them, the literal ``RECORD`` of the harness holds them, and one command
@@ -11176,9 +11205,9 @@ The readings today
 
 A class reads as a pair: the worst verdict over its objects on the square that stand on a hub, and ``k of N`` objects off the square; it
 reads *off-square* alone only when every one of its hub-keyed objects is off. Objects built outside every hub are counted beside the class and
-do not set its verdict. On the ``orpheus/`` tree after unit A1, of the 67 concrete classes, 16 read FITS, 23 wrong variance, 4 wrong space,
-14 off-square, 8 no ends and 2 undecided; of the 31 defined in ``numerics/``, 9 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 7 no
-ends and 2 undecided. Twenty-seven classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
+do not set its verdict. On the ``orpheus/`` tree after unit A2, of the 66 concrete classes, 16 read FITS, 23 wrong variance, 4 wrong space,
+14 off-square, 5 no ends and 2 undecided (and 2 unplaced); of the 30 defined in ``numerics/``, 9 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 4 no
+ends and 2 undecided (and 2 unplaced). Twenty-seven classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
 square lacks: a Legendre or harmonic moment axis (the frame, harmonic, Legendre and window classes, whose role is off the square by
 definition, and the moment-space objects of the fission, scattering, N2N, Riesz-leg, adjoint and dual classes) or a ``cells`` and ``corner``
 index (the coupled, Green, matrix-inverse and radial-characteristic classes and the objects of the operator sum, product, adjoint, inverse
@@ -11186,11 +11215,11 @@ and dual on them). The wrapper classes (the operator sum, the operator product, 
 algebra: their laws are pinned by the planted atoms. The classes that read wrong variance are the transport, diffusion, streaming and sweep atoms, the two ``direct_``
 seeds' classes, the flattened operator and the adjoint and the inverse wrappers; this page does not count the atoms as a defect of the operator
 algebra. An end that stands on a restricted trace space (the boundary operators) or a moment space is judged by its labels, kinds and charts and
-not by equality with a space of the hub. Eight classes read no ends:
-``ConstantMultiplier``, ``DiagonalOperator``, ``IdentityOperator``, ``PointwiseOperator`` and ``ZeroOperator``, whose ends are the
-space of a field or are placed by a neighbour, and ``RadialCharacteristicReconstruction``, ``RankOneOperator`` and
-``TensorProductOperator``, which await ends from no neighbour; the second three are the ones the
-script counts as awaiting no ends. ``TraceRestrictionOperator`` takes both ends as required keywords and reads *undecided*, being built outside every hub.
+not by equality with a space of the hub. Five classes read no ends:
+``DiagonalOperator`` and ``PointwiseOperator``, whose ends are the space of a field, and ``RadialCharacteristicReconstruction``,
+``RankOneOperator`` and ``TensorProductOperator``, which await ends from no neighbour; the last three are the ones the
+script counts as awaiting no ends. ``IdentityOperator`` and ``ZeroOperator`` read *unplaced*: the objects of the population that
+are placed (the identity inside ``frame.conjugate``) are components with ends, and the rest await a neighbour. ``TraceRestrictionOperator`` takes both ends as required keywords and reads *undecided*, being built outside every hub.
 
 One measurement is printed beside the rows and is not a verdict on any leg. On six of the eight hubs (every SN hub: the slab, the
 sphere, the cylinder, the box and the two variants of scattering order one) ``flux.dual()`` is not the hub's response space: on the slab the
@@ -11204,10 +11233,10 @@ Three more rows are read from the tree. Three classes assign ``self._domain`` or
 they are the pair agreed over everything that entered the sum, an absorbed zero included, and not a function of its surviving terms. The five
 other classes that held their ends by hand, ``CrossGramInverse``, ``PermutationOperator``, ``SparseAssembledOperator``, ``TraceRestrictionOperator`` and
 ``ZeroMorphism``, are subclasses of :class:`~orpheus.numerics.operator.StoredEndsOperator`, the one mechanism: two required keyword-only ends, each write-once. The sum of the identity
-with an operator that is not an endomorphism builds today: ``I + A`` for ``A`` from one space to a different one builds as a sum
-and raises only when applied, and ``Ab + I`` for an operator from a space to its dual builds and applies silently.
-``ConstantMultiplier`` has one definition and two readers in the tests. The concept of the canonical maps, under which the
-identity and the zero will sit, has no class yet.
+with an operator that is not an endomorphism is refused: ``I + A`` for ``A`` from one space to a different one, and ``Ab + I`` for an
+operator from a space to its dual, raise :class:`~orpheus.numerics.operator.IncompatibleOperatorComposition`
+(:ref:`canonical-maps`). ``ConstantMultiplier`` has no definition and no reader. The concept of the canonical maps,
+``canonical-map``, has one head and two arms.
 
 The shortcut table
 ------------------
@@ -11528,7 +11557,7 @@ the cheapest tell.
        the metric-free flag; both ``is_adjoint_posed`` definitions,
        ``_DualOperator.adjoint`` and ``AdjointOperator.dual`` retired, and
        the dagger–dual commutation is a gated law. Only the constant
-       multipliers (``ConstantMultiplier``: ``IdentityOperator``,
+       multipliers (the canonical maps ``IdentityOperator``,
        ``ZeroOperator``) are metric-free; a field multiplier commutes only
        with a diagonal metric, so a spaceless ``DiagonalOperator.H``
        refuses (#625). S6b: ``HilbertMetric.rank(shape)``,

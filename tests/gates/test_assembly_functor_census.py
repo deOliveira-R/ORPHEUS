@@ -113,8 +113,9 @@ class TestWhoConstructs:
 
 class TestTheFlagIsTheFunctorsDomain:
     def test_g10_the_registry_has_both_kinds(self) -> None:
+        """The registry is a hand-written list of kinds, not a walk of the classes: the pin is the length of that list (27 kinds, 10 of them non-emitting)."""
         names = set(_census_registry())
-        assert len(names) == 25
+        assert len(names) == 27
         assert _CENSUS_ASSEMBLABLE < names
         assert len(names - _CENSUS_ASSEMBLABLE) == 10
 

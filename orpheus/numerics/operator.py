@@ -80,6 +80,7 @@ from typing import (
     Generic,
     Optional,
     Protocol,
+    Self,
     TypeGuard,
     TypeVar,
     cast,
@@ -150,6 +151,7 @@ __all__ = [
     "AdjointOperator",
     "RieszLowerOperator",
     "RieszRaiseOperator",
+    "CanonicalMap",
     "IdentityOperator",
     "PointwiseOperator",
     "TensorProductOperator",
@@ -445,9 +447,10 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         * **derive** — compute it from operands/held data (the
           composites' agreement/position laws, :class:`InverseWrapMixin`'s
           swap, a mesh-holding leaf reading its mesh's space);
-        * **the pointwise law** — :class:`PointwiseOperator` members
-          answer ``None`` BY LAW (space-polymorphic: the domain is the
-          operand's space at operation time, discriminated by type);
+        * **the pointwise law** — the members of :class:`PointwiseOperator`
+          that name no space (a field built without one) answer ``None``
+          BY LAW; an unplaced :class:`CanonicalMap` answers ``None`` until a
+          neighbour or :meth:`CanonicalMap.placed_on` gives it ends;
         * **a documented Optional** — an explicit override returning
           ``FunctionSpace | None`` whose docstring names the campaign
           that owns its mandatory flip. ⛔ This arm is EMPTY since CS4c
@@ -559,8 +562,8 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         r"""Whether this operator's Hilbert adjoint needs NO metric — i.e.
         it equals its own Euclidean transpose under EVERY inner product.
 
-        ``True`` on the constant multipliers :math:`cI`
-        (:class:`ConstantMultiplier`), which commute with every metric, and
+        ``True`` on the canonical maps (the identity and the zero,
+        :class:`CanonicalMap`), which commute with every metric, and
         on the bound classes whose adjoint is a metric-free law
         (:class:`ZeroMorphism`'s swapped zero); composites derive it
         recursively (the module's predicate discipline — computed from
@@ -1516,8 +1519,8 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
                 f"{type(inner).__name__} is UNBOUND (domain/codomain "
                 f"None) — the Hilbert adjoint needs the two spaces' "
                 f"metrics; declare both, or use apply_transpose for the "
-                f"bare representation transpose. (A constant multiplier, "
-                f"ConstantMultiplier, is metric-free; a field multiplier "
+                f"bare representation transpose. (The identity and the zero, "
+                f"canonical maps, are metric-free; a field multiplier "
                 f"needs the space whose metric it meets.)"
             )
         self.inner = inner
@@ -1720,10 +1723,16 @@ def linear_combination(terms: "Iterable[tuple[float, LinearOperator]]") -> "Line
     * a zero coefficient drops its term, and a zero operand
       (:class:`ZeroMorphism`, :class:`ZeroOperator`) is ABSORBED; each still
       contributes its spaces;
+    * a term that awaits its ends (an unplaced :class:`CanonicalMap`, or a word
+      or arrow of such) is REPLACED by its placed component on the spaces the
+      other operands agree on (:func:`_placed`), the neighbours' own space
+      objects, so ``B + I`` holds :math:`\mathrm{id}_V` and ``I + A`` for
+      ``A : V → W`` is refused (:class:`IncompatibleOperatorComposition`); with
+      nothing agreed the term stays unplaced;
     * no surviving term is the zero map: :class:`ZeroMorphism` on the agreed
-      spaces, or the pointwise :class:`ZeroOperator` when every operand was
-      pointwise (spaceless by law); with an unbound non-pointwise operand
-      the zero cannot be minted and the construction refuses;
+      spaces, or the unplaced :class:`ZeroOperator` when every operand awaits
+      its ends (a field built without a space included); with another
+      unbound operand the zero cannot be minted and the construction refuses;
     * one surviving term ``1·A`` whose own ends are the combination's is
       ``A`` itself (``(A + B) − B is A``; ``1·A is A``).
 
@@ -1752,16 +1761,20 @@ def linear_combination(terms: "Iterable[tuple[float, LinearOperator]]") -> "Line
         entered.append(op)
         if c != 0.0 and not isinstance(op, (ZeroMorphism, ZeroOperator)):
             words.append((c, op))
+    agreed_domain = _agreed_space(tuple(carriers), "domain", "OperatorSum")
+    agreed_codomain = _agreed_space(tuple(carriers), "codomain", "OperatorSum")
+    placed = [(c, _placed(w, agreed_domain, agreed_codomain)) for c, w in words]
+    carriers.extend(w for (_, w), (_, old) in zip(placed, words) if w is not old)
+    agreed_domain = _agreed_space(tuple(carriers), "domain", "OperatorSum")
+    agreed_codomain = _agreed_space(tuple(carriers), "codomain", "OperatorSum")
     collected: dict[Hashable, list] = {}
-    for c, w in words:
+    for c, w in placed:
         slot = collected.get(key := _algebra_key(w))
         if slot is None:
             collected[key] = [c, w]
         else:
             slot[0] += c
     surviving = tuple((c, w) for c, w in collected.values() if c != 0.0)
-    agreed_domain = _agreed_space(tuple(carriers), "domain", "OperatorSum")
-    agreed_codomain = _agreed_space(tuple(carriers), "codomain", "OperatorSum")
     if not surviving:
         return _zero_of(entered, agreed_domain, agreed_codomain)
     if len(surviving) == 1:
@@ -1778,9 +1791,9 @@ def _zero_of(
 ) -> "LinearOperator":
     r"""The zero map of a combination whose every term cancelled or was zero.
 
-    :class:`ZeroMorphism` on the agreed spaces; the pointwise
-    :class:`ZeroOperator` when every operand was pointwise (an endomorphism at
-    every space, by the family law, so it needs none); otherwise a refusal.
+    :class:`ZeroMorphism` on the agreed spaces; the unplaced
+    :class:`ZeroOperator` when every operand awaits its ends (:func:`unplaced`
+    or an interim field), so the zero has none to take; otherwise a refusal.
 
     SCOPE-BOUNDARY[guard] machinery: every operator end a space, so that a
     non-pointwise operator always brings both (numerics_untangling.md ruling
@@ -1790,7 +1803,7 @@ def _zero_of(
     """
     if domain is not None and codomain is not None:
         zero: LinearOperator = ZeroMorphism(domain=domain, codomain=codomain)
-    elif all(isinstance(op, PointwiseOperator) for op in entered):
+    elif all(unplaced(op) or _interim_field(op) for op in entered):
         zero = ZeroOperator()
     else:
         raise ValueError(
@@ -1943,7 +1956,20 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
     @property
     def is_metric_free_adjoint(self) -> bool:
         # A combination of metric-free operators is metric-free (derived).
-        return all(w.is_metric_free_adjoint for _, w in self._terms)
+        return all(part.is_metric_free_adjoint for part in _parts(self))
+
+    def adjoint(self) -> "LinearOperator[Codomain, Domain]":
+        r"""Return :math:`A^*`; on a combination of canonical maps, the combination of their adjoints.
+
+        The canonical maps are closed under linear combination and the adjoint
+        is linear on them: :math:`(\sum_i c_i K_i)^{*} = \sum_i \bar c_i K_i^{*}`
+        (the coefficients are real), so ``(2.5 * id_V).H`` is ``2.5 * id_V``.
+        Any other sum keeps the wrapper: the adjoint does not distribute over a
+        general sum here.
+        """
+        if all(isinstance(w, CanonicalMap) for _, w in self._terms):
+            return linear_combination((c, w.adjoint()) for c, w in self._terms)
+        return super().adjoint()
 
     def dual(self) -> "LinearOperator[Codomain, Domain]":
         r"""Return :math:`(\sum_i c_i w_i)^{\mathsf T} = \sum_i c_i w_i^{\mathsf T}`.
@@ -2068,10 +2094,11 @@ def composition(*operators: "LinearOperator") -> "LinearOperator":
     and its word to the factors (:math:`A(\alpha B) = \alpha(AB)`) when the
     word carries the combination's ends (a spaceless word whose spaces an
     absorbed zero supplied stays one factor, ends and all). A sum of
-    two or more terms is ONE factor: composition is not distributed. An
-    :class:`IdentityOperator` factor is kept, because dropping it would
-    change what :attr:`OperatorProduct.domain` infers through a pointwise
-    neighbour, and the unit law is not claimed.
+    two or more terms is ONE factor: composition is not distributed. A factor
+    that awaits its ends (an unplaced :class:`CanonicalMap`) is REPLACED by its
+    placed component on the spaces its neighbours agree on
+    (:func:`_placed_factors`), and is kept as a factor: the unit law is not
+    claimed.
     """
     coefficient = 1.0
     factors: list[LinearOperator] = []
@@ -2088,7 +2115,8 @@ def composition(*operators: "LinearOperator") -> "LinearOperator":
             factors.extend(op.factors)
         else:
             factors.append(op)
-    word = factors[0] if len(factors) == 1 else OperatorProduct(tuple(factors))
+    placed = _placed_factors(tuple(factors))
+    word = placed[0] if len(placed) == 1 else OperatorProduct(placed)
     return word if coefficient == 1.0 else linear_combination(((coefficient, word),))
 
 
@@ -2102,11 +2130,13 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
     every ``@`` routes there.
 
     The ends: :attr:`domain` is the rightmost factor's that speaks, and
-    :attr:`codomain` the leftmost's, a spaceless :class:`PointwiseOperator`
-    passing its neighbour's through (it acts at its operand's space). The
-    adjacent-ends law is checked at construction through the same
-    pass-through, so ``A @ D @ B`` with ``D`` pointwise checks ``A`` against
-    ``B``.
+    :attr:`codomain` the leftmost's. A factor that passes its neighbour's
+    space through (:func:`contributes_no_ends`: an unplaced identity, which
+    acts at its operand's space, or a field built without one) speaks for
+    neither end; an unplaced zero determines no space, so it speaks and
+    answers ``None``. The adjacent-ends law is checked at construction through
+    the same pass-through, so ``A @ I @ B`` with ``I`` unplaced checks ``A``
+    against ``B``.
 
     Laws, as folds over the factors:
 
@@ -2131,11 +2161,11 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
 
     def __init__(self, factors: "tuple[LinearOperator, ...]") -> None:
         self._factors: Final = factors
-        # The adjacent-ends law, right to left, a spaceless pointwise factor
-        # passing its operand's space through.
+        # The adjacent-ends law, right to left, a factor that contributes no
+        # ends passing its operand's space through.
         passing = getattr(factors[-1], "codomain", None)
         for left in reversed(factors[:-1]):
-            if isinstance(left, PointwiseOperator):
+            if contributes_no_ends(left):
                 continue
             left_domain = getattr(left, "domain", None)
             if left_domain is not None and passing is not None and left_domain != passing:
@@ -2155,14 +2185,14 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
     @property
     def domain(self) -> Optional["FunctionSpace"]:
         for factor in reversed(self._factors):
-            if not isinstance(factor, PointwiseOperator):
+            if not contributes_no_ends(factor):
                 return getattr(factor, "domain", None)
         return None
 
     @property
     def codomain(self) -> Optional["FunctionSpace"]:
         for factor in self._factors:
-            if not isinstance(factor, PointwiseOperator):
+            if not contributes_no_ends(factor):
                 return getattr(factor, "codomain", None)
         return None
 
@@ -2251,7 +2281,7 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
     @property
     def is_metric_free_adjoint(self) -> bool:
         # A word of metric-free operators is metric-free (derived).
-        return all(f.is_metric_free_adjoint for f in self._factors)
+        return all(part.is_metric_free_adjoint for part in _parts(self))
 
     def dual(self) -> "LinearOperator[Codomain, Domain]":
         r"""Return :math:`(A_1 \cdots A_n)^{\mathsf T} = A_n^{\mathsf T} \cdots A_1^{\mathsf T}`, exact (ruling 53)."""
@@ -2317,7 +2347,7 @@ class FusedAtom(LinearOperator[Domain, Codomain]):  # concept: algorithm | role:
 
     @property
     def is_metric_free_adjoint(self) -> bool:
-        return self.expanded.is_metric_free_adjoint
+        return all(part.is_metric_free_adjoint for part in _parts(self))
 
     @final
     @property
@@ -2328,69 +2358,55 @@ class FusedAtom(LinearOperator[Domain, Codomain]):  # concept: algorithm | role:
 
 
 class PointwiseOperator(LinearOperator[Domain, Domain]):  # concept: multiplier | role: head | kind: morphism.operator
-    r"""The space-polymorphic POINTWISE (multiplier) family — an
-    endomorphism at EVERY admissible space, acting identically.
+    r"""The multiplier family: multiplication by a coefficient function on one space.
 
-    The natural stratum of the multiplier algebra the transport layer
-    documents at
-    :class:`~orpheus.transport.operators.multiplication_operator.MultiplicationOperator`
-    (``M[1] = I``, ``M[0] = 0``, ``M[f]`` — that class is the BOUND,
-    typed-carrier realization; this base is the polymorphic engine
-    stratum). A member is *multiplication by a coefficient* — the
-    constant ``1`` (:class:`IdentityOperator`), the constant ``0``
-    (:class:`~orpheus.numerics.operator.ZeroOperator`), a field ``f`` (:class:`~orpheus.numerics.elementary_operators.DiagonalOperator`) —
-    so each output entry depends only on the SAME input entry: nothing
-    couples, nothing is transposed across.
+    A member is the field :math:`M_f` of a function :math:`f` (:class:`~orpheus.numerics.elementary_operators.DiagonalOperator`):
+    each output entry depends only on the SAME input entry, so nothing
+    couples and nothing is transposed across. The bound, typed-carrier
+    realization the transport layer documents is
+    :class:`~orpheus.transport.operators.multiplication_operator.MultiplicationOperator`;
+    this base is the engine stratum. The identity and the zero are the
+    constants of this family, but they are :class:`CanonicalMap` members: they
+    name no space of their own and a neighbour places them, which a field
+    never is (a field is an element of its space's function algebra, so it
+    names its space).
 
-    The two laws the type declares (the S4-amendment):
+    The laws the type declares:
 
-    * **No stored space pair.** ``domain``/``codomain`` answer ``None``
-      BY LAW — the member acts at the operand's space, obtained at
-      operation time, and ``domain == codomain == that space`` for every
-      apply. This is a *typed* statement (discriminated by
-      ``isinstance``), not the legacy silent default: a bound operator
-      answering ``None`` is a declared migration debt; a pointwise
-      operator answering ``None`` is permanently, correctly
-      space-polymorphic. Composition handles it through the agreement
-      law unchanged ("an operand that declares nothing contributes
-      nothing" — :func:`_agreed_space`): a pointwise operand CONFORMS to
-      its neighbours' space, which is precisely its naturality.
+    * **The ends are the field's space.** :attr:`domain` and :attr:`codomain`
+      answer the space the field was built on. A field built without one
+      (the interim, :func:`_interim_field`) answers ``None`` BY LAW and acts
+      at its operand's space, obtained at operation time; the sum and the
+      product skip it exactly as they skip an unplaced identity.
     * **The transpose is the operator:** ``A.dual()`` acts as ``A``
       (each output entry depends only on the same input entry), so every
       member is adjointable in the Euclidean sense.
-    * **The Hilbert adjoint needs a metric only for a FIELD.** A constant
-      multiplier :math:`cI` commutes with every metric
-      (:math:`G\,(cI) = (cI)\,G`), so its Hilbert adjoint is itself on any
-      space, with no spaces needed: :class:`ConstantMultiplier`
-      (:class:`IdentityOperator`, :class:`ZeroOperator`) is metric-free and
-      ``A.H is A``. A field multiplier
-      (:class:`~orpheus.numerics.elementary_operators.DiagonalOperator`)
-      commutes only with DIAGONAL metrics, so on a dense-metric space its
-      Hilbert adjoint is :math:`G^{+} D G \ne D` (`[M]` issue #625: a
-      1.4e-3 reciprocity miss on a 3×3 dense metric); a spaceless member has
-      no metric to take it against, so its ``.H`` refuses, and it meets a
-      metric only inside a composite whose bound ends pose the adjoint
-      (numerics_untangling.md ruling 53). (Real coefficients throughout —
-      the complexification thread revisits at Campaign 2's resolvent.)
+    * **The Hilbert adjoint needs a metric.** A field commutes only with
+      DIAGONAL metrics, so on a dense-metric space its Hilbert adjoint is
+      :math:`G^{+} D G \ne D` (`[M]` issue #625: a 1.4e-3 reciprocity miss on a
+      3×3 dense metric); a member without a space has no metric to take it
+      against, so its ``.H`` refuses, and it meets a metric only inside a
+      composite whose bound ends pose the adjoint (numerics_untangling.md
+      ruling 53). (Real coefficients throughout: the complexification thread
+      revisits at Campaign 2's resolvent.)
 
-    The boundary of the family is the commutation theorem, not
-    endomorphy: :class:`~orpheus.numerics.elementary_operators.PermutationOperator` is endomorphic and acts on
-    many spaces, yet permuting does NOT commute with a general diagonal
-    metric, so its adjoint genuinely needs the spaces — it is correctly
-    NOT a member. Bound multipliers (``MultiplicationOperator``,
-    :class:`RieszRaiseOperator`) are pointwise in ACTION but defined
-    by a space's data — they stay bound classes.
+    The boundary of the family is the commutation theorem, not endomorphy:
+    :class:`~orpheus.numerics.elementary_operators.PermutationOperator` is
+    endomorphic and acts on many spaces, yet permuting does NOT commute with a
+    general diagonal metric, so its adjoint genuinely needs the spaces: it is
+    correctly NOT a member. Bound multipliers (``MultiplicationOperator``,
+    :class:`RieszRaiseOperator`) are pointwise in ACTION but defined by a
+    space's data: they stay bound classes.
     """
 
     @property
-    def domain(self) -> None:
-        r"""``None`` BY LAW — see the class docstring (space-polymorphic:
-        the domain is the operand's space, at operation time)."""
+    def domain(self) -> Optional["FunctionSpace"]:
+        r"""``None`` BY LAW for a member built without a space (the interim)."""
         return None
 
     @property
-    def codomain(self) -> None:
-        r"""``None`` BY LAW — an endomorphism at the operand's space."""
+    def codomain(self) -> Optional["FunctionSpace"]:
+        r"""``None`` BY LAW for a member built without a space (the interim)."""
         return None
 
     @property
@@ -2398,35 +2414,134 @@ class PointwiseOperator(LinearOperator[Domain, Domain]):  # concept: multiplier 
         return True  # the Euclidean transpose of a real multiplier is itself
 
 
-class ConstantMultiplier(PointwiseOperator[Domain]):  # concept: multiplier | role: arm | kind: morphism.operator
-    r"""Multiplication by a constant :math:`c`, the scalar multiples of the
-    identity: the pointwise members whose Hilbert adjoint needs no metric.
+def _interim_field(op: object) -> bool:
+    r"""Whether ``op`` is a field built without its space, which acts at its operand's space.
 
-    :math:`cI` commutes with every metric, :math:`G\,(cI) = (cI)\,G`, so the
-    sandwich :math:`\sharp\,(cI)^{\mathsf T}\,\flat = G^{+}cG = cI` on the
-    metric's range, on any space, and the adjoint is the operator itself:
-    ``A.H is A``, algebra-closed, with no spaces needed (issue #625: the
-    law holds for constants, not for a field).
+    ELEGANCE-DEBT[ends] #330 (W2b): a field's space is required at construction, which
+    retires this reader and the interim with it (the 138 constructions without
+    a space are W2b's); until then such a field is skipped by the sum and the
+    product, and it is not :func:`unplaced`: a neighbour never places it.
     """
+    return isinstance(op, PointwiseOperator) and op.domain is None
+
+
+class CanonicalMap(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept: canonical-map | role: head | kind: morphism.operator
+    r"""A map determined by its ends alone: the identity :math:`\mathrm{id}_V : V \to V` and the zero :math:`0_{V,W} : V \to W`.
+
+    One class each, in two states. UNPLACED, the map names no space: it acts
+    on every operand, its ends are ``None``, and a sum or a product that holds
+    it REPLACES it by its placed component on the spaces its neighbours already
+    hold (:func:`_placed`; no space is ever built for it). PLACED, the map is
+    the component, an ordinary operator with ends. :meth:`placed_on` is the
+    explicit placement, and refuses (:class:`IncompatibleOperatorComposition`)
+    what :meth:`admits` refuses: the identity maps a space to itself only, the
+    zero admits every pair.
+
+    The class holds one datum, the placement: ``None``, or the pair
+    ``(domain, codomain)``, from which both ends are read. It is not a
+    :class:`StoredEndsOperator`, whose setter refuses the ``None`` an unplaced
+    map answers. Equality reads the class and the placement, so two unplaced
+    identities are equal and collect in a sum, two identities placed on equal
+    spaces are equal, and a placed and an unplaced one are different.
+
+    Every canonical map commutes with every metric, so
+    :attr:`is_metric_free_adjoint` holds and the adjoint is the canonical map
+    of the swapped ends (:math:`\mathrm{id}_V^{*} = \mathrm{id}_V`,
+    :math:`0_{V,W}^{*} = 0_{W,V}`), the dual the canonical map on the dual ends.
+    Unplaced, both are the map itself.
+    """
+
+    def __init__(self, placement: "Optional[tuple[FunctionSpace, FunctionSpace]]" = None) -> None:
+        if placement is not None:
+            domain, codomain = placement
+            for name, space in (("domain", domain), ("codomain", codomain)):
+                if not isinstance(space, FunctionSpace):
+                    raise TypeError(
+                        f"{type(self).__name__}: the {name} of a placement is a FunctionSpace; got {space!r}."
+                    )
+            if not self.admits(domain, codomain):
+                raise IncompatibleOperatorComposition(
+                    f"{type(self).__name__} cannot be placed on the pair domain {domain!r}, codomain {codomain!r}."
+                )
+        self._placement: Final = placement
+
+    @abstractmethod
+    def apply(self, x: Domain, /) -> Codomain:
+        r"""Return the map's action; every canonical map defines its own."""
+
+    @abstractmethod
+    def admits(self, domain: "FunctionSpace", codomain: "FunctionSpace") -> bool:
+        r"""Whether this map can be placed on ``domain`` and ``codomain``."""
+
+    @abstractmethod
+    def _determined_on(
+        self, domain: "Optional[FunctionSpace]", codomain: "Optional[FunctionSpace]",
+    ) -> "Optional[tuple[FunctionSpace, FunctionSpace]]":
+        r"""The ends that two neighbours' spaces, each possibly undetermined, fix for this map, or ``None``."""
+
+    @property
+    def domain(self) -> "Optional[FunctionSpace]":
+        return None if self._placement is None else self._placement[0]
+
+    @property
+    def codomain(self) -> "Optional[FunctionSpace]":
+        return None if self._placement is None else self._placement[1]
+
+    def placed_on(self, domain: "FunctionSpace", codomain: "FunctionSpace") -> Self:
+        r"""Return the component of this family on ``domain`` and ``codomain``: a new object of the same class, placed.
+
+        Raises
+        ------
+        TypeError
+            An end is not a :class:`~orpheus.numerics.space.FunctionSpace`.
+        IncompatibleOperatorComposition
+            :meth:`admits` is False for the pair.
+        """
+        return type(self)((domain, codomain))
+
+    def _algebra_key(self) -> Hashable:
+        return (type(self).__name__, self._placement)
+
+    @property
+    def is_adjointable(self) -> bool:
+        return True
 
     @property
     def is_metric_free_adjoint(self) -> bool:
-        return True  # cI commutes with every metric
+        return True  # a canonical map commutes with every metric
 
-    def adjoint(self) -> "ConstantMultiplier[Domain]":
-        r"""``(cI)^* = cI`` — this very instance."""
-        return self
+    def adjoint(self) -> "CanonicalMap":
+        r"""The canonical map of the swapped ends; the map itself where unplaced or an endomorphism."""
+        if self._placement is None or self._placement[0] == self._placement[1]:
+            return self
+        return self.placed_on(self._placement[1], self._placement[0])
+
+    def dual(self) -> "CanonicalMap":
+        r"""The canonical map on the dual ends, :math:`W^{*} \to V^{*}`; the map itself where unplaced."""
+        if self._placement is None:
+            return self
+        domain, codomain = self._placement
+        return self.placed_on(codomain.dual(), domain.dual())
+
+    @property
+    def is_assemblable(self) -> bool:
+        return self._placement is not None  # an unplaced map has no extent to emit
+
+    def __repr__(self) -> str:
+        if self._placement is None:
+            return f"{type(self).__name__}()"
+        return f"{type(self).__name__}.placed_on({self._placement[0]!r}, {self._placement[1]!r})"
 
 
-class IdentityOperator(ConstantMultiplier[Domain]):  # concept: multiplier | role: arm | kind: morphism.operator
-    r"""The identity operator :math:`I\,x = x` — multiplication by ``1``,
-    the pointwise family's unit (:class:`PointwiseOperator`).
+class IdentityOperator(CanonicalMap[Domain, Domain]):  # concept: canonical-map | role: arm | kind: morphism.operator
+    r"""The identity :math:`I\,x = x`: :math:`\mathrm{id}_V : V \to V` once placed, the unit of composition.
 
-    Both axes hold trivially — :math:`I^{-1} = I` and :math:`I^* = I` —
-    and both are ALGEBRA-CLOSED: :meth:`inverse` and the inherited
-    :meth:`~ConstantMultiplier.adjoint` each return this very
-    instance, so there is no ``solve`` verb to keep (solving with the
-    identity IS applying its inverse, itself).
+    It maps a space to itself only, so a neighbour that determines ONE space
+    places it (:meth:`_determined_on`), and a pair of two unequal spaces
+    refuses it. Both laws are ALGEBRA-CLOSED: :meth:`inverse` and
+    :meth:`~CanonicalMap.adjoint` return this very instance, and there is no
+    ``solve`` verb to keep (solving with the identity IS applying its
+    inverse, itself).
     """
 
     def apply(self, x: Domain, /) -> Domain:
@@ -2434,61 +2549,245 @@ class IdentityOperator(ConstantMultiplier[Domain]):  # concept: multiplier | rol
 
     def apply_transpose(self, x: Domain, /) -> Domain:
         return x
+
+    def admits(self, domain: "FunctionSpace", codomain: "FunctionSpace") -> bool:
+        return domain == codomain
+
+    def _determined_on(
+        self, domain: "Optional[FunctionSpace]", codomain: "Optional[FunctionSpace]",
+    ) -> "Optional[tuple[FunctionSpace, FunctionSpace]]":
+        space = domain if domain is not None else codomain
+        if space is None:
+            return None
+        return (space, space) if domain is None or codomain is None else (domain, codomain)
 
     @property
     def is_invertible(self) -> bool:
         return True  # I^{-1} = I
 
     def inverse(self) -> "IdentityOperator[Domain]":
-        r"""Return :math:`I^{-1} = I` — this very instance (stateless)."""
+        r"""Return :math:`I^{-1} = I`, this very instance."""
         return self
 
 
+class ZeroOperator(CanonicalMap[Domain, Codomain]):  # concept: canonical-map | role: arm | kind: morphism.operator
+    r"""The zero :math:`0\,x = 0`: :math:`0_{V,W} : V \to W` once placed, the absorbing element of a sum.
 
+    A zero is determined by BOTH its ends, so a neighbour places it only where
+    two spaces are determined, and it admits every pair. Unplaced it is the
+    endomorphic zero of the operand's own space (``0.0 * x`` echoes the
+    operand); placed it is the zero of the CODOMAIN, shape and payload tail
+    as :class:`ZeroMorphism`, the declared twin it is kept equal to until
+    W2b deletes that class.
 
-class ZeroOperator(ConstantMultiplier[Domain]):  # concept: multiplier | role: arm | kind: morphism.operator
-    r"""The ENDOMORPHIC zero :math:`0\,x = 0` — multiplication by ``0``,
-    the pointwise family's absorbing element (:class:`PointwiseOperator`).
-
-    Stateless and space-polymorphic: the action routes through ``0.0 * x``,
-    echoing the operand's type — the zero OF the operand's own space,
-    which is correct precisely because a pointwise member is an
-    endomorphism there (``domain == codomain == the operand's space``,
-    by the family law). ``apply_transpose`` is the same map
-    (:math:`0^{\mathsf T} = 0`), and the inherited
-    :meth:`~ConstantMultiplier.adjoint` returns ``self``.
-
-    STRUCTURALLY non-invertible — the singular map par excellence — so it
-    declares no ``inverse()`` at all: misuse is a static error, the
-    honest surface for a type whose inverse does not exist mathematically
-    (Design C; a raising stub would be the harmful-stub anti-pattern this
-    module is designed against).
-
-    The zero MAP between two DIFFERENT spaces is a different object —
-    :class:`ZeroMorphism`, born bound to its pair. Until the
-    S4-amendment (2026-08-22) this class straddled both roles through
-    per-site ``codomain_zero``/``transpose_zero`` closures and optional
-    space fields (#330); the un-weld split them: the closures' two
-    production consumers dissolved (the fission pencil member became
-    stack ∘ restriction at A2; the vacuum law binds a
-    :class:`ZeroMorphism`), and the hooks retired with them.
+    STRUCTURALLY non-invertible, the singular map par excellence, so it
+    declares no ``inverse()`` at all: misuse is a static error, the honest
+    surface for a type whose inverse does not exist mathematically (Design C;
+    a raising stub would be the harmful-stub anti-pattern this module is
+    designed against).
     """
 
-    def apply(self, x: Domain, /) -> Domain:
-        # Endomorphic by the family law: the zero of the codomain IS the
-        # zero of the operand's own space — ``0.0 * x`` echoes it (bare
-        # ``np.ndarray`` → ``np.zeros_like(x)`` bit-exact; a typed
-        # carrier → a fresh same-class zero via its scalar dunder).
-        return cast("Domain", 0.0 * x)
+    @classmethod
+    def between(cls, domain: "FunctionSpace", codomain: "FunctionSpace") -> "ZeroOperator":
+        r"""Return the zero :math:`0_{V,W}` on ``domain`` and ``codomain``."""
+        return cls().placed_on(domain, codomain)
 
-    def apply_transpose(self, x: Domain, /) -> Domain:
-        # 0^T = 0 — the same endomorphic echo.
-        return cast("Domain", 0.0 * x)
+    def apply(self, x: Domain, /) -> Codomain:
+        if self._placement is None:
+            # The zero of the operand's own space: ``0.0 * x`` echoes it (bare
+            # ``np.ndarray`` to ``np.zeros_like(x)`` bit-exact; a typed carrier
+            # to a fresh same-class zero through its scalar dunder).
+            return cast("Codomain", 0.0 * x)
+        domain, codomain = self._placement
+        arr = np.asarray(x)
+        payload = arr.shape[len(domain.shape):]
+        return cast("Codomain", np.zeros(codomain.shape + payload, dtype=arr.dtype))
 
-    # is_invertible inherits the base ``False`` — the zero map is singular.
+    def apply_transpose(self, x: Codomain, /) -> Domain:
+        if self._placement is None:
+            return cast("Domain", 0.0 * x)
+        domain, codomain = self._placement
+        arr = np.asarray(x)
+        payload = arr.shape[len(codomain.shape):]
+        return cast("Domain", np.zeros(domain.shape + payload, dtype=arr.dtype))
+
+    def admits(self, domain: "FunctionSpace", codomain: "FunctionSpace") -> bool:
+        return True
+
+    def _determined_on(
+        self, domain: "Optional[FunctionSpace]", codomain: "Optional[FunctionSpace]",
+    ) -> "Optional[tuple[FunctionSpace, FunctionSpace]]":
+        return None if domain is None or codomain is None else (domain, codomain)
+
+    # is_invertible inherits the base ``False``: the zero map is singular.
 
 
-class ZeroMorphism(StoredEndsOperator):  # concept: ends | role: arm | kind: morphism.operator
+# ── Placement: the canonical maps a sum or a product hold ──────────────
+
+
+def _parts(op: object) -> "tuple[Any, ...]":
+    r"""The operands a node of the algebra is built of; ``()`` for a leaf.
+
+    The ONE definition of a node's parts, read by every structural fold of this
+    module (:func:`_unplaced_leaves`, :func:`_holds_unplaced`, :func:`_placed`
+    and the :attr:`~LinearOperator.is_metric_free_adjoint` of the sum, the
+    word, the fused atom and the tensor product): a sum has its terms, a word
+    its factors, the dual, the adjoint and the inverse their inner operator, a
+    fused atom its expansion and a tensor product its factors. A composite
+    absent here is absent from every fold, so none can drift from another.
+    """
+    if isinstance(op, OperatorSum):
+        return tuple(w for _, w in op.terms)
+    if isinstance(op, OperatorProduct):
+        return op.factors
+    if isinstance(op, (_DualOperator, AdjointOperator, InverseOperator)):
+        return (op.inner,)
+    if isinstance(op, FusedAtom):
+        return (op.expanded,)
+    if isinstance(op, TensorProductOperator):
+        return tuple(op.ops)
+    return ()
+
+
+def _unplaced_leaves(op: object) -> "Optional[tuple[CanonicalMap, ...]]":
+    r"""The unplaced canonical maps ``op`` is built of, or ``None`` where some leaf is placed or is no canonical map.
+
+    ONE walk over :func:`_parts`, so no wrapper lets an operator that awaits
+    its ends pass for one that has them. A sum that carries ends of its own
+    holds no unplaced term.
+    """
+    if isinstance(op, CanonicalMap):
+        return (op,) if op._placement is None else None
+    parts = _parts(op)
+    if not parts or (isinstance(op, OperatorSum) and (op.domain is not None or op.codomain is not None)):
+        return None
+    leaves: "tuple[CanonicalMap, ...]" = ()
+    for part in parts:
+        found = _unplaced_leaves(part)
+        if found is None:
+            return None
+        leaves += found
+    return leaves
+
+
+def _holds_unplaced(op: object) -> bool:
+    r"""Whether some unplaced canonical map stands anywhere in ``op``, beside placed leaves or not."""
+    if isinstance(op, CanonicalMap):
+        return op._placement is None
+    return any(_holds_unplaced(part) for part in _parts(op))
+
+
+def unplaced(op: object) -> bool:
+    r"""Whether ``op`` awaits its ends from a neighbour: an unplaced canonical map, or a sum, product or arrow of such and of nothing else."""
+    return _unplaced_leaves(op) is not None
+
+
+def passes_ends(op: object) -> bool:
+    r"""Whether ``op`` is unplaced and made of identities alone, so it acts at the space of its neighbour."""
+    leaves = _unplaced_leaves(op)
+    return leaves is not None and all(isinstance(leaf, IdentityOperator) for leaf in leaves)
+
+
+def contributes_no_ends(op: object) -> bool:
+    r"""Whether a product reads neither end from ``op``: it passes its neighbour's space through.
+
+    An unplaced identity does, and so does a field built without a space; an
+    unplaced zero does not, since it determines no space and answers ``None``
+    for the end it does not see.
+    """
+    return passes_ends(op) or _interim_field(op)
+
+
+def _placed(
+    word: "LinearOperator",
+    domain: "Optional[FunctionSpace]",
+    codomain: "Optional[FunctionSpace]",
+) -> "LinearOperator":
+    r"""``word`` with its unplaced canonical maps replaced by their components on the spaces two neighbours determine.
+
+    The one law of placement, TOTAL over the algebra: a canonical map is placed
+    where the spaces determine it (the identity by one space, the zero by
+    both) and left as it is with less; a scalar multiple and a sum place every
+    term on the same pair; a product places its factors by
+    :func:`_placed_factors`, a factor that is itself partly placed (``0 A``,
+    whose codomain nothing yet determines) included; the dual of a word placed
+    on :math:`(D, C)` is the dual of the word placed on
+    :math:`(C^{*}, D^{*})`, and the adjoint and the inverse the same with the
+    swapped pair and the spaces themselves. A word made of identities alone
+    maps a space to itself, so it is refused on two unequal spaces: by the
+    predicate of this function for a word, by ``admits`` for a leaf.
+
+    SCOPE-BOUNDARY[guard] machinery: the ends of a tensor product and of a fused atom's
+    expansion. ruling: SQ44 and SQ52, the orchestrator, 2026-12-20. revisit: when W2b gives the
+    tensor product its ends. A tensor product or a fused atom that awaits its ends is refused
+    beside an operand that determines an end; one that holds a placed part keeps it as it is.
+    """
+    if isinstance(word, CanonicalMap):
+        ends = None if word._placement is not None else word._determined_on(domain, codomain)
+        return word if ends is None else word.placed_on(*ends)
+    if not _holds_unplaced(word):
+        return word
+    if domain is not None and codomain is not None and domain != codomain and passes_ends(word):
+        raise IncompatibleOperatorComposition(
+            f"{type(word).__name__} awaits its ends and holds identities alone, which map a space to itself; "
+            f"it cannot be placed on the pair domain {domain!r}, codomain {codomain!r}."
+        )
+    if isinstance(word, OperatorSum):
+        return linear_combination((c, _placed(w, domain, codomain)) for c, w in word.terms)
+    if isinstance(word, OperatorProduct):
+        return composition(*_placed_factors(word.factors, domain, codomain))
+    if isinstance(word, _DualOperator):
+        dual_ends = (None if codomain is None else codomain.dual(), None if domain is None else domain.dual())
+        return _placed(word.inner, *dual_ends).dual()
+    if isinstance(word, (AdjointOperator, InverseOperator)):
+        swapped = _placed(cast("LinearOperator", word.inner), codomain, domain)
+        return swapped.adjoint() if isinstance(word, AdjointOperator) else cast("Any", swapped).inverse()
+    if isinstance(word, (FusedAtom, TensorProductOperator)):
+        if unplaced(word) and (domain is not None or codomain is not None):
+            raise IncompatibleOperatorComposition(
+                f"{type(word).__name__} awaits its ends and cannot be placed on the pair domain {domain!r}, "
+                f"codomain {codomain!r}: placing inside a tensor product or a fused atom is not built (W2b)."
+            )
+        return word
+    raise TypeError(f"_placed: no placement law for {type(word).__name__}; the node set of _parts names it.")
+
+
+def _placed_factors(
+    factors: "tuple[LinearOperator, ...]",
+    domain: "Optional[FunctionSpace]" = None,
+    codomain: "Optional[FunctionSpace]" = None,
+) -> "tuple[LinearOperator, ...]":
+    r"""``factors`` of a word :math:`A_1 \cdots A_n` with each unplaced canonical map placed on the spaces its neighbours determine.
+
+    The spaces at the :math:`n + 1` joints of the word are read from the
+    factors that declare theirs, from the word's own ``domain`` and
+    ``codomain`` where given, and through a factor that passes a space through
+    (:func:`contributes_no_ends`), which are read last, until no joint changes:
+    a run such as ``A @ I @ I`` takes its space from the left or from the
+    right alike, and a declared space is never overridden by one passed
+    through. Each
+    factor is then placed by :func:`_placed` on the two joints around it.
+    """
+    n = len(factors)
+    joints: "list[Optional[FunctionSpace]]" = [codomain] + [None] * (n - 1) + [domain]
+    for k, factor in enumerate(factors):
+        if not contributes_no_ends(factor):
+            for joint, space in ((k, getattr(factor, "codomain", None)), (k + 1, getattr(factor, "domain", None))):
+                if joints[joint] is None:
+                    joints[joint] = space
+    changed = True
+    while changed:
+        changed = False
+        for k, factor in enumerate(factors):
+            if contributes_no_ends(factor) and (space := joints[k] if joints[k] is not None else joints[k + 1]) is not None:
+                for joint in (k, k + 1):
+                    if joints[joint] is None:
+                        joints[joint] = space
+                        changed = True
+    return tuple(_placed(factor, joints[k + 1], joints[k]) for k, factor in enumerate(factors))
+
+
+class ZeroMorphism(StoredEndsOperator):  # concept: canonical-map | role: twin | kind: morphism.operator
     r"""The zero MAP between two DECLARED spaces:
     :math:`0 : \mathcal D \to \mathcal C`.
 
@@ -3033,4 +3332,4 @@ class TensorProductOperator(LinearOperator):  # concept: otensor | role: head | 
     @property
     def is_metric_free_adjoint(self) -> bool:
         # A tensor product of metric-free operators is metric-free (derived).
-        return all(op.is_metric_free_adjoint for op in self.ops)
+        return all(part.is_metric_free_adjoint for part in _parts(self))
