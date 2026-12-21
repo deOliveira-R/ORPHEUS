@@ -111,12 +111,17 @@ def test_the_typed_door_of_the_flux_sum_adjoint() -> None:
 
 def test_the_legs_call_apply_metric_and_name_no_flat_or_sharp() -> None:
     tree = sp.parse(sp.read("numerics/operator.py"))
-    for cls in ("RieszLowerOperator", "RieszRaiseOperator"):
+    # RE-POSED by W2a A3: a leg acts through its identification's ``lower`` / ``raise_``; the WHOLE arm's two verbs call ``apply_metric``; neither layer names ``flat_on`` or ``sharp_on``.
+    for cls, verb in (("RieszLowerOperator", "lower"), ("RieszRaiseOperator", "raise_")):
         c = sp.klass(tree, cls)
-        lines = [sp.method(c, m) for m in ("apply", "apply_transpose")]
-        for fn in lines:
-            assert "apply_metric" in sp.called_names(fn), f"{cls}.{fn.name} does not call apply_metric"
-            assert not ({"flat_on", "sharp_on"} & sp.names_in(fn)), f"{cls}.{fn.name} names flat_on or sharp_on"
+        for fn in (sp.method(c, m) for m in ("apply", "apply_transpose")):
+            assert verb in sp.called_names(fn), f"{cls}.{fn.name} does not call the identification's {verb}"
+            assert not ({"flat_on", "sharp_on", "apply_metric"} & sp.names_in(fn)), f"{cls}.{fn.name} acts on the space directly"
+    whole = sp.klass(sp.parse(sp.read("numerics/identification.py")), "WholeIdentification")
+    for m in ("lower", "raise_"):
+        fn = sp.method(whole, m)
+        assert "apply_metric" in sp.called_names(fn), f"WholeIdentification.{m} does not call apply_metric"
+        assert not ({"flat_on", "sharp_on"} & sp.names_in(fn)), f"WholeIdentification.{m} names flat_on or sharp_on"
 
 
 _LEGS = ("RieszLowerOperator", "RieszRaiseOperator")

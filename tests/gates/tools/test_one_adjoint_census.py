@@ -1,0 +1,164 @@
+r"""W2a unit A3, G3a: the adjoint of a composite is one value at its ends, read over A0's population (``tests/_harness/operator_ends.py``).
+
+Two parts, each an instrument with its own population and drop breakdown (X2):
+
+* the TYPE gate (exact): over the 520 structural instances the ``.H`` of every inner that is a sum or a word is an ``AdjointOperator``, except the sums of canonical
+  maps, which distribute (D10, SQ42). The drop breakdown of the census is pinned, so that a mutation moving rows into the drops reddens it.
+* the VALUE gate (an independent numpy oracle, SQ58 and SQ59): for each ``AdjointOperator`` row whose ends carry a diagonal metric, the dense matrix ``M`` of the inner
+  is assembled from ``inner.apply`` on unit members, ``y_oracle = diag(g_V)^+ M^T diag(g_W) x`` is computed in numpy (no ``apply_transpose``, no ``apply_metric``, no leg),
+  and ``max |y - y_oracle| <= max(n, m) eps max_i S_i`` with ``S = |G_V^+| |M^T| |G_W| |x|`` componentwise (the standard forward-error bound of the product). The gate
+  pins 213 compared rows and the drop breakdown. What would break the bound: an inner whose ``apply`` is an iterative or approximate map, or a reduction whose error
+  exceeds ``k eps`` per term; none is among the 213.
+
+Instrument: the population is built once (about 13 s). Every assertion reads alike under ``python -O`` and plain. First red: the type gate at design (a) (the distributed
+adjoint gives an ``OperatorSum`` or ``OperatorProduct`` on all 80 composite inners) and the value gate under mutation M3-12 (the whole arm's ``raise_`` applies the metric).
+"""
+
+from __future__ import annotations
+
+import collections
+import functools
+import zlib
+
+import numpy as np
+import pytest
+
+from orpheus.numerics import operator as O
+from tests._harness import operator_ends as OE
+
+pytestmark = pytest.mark.foundation
+
+EPS = float(np.finfo(float).eps)
+
+#: Pinned (SQ57, SQ59): the type gate over the 520 structural instances of the population of 3098.
+COMPOSITE_H_TYPES = {("OperatorProduct", "AdjointOperator"): 27, ("OperatorSum", "AdjointOperator"): 51, ("OperatorSum", "OperatorSum"): 2}
+#: the census's own spelling of its drops (``tools/ontology/w2_adjoint_census.py``)
+CENSUS_DROPS = {"H domain None": 33, "H refused": 40, "apply raised ValueError": 64, "apply raised TypeError": 14, "apply raised AttributeError": 4}
+VALUE_ROWS = 213
+VALUE_DROPS = {
+    "H not AdjointOperator": 55,
+    "H refused": 40,
+    "no diagonal metric": 3,
+    "apply TypeError": 54,
+    "apply IndexError": 50,
+    "apply AttributeError": 38,
+    "apply NotInCoordinateSpace": 25,
+    "apply RuntimeError": 22,
+    "apply ValueError": 20,
+}
+
+
+@functools.cache
+def population() -> OE.Population:
+    return OE.build_population()
+
+
+def _structural():
+    return [i for i in population().instances if not i.derived]
+
+
+@functools.cache
+def _type_reading() -> tuple[dict, dict, dict]:
+    composite: collections.Counter = collections.Counter()
+    drops: collections.Counter = collections.Counter()
+    h_types: collections.Counter = collections.Counter()
+    for inst in _structural():
+        op = inst.op
+        try:
+            H = op.H
+        except Exception as error:  # noqa: BLE001 - the reading is of any refusal
+            h_types["REFUSED:" + type(error).__name__] += 1
+            drops["H refused"] += 1
+            continue
+        h_types[type(H).__name__] += 1
+        if isinstance(op, (O.OperatorSum, O.OperatorProduct)):
+            composite[(type(op).__name__, type(H).__name__)] += 1
+        if H.domain is None:
+            drops["H domain None"] += 1
+            continue
+        rng = np.random.default_rng(zlib.crc32(inst.path.encode()))
+        try:
+            c = rng.standard_normal(H.domain.n_coordinates)
+            try:
+                x = H.domain.member(c.reshape(H.domain.shape))
+            except Exception:  # noqa: BLE001
+                x = c.reshape(H.domain.shape)
+            H.apply(x)
+        except Exception as error:  # noqa: BLE001
+            drops["apply raised " + type(error).__name__] += 1
+    return dict(composite), dict(drops), dict(h_types)
+
+
+def test_g3a_type_gate_the_adjoint_of_a_composite_is_one_adjoint_operator() -> None:
+    """The ``.H`` of a sum or a word is an ``AdjointOperator`` (78 of 80: 27 words, 51 sums); the other 2 are sums of canonical maps and distribute (D10). The population is
+    3098 instances, 520 structural; the drop breakdown is pinned. Control: the count of composite inners is non-zero and the planted shape is found."""
+    pop = population()
+    assert (len(pop.instances), pop.n_structural, len(_structural())) == (3098, 520, 520)
+    composite, drops, h_types = _type_reading()
+    assert composite == COMPOSITE_H_TYPES, composite
+    assert drops == CENSUS_DROPS, drops
+    assert h_types.get("AdjointOperator") == 425 and h_types.get("REFUSED:Unbound") == 30, h_types
+
+
+def _coords(space, y):
+    return np.asarray(space.coordinates_of(y), float).ravel()
+
+
+def _pinv_diag(g: np.ndarray) -> np.ndarray:
+    out = np.zeros_like(g)
+    nz = g != 0
+    out[nz] = 1.0 / g[nz]
+    return out
+
+
+@functools.cache
+def _value_reading() -> tuple[list[tuple], dict]:
+    drops: collections.Counter = collections.Counter()
+    rows: list[tuple] = []
+    for inst in _structural():
+        op = inst.op
+        try:
+            H = op.H
+        except Exception:  # noqa: BLE001
+            drops["H refused"] += 1
+            continue
+        if type(H) is not O.AdjointOperator:
+            drops["H not AdjointOperator"] += 1
+            continue
+        V, W = op.domain, op.codomain
+        if V is None or W is None:
+            drops["end None"] += 1
+            continue
+        try:
+            gV, gW = V.metric_diagonal(), W.metric_diagonal()
+        except Exception as error:  # noqa: BLE001
+            drops["metric_diagonal " + type(error).__name__] += 1
+            continue
+        if gV is None or gW is None:
+            drops["no diagonal metric"] += 1
+            continue
+        gV, gW = np.asarray(gV, float).ravel(), np.asarray(gW, float).ravel()
+        n, m = V.n_coordinates, W.n_coordinates
+        try:
+            E = np.eye(n)
+            M = np.stack([_coords(W, op.apply(V.member(E[i].reshape(V.shape)))) for i in range(n)], axis=1)
+            xc = np.random.default_rng(zlib.crc32(inst.path.encode())).standard_normal(m)
+            y = _coords(H.codomain, H.apply(H.domain.member(xc.reshape(H.domain.shape))))
+        except Exception as error:  # noqa: BLE001
+            drops["apply " + type(error).__name__] += 1
+            continue
+        yo = _pinv_diag(gV) * (M.T @ (gW * xc))
+        S = float((np.abs(_pinv_diag(gV)) * (np.abs(M.T) @ (np.abs(gW) * np.abs(xc)))).max())
+        rows.append((float(np.abs(y - yo).max()), S, max(n, m), inst.path, inst.cls))
+    return rows, dict(drops)
+
+
+def test_g3a_value_gate_the_value_is_the_numpy_formula_within_the_derived_bound() -> None:
+    """213 compared rows (pinned, with the drop breakdown) and 0 of 213 exceed ``max(n, m) eps S``. A row whose oracle output is exactly 0 has ``S = 0`` and deviates 0.0.
+    Teeth: M3-12 moves 73 rows into the drops (the pin reddens) and 133 of the 140 left exceed the bound."""
+    rows, drops = _value_reading()
+    assert len(rows) == VALUE_ROWS and drops == VALUE_DROPS, (len(rows), drops)
+    over = [r for r in rows if r[0] > r[2] * EPS * r[1]]
+    assert not over, f"{len(over)} of {len(rows)} rows exceed the derived bound; worst {max(over, key=lambda r: r[0] / max(r[2] * EPS * r[1], 1e-300))[3:]}"
+    assert all(r[0] == 0.0 for r in rows if r[1] == 0.0)
+    assert sum(1 for r in rows if r[4] in ("OperatorSum", "OperatorProduct")) == 50, "the composite inners among the compared rows"

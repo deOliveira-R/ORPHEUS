@@ -168,3 +168,5 @@ tests/gates/mesh/test_mesh1d_areas.py
 tests/gates/mc/test_mc_admits_what_it_samples.py
 tests/gates/numerics/test_stored_ends_operator.py
 tests/gates/numerics/test_canonical_maps.py
+tests/gates/numerics/test_one_adjoint.py
+tests/gates/numerics/test_shortcut_prediction.py

@@ -133,7 +133,7 @@ def test_nm2_the_flattened_inverse_hands_its_inner_a_member_of_the_inverse_domai
     assert received and received[0].space is V.dual()
 
 
-@pytest.mark.xfail(strict=True, reason="#707 Step A: red by design until the true-ends carve (ontology chart W1 to W4); the flip-edit removes this marker")
+# FLIPPED by W2a A3: the atom guard AcrossPairing (SQ51 (1))
 def test_nm3_hilbert_adjoint_refuses_across_sides() -> None:
     """NM-3 RED. ``.H`` on an operator whose ends lie on opposite sides (V → V*) raises ``MissingAdjoint`` naming
     ``DualPairing`` (which owns the adjoint there); ``.dual()`` stays the metric-free arrow V** = V → V*.

@@ -60,7 +60,9 @@ TIERS: tuple[tuple[str, ...], ...] = (
     ("axis",),
     ("factor",),
     ("space",),
-    # the pairing of a space with the partner its form leg derives from it: imports ``space`` and nothing else (N09)
+    # the identification of a space with a partner, and its value at one space, the Riesz pair: imports ``space`` and nothing else (W2a A3)
+    ("identification",),
+    # the pairing of a space with the partner its form leg derives from it: imports ``space`` and the identification it reads (N09, W2a A3)
     ("pairing",),
     # the direct sum of spaces: summands are spaces, the layout is the partition (N05)
     ("direct_sum",),

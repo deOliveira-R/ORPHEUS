@@ -245,7 +245,7 @@ def test_sa6r_hilbert_adjoint_today_record(atom: str) -> None:
 
 
 @pytest.mark.rests_on("tests/gates/sn/test_true_ends_step_a.py::test_sa6r_hilbert_adjoint_today_record", "tests/gates/sn/test_true_ends_step_a.py::test_sa5_hilbert_adjoint_refuses_across_sides")
-@pytest.mark.xfail(strict=True, reason="#707 Step A: DualPairing has no adjoint (none is written; W2's partial Riesz operator gives it by .H), so pairing.adjoint raises AttributeError")
+# FLIPPED by W2a A3: DualPairing.adjoint(op) = op.adjoint(LabelIdentification(on))
 @pytest.mark.parametrize("atom", ("StreamingCollisionOperator", "ScatteringOperator", "FissionOperator"))
 def test_sa6_pairing_adjoint_is_angular_legs_only(atom: str) -> None:
     """SA-6 (strict xfail until ``DualPairing`` lands). ``pairing.adjoint(A) = P⁻¹ Aᵀ P`` with ``P`` the pairing weights (``w_n`` on the bulk:
