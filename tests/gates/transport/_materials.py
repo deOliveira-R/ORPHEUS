@@ -1,4 +1,3 @@
-# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because _test_helpers.py wait on a waiting importer through that helper; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 r"""Material helpers shared by the transport gates and every method's gates (layer DAG Phase 4, class Fx).
 
 Re-homed from ``tests/gates/sn/_test_helpers.py`` (``placeholder_materials``, ``material_xs_from_raw``,
@@ -19,7 +18,7 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import get_xs
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 if TYPE_CHECKING:
     from orpheus.transport.mesh.material_xs_field import MaterialXSField
@@ -84,8 +83,8 @@ def material_xs_from_raw(
     ``MaterialXSField._synthetic_for_tests`` (campaign 1 CS4b, Q7 ruling —
     option 3): real :class:`Mixture` objects carry the given Legendre
     lists and (n,2n) matrices — or (n,2n) Legendre STACKS, a list per
-    material, since #426 step 2 — a real ``Mesh2D`` paints ``cells_by_mat``
-    into its ``mat_map``, and the field is the production
+    material, since #426 step 2 — a real structured mesh paints ``cells_by_mat``
+    into its cell materials, and the field is the production
     hub's own ``MaterialMesh.mat_xs`` — so the per-material dispatch tests
     exercise the true admission + lazy dense-cache path (including the
     EE-4 read-only cache freeze) instead of pre-populated caches on a
@@ -98,7 +97,6 @@ def material_xs_from_raw(
     fixtures assert scattering dispatch, never a physical balance.
     Every cell must be painted — a real carrier has no unassigned cells.
     """
-    from orpheus.mesh import Mesh2D
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from orpheus.data.macro_xs.mixture import Mixture
 
@@ -132,12 +130,7 @@ def material_xs_from_raw(
         )
         for mid, mats in sig_s.items()
     }
-    mesh = Mesh2D(
-        edges_x=np.arange(nx + 1, dtype=float),
-        edges_y=np.arange(ny + 1, dtype=float),
-        mat_map=mat_map,
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box_with_cell_table(mat_map, np.arange(nx + 1, dtype=float), np.arange(ny + 1, dtype=float), role=MirrorDeck())
     return MaterialMesh(mesh, materials).mat_xs
 
 

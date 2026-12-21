@@ -628,18 +628,45 @@ def test_the_interim_door_is_called_in_one_function_only() -> None:
     _require_true("ELEGANCE-DEBT[door-builders] #646" in source, "the interim door carries its debt tag")
 
 
+def box_compositions(source: str) -> list[str]:
+    """The functions of ``source`` that spell "the mesh of a cell table": one body that calls ``Domain.carrying(..)`` and ``StructuredMesh.over(..)`` (or ``cls.over(..)``) together."""
+    tree = ast.parse(source)
+    found = []
+    for function in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        calls = [n for n in ast.walk(function) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
+        door = any(c.func.attr == "carrying" and isinstance(c.func.value, ast.Name) and c.func.value.id == "Domain" for c in calls)
+        placed = any(c.func.attr == "over" and isinstance(c.func.value, ast.Name) and c.func.value.id in {"StructuredMesh", "cls"} for c in calls)
+        if door and placed:
+            found.append(function.name)
+    return found
+
+
+_OLD_COMPOSITION = '''
+def _structured_box_2d(edges_x, edges_y, cell_materials):
+    cells = RegionPartition.of_edges((edges_x, edges_y))
+    domain = Domain.carrying(orbit_space_of(CoordSystem.CARTESIAN, 2), cells, cell_materials, FACES)
+    return StructuredMesh.over(domain, cells)
+'''
+
+
 def test_the_cells_of_a_box_are_spelled_in_one_definition() -> None:
-    """The population: every ``.py`` of ``orpheus/mesh`` and ``orpheus/geometry`` (``domain._interval_parts`` was a second spelling of the one-axis case, R84), ``tests/_harness``, ``tests/gates/mesh`` and ``tests/gates/tools``."""
+    """The population: every ``.py`` of ``orpheus/`` (``domain._interval_parts`` was a second spelling of the one-axis case, R84; the MMS harness of ``orpheus/derivations`` held a third spelling of the composition, R100), ``tests/_harness``,
+    ``tests/gates/mesh`` and ``tests/gates/tools``. Two things are spelled once each: the cells of a box (``RegionPartition.of_edges``) and the mesh of a cell table (``StructuredMesh.carrying``)."""
     files = [
-        *sorted((ORPHEUS_ROOT / "mesh").glob("*.py")), *sorted((ORPHEUS_ROOT / "geometry").glob("*.py")),
+        *sorted(ORPHEUS_ROOT.rglob("*.py")),
         *sorted((REPO_ROOT / "tests" / "_harness").glob("*.py")), *sorted((REPO_ROOT / "tests" / "gates" / "mesh").glob("*.py")), *sorted((REPO_ROOT / "tests" / "gates" / "tools").glob("*.py")),
     ]
-    _require_true(len(files) > 20, f"the population is {len(files)} files")
+    _require_true(len(files) > 200, f"the population is {len(files)} files")
+    _require_true(any(f.name == "sn.py" and "mms" in f.parts for f in files), "the population does not hold the MMS harness of orpheus/derivations")
     found = {(f.relative_to(REPO_ROOT).as_posix(), name) for f in files for name in cells_of_a_box_definitions(f.read_text())}
     _require_true(found == {("orpheus/geometry/region_partition.py", "of_edges")}, f"the cells of a box are spelled in {sorted(found)}, not in RegionPartition.of_edges alone")
-    # the reader finds a planted second copy (the text of the copy the adapter and this harness held), and the door itself
+    composed = {(f.relative_to(REPO_ROOT).as_posix(), name) for f in files for name in box_compositions(f.read_text())}
+    _require_true(composed == {("orpheus/mesh/structured.py", "carrying")}, f"the mesh of a cell table is composed in {sorted(composed)}, not in StructuredMesh.carrying alone")
+    # the readers find a planted second copy (the text of the copy the adapter and this harness held), and the doors themselves
     _require_true(cells_of_a_box_definitions(_OLD_COPY) == ["_cells_of"], "the reader missed the planted second copy")
     _require_true(cells_of_a_box_definitions((ORPHEUS_ROOT / "geometry" / "region_partition.py").read_text()) == ["of_edges"], "the reader missed the door")
+    _require_true(box_compositions(_OLD_COMPOSITION) == ["_structured_box_2d"], "the reader missed the planted third spelling of the composition")
+    _require_true(box_compositions((ORPHEUS_ROOT / "mesh" / "structured.py").read_text()) == ["carrying"], "the reader missed the composition door")
 
 
 def test_every_public_builder_returns_a_structured_mesh() -> None:

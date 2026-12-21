@@ -106,12 +106,10 @@ def _structured_mesh(mesh: object) -> StructuredMesh:
 def _structured_box_2d(edges_x: np.ndarray, edges_y: np.ndarray, cell_materials: np.ndarray) -> StructuredMesh:
     """The 2-D Cartesian box cut at ``edges_x`` and ``edges_y`` with one material id per cell, the vacuum tag on its four faces.
 
-    The material table enters the domain through the one door of a cell table, :meth:`Domain.carrying` (the coarsest domain carrying it:
+    The material table enters the domain through the one door of a cell table, :meth:`StructuredMesh.carrying` (the coarsest domain carrying it:
     a constant fill is one region, a table of distinct ids one region per cell), and the mesh is that domain's cells.
     """
-    cells = RegionPartition.of_edges((edges_x, edges_y))
-    domain = Domain.carrying(orbit_space_of(CoordSystem.CARTESIAN, 2), cells, cell_materials, _VACUUM_FACES_2D)
-    return StructuredMesh.over(domain, cells)
+    return StructuredMesh.carrying(orbit_space_of(CoordSystem.CARTESIAN, 2), RegionPartition.of_edges((edges_x, edges_y)), cell_materials, _VACUUM_FACES_2D)
 
 @dataclass(frozen=True)
 class SNSlabMMSCase:

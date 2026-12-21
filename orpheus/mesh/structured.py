@@ -44,6 +44,9 @@ from orpheus.values.content import ContentIdentity
 from orpheus.numerics.mesh_free_function import MeshFreeFunction, RegionwiseConstant, Symbolic
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from orpheus.geometry.manifold import FlatQuotient
     from orpheus.geometry.region_partition import Level, LevelCuts
     from orpheus.numerics.basis.indicator_basis import IndicatorBasis
     from orpheus.numerics.measure import DiscreteMeasure
@@ -755,6 +758,11 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
             tuple(domain.quotient.axis_volume(a).cell_measures(np.array(f.breakpoints, dtype=float)) for a, f in enumerate(factors)) if sound else ()
         )
         return cls(domain, cells, measures)
+
+    @classmethod
+    def carrying(cls, quotient: "FlatQuotient", cells: RegionPartition, cell_materials: "Iterable[int]", roles: Mapping[Face, FaceRole]) -> "StructuredMesh":
+        """The mesh of ``cells`` over the coarsest domain carrying the cell table ``cell_materials`` (:meth:`Domain.carrying`), with ``roles`` on its faces: the one composition of the cell-table door with :meth:`over`."""
+        return cls.over(Domain.carrying(quotient, cells, cell_materials, roles), cells)
 
     @property
     def ndim(self) -> int:

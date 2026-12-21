@@ -151,6 +151,16 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
 #: and the nine helpers that keep the old mesh class for a waiting importer (``door-builders`` #646). A ledger that reads ``orpheus/`` only counts none of them and checks no retirement. The predicate is the one of the tree scan.
 _HARNESS_DEBTS = ("door-builders",)
 
+#: The helpers of ``tests/gates/**`` that keep the OLD mesh class (R100), each for a waiting importer named in its own tag: the exact set. The three method helpers pass the class through from ``_wave2_s4_helpers.chart_mesh``; the other five build it.
+_STAY_OLD = frozenset({
+    "tests/gates/cp/_cp_s4_helpers.py", "tests/gates/mc/_mc_s4_helpers.py", "tests/gates/moc/_moc_s4_helpers.py", "tests/gates/sn/_test_helpers.py",
+    "tests/gates/transport/_boundary_conditions_helpers.py", "tests/gates/transport/_dropped_laws_helpers.py", "tests/gates/transport/_singular_loss_fixtures.py", "tests/gates/transport/_wave2_s4_helpers.py",
+})
+
+#: Two scripts that rebuild an old tree's output by construction (each states "never re-capture" or "run on the commit before"): they are not helpers anyone imports and they keep the old class on purpose.
+_PRE_FLIP_CAPTURE_SCRIPTS = frozenset({"tests/gates/mc/_tables/capture_u5.py", "tests/gates/sn/_fixtures/wave_t_t3/_capture_pre_t3_snapshots.py"})
+_OLD_CLASSES = frozenset({"Mesher", "Mesh1D", "Mesh2D"})
+
 
 def _helper_files(tests_root: pathlib.Path) -> list[pathlib.Path]:
     """The non-test modules under ``tests_root`` (``tests/``): ``_harness/*.py`` and every ``*.py`` of ``gates/**`` whose name does not start with ``test_`` (a collected test module quotes the token in its prose and controls)."""
@@ -183,8 +193,8 @@ def test_the_harness_ledger_counts_the_builders_door_and_the_stay_old_helpers():
     if not any(site.startswith("tests/_harness/meshes.py:") for site in sites):
         pytest.fail(f"the builders' ELEGANCE-DEBT[door-builders] is not in the harness ledger: {sorted(words)}, {sites}")
     helpers = {site.split(":")[0] for site in sites if site.startswith("tests/gates/")}
-    if not helpers:
-        pytest.fail("no helper of tests/gates/** carries the door-builders debt: the stay-old helpers are not counted")
+    if helpers != _STAY_OLD:
+        pytest.fail(f"the stay-old helpers are the {len(_STAY_OLD)} named in _STAY_OLD (a helper that flips takes its tag out of this set in the same diff); tagged but not named: {sorted(helpers - _STAY_OLD)}; named but not tagged: {sorted(_STAY_OLD - helpers)}")
     unknown = sorted(w for w in words if not any(d in w for d in _HARNESS_DEBTS))
     if unknown:
         pytest.fail(f"a harness debt this row does not know (add it to _HARNESS_DEBTS with its retirement): {unknown}")

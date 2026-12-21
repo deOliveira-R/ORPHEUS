@@ -229,8 +229,7 @@ def _structured_of_table(
 ) -> StructuredMesh:
     """The mesh of the cells cut by ``edges_per_axis`` over the coarsest domain carrying ``table``, one material per cell (the integrated measures)."""
     cells = RegionPartition.of_edges(edges_per_axis)
-    domain = Domain.carrying(orbit_space_of(coord, len(edges_per_axis)), cells, np.asarray(table, dtype=int), roles)
-    return StructuredMesh.over(domain, cells)
+    return StructuredMesh.carrying(orbit_space_of(coord, len(edges_per_axis)), cells, np.asarray(table, dtype=int), roles)
 
 
 def _structured_of_mesh1d(mesh: Mesh1D) -> StructuredMesh:

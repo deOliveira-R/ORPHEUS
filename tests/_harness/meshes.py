@@ -3,7 +3,7 @@ r"""The test builders of meshes (R35, W6 unit U9b): what a test means by a mesh,
 A builder is named by what a test MEANS (a homogeneous slab of ``n`` cells, a two-region cylinder, a box with a cell table, a pin cell) and takes physical
 arguments only: extents, cell counts, materials, face roles. It encodes no expected value and re-implements no production computation: the domain is the
 product of ``Domain``'s factories, the cells of a 1-D body are ``Mesher.partition``'s, the cells of a box are ``RegionPartition.of_edges`` (the one production
-door of "the cells of a box at these edges") placed over the domain of the production cell-table door ``Domain.carrying`` by ``StructuredMesh.over``. The aim is
+door of "the cells of a box at these edges") placed over the domain of the production cell-table door by ``StructuredMesh.carrying``. The aim is
 that U10 and the later units edit THIS file, not the tests.
 
 What every builder returns, today and after
@@ -253,8 +253,7 @@ def _over(
     stray = [face for face in roles if face not in inventory]
     if stray:
         raise ValueError(f"{what}: roles names {stray!r}, which are not faces of this box ({list(inventory)!r})")
-    domain = Domain.carrying(quotient, cells, table, {face: roles.get(face, role) for face in inventory})
-    return StructuredMesh.over(domain, cells)
+    return StructuredMesh.carrying(quotient, cells, table, {face: roles.get(face, role) for face in inventory})
 
 
 def _cells(edges: Sequence[Sequence[float]], what: str) -> RegionPartition:
@@ -270,7 +269,7 @@ def box(
     r"""The mesh of a box cut at ``edges`` (one array of edges per axis, as many as the box has axes, at most three), one ``material`` in every cell; ``role`` on every face, ``roles``
     (a mapping of ``Face``) overriding some. ``coord`` is the word: Cartesian by default, or cylindrical for the (r, z) box of two axes.
 
-    Calls ``RegionPartition.of_edges``, ``Domain.carrying`` and ``StructuredMesh.over``.
+    Calls ``RegionPartition.of_edges`` and ``StructuredMesh.carrying``.
     """
     cells = _cells(edges, "box")
     return _over(coord, cells, np.full(cells.shape, material), role, roles, "box")
@@ -281,7 +280,7 @@ def box_with_cell_table(
 ) -> StructuredMesh:
     r"""The mesh of a box cut at ``edges`` (one array per axis) coloured by ``table``, one material id per cell, shape (cells along each axis).
 
-    The domain is the coarsest one carrying the table (``Domain.carrying``). Calls ``RegionPartition.of_edges``, ``Domain.carrying`` and ``StructuredMesh.over``.
+    The domain is the coarsest one carrying the table (``Domain.carrying``). Calls ``RegionPartition.of_edges`` and ``StructuredMesh.carrying``.
     """
     return _over(coord, _cells(edges, "box_with_cell_table"), table, role, roles, "box_with_cell_table")
 
