@@ -24,13 +24,14 @@ from orpheus.geometry import CoordSystem, Domain
 from tests._harness.exterior import conditions_for, declare_sides
 from tests._harness.faces import by_face
 from orpheus.geometry.deck import DeckTransformation, MirrorDeck
-from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.numerics.declaration import Coord, Declaration, Spanned
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.values.content import content_digest
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 GROUPS = (1, 2, 3)
 SN_KINDS = ("slab", "box", "sphere", "cylinder")
@@ -154,7 +155,7 @@ def sn_problem(kind: str, ng: int) -> tuple[SNProblem, str]:
     table = _sn_table()
     if kind == "slab":
         geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=SLAB_THICKNESSES, mat_ids=(0, 1, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): 1})
-        mesh = Mesher(geometry).partition(_regions(SLAB_REGION_CELLS)).mesh
+        mesh = meshes.mesh_of(geometry, _regions(SLAB_REGION_CELLS))
         quad = Quadrature.gauss_legendre(n_ordinates=GAUSS_LEGENDRE_ORDER)
         qn = f"Quadrature.gauss_legendre(n_ordinates={GAUSS_LEGENDRE_ORDER})"
         mats = {0: m0, 1: m1}
@@ -162,7 +163,7 @@ def sn_problem(kind: str, ng: int) -> tuple[SNProblem, str]:
     elif kind in ("sphere", "cylinder"):
         coord = CoordSystem.SPHERICAL if kind == "sphere" else CoordSystem.CYLINDRICAL
         geometry = Domain.from_thicknesses(coord=coord, thicknesses=SLAB_THICKNESSES, mat_ids=(0, 1, 0), roles=by_face((0,)))
-        mesh = Mesher(geometry).partition(_regions(SLAB_REGION_CELLS)).mesh
+        mesh = meshes.mesh_of(geometry, _regions(SLAB_REGION_CELLS))
         if kind == "sphere":
             quad = Quadrature.gauss_legendre(n_ordinates=GAUSS_LEGENDRE_ORDER)
             qn = f"Quadrature.gauss_legendre(n_ordinates={GAUSS_LEGENDRE_ORDER})"
@@ -177,9 +178,7 @@ def sn_problem(kind: str, ng: int) -> tuple[SNProblem, str]:
         nx, ny = BOX_CELLS
         material_map = np.zeros((nx, ny), dtype=int)
         material_map[: nx // 2, :] = 2
-        mesh = Mesh2D(
-            edges_x=np.linspace(0.0, BOX_EXTENTS[0], nx + 1), edges_y=np.linspace(0.0, BOX_EXTENTS[1], ny + 1), mat_map=material_map,
-            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 1, Face(1, -1): 0, Face(1, +1): 2})
+        mesh = meshes.box_with_cell_table(material_map, np.linspace(0.0, BOX_EXTENTS[0], nx + 1), np.linspace(0.0, BOX_EXTENTS[1], ny + 1), roles={Face(0, -1): MirrorDeck(), Face(0, +1): 1, Face(1, -1): 0, Face(1, +1): 2})
         quad = Quadrature.level_symmetric(sn_order=BOX_LEVEL_SYMMETRIC_ORDER)
         qn = f"Quadrature.level_symmetric(sn_order={BOX_LEVEL_SYMMETRIC_ORDER})"
         mats = {2: m0, 0: m1}
@@ -201,7 +200,7 @@ def diffusion_problem(ng: int) -> tuple[DiffusionMesh, DiffusionSolver, str]:
     # with the cell edges of this harness in place of the gate's 1 / 2 / 1 cells.
     (role_left, role_right), conditions = declare_sides(WallCondition.vacuum(), WallCondition.white(WHITE_ALBEDO))
     geometry = Domain.slab((0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=role_left, right=role_right)
-    mesh = Mesher(geometry).partition(tuple(CellEdges(np.array(e)) for e in DIFFUSION_CELL_EDGES)).mesh
+    mesh = meshes.mesh_of(geometry, tuple(CellEdges(np.array(e)) for e in DIFFUSION_CELL_EDGES))
     if ng == 2:
         mats, note = _het_materials(), "_het_materials() (_fuel_2g, _reflector_2g)"
     elif ng == 1:

@@ -16,7 +16,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import SNSolver, solve_sn
@@ -39,18 +38,14 @@ from dataclasses import replace
 from orpheus.numerics import frame_faces
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l0  # SN solver method-in-isolation component checks
 
 
 def _uniform_2d(nx, ny, delta, mat_map):
     """Build a uniform Mesh2D (replaces CartesianMesh.uniform_2d)."""
-    return Mesh2D(
-        edges_x=np.linspace(0, nx * delta, nx + 1),
-        edges_y=np.linspace(0, ny * delta, ny + 1),
-        mat_map=np.asarray(mat_map, dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    return meshes.box_with_cell_table(np.asarray(mat_map, dtype=int), np.linspace(0, nx * delta, nx + 1), np.linspace(0, ny * delta, ny + 1), roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
 
 
 @pytest.fixture
@@ -306,14 +301,14 @@ class TestComputeGroupRates:
         """
         from orpheus.data.macro_xs.synthetic import get_mixture
         from orpheus.geometry import Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
         from orpheus.numerics.quadrature import Quadrature
 
         fuel = get_mixture("A", "2g")
         geom = Domain.slab(
             (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
         )
-        mesh = Mesher(geom).partition(CellsByCount.uniform_volume(20)).mesh
+        mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(20))
         result = solve_sn(
             materials={0: fuel}, mesh=mesh,
             quadrature=Quadrature.gauss_legendre(n_ordinates=8),

@@ -51,7 +51,7 @@ def test_df2_k_integrates_the_loss_once() -> None:
     member = type(solver.template).from_flat(phi_flat, solver.template)
     V = cc.diffusion_volumes(solver)
     mats = cc._mixtures()
-    mat_of_cell = np.asarray(cc._slab_mesh().mat_ids, dtype=int)  # per cell, read from the mesh
+    mat_of_cell = np.asarray(cc._slab_mesh().cell_materials, dtype=int)  # per cell, read from the mesh
     nusf = np.stack([np.asarray(mats[m].SigP, float) for m in mat_of_cell], axis=1)  # (ng, nx)
     phi = np.asarray(member.interior.values, float)
     production = float(np.sum(V[None, :] * nusf * phi))

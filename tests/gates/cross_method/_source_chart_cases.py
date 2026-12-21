@@ -37,6 +37,7 @@ from typing import Any, Callable, Iterator
 import numpy as np
 import pytest
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 ANCHOR = Path(__file__).with_name("source_chart_anchor.npz")
 THETA = 1.0 / 3.0  # LM-1989 Eq. 4.3b, typed (never read from the scheme: the scheme and its metric share one basis)
@@ -67,31 +68,29 @@ def _slab_mesh():
     """Fuel 1.0 cm | moderator 2.0 cm, 5 cells each: widths 0.2 and 0.4 (V != 1, V non-uniform)."""
     from orpheus.geometry import CoordSystem, Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
 
     geom = Domain.slab((0.0, 1.0, 3.0), (1, 0), left=1, right=MirrorDeck())
-    return Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(5))
 
 
 def _sphere_mesh():
     from orpheus.geometry import CoordSystem, Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
 
     geom = Domain.sphere((0.0, 1.0, 2.0), (1, 0), outer=1)
-    return Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(4))
 
 
 def _mesh_2d():
     """2-D fuel | moderator, non-uniform x edges, vacuum on xmax, mirrors elsewhere."""
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import Mesh2D
 
     edges_x = np.array([0.0, 0.3, 0.7, 1.2, 1.8, 2.5])
     edges_y = np.array([0.0, 0.4, 1.0, 1.5])
     mat = np.zeros((5, 3), dtype=int)
     mat[:2, :] = 1
-    return Mesh2D(edges_x=edges_x, edges_y=edges_y, mat_map=mat,
-                  face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 1, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
+    return meshes.box_with_cell_table(mat, edges_x, edges_y, roles={Face(0, -1): MirrorDeck(), Face(0, +1): 1, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
 
 
 def problems() -> dict[str, Callable[[], Any]]:

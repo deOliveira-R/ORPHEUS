@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import SNSolver, _system_a_member, solve_sn
 from orpheus.transport.boundary_conditions import WallCondition
@@ -30,6 +30,7 @@ from tests.gates.cross_method.w1 import _trace_area_population as population
 from tests.gates.sn._test_helpers import face_omega_dot_n, g_face_area
 from tests.gates.sn.eigenvalue import test_keff_estimator_gate as keff_gate
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.l1, pytest.mark.rests_on("tests/gates/sn/eigenvalue/test_keff_estimator_gate.py")]
 
@@ -207,7 +208,7 @@ _ALBEDOS = (0.2, 0.3, 0.5, 0.6, 0.7)
 def _albedo_sphere(alpha: float):
     r"""A solid sphere whose one outer face returns the fraction ``alpha`` of its outflow specularly, solved to ``inner_tol = 1e-12``."""
     geometry = Domain.sphere((0.0, 4.0), (0,), outer=1)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(20)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(20))
     conditions = conditions_for(mesh, {0: WallCondition.specular(alpha), 1: WallCondition.specular(alpha)})
     solver_box: list[SNSolver] = []
     original = SNSolver._boundary_leakage_rate

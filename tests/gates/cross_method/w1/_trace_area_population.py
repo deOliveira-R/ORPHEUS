@@ -16,11 +16,12 @@ import numpy as np
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import AxisMesh, CellsByCount, Mesher
+from orpheus.mesh import AxisMesh, CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 _VACUUM = {0: WallCondition.vacuum()}
 
@@ -73,7 +74,7 @@ _SPHERICAL_TABLE = {0: _SPEC(0.3), 1: _SPEC(0.5)}
 
 
 def _one_d(geometry, quad, cells: int, table):
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(cells)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(cells))
     return mesh, quad, conditions_for(mesh, table)
 
 

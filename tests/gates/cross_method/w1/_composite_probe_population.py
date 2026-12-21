@@ -21,7 +21,7 @@ from __future__ import annotations
 import numpy as np
 
 from tests.gates.cross_method.w1 import _fixtures as fx, _snapshot as snap
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 Key = tuple[str, str]
 
@@ -166,7 +166,6 @@ def gauge_problems() -> dict[str, object]:
     ``diamond_scattering_box``): the harness's 2-cell by 3-cell non-dyadic 2-D box with all four faces specular, ``level_symmetric(sn_order=4)`` (no tangential ordinate), 2 groups; the first with a pure absorber
     (the diamond-difference face modes), the second with a pure within-group scatterer with no capture (one absorption-free closed class per group: the physical modes too)."""
     from orpheus.data.macro_xs.synthetic import make_mixture
-    from orpheus.mesh import Mesh2D
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.problem import SNProblem
     from orpheus.transport.boundary_conditions import WallCondition
@@ -180,9 +179,7 @@ def gauge_problems() -> dict[str, object]:
     out: dict[str, object] = {}
     for name, mixture in mixtures.items():
         nx, ny = fx.BOX_CELLS[0], 3
-        mesh = Mesh2D(
-            edges_x=np.linspace(0.0, fx.BOX_EXTENTS[0], nx + 1), edges_y=np.linspace(0.0, fx.BOX_EXTENTS[1], ny + 1), mat_map=np.zeros((nx, ny), dtype=int),
-            face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0})
+        mesh = meshes.box(np.linspace(0.0, fx.BOX_EXTENTS[0], nx + 1), np.linspace(0.0, fx.BOX_EXTENTS[1], ny + 1), role=0)
         out[f"gauge_box_{name}"] = SNProblem(
             mesh, Quadrature.level_symmetric(sn_order=4), {0: mixture}, scheme=None, scattering_order=0,
             boundary_conditions=fx.conditions_for(mesh, {0: WallCondition.specular(fx.SPECULAR_ALBEDO)}))

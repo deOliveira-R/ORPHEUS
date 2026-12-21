@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tests._harness import meshes
 from tests.gates.cross_method.w1 import _fixtures as fx, _trace_gate_fixtures as g
 
 pytestmark = [pytest.mark.foundation, pytest.mark.rests_on("tests/gates/cross_method/w1/test_snapshot_harness.py")]
@@ -63,7 +64,7 @@ def _diffusion_meshes():
     for coord in (fx.CoordSystem.SPHERICAL, fx.CoordSystem.CYLINDRICAL):
         (role,), conditions = fx.declare_sides(fx.WallCondition.white(fx.WHITE_ALBEDO))
         geometry = Domain.from_thicknesses(coord=coord, thicknesses=(0.5, 2.5, 2.0), mat_ids=(0, 1, 0), roles=by_face((role,)))
-        mesh = fx.Mesher(geometry).partition(tuple(fx.CellEdges(np.array(e)) for e in fx.DIFFUSION_CELL_EDGES)).mesh
+        mesh = meshes.mesh_of(geometry, tuple(fx.CellEdges(np.array(e)) for e in fx.DIFFUSION_CELL_EDGES))
         yield coord.name.lower(), DiffusionMesh(mesh, fx._het_materials(), boundary_conditions=conditions)
 
 
