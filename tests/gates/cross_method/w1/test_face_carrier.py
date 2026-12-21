@@ -33,6 +33,9 @@ from typing import Any
 import numpy as np
 import pytest
 
+from orpheus.numerics.identification import WHOLE
+from orpheus.numerics.operator import RieszRaiseOperator
+
 
 from tests.gates.cross_method.w1 import _composite_probe_population as pop
 from tests.gates.cross_method.w1 import _face_carrier_population as fp
@@ -510,6 +513,7 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
             nested += 1  # a mismatched Member reaches the typed cut only without passing the door: a block a composite handed down
         return original(self, x, verb)
 
+    through_the_adjoint = 0
     with _patched(ds.DirectSumSpace, "_cut_composite", spy):
         for name, space in dsp.composites():
             x = space.member(snap._probe_vector(int(space.n_coordinates)))
@@ -517,11 +521,15 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
                 continue
             for verb, call in _verbs_of(space.dual(), x).items():
                 call()
+            before = nested
+            RieszRaiseOperator(WHOLE.at(space)).apply(x)  # the adjoint's own call of the dual sum: the raising leg of the identification (``WholeIdentification.raise_``)
+            through_the_adjoint += nested - before
             admitted += 1
     _require(admitted == 33, f"the dual sum was applied to {admitted} of 33 composites")
     _require(nested > 0, "no mismatched face-field block was handed down to a summand that is a sum: the exemption population is empty")
-    source = (Path(__file__).resolve().parents[4] / "orpheus" / "numerics" / "operator.py").read_text()
-    _require("self.space.dual().apply_metric(x)" in source, "numerics/operator.py no longer holds the adjoint's call of the dual sum")
+    _require(through_the_adjoint > 0, "no mismatched face-field block was handed down THROUGH the adjoint's raising leg: the exemption's reach through the adjoint is empty")
+    source = (Path(__file__).resolve().parents[4] / "orpheus" / "numerics" / "identification.py").read_text()
+    _require("space.dual().apply_metric(x)" in source, "numerics/identification.py no longer holds the adjoint's call of the dual sum (the raising leg of the whole identification)")
 
 
 def test_a_covector_in_is_a_covector_out() -> None:

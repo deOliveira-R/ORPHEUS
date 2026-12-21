@@ -10,6 +10,12 @@ Two parts, each an instrument with its own population and drop breakdown (X2):
   pins 213 compared rows and the drop breakdown. What would break the bound: an inner whose ``apply`` is an iterative or approximate map, or a reduction whose error
   exceeds ``k eps`` per term; none is among the 213.
 
+The two parts share their input with the production they test: ``inner.apply`` and ``V.metric_diagonal()`` are read on both sides, so a defect in the axis weights
+themselves is on both sides of the comparison and is invisible here (by design of a formula gate); the rows of ``test_one_adjoint.py`` that build the metric by hand from the weights a
+fixture was given (G3t) are where that input axis is independent.
+
+A third part, the DOORS gate (SQ62.6): over the same 520 instances ``posed(op)``, ``op.H`` and ``AdjointOperator(op)`` agree on every one (a refusal of one is a refusal of the others).
+
 Instrument: the population is built once (about 13 s). Every assertion reads alike under ``python -O`` and plain. First red: the type gate at design (a) (the distributed
 adjoint gives an ``OperatorSum`` or ``OperatorProduct`` on all 80 composite inners) and the value gate under mutation M3-12 (the whole arm's ``raise_`` applies the metric).
 """
@@ -162,3 +168,28 @@ def test_g3a_value_gate_the_value_is_the_numpy_formula_within_the_derived_bound(
     assert not over, f"{len(over)} of {len(rows)} rows exceed the derived bound; worst {max(over, key=lambda r: r[0] / max(r[2] * EPS * r[1], 1e-300))[3:]}"
     assert all(r[0] == 0.0 for r in rows if r[1] == 0.0)
     assert sum(1 for r in rows if r[4] in ("OperatorSum", "OperatorProduct")) == 50, "the composite inners among the compared rows"
+
+
+def test_g3a_the_three_doors_agree_over_the_population() -> None:
+    """SQ62.6, S4. Over the 520 structural instances ``posed(op)`` is True exactly when ``op.H`` builds and when ``AdjointOperator(op)`` builds, and the two refusals are the same
+    type. Controls: the population holds refused instances (40, of which 30 ``Unbound`` and 10 not adjointable, the latter the ones the base's ``posed`` read True on), so the
+    agreement is not read over a population with nothing to refuse. First red: 10 of 520 read ``posed`` True and build at the constructor while ``.H`` raises."""
+    disagree, refused = [], collections.Counter()
+    for inst in _structural():
+        op = inst.op
+        posed = O.posed(op)
+        via_h = _outcome(lambda op=op: op.H)
+        via_ctor = _outcome(lambda op=op: O.AdjointOperator(op))
+        refused[via_h] += 1
+        if not (via_h == via_ctor and posed is (via_h == "built")):
+            disagree.append((inst.path, type(op).__name__, posed, via_h, via_ctor))
+    assert refused["Unbound"] == 30 and refused["MissingAdjoint"] == 10 and refused["built"] == 480, dict(refused)
+    assert not disagree, f"{len(disagree)} of 520 instances: the doors disagree: {disagree[:3]}"
+
+
+def _outcome(thunk) -> str:
+    try:
+        thunk()
+    except O.MissingAdjoint as error:
+        return type(error).__name__
+    return "built"
