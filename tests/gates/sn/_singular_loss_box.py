@@ -43,7 +43,8 @@ from orpheus.sn.solver import (
     _build_fixed_source_rhs,
     _unwindowed_cold_start,
 )
-from orpheus.mesh import AxisMesh
+from orpheus.geometry.face import Face
+from tests._harness import meshes
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
@@ -76,11 +77,11 @@ RANK_RTOL = 1e-10
 EXTENTS = (1.0, 2.0, 3.0)
 
 
-def axes(cells, bcs):
-    """``AxisMesh`` per axis, on :data:`EXTENTS`, with the given BC pairs."""
-    return tuple(
-        AxisMesh(edges=np.linspace(0.0, extent, n + 1), role_low=low, role_high=high)
-        for extent, n, (low, high) in zip(EXTENTS, cells, bcs)
+def box_mesh(cells, bcs):
+    """The structured mesh of the box on :data:`EXTENTS` (one axis per entry of ``cells``), with the given BC pair on each axis."""
+    return meshes.box(
+        *(np.linspace(0.0, extent, n + 1) for extent, n in zip(EXTENTS, cells)),
+        roles={Face(axis, sign): role for axis, pair in enumerate(bcs[: len(cells)]) for sign, role in zip((-1, +1), pair)},
     )
 
 
@@ -115,7 +116,7 @@ def scatterer(ng: int = 2, c: float = 0.5, sig_t=(0.8, 1.6)):
 
 def build(cells, bcs, mixture, quad=LS4, scheme=None):
     """``(problem, within_group_system, cold-start template)``."""
-    problem = _as_problem((_carrier1 := axes(cells, bcs)), quad, {0: mixture}, scheme=scheme, boundary_conditions=conditions_for(_carrier1, _CONDITIONS))
+    problem = _as_problem((_carrier1 := box_mesh(cells, bcs)), quad, {0: mixture}, scheme=scheme, boundary_conditions=conditions_for(_carrier1, _CONDITIONS))
     solver = SNSolver(problem, inner_solver="source_iteration")
     system = build_within_group_system(
         problem, solver.problem.mat_xs,
