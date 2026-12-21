@@ -365,7 +365,7 @@ The concepts
      - structure
      - numerics
      - W2
-     - O29
+     - O41
      - ``CanonicalMap`` (``orpheus/numerics/operator.py``)
      - head 1, arm 2, twin 1
      -

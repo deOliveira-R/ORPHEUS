@@ -243,7 +243,7 @@ fingerprint = "blake2b:f949089b42197caa96e9b8657c08e271ed1b1c411c9f210ce827d122c
 
 [[seed]]
 class = "orpheus/numerics/operator.py::FusedAtom"
-fingerprint = "blake2b:b58f791d99664e544421e48d52e99b5aaee3f23a8a12cbcc1f2ab844d499badb"
+fingerprint = "blake2b:d9aa7782dc96a06a4a26662ae9bb9df079001738ec2806f748de62a8ea25fc9b"
 
 [[seed]]
 class = "orpheus/numerics/operator.py::LinearOperator"

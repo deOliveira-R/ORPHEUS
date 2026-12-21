@@ -27,7 +27,7 @@ import pytest
 from scipy import sparse
 
 from orpheus.numerics import operator as op_mod
-from orpheus.numerics.assembled_operator import SparseAssembledOperator, assemble
+from orpheus.numerics.assembled_operator import MissingAssembly, SparseAssembledOperator, assemble
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.operator import (
     CanonicalMap,
@@ -43,11 +43,14 @@ from orpheus.numerics.operator import (
 )
 from orpheus.numerics.space import coordinate_space_of
 from tests._harness.operator_spaces import field_on
+from orpheus.numerics.operator import TensorProductOperator
+from tests.gates.numerics._assembly_functor import Atom
 from tests.gates.numerics._declared_support import declared_mod_kernel
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.metric import DiagonalMetric
 
+_DENSITY = Variance(Kind.FUNCTION, VarianceChart.DENSITY)
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 V, W = coordinate_space_of((4,)), coordinate_space_of((5,))
 VM = declared_mod_kernel("a2_v", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([4.0, 0.25, 1.0, 2.0])))
@@ -230,9 +233,10 @@ def test_g2v_the_dual_adjoint_and_inverse_are_placed_by_the_swapped_pair() -> No
     B, A, I, _ = _fixtures()
     [dual_term] = [w for _, w in (I.dual() + B).terms if isinstance(w, IdentityOperator)]
     _require(dual_term.domain is V, "I.dual() + B holds id_V")
-    [adj] = [w for _, w in ((2.5 * I).H + B).terms if not isinstance(w, SparseAssembledOperator)]
-    _require(adj.domain is V and adj.codomain is V and not unplaced(adj), "(2.5 I).H + B holds a placed term")
-    _require(adj == (2.5 * I.placed_on(V, V)).H, "the term is the adjoint of 2.5 id_V")
+    [(c_adj, adj)] = [(c, w) for c, w in ((2.5 * I).H + B).terms if not isinstance(w, SparseAssembledOperator)]
+    _require(adj == I.placed_on(V, V) and c_adj == 2.5, "(2.5 I).H + B holds 2.5 id_V (SQ42: the adjoint is linear on the canonical maps)")
+    _require(((2.5 * I).H + B) == 2.5 * I.placed_on(V, V) + B, "(2.5 I).H + B is 2.5 id_V + B")
+    _require((((2.5 * I).H + B) - 2.5 * I.placed_on(V, V)) is B, "the subtraction of 2.5 id_V leaves B")
     [inv] = [w for _, w in (I.inverse() + B).terms if isinstance(w, IdentityOperator)]
     _require(inv.domain is V, "I.inverse() + B holds id_V")
     _require(unplaced((I + I) + (I @ I)), "with nothing determined the word stays unplaced")
@@ -286,6 +290,17 @@ def test_g2e_the_placed_zero_agrees_with_zero_morphism_on_hand_values() -> None:
     _require(placed.H == ZeroOperator.between(W, V) and placed.H.domain is W, ".H is the swapped placed zero")
     _require(placed.dual() == ZeroOperator.between(W.dual(), V.dual()), ".dual() is the zero on the dual ends")
     _require(ZeroOperator().apply(np.ones(4)).shape == (4,), "the unplaced zero echoes the operand")
+
+
+@pytest.mark.l0
+@pytest.mark.xfail(
+    strict=True,
+    raises=MissingAssembly,
+    reason="W2b retires ZeroMorphism (SQ27, SQ46): until then B - B is the twin, which emits no assembly, while the placed zero emits the empty matrix",
+)
+def test_g2e_the_twin_assembles_as_the_placed_zero_does() -> None:
+    B, _, _, _ = _fixtures()
+    np.testing.assert_array_equal(assemble(B - B).matrix.toarray(), assemble(ZeroOperator.between(V, V)).matrix.toarray())
 
 
 @pytest.mark.l0
@@ -486,3 +501,90 @@ def test_g2j_the_products_of_the_tracked_population_keep_their_ends_and_the_iden
     for product in products:
         speaking = [f for f in product.factors if not op_mod.contributes_no_ends(f)]
         _require(product.domain == getattr(speaking[-1], "domain", None) and product.codomain == getattr(speaking[0], "codomain", None), "the ends of a product are those of its speaking factors")
+
+
+# ── The amend round: the adjoint is linear on the canonical maps (SQ42), placement is total (SQ43), the fold has one node set (SQ44) ──
+
+
+@pytest.mark.l0
+def test_g2x_the_adjoint_of_a_scalar_multiple_of_a_canonical_map_is_that_multiple_of_its_adjoint() -> None:
+    _, _, I, Z = _fixtures()
+    idv = I.placed_on(V, V)
+    _require((2.5 * idv).H == 2.5 * idv, "(2.5 id_V).H is 2.5 id_V")
+    _require((2.5 * I).H == 2.5 * I, "unplaced, (2.5 I).H is 2.5 I")
+    _require((2.5 * idv + 1.5 * idv).H == 4.0 * idv, "a sum of canonical maps takes its adjoint term by term")
+    zero = ZeroOperator.between(V, W)
+    _require((3.0 * zero).H == ZeroOperator.between(W, V) or (3.0 * zero).H.codomain is V, "a scaled zero is the swapped zero (absorbed in a sum)")
+
+
+@pytest.mark.l0
+def test_g2x_the_adjoint_does_not_distribute_over_a_general_sum() -> None:
+    B, _, I, _ = _fixtures()
+    general = B + 2.5 * I.placed_on(V, V)
+    _require(isinstance(general.H, op_mod.AdjointOperator), "a sum with a term that is no canonical map keeps the wrapper (SQ42 limit)")
+
+
+@pytest.mark.l0
+def test_g2x_on_a_singular_metric_the_scaled_identity_adjoint_acts_as_the_scaled_identity() -> None:
+    VS = declared_mod_kernel("a2_vs", (4,), _DENSITY, form=DiagonalMetric(np.array([4.0, 0.0, 1.0, 2.0])))
+    B = SparseAssembledOperator(sparse.csr_array(np.diag([1.0, 2.0, 3.0, 4.0])), domain=VS, codomain=VS)
+    x = np.array([1.0, 2.0, 3.0, 4.0])
+    want = 2.5 * x + B.apply(x)
+    got = np.asarray(((2.5 * IdentityOperator()).H + B).apply(x))
+    np.testing.assert_array_equal(got, want)
+    np.testing.assert_array_equal(want, np.array([3.5, 9.0, 16.5, 26.0]))
+
+
+@pytest.mark.l0
+def test_g2y_a_partly_placed_word_in_a_sum_has_its_zero_placed_by_the_agreed_pair() -> None:
+    _, A, _, Z = _fixtures()
+    U = coordinate_space_of((6,))
+    C = _carrier(6, 4, V, U, 3)
+    total = Z @ A + C
+    _require(total.domain is V and total.codomain is U, "Z @ A + C is a map V -> U")
+    x = np.arange(1.0, 5.0)
+    np.testing.assert_array_equal(total.apply(x), C.apply(x))
+    [word] = [w for _, w in total.terms if isinstance(w, OperatorProduct)]
+    _require(word.factors[0] == ZeroOperator.between(W, U) and word.factors[1] is A, "the zero is 0_{W,U}: placed by the sum's pair")
+
+
+@pytest.mark.l0
+def test_g2y_a_partly_placed_word_beside_an_operator_on_an_equal_shape_unequal_space_is_placed() -> None:
+    _, A, _, Z = _fixtures()
+    W2 = declared_mod_kernel("a2_w2", (5,), _DENSITY, form=DiagonalMetric(np.ones(5) * 2.0))
+    _require(W2 != W, "premise: the same shape, a different space")
+    C2 = _carrier(5, 4, V, W2, 3)
+    total = Z @ A + C2
+    _require(total.codomain is W2, "the sum is a map V -> W2")
+    x = np.arange(1.0, 5.0)
+    np.testing.assert_array_equal(total.apply(x), C2.apply(x))
+
+
+@pytest.mark.l0
+@pytest.mark.parametrize("spelling", ["dual", "adjoint"])
+def test_g2y_the_dual_and_the_adjoint_place_by_the_swapped_pair(spelling) -> None:
+    _, A, I, Z = _fixtures()
+    total = {"dual": lambda: (Z @ I).H.dual() + A, "adjoint": lambda: (Z @ I).H + A}[spelling]()
+    _require(total.domain is V and total.codomain is W, f"{spelling}: the sum is a map V -> W")
+    _require(total.apply(np.ones(4)).shape == (5,), f"{spelling}: the sum applies")
+
+
+@pytest.mark.l0
+def test_g2z_an_identity_on_two_unequal_ends_is_refused_by_the_placement_law_in_a_sum_and_a_product() -> None:
+    _, A, I, _ = _fixtures()
+    _refused(lambda: (I @ I) + A)
+    _refused(lambda: op_mod.composition(A, I, A))
+    with pytest.raises(IncompatibleOperatorComposition, match="requires each factor's domain"):
+        A @ I @ A  # left-associated: A @ I is A @ id_V, and the word then meets A under the product's own adjacency law
+
+
+@pytest.mark.l0
+def test_g2z_a_tensor_product_and_a_fused_atom_of_unplaced_identities_are_refused_beside_a_non_endomorphism() -> None:
+    _, A, I, _ = _fixtures()
+    tensor = TensorProductOperator((I, I))
+    _require(unplaced(tensor), "the tensor product of unplaced identities awaits its ends")
+    _refused(lambda: tensor + A)
+    atom = Atom(I + I)
+    _require(unplaced(atom), "a fused atom over I + I awaits its ends through its expansion")
+    _refused(lambda: atom + A)
+    _require((atom + _carrier(4, 4, V, V, 1)).domain is V, "control: beside an endomorphism the atom builds")

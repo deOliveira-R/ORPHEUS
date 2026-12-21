@@ -11111,9 +11111,14 @@ holds both states.
 A sum or a product REPLACES an unplaced canonical map by its component on the spaces its neighbours already hold; no space is built
 for it. The identity is placed as soon as one space is determined and the zero when both are; with less it stays unplaced, and that state
 folds through sums, products, scalars, the dual, the adjoint and the inverse, so no wrapper lets an identity through where it does not
-fit. Because :math:`\mathrm{id}_V` maps :math:`V` to itself, :math:`I + A` for :math:`A : V \to W` with :math:`V \ne W`, and
+fit: the fused atom is read through its expansion, and the tensor product through its factors (an unplaced factor makes it unplaced and
+refused beside a non-endomorphism; placing inside a tensor product is W2b's). Because :math:`\mathrm{id}_V` maps :math:`V` to itself, :math:`I + A` for :math:`A : V \to W` with :math:`V \ne W`, and
 :math:`A_b + I` for :math:`A_b : V \to V^{*}`, are refused with
-:class:`~orpheus.numerics.operator.IncompatibleOperatorComposition`; there is no separate guard. The zero is asymmetric: a product
+:class:`~orpheus.numerics.operator.IncompatibleOperatorComposition`, by the one law of placement, which refuses a word of identities
+alone on two unequal spaces wherever it is met. Placement is total: a word that holds a placed leaf beside an unplaced one is placed
+through, so :math:`0\,A + C` for :math:`A : V \to W` and :math:`C : V \to U` is :math:`0_{W,U} A + C`. The adjoint is linear on the canonical
+maps, so :math:`(c\,\mathrm{id}_V)^{*} = c\,\mathrm{id}_V` and a sum of canonical maps takes its adjoint term by term; the adjoint
+of a general sum stays a wrapper. The zero is asymmetric: a product
 :math:`0\,A` has no neighbour for the codomain of the zero, so that end stays undetermined and the adjoint of the word is not posed, while
 a sum absorbs the zero. :class:`~orpheus.numerics.operator.ZeroMorphism` is the same mathematical object as the placed zero and stays
 for now as its declared twin. The scalar multiple of the identity is the one-term sum with that coefficient, so there is no class for
@@ -11176,12 +11181,12 @@ builds, which defines those end spaces). The seeds are the problems of the W1 fi
 production path builds. The realized-sum seed is made of the slab fixture's own boundary operators and the two ``direct_`` seeds (a transfer
 and an isotropic transfer) are built on the slab's spaces, so all three are keyed to the slab hub. A seed that
 belongs to no hub is keyed to none: its objects are counted beside their class and set no verdict, and a class reads *undecided* only when it
-has no object on a hub. 41 objects of 12 classes are built outside every hub; two classes are judged only through such seeds
+has no object on a hub. 38 objects of 12 classes are built outside every hub; two classes are judged only through such seeds
 (``CrossGramInverse`` and ``PointwiseOperator``). The restriction seed is the outflow restriction of a face of the box hub, on the hub's own bulk and trace spaces. The hubs that a mesh rewrite will add
 (the box with a mixed wall, the slab with both faces reflective, the diffusion slab with albedo-one walls) are not seeded until the mesh
 rewrite lands; the opening of the wave measured their object counts on 2026-12-19 in a walk outside the tracked tree, and that figure is not
-reproduced here. The population, read on the ``orpheus/`` tree after the stored-ends unit (A1), has 3104 objects,
-520 structural and 2584 reached through a derived form; the realized-sum seed contributes 22 objects to the 3117 of the fixtures alone.
+reproduced here. The population, read on the ``orpheus/`` tree after the canonical-maps unit (A2), has 3098 objects,
+520 structural and 2578 reached through a derived form; the realized-sum seed contributes 22 objects to the 3076 of the fixtures alone.
 
 The object counts are a record and not a law: the fixtures the instruments read are rewritten by later units, so each count is
 the reading of the tip it was taken at. The script prints them, the literal ``RECORD`` of the harness holds them, and one command

@@ -1,7 +1,7 @@
 {
- "objects": 3104,
+ "objects": 3098,
  "structural": 520,
- "derived": 2584,
+ "derived": 2578,
  "capped": false,
  "depth_cut": 408,
  "across": 850,
@@ -43,18 +43,18 @@
   "_DualOperator": 388
  },
  "hubless": {
-  "AdjointOperator": 5,
+  "AdjointOperator": 4,
   "CrossGramInverse": 1,
   "FrameAnalysis": 1,
   "FrameReconstruction": 1,
-  "IdentityOperator": 6,
+  "IdentityOperator": 4,
   "OperatorProduct": 2,
-  "OperatorSum": 3,
+  "OperatorSum": 4,
   "PointwiseOperator": 1,
   "RankOneOperator": 1,
   "RieszLowerOperator": 4,
   "RieszRaiseOperator": 4,
-  "_DualOperator": 12
+  "_DualOperator": 11
  },
  "seed_failures": [
   "N2NOperator.kernel @ sn_box.system.loss._blocks[0][0]._terms[2][1] -> ValueError",
@@ -73,7 +73,7 @@
   "sn_sphere.DSACorrection.from_problem -> NotImplementedError"
  ],
  "per_class": {
-  "AdjointOperator": 427,
+  "AdjointOperator": 425,
   "AxisPullbackOperator": 6,
   "AxisRetractionOperator": 6,
   "AxisSectionOperator": 6,
@@ -93,7 +93,7 @@
   "GreenOperator": 22,
   "HarmonicAnalysisOperator": 18,
   "HarmonicReconstructionOperator": 18,
-  "IdentityOperator": 38,
+  "IdentityOperator": 34,
   "InverseOperator": 18,
   "IsotropicEmissionOperator": 4,
   "IsotropicFission": 14,
@@ -107,7 +107,7 @@
   "MultiplicationOperator": 8,
   "N2NOperator": 12,
   "OperatorProduct": 54,
-  "OperatorSum": 126,
+  "OperatorSum": 128,
   "PartialCurrentOperator": 4,
   "PermutationOperator": 57,
   "PointwiseOperator": 1,
@@ -138,6 +138,6 @@
   "ZeroMap": 4,
   "ZeroMorphism": 18,
   "ZeroOperator": 1,
-  "_DualOperator": 1070
+  "_DualOperator": 1068
  }
 }

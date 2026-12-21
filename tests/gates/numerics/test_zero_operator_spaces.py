@@ -176,8 +176,8 @@ class TestTheTwoSpacesAreDemanded:
         )
 
 
-class TestTheEndomorphicZeroIsPointwise:
-    """The other half of the split: the stateless ×0 multiplier."""
+class TestTheUnplacedZeroEchoesItsOperand:
+    """The other half of the split: the unplaced zero, which acts at the space of its operand."""
 
     def test_the_endomorphic_echo(self) -> None:
         """``0.0 * x`` IS the zero of the operand's own space — correct

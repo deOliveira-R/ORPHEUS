@@ -1476,8 +1476,8 @@ def leaking_sites(rows: list[ShortcutReading], column: str, *, spaces: tuple[str
 def sum_law_cases() -> dict[str, tuple[Any, Any, Any]]:
     """The four operands of the sum law: ``(left, right, x)`` with ``x`` a bare vector of the sum's domain. ``A : V -> W`` (a
     different space, 4 coordinates to 5), ``Ab : V -> V.dual()`` (the same extent, a different variance), ``B : V -> V``
-    (an endomorphism); the configuration of the discriminating probe of the specification (``I + A``: the sum builds and its
-    apply raises ``ValueError``; ``Ab + I`` builds and applies)."""
+    (an endomorphism); the configuration of the discriminating probe of the specification (before W2a's A2, ``I + A`` built and its
+    apply raised ``ValueError`` and ``Ab + I`` built and applied; now both are refused)."""
     from scipy import sparse
 
     from orpheus.numerics.assembled_operator import SparseAssembledOperator

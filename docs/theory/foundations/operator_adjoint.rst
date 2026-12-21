@@ -851,7 +851,11 @@ metric-free family, the canonical maps
 :class:`~orpheus.numerics.operator.IdentityOperator`,
 :class:`~orpheus.numerics.operator.ZeroOperator`), whose ``adjoint()``
 returns the canonical map of the swapped ends (the operator itself where it
-awaits its ends); :class:`~orpheus.numerics.operator.ZeroMorphism`
+awaits its ends), and the adjoint is linear on them: the adjoint of a scalar multiple, or of a sum, of canonical maps is the
+same combination of their adjoints, so ``(2.5 * I).H`` is ``2.5 * I`` and no wrapper stands between a canonical map and its
+combination. On a space whose metric has a kernel the identity is its own adjoint modulo that kernel
+(:math:`G^{+}G x` and :math:`x` are one element). The adjoint does not distribute over a general sum.
+:class:`~orpheus.numerics.operator.ZeroMorphism`
 (the swapped zero map) is metric-free too, and a composite of metric-free
 operands is metric-free. A field multiplier is not:
 :class:`~orpheus.numerics.elementary_operators.DiagonalOperator` and

@@ -300,6 +300,15 @@ def test_the_sum_law_reading_distinguishes_a_refusal_from_a_sum_that_builds():
     assert library["I + A"] == library["Ab + I"] == "refused (IncompatibleOperatorComposition)"  # the identity beside a non-endomorphism is refused (SQ35)
     assert library["0 + A"] == library["I + B"] == "built, applies"
 
+    def builds_then_fails(a, b):
+        class Built:
+            def apply(self, x):
+                raise ValueError("planted: the sum built and its apply fails")
+
+        return Built()
+
+    assert set(H.sum_law_reading(builds_then_fails).values()) == {"built, apply raised ValueError"}
+
 
 # ── G0f: the shortcut table ────────────────────────────────────────────────────────────────────────────────────────────
 

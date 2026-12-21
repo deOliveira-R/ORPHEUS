@@ -173,7 +173,7 @@ kind = "morphism"
 phase = "structure"
 layer = "numerics"
 wave = "W2"
-ruling = "O29"
+ruling = "O41"
 
 [[concept]]
 id = "cellmoment"

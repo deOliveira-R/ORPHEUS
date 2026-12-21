@@ -17,6 +17,7 @@ from scipy import sparse
 from orpheus.numerics.assembled_operator import MissingAssembly, SparseAssembledOperator, assemble
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.flat_operator import FlattenedOperator
+from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.operator import FusedAtom, IdentityOperator, LinearOperator
 from tests._harness.operator_spaces import assembled_on
 
@@ -69,8 +70,8 @@ def registry() -> dict[str, "Any"]:
         "sum_with_identity": lambda: a + ident,
         "word_with_diagonal": lambda: a @ diag,
         "atom_over_identity": lambda: Atom(a + ident),
-        "sum_with_diagonal": lambda: a + diag,
-        "atom_over_diagonal": lambda: Atom(a + diag),
+        "sum_with_matrix_inverse": lambda: a + MatrixInverseOperator(leaf(np.diag(np.arange(1.0, 5.0)))),
+        "atom_over_matrix_inverse": lambda: Atom(a + MatrixInverseOperator(leaf(np.diag(np.arange(1.0, 5.0))))),
         "identity": lambda: ident,
         "diagonal": lambda: diag,
         "dual_of_carrier": lambda: a.dual(),

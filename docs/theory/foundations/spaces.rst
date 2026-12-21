@@ -4201,7 +4201,10 @@ the operator algebra needs from them, for four reasons:
    identity and the zero, commute with every metric,
    :class:`~orpheus.numerics.operator.CanonicalMap`), whose missing
    end becomes an :class:`~orpheus.numerics.operator.IdentityOperator`
-   leg. A field multiplier commutes only with a diagonal metric and is not
+   leg. On a space whose metric has a kernel the adjoint is read modulo that
+   kernel: :math:`G^{+}G x` and :math:`x` are one element, so the identity is its own adjoint
+   there, and the sum :math:`2.5\,\mathrm{id}_V + B` and the sum with the adjoint of :math:`2.5\,\mathrm{id}_V` act alike.
+   A field multiplier commutes only with a diagonal metric and is not
    exempt (`#625 <https://github.com/deOliveira-R/ORPHEUS/issues/625>`_). This is why
    the adjoint requires a **bound operator** (:ref:`bound-operator`).
 

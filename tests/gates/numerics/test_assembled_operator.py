@@ -40,7 +40,7 @@ from orpheus.numerics.assembled_operator import (
 from orpheus.numerics.coordinate_space import NotInCoordinateSpace
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.operator import IdentityOperator, MatrixTooLarge
-from orpheus.numerics.elementary_operators import DiagonalOperator
+from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from tests._harness.operator_spaces import assembled_on
 
 pytestmark = [pytest.mark.foundation]
@@ -53,9 +53,9 @@ pytestmark = [pytest.mark.foundation]
 # reproduces dense arithmetic bit-for-bit.
 
 
-def _silent() -> DiagonalOperator:
-    """A production operator with no assembly: a field emits no stencil."""
-    return DiagonalOperator(np.ones(3), shape=(3,), spans=(0,))
+def _silent() -> MatrixInverseOperator:
+    """A production operator with no assembly by design: the inverse of a sparse matrix is dense, and it factors the matrix at construction."""
+    return MatrixInverseOperator(assembled_on(sparse.csr_array(np.diag([1.0, 2.0, 4.0]))))
 
 
 def _leaf_a() -> SparseAssembledOperator:
@@ -211,9 +211,9 @@ class TestAssemblyAxis:
         # refused under the sum's law.
         sum_law, word_law = re.escape("[Σ cᵢwᵢ]"), re.escape("[A₁…Aₙ]")
         silent = _silent()
-        with pytest.raises(MissingAssembly, match=f"{sum_law}.*DiagonalOperator emits no assembly"):
+        with pytest.raises(MissingAssembly, match=f"{sum_law}.*MatrixInverseOperator emits no assembly"):
             assemble(a + silent)
-        with pytest.raises(MissingAssembly, match=f"{word_law}.*DiagonalOperator emits no assembly"):
+        with pytest.raises(MissingAssembly, match=f"{word_law}.*MatrixInverseOperator emits no assembly"):
             assemble(silent @ a)
         with pytest.raises(MissingAssembly, match=f"{sum_law}.*IdentityOperator emits no assembly"):
             assemble(3.0 * IdentityOperator())
