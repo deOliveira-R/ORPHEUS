@@ -826,6 +826,12 @@ def test_g3u_an_identification_refuses_a_space_it_does_not_apply_to_so_no_leg_ex
         with pytest.raises(O.NotIdentifiable):
             LabelIdentification(frozenset(labels)).at(space)
     assert WHOLE.at(T).partner == T.dual() and WHOLE.at(E).partner == E.dual()
+    V = DirectSumSpace.of_pairs((("x", T), ("y", E)))  # a sum asks its summands: an unknown label, and a label held by a formless slot of a summand, are unmet
+    for labels in ({"zz"}, {"a", "zz"}, {"a"} | set(E.labels)):
+        assert LabelIdentification(frozenset(labels)).meets(V) is not None, labels
+        with pytest.raises(O.NotIdentifiable):
+            LabelIdentification(frozenset(labels)).at(V)
+    assert LabelIdentification(frozenset({"a"})).meets(V) is None
     assert LabelIdentification(frozenset({"a"})).at(T).partner == T.riesz(on={"a"})
     Lzz = LabelIdentification(frozenset({"zz"}))
     with pytest.raises(O.NotIdentifiable):
