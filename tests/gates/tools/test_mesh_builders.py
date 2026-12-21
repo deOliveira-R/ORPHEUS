@@ -339,8 +339,8 @@ def test_the_door_of_the_cells_of_a_box() -> None:
     shifted = RegionPartition.of_edges((EDGES_X * (1.0 + 1.0e-9) - 0.0 * EDGES_X, EDGES_Y))
     _planted(lambda: _require_true(shifted == by_hand, "shifted"), "an edge array scaled by a part in a billion")
     for bad, fragment in (
-        ((), "at least one axis"), (5.0, "sequence of one array per axis"), (([0.0],), "at least two edges"), ((EDGES_X, [0.0, 0.0]), "lower end lies below"),
-        (([0.0, np.nan],), "finite real numbers"), (([0.0, 1.0, 0.5],), "cuts increase strictly|upper end"), ((2.0,), "finite real numbers|one-dimensional"),
+        ((), "at least one axis"), (5.0, "sequence of one array per axis"), (([0.0],), "at least two edges"), ((EDGES_X, [0.0, 0.0]), "of_edges: the edges of axis 1 are strictly increasing"),
+        (([0.0, np.nan],), "finite real numbers"), (([0.0, 1.0, 0.5],), "of_edges: the edges of axis 0 are strictly increasing"), ((2.0,), "finite real numbers|one-dimensional"),
     ):
         with pytest.raises(ValueError, match=fragment):
             RegionPartition.of_edges(bad)
@@ -481,6 +481,23 @@ def test_every_argument_is_witnessed(label: str, build: Callable[[dict[str, Any]
     _require_true(_differ(build({}), build(change)), f"{label}: changing the argument did not change the mesh (the argument is ignored)")
 
 
+def _labels_witness(label: str, builder: str, parameter: str) -> bool:
+    """A witness label is ``<builder> <parameter> [qualifier]``; it witnesses a parameter by the WHOLE token (the label of ``roles`` does not witness ``role``)."""
+    token = label.split()
+    return token[:2] == [builder, parameter]
+
+
+def test_a_label_witnesses_only_its_own_whole_parameter_token() -> None:
+    """CONTROL of the coverage row: with the witnesses of ``role`` deleted and those of ``roles`` kept, ``role`` is reported missing (a prefix match read it as witnessed)."""
+    kept = ["box roles", "box material", "box_with_cell_table role (default)"]
+    _require_true(not any(_labels_witness(label, "box", "role") for label in kept), "the label of roles witnessed role")
+    _require_true(any(_labels_witness(label, "box", "roles") for label in kept), "a label does not witness its own parameter")
+    _require_true(_labels_witness("layered_slab cells (counts)", "layered_slab", "cells"), "a qualified label does not witness its parameter")
+    real = [w[0] for w in WITNESSES]
+    without = [label for label in real if not _labels_witness(label, "box", "role")]
+    _require_true(len(without) == len(real) - 1 and not any(_labels_witness(label, "box", "role") for label in without), "the real table has one witness of box.role and the control removes it")
+
+
 def test_the_witnesses_cover_every_argument_of_every_builder() -> None:
     """Every named parameter of every exported builder (and the keyword of a ``**physical``) is a witness label, so a new argument without a witness reddens here."""
     import inspect
@@ -493,7 +510,7 @@ def test_the_witnesses_cover_every_argument_of_every_builder() -> None:
         for parameter in inspect.signature(getattr(meshes, name)).parameters.values():
             if parameter.kind is parameter.VAR_KEYWORD:  # the physical keywords of a pin cell are witnessed by name
                 continue
-            if not any(label.startswith(f"{name} {parameter.name}") for label in named):
+            if not any(_labels_witness(label, name, parameter.name) for label in named):
                 missing.append(f"{name}.{parameter.name}")
     _require_true(not missing, f"arguments with no witness row: {missing}")
 
@@ -510,6 +527,8 @@ def test_the_witnesses_cover_every_argument_of_every_builder() -> None:
         (lambda: meshes.homogeneous_slab(1.0, 2.5), TypeError, "cells is a sequence"),
         (lambda: meshes.layered_slab((1.0, 1.0), (0, 1), "ab"), TypeError, "cells is a cell count|is a sequence"),
         (lambda: meshes.layered_sphere((1.0,), (0,), 2, inner=(0.3,)), ValueError, "inner is the pair"),
+        (lambda: meshes.layered_sphere((1.0,), (0,), 2, inner=(0.3, None)), ValueError, "inner = .0.3, None. is a hollow body with no role"),
+        (lambda: meshes.layered_cylinder((1.0,), (0,), 2, inner=(0.0, 5)), ValueError, "inner = .0.0, 5. gives a role to the centre"),
         (lambda: meshes.layered_cylinder((1.0,), (0,), 2, inner=0.3), TypeError, "inner is a sequence"),
         (lambda: meshes.box(EDGES_X, EDGES_Y, roles={ZMAX: 1}), ValueError, "not faces of this box"),
         (lambda: meshes.box(EDGES_X, EDGES_Y, roles=[(XMIN, 1)]), TypeError, "roles maps a Face to its role"),
@@ -610,9 +629,9 @@ def test_the_interim_door_is_called_in_one_function_only() -> None:
 
 
 def test_the_cells_of_a_box_are_spelled_in_one_definition() -> None:
-    """The population: every ``.py`` of ``orpheus/mesh``, ``orpheus/geometry/region_partition.py``, ``tests/_harness``, ``tests/gates/mesh`` and ``tests/gates/tools``."""
+    """The population: every ``.py`` of ``orpheus/mesh`` and ``orpheus/geometry`` (``domain._interval_parts`` was a second spelling of the one-axis case, R84), ``tests/_harness``, ``tests/gates/mesh`` and ``tests/gates/tools``."""
     files = [
-        *sorted((ORPHEUS_ROOT / "mesh").glob("*.py")), ORPHEUS_ROOT / "geometry" / "region_partition.py",
+        *sorted((ORPHEUS_ROOT / "mesh").glob("*.py")), *sorted((ORPHEUS_ROOT / "geometry").glob("*.py")),
         *sorted((REPO_ROOT / "tests" / "_harness").glob("*.py")), *sorted((REPO_ROOT / "tests" / "gates" / "mesh").glob("*.py")), *sorted((REPO_ROOT / "tests" / "gates" / "tools").glob("*.py")),
     ]
     _require_true(len(files) > 20, f"the population is {len(files)} files")

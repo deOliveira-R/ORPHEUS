@@ -102,6 +102,7 @@ it, the open end says nothing the box edge does not, and the domain refuses it a
 ``Bounded`` at the edge (:ref:`one domain, one spelling <domain-one-spelling>`). Three production builders use it: the two slab partitions of the Monte Carlo solver
 (``orpheus/mc/solver.py``) and the indicator basis's cells (``orpheus/numerics/basis/indicator_basis.py``). Concentric shells are built by ``RegionPartition.shells(axes, centre, cuts,
 box)``: one radial factor with the ends ``Bounded(0.0)`` and ``Unbounded()``.
+The cells of a box at given edges are built by ``RegionPartition.of_edges(edges)``: one axis factor per axis, cut at the interior edges and ``Bounded`` at the first and the last, over the box those extents span. It is the one spelling of that partition (the mesh of a cell table, the upgrade of an old mesh and every one-axis domain call it), and it refuses a malformed edge array by name, with the axis.
 
 
 The interface convention

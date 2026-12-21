@@ -487,7 +487,7 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
         r"""The cells of a box cut at given edges: one axis factor per axis, in order, cut at the interior edges, its two ends the first and the last edge, and the box the product of the axes' extents.
 
         ``edges`` is a sequence of one-dimensional arrays, one per axis, each of at least two finite values, strictly increasing. This is the one place that spells "the cells of a
-        box at these edges" (the mesh of a cell table, the upgrade of an old mesh and the test builders call it); it is the sibling of :meth:`shells`.
+        box at these edges" (the mesh of a cell table, the upgrade of an old mesh, the one-axis domains of :class:`~orpheus.geometry.domain.Domain` and the test builders call it); it is the sibling of :meth:`shells`.
         A malformed argument is refused by name: no axis, an axis with fewer than two edges, a non-finite or non-increasing edge.
         """
         try:
@@ -501,6 +501,8 @@ class RegionPartition(ContentIdentity):  # concept: regions | role: head | kind:
             first, *rest = _reals(given, f"RegionPartition.of_edges: the edges of axis {axis}")
             if not rest:
                 raise ValueError(f"RegionPartition.of_edges: axis {axis} has at least two edges (a cell has two); got {given!r}")
+            if any(b <= a for a, b in zip((first, *rest), rest)):
+                raise ValueError(f"RegionPartition.of_edges: the edges of axis {axis} are strictly increasing; got {[first, *rest]}")
             *interior, last = rest
             factors.append(LevelCuts(Level.axis(axis), tuple(interior), Bounded(first), Bounded(last)))
         return cls(tuple(factors), Box(tuple(f.lower.value for f in factors), tuple(f.upper.value for f in factors)))  # type: ignore[union-attr]

@@ -131,8 +131,9 @@ def _pair(roles: object, what: str) -> tuple[FaceRole, FaceRole]:
 
 
 def _ends() -> tuple[Face, Face]:
-    """The two faces of an axis: the lower end, then the upper end (the first two of ``Face.all()``)."""
-    low, high, *_ = Face.all()
+    """The two faces of the first axis: the lower end, then the upper end, ordered by the SIGN of the face (not by the position ``Face.all()`` happens to list them in)."""
+    first = min(face.axis for face in Face.all())
+    low, high = sorted((face for face in Face.all() if face.axis == first), key=lambda face: face.sign)
     return low, high
 
 
@@ -142,7 +143,12 @@ def _hollow(inner: object, what: str) -> tuple[float, FaceRole | None]:
     if len(given) != len(_ends()):
         raise ValueError(f"{what}: inner is the pair (inner radius, the role of the inner face), got {len(given)} entries")
     radius, role = given
-    return parse_real(radius, f"{what}: the inner radius"), role
+    radius = parse_real(radius, f"{what}: the inner radius")
+    if radius and role is None:
+        raise ValueError(f"{what}: inner = ({radius}, None) is a hollow body with no role on its inner face; give the role, or (0.0, None) for a solid body")
+    if not radius and role is not None:
+        raise ValueError(f"{what}: inner = (0.0, {role!r}) gives a role to the centre of a solid body, which is interior and has none; give an inner radius, or (0.0, None)")
+    return radius, role
 
 
 # -- 1-D bodies (the production Mesher) ------------------------------------------------------------------------------------------
@@ -288,7 +294,10 @@ def pin_cell_2d(*, role: FaceRole, **physical: Any) -> StructuredMesh:
 # -- the carrier ---------------------------------------------------------------------------------------------------------------------
 
 def material_mesh(mesh: StructuredMesh, materials: Any, *, sigma_t_cell: np.ndarray | None = None) -> MaterialMesh:
-    r"""The ``MaterialMesh`` over a mesh of this module, ``materials`` the stage-1 declaration (``Materials`` or a mapping of material id to ``Mixture``)."""
+    r"""The ``MaterialMesh`` over a mesh of this module, ``materials`` the stage-1 declaration (``Materials`` or a mapping of material id to ``Mixture``).
+
+    ELEGANCE-DEBT[door-builders] #646: the ``isinstance`` guard says a builder's mesh is required (``MaterialMesh`` still also accepts an old mesh); it retires at step 5, when ``MaterialMesh`` takes a ``StructuredMesh`` only.
+    """
     if not isinstance(mesh, StructuredMesh):
         raise TypeError(f"material_mesh: mesh is a StructuredMesh (a builder of tests._harness.meshes), got {type(mesh).__name__}")
     return MaterialMesh(mesh, materials, sigma_t_cell)

@@ -51,7 +51,7 @@ from orpheus.geometry.deck import (
 )
 from orpheus.geometry.face import Face, require_face
 from orpheus.geometry.manifold import FlatQuotient, Quotient, RealSpace
-from orpheus.geometry.region_partition import Bounded, Box, LevelCuts, Level, RegionPartition, Unbounded
+from orpheus.geometry.region_partition import Bounded, Box, LevelCuts, RegionPartition, Unbounded
 from orpheus.geometry.spatial_group import Section, coord_of, group_of
 from orpheus.geometry.symmetry import CoordinateSubspace, Lattice, Realization
 from orpheus.geometry.transformation import RigidMotion
@@ -572,8 +572,7 @@ def _interval_parts(coord: CoordSystem, breakpoints: Iterable[float]) -> tuple[F
         raise ValueError(f"Domain needs at least 2 breakpoints (one interval); got {len(parsed)}")
     if any(b <= a for a, b in itertools.pairwise(parsed)):
         raise ValueError(f"Domain breakpoints must be strictly increasing (every interval has positive width); got {parsed}")
-    box = Box((parsed[0],), (parsed[-1],))
-    return quotient, RegionPartition((LevelCuts(Level.axis(0), parsed[1:-1], Bounded(parsed[0]), Bounded(parsed[-1])),), box)
+    return quotient, RegionPartition.of_edges((parsed,))
 
 
 def _face_permutation(faces: tuple[Face, ...], motion: RigidMotion) -> FrozenMapping[Face, Face]:
