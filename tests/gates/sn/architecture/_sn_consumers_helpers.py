@@ -29,7 +29,8 @@ def mesh_of(body: str, *, left: Any = None, right: Any = None, outer: Any = None
     """The mesh of a carried ``body`` with the given ROLES (a slab: ``left`` and ``right``; a radial body: ``outer`` and,
     when hollow, ``inner``). ``breakpoints``/``mat_ids``/``cells`` override the body's."""
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
+    from tests._harness import meshes
 
     b = carry.BODIES[body]
     bps = breakpoints if breakpoints is not None else b.breakpoints
@@ -41,7 +42,7 @@ def mesh_of(body: str, *, left: Any = None, right: Any = None, outer: Any = None
         geometry = Domain.cylinder(bps, mats, outer=outer, inner=inner)
     else:
         geometry = Domain.sphere(bps, mats, outer=outer, inner=inner)
-    return Mesher(geometry).partition(tuple(CellsByCount.uniform_volume(k) for k in n)).mesh
+    return meshes.mesh_of(geometry, tuple(CellsByCount.uniform_volume(k) for k in n))
 
 
 def quadrature_of(body: str, ordinates: int | None = None) -> Any:

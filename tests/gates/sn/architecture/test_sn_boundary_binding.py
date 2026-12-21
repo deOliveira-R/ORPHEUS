@@ -122,10 +122,10 @@ def test_the_empty_default_is_safe() -> None:
     assert unused.value.tag == 5
 
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
+    from tests._harness import meshes
 
-    half_cell = Mesher(Domain.pwr_slab_half_cell()).partition(tuple(CellsByCount.uniform_volume(3) for _ in range(3))).mesh
+    half_cell = meshes.pin_cell_slab(tuple(CellsByCount.uniform_volume(3) for _ in range(3)))
     deck_only = S.problem(half_cell, S.quadrature_of("slab", 8), None, {2: get_mixture("A", "2g"), 1: get_mixture("B", "2g"), 0: get_mixture("C", "2g")})
     assert not deck_only.binding.tags and set(deck_only.binding.decks) == {Face(0, -1), Face(0, +1)}
 
@@ -183,13 +183,13 @@ def test_a_certification_failure_names_its_axis() -> None:
     (``law=...``), not the typed admission. Mutation: a table whose ``admit`` skips the pairing (the error moves to ``realize``).
     """
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import Mesh2D
+    from tests._harness import meshes
 
     B = S.bc()
     mats = _one_material()
 
     def mesh2d() -> Any:
-        return Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), np.zeros((2, 2), dtype=int), face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
+        return meshes.box(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]), role=MirrorDeck())
 
     from tests.gates.sn.architecture import _realized_boundary_helpers as H
 
