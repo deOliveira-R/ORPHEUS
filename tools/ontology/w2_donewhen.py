@@ -46,13 +46,9 @@ TARGET_NO_ENDS = frozenset({"RadialCharacteristicReconstruction", "TensorProduct
 TARGET_CANONICAL = frozenset({"IdentityOperator", "ZeroOperator"})
 SHORTCUT_TARGET = frozenset({"S1", "S4", "S21", "S22", "S23"})
 
-#: The owned rows that no tracked instrument reads (the hypothesis of A3 and A5): printed without a number, the readings being the
-#: prototype's. DW-A7, DW-A9 and DW-A10 are measured below and owned all the same.
-OWNED_TEXT = (
-    ("DW-A6", "SA-6 and NM-3: the strict xfail rows that the one adjoint flips (SA-6 3 of 3 and NM-3 1 of 1 pass with their markers removed, read by their own gates)"),
-    ("DW-A8", "test_dual_metric.py under the unified refusal predicate (84 of 84, read by its own gate)"),
-    ("DW-A11", "the ported shortcut gate, test_shortcut_prediction.py (65 of 92 pass and 27 are strict xfail until A5, read by its own gate)"),
-)
+#: The test files the owned rows A6, A8 and A11 read (parsed by the scan, never run: a count of the markers the files carry).
+SA6_FILE, NM3_FILE = "tests/gates/sn/test_true_ends_step_a.py", "tests/gates/numerics/test_true_ends_member_seam.py"
+DUAL_METRIC_FILE, SHORTCUT_FILE = "tests/gates/numerics/test_dual_metric.py", "tests/gates/numerics/test_shortcut_prediction.py"
 
 
 @functools.cache
@@ -438,12 +434,78 @@ def control_a10(ctx: Context) -> Any:
     return _reading(1, [f"leak {clean:.2f}"])
 
 
+def _is_xfail(node: ast.AST) -> bool:
+    return isinstance(node, ast.Attribute) and node.attr == "xfail"
+
+
+def xfail_reading(module: ast.Module, select: Any = lambda name: True, reason: str = "") -> tuple[list[str], int, int]:
+    """``(the selected test functions carrying an xfail decorator, the number of selected test functions, the xfail marker sites of the module whose text holds reason)``.
+
+    A site is an ``xfail`` attribute, called (the call is read, its arguments carry the reason) or bare; a decorator and a ``marks=`` entry are one site each."""
+    functions = [n for n in ast.walk(module) if isinstance(n, ast.FunctionDef) and n.name.startswith("test_") and select(n.name)]
+    marked = [f.name for f in functions if any(_is_xfail(n) and reason in ast.unparse(d) for d in f.decorator_list for n in ast.walk(d))]
+    calls = [n for n in ast.walk(module) if isinstance(n, ast.Call) and _is_xfail(n.func)]
+    called = {id(c.func) for c in calls}
+    sites = [*calls, *(n for n in ast.walk(module) if _is_xfail(n) and id(n) not in called)]
+    return marked, len(functions), sum(reason in ast.unparse(s) for s in sites)
+
+
+_PLANTED_XFAIL = (
+    "import pytest\n"
+    "@pytest.mark.xfail(strict=True, reason='A5: descent')\ndef test_sa6_marked(): pass\n"
+    "def test_sa6_clean(): pass\n"
+    "@pytest.mark.xfail(reason='other')\ndef test_other(): pass\n"
+)
+
+
+def scan_a6(ctx: Context) -> Any:
+    marked, n = [], 0
+    for path in (SA6_FILE, NM3_FILE):
+        m, k, _ = xfail_reading(ctx.sources[path], lambda name: name.startswith(("test_sa6", "test_nm3")))
+        marked, n = marked + m, n + k
+    return _reading(len(marked), marked, [("rows", n)])
+
+
+def render_a6(r: Any) -> str:
+    return f"SA-6 and NM-3: {r.count} of {dict(r.census)['rows']} test functions carry an xfail marker (the one adjoint flips them; the markers are removed)"
+
+
+def control_a6(ctx: Context) -> Any:
+    marked, n, _ = xfail_reading(ast.parse(_PLANTED_XFAIL), lambda name: name.startswith("test_sa6"))
+    return _reading(len(marked), marked, [("rows", n)])
+
+
+def scan_a8(ctx: Context) -> Any:
+    marked, n, sites = xfail_reading(ctx.sources[DUAL_METRIC_FILE])
+    return _reading(sites, marked, [("test functions", n)])
+
+
+def render_a8(r: Any) -> str:
+    return f"test_dual_metric.py under the unified refusal predicate: {dict(r.census)['test functions']} test functions, {r.count} xfail markers"
+
+
+def control_a8(ctx: Context) -> Any:
+    marked, n, sites = xfail_reading(ast.parse(_PLANTED_XFAIL))
+    return _reading(sites, marked, [("test functions", n)])
+
+
+def scan_a11(ctx: Context) -> Any:
+    marked, n, sites = xfail_reading(ctx.sources[SHORTCUT_FILE], reason="A5: descent")
+    return _reading(sites, marked, [("test functions", n)])
+
+
+def render_a11(r: Any) -> str:
+    return (f"the ported shortcut gate, test_shortcut_prediction.py: {dict(r.census)['test functions']} test functions, {r.count} xfail marker sites 'A5: descent' "
+            f"on {len(r.members)} of them (strict xfail until A5)")
+
+
+def control_a11(ctx: Context) -> Any:
+    marked, n, sites = xfail_reading(ast.parse(_PLANTED_XFAIL), reason="A5: descent")
+    return _reading(sites, marked, [("test functions", n)])
+
+
 def _owned(id_: str, scan: Any, render: Any, control: Any, count: int, members: tuple[str, ...], target: Any = lambda r: True) -> Any:
     return _core().ControlledRow(id_, scan, target, render, control, count, members, owned=True)
-
-
-def _text_row(id_: str, text: str) -> Any:
-    return _core().ControlledRow(id_, lambda ctx: _reading(0), lambda r: True, lambda r: text, lambda ctx: _reading(0), 0, (), owned=True)
 
 
 def build_rows() -> tuple[Any, ...]:
@@ -460,8 +522,10 @@ def build_rows() -> tuple[Any, ...]:
         _owned("DW-A7", scan_a7, render_a7, control_a7, 1, ("PlantedAcross",), target=target_a7),
         _owned("DW-A9", scan_a9, render_a9, control_a9, 1, ("S2",), target=lambda r: frozenset(r.members) == SHORTCUT_TARGET),
         _owned("DW-A10", scan_a10, render_a10, control_a10, 1, ("leak 0.00",)),
+        _owned("DW-A6", scan_a6, render_a6, control_a6, 1, ("test_sa6_marked",), target=lambda r: r.count == 0),
+        _owned("DW-A8", scan_a8, render_a8, control_a8, 2, ("test_other", "test_sa6_marked"), target=lambda r: r.count == 0),
+        _owned("DW-A11", scan_a11, render_a11, control_a11, 1, ("test_sa6_marked",)),
     ]
-    rows += [_text_row(id_, text) for id_, text in OWNED_TEXT]
     return tuple(sorted(rows, key=lambda r: _number(r.id)))
 
 

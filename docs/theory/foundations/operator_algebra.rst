@@ -2522,7 +2522,8 @@ the algebra's own (``_algebra_key`` in :mod:`orpheus.numerics.operator`):
   ``__hash__`` is ``None``, sums, compares and collects like any other atom;
 * a **formal arrow** (:class:`~orpheus.numerics.operator.AdjointOperator`,
   the dual arrow, :class:`~orpheus.numerics.operator.InverseOperator`) is
-  keyed by its kind and its inner's key. ``A.H`` mints a fresh wrapper on
+  keyed by its kind and its inner's key (an adjoint also by the identification it is relative to, so ``A.adjoint(d) == A.adjoint(d)`` and ``A.adjoint(d) != A.H`` for a label
+  identification ``d``). ``A.H`` mints a fresh wrapper on
   every call (``A.H is A.H`` is ``False``), yet ``A.H == A.H`` is ``True``
   and ``A.H + A.H`` collects to ``2·A.H``. Memoising the wrappers was the
   rejected alternative: it would make equality depend on a cache;

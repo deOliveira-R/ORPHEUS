@@ -248,7 +248,7 @@ def test_sa6r_hilbert_adjoint_today_record(atom: str) -> None:
 # FLIPPED by W2a A3: DualPairing.adjoint(op) = op.adjoint(LabelIdentification(on))
 @pytest.mark.parametrize("atom", ("StreamingCollisionOperator", "ScatteringOperator", "FissionOperator"))
 def test_sa6_pairing_adjoint_is_angular_legs_only(atom: str) -> None:
-    """SA-6 (strict xfail until ``DualPairing`` lands). ``pairing.adjoint(A) = P⁻¹ Aᵀ P`` with ``P`` the pairing weights (``w_n`` on the bulk:
+    """SA-6 (the pairing's adjoint, ``DualPairing.adjoint``, which reads the identification it holds). ``pairing.adjoint(A) = P⁻¹ Aᵀ P`` with ``P`` the pairing weights (``w_n`` on the bulk:
     the ANGULAR legs only; the spatial legs retired with R6), on the live slots; and ``(A†)† = A`` bit for bit.
 
     The flip-edit removes the marker; the body's values are the carve's (Mode 8(10) check: it is not a copy of SA-5).

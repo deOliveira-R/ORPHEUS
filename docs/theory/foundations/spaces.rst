@@ -9387,12 +9387,12 @@ average, and they pair with weight one (:ref:`spaces-formless-identification`). 
 
 .. _spaces-formless-identification:
 
-The energy slot's identification, and the Riesz legs
-----------------------------------------------------
+The energy slot's form, and the Riesz legs
+------------------------------------------
 
 ``RieszLowerOperator(WHOLE.at(V))`` has codomain ``V.dual()`` and applies the whole identification's ``lower``, which is ``apply_metric``, which on a formless slot maps a measure to a function with weight one. That counting form is legitimate where the
 two legs meet, in the adjoint :math:`\sharp \circ \operatorname{dual} \circ \flat`, because the formless parts of the two legs are each other's inverse: the adjoint along a formless slot is
-the coordinate transpose (the Banach dual map). The four arithmetic lines of the legs call ``apply_metric`` and are not edited: ``apply_metric`` is itself ``flat_on`` over the formed labels,
+the coordinate transpose (the Banach dual map). The four arithmetic lines of the legs call the pair's ``lower`` and ``raise_``, which on the whole arm are ``apply_metric`` and ``apply_inverse_metric``, and ``apply_metric`` is itself ``apply_form_on`` over the formed labels (one body with the label arm's),
 so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGANCE-DEBT`` tag is written, because the counting form is a law and not a debt (the counting-measure identification of :ref:`spaces-counting-measure-theorem`).
 
 .. math::
@@ -9587,7 +9587,7 @@ Each refusal carries its structural reason; the placements of the raise are in :
 * **``Field.l2`` as the home of the completion's norm, with a second spelling on the sum's member classes.** Refused: a sum's member is not a ``Member`` and carries no ``l2``, so the composition would be spelled on
   each class and at each consumer.
 * **A class** ``e_V`` **for the map into the completion.** Refused: the map is the identity on stored coordinates, one realisation with an identity morphism, and ``coordinates_of`` is the door that performs it.
-* **``flat_on(formed)`` in the Riesz legs.** Refused: the legs call ``apply_metric``, which is itself ``flat_on`` over the formed labels.
+* **``flat_on(formed)`` in the Riesz legs.** Refused: the legs act through the pair's ``lower`` and ``raise_``, whose whole arm is ``apply_metric``, which is itself ``apply_form_on`` over the formed labels.
 * **An** ``ELEGANCE-DEBT[energy-absent]`` **tag.** Refused: no such tag exists in the tree (0 of 3173 tracked files outside the specification), and the window is two refusals with a permanent partial verb beside
   them, with the counting form a law.
 * **``DualPairing(V, formed)`` at the reaction rate, and a re-mint of the cross section on the function space.** Refused for "the pairing of the cross section with the flux": the partner of that pairing is the

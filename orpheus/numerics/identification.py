@@ -16,8 +16,9 @@ relative to is the space-free identification and not a space-bound pair (``docs/
 from __future__ import annotations
 
 from abc import ABCMeta, abstractmethod
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, Optional
 
 from orpheus.numerics.space import FunctionSpace
 
@@ -44,6 +45,20 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
         r"""This identification evaluated at ``space``: the one constructor of a :class:`RieszPair`."""
         return RieszPair(space, self)
 
+    def adjoint_end(self, space: FunctionSpace) -> FunctionSpace:
+        r"""The end an adjoint relative to this identification has where its inner has the end ``space``: the partner of the DUAL of ``space``, ``d.at(space.dual()).partner``.
+
+        The one spelling of the end of an adjoint, :math:`A^d : d.\mathrm{partner}(W^*) \to d.\mathrm{partner}(V^*)`, read by the adjoint's ends, by the canonical maps' and the zero's
+        adjoints, and by the placement of an adjoint word. For ``WHOLE`` it is ``space`` itself (``V**`` is ``V``); it is an involution on the ends the identification reaches."""
+        return self.at(space.dual()).partner
+
+    def meets(self, space: FunctionSpace) -> Optional[str]:
+        r"""Why this identification does not apply at ``space`` (the reason, in words), or ``None`` where it does: the one predicate of "the identification meets the space".
+
+        The whole arm applies at every space (a formless slot is the canonical identification of weight one); a label arm applies where :meth:`partner` is defined, that is where every
+        label of ``on`` names a slot of the space and the slot has a form."""
+        return None
+
 
 @dataclass(frozen=True)
 class WholeIdentification(Identification):  # concept: identification | role: arm | kind: element
@@ -63,11 +78,30 @@ class WholeIdentification(Identification):  # concept: identification | role: ar
         return "WHOLE"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class LabelIdentification(Identification):  # concept: identification | role: arm | kind: element
-    r"""Every space with its Riesz image on the slots ``on``: the forms of those slots only, the others untouched (the transport pairing, ``DualPairing(left, on)``)."""
+    r"""Every space with its Riesz image on the slots ``on``: the forms of those slots only, the others untouched (the transport pairing, ``DualPairing(left, on)``).
+
+    ``on`` is PARSED here: any iterable of labels is frozen to a ``frozenset`` (so a set, a list or a generator names the same identification and the value hashes), a bare string is refused
+    (it would read as its characters) and the EMPTY set is refused: the adjoint relative to no identification is the dual (``A.dual()``), which has its one spelling, and an identification
+    with ``partner(V) == V`` would make every endomorphism lie across it. Whether the labels name slots of a given space is the question of :meth:`meets`."""
 
     on: frozenset[str]
+
+    def __init__(self, on: Iterable[str]) -> None:
+        if isinstance(on, str):
+            raise TypeError(f"LabelIdentification: the labels are given as a collection, not the string {on!r}")
+        labels = frozenset(on)
+        if not labels:
+            raise ValueError("LabelIdentification: the label set is empty; the adjoint relative to no identification is the dual (A.dual()), not an identification")
+        object.__setattr__(self, "on", labels)
+
+    def meets(self, space: FunctionSpace) -> Optional[str]:
+        try:
+            self.partner(space)
+        except (KeyError, ValueError) as refusal:
+            return str(refusal.args[0]) if refusal.args else type(refusal).__name__
+        return None
 
     def partner(self, space: FunctionSpace) -> FunctionSpace:
         return space.riesz(on=self.on)
@@ -92,6 +126,14 @@ class RieszPair:  # concept: identification | role: component | kind: element
     @property
     def partner(self) -> FunctionSpace:
         return self.identification.partner(self.space)
+
+    def lower(self, x: Any) -> Any:
+        r"""The lowering action at this pair's space, ``space -> partner``: its identification's forms applied to ``x``."""
+        return self.identification.lower(self.space, x)
+
+    def raise_(self, x: Any) -> Any:
+        r"""The raising action at this pair's space, ``partner -> space``: its identification's pseudo-inverse forms applied to ``x``."""
+        return self.identification.raise_(self.space, x)
 
     def dual(self) -> "RieszPair":
         r"""The pair of the dual space under the same identification (I3)."""

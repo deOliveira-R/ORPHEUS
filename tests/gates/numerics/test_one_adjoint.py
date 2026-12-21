@@ -222,12 +222,14 @@ def _g3e_census(text: str) -> dict[str, object]:
         "has_distributes": "DistributesAdjoint" in classes,
         "has_adjoint_parts": "_adjoint_parts" in defs,
         "bad_defaults": bad_defaults,
-        "offender_reads_parts": "_parts" in {n.id for n in ast.walk(fns["_across_offender"]) if isinstance(n, ast.Name)} if "_across_offender" in fns else False,
+        "offender_reads_parts": "_judged" in fns and "_parts" in {n.id for n in ast.walk(fns["_judged"]) if isinstance(n, ast.Name)}
+        and all("_judged" in {n.id for n in ast.walk(fns[f]) if isinstance(n, ast.Name)} for f in ("_across_offender", "_unmet") if f in fns),
         "refusal": ast.unparse(fns["adjoint_refusal"]) if "adjoint_refusal" in fns else "",
         "posed": ast.unparse(fns["posed"]) if "posed" in fns else "",
         "init": ast.unparse(fns["AdjointOperator.__init__"]) if "AdjointOperator.__init__" in fns else "",
         "linear_adjoint": ast.unparse(fns["LinearOperator.adjoint"]) if "LinearOperator.adjoint" in fns else "",
-        "leg_reach_throughs": sum(isinstance(n, ast.Attribute) and n.attr == "identification" and isinstance(n.value, ast.Attribute) and n.value.attr == "riesz_pair" for n in ast.walk(tree)),
+        "leg_reach_throughs": sum(isinstance(n, ast.Attribute) and n.attr == "identification" and isinstance(n.value, ast.Attribute) and n.value.attr == "riesz_pair"
+                                  for c in ast.walk(tree) if isinstance(c, ast.ClassDef) and c.name.startswith("Riesz") for n in ast.walk(c)),  # the leg classes only: the fold's stamp row reads the stamp
     }
 
 
@@ -247,7 +249,7 @@ def test_g3e_the_door_is_one_fold_read_by_exactly_three_functions() -> None:
         got["unbound_sites"], got["across_sites"], got["unmet_sites"])
     assert "MissingAdjoint(" in str(got["refusal"]) and "adjointable" in str(got["refusal"]), "the adjointable arm is not the first arm of the fold"
     assert not got["has_distributes"] and not got["has_adjoint_parts"]
-    assert got["offender_reads_parts"], "the across offender does not read _parts"
+    assert got["offender_reads_parts"], "the across and the meeting folds do not read the one definition of the parts (_judged over _parts)"
     assert "adjoint_refusal" in str(got["posed"]) and "is None" in str(got["posed"])
     assert "raise" in str(got["init"]) and "adjoint_refusal" in str(got["init"])
     assert "adjoint_refusal" in str(got["linear_adjoint"]) and "_adjoint(" in str(got["linear_adjoint"]) and "adjointable" not in str(got["linear_adjoint"])
@@ -267,7 +269,7 @@ def test_g3e_the_census_has_teeth_on_planted_controls() -> None:
         "has_adjoint_parts": "class _P:\n    def _adjoint_parts(self):\n        return ()\n",
         "bad_defaults": "class _P:\n    def f(self, relative_to: Any = None):\n        return 1\n",
         "public_adjoint_defs": "class _P:\n    def adjoint(self, relative_to=WHOLE):\n        return 1\n",
-        "leg_reach_throughs": "class _P:\n    def f(self):\n        return self.riesz_pair.identification\n",
+        "leg_reach_throughs": "class RieszP:\n    def f(self):\n        return self.riesz_pair.identification\n",
     }
     for key, src in planted.items():
         moved = _g3e_census(text + "\n" + src)[key]

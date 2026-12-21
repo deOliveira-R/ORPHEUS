@@ -109,7 +109,7 @@ def test_the_typed_door_of_the_flux_sum_adjoint() -> None:
     assert isinstance(out, FullField), f"the adjoint returned a {type(out).__name__}, not a typed FullField"
 
 
-def test_the_legs_call_apply_metric_and_name_no_flat_or_sharp() -> None:
+def test_the_legs_act_through_the_pair_and_the_whole_arm_calls_apply_metric() -> None:
     tree = sp.parse(sp.read("numerics/operator.py"))
     # RE-POSED by W2a A3: a leg acts through its identification's ``lower`` / ``raise_``; the WHOLE arm's two verbs call ``apply_metric``; neither layer names ``flat_on`` or ``sharp_on``.
     for cls, verb in (("RieszLowerOperator", "lower"), ("RieszRaiseOperator", "raise_")):

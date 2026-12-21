@@ -52,9 +52,11 @@ class DualPairing:  # concept: pairing | role: head | kind: element
 
     @property
     def identification(self) -> LabelIdentification:
-        r"""The identification this pairing reads: the forms of the slots ``on`` (a read of the one label set the pairing holds, never a second copy of it)."""
-        return LabelIdentification(frozenset(self.on))
+        r"""The identification this pairing reads: the forms of the slots ``on`` (a read of the one label set the pairing holds, never a second copy of it). Refused (``ValueError``) where ``on`` is empty: no label, no identification."""
+        return LabelIdentification(self.on)
 
     def adjoint(self, op: Any) -> Any:
-        r"""The adjoint of ``op`` relative to this pairing's identification, ``lower_{i(V*)} . op^T . raise_{i(W*)}``: the one class of ``.H`` (``AdjointOperator``) under another key."""
-        return op.adjoint(self.identification)
+        r"""The adjoint of ``op`` relative to this pairing's identification, ``lower_{i(V*)} . op^T . raise_{i(W*)}``: the one class of ``.H`` (``AdjointOperator``) under another key.
+
+        With ``on`` empty the pairing identifies nothing, and the adjoint relative to no identification is the dual arrow ``op.dual()`` (the legs are the identity)."""
+        return op.adjoint(self.identification) if self.on else op.dual()

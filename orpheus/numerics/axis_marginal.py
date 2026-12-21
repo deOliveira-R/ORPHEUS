@@ -74,13 +74,13 @@ from __future__ import annotations
 
 import math
 from functools import cached_property
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, overload
 
 import numpy as np
 
 from orpheus.numerics.axis import Coefficients, EnergyAxis, VarianceChart
 from orpheus.numerics.coefficient_layout import CellLayout
-from orpheus.numerics.identification import WHOLE, Identification
+from orpheus.numerics.identification import WHOLE, Identification, WholeIdentification
 from orpheus.numerics.instance_cache import cached_on
 from orpheus.numerics.operator import LinearOperator
 
@@ -241,15 +241,24 @@ class AxisRetractionOperator(_AxisMarginalBase):  # concept: natural | role: arm
         of the unit's chart). Read-only: the retraction is shared by every holder of the space's memo."""
         return _frozen(self._factor.integration_covector().ravel())
 
-    def adjoint(self, relative_to: Identification = WHOLE) -> "AxisPullbackOperator":
-        r"""The Hilbert adjoint :math:`R^\dagger = \pi^*`, the pullback (relative to the whole identification; another one has no pullback pair).
+    @overload
+    def adjoint(self, relative_to: WholeIdentification = ...) -> "AxisPullbackOperator": ...
+    @overload
+    def adjoint(self, relative_to: Identification) -> "LinearOperator[Any, Any]": ...
+    def adjoint(self, relative_to: Identification = WHOLE) -> "AxisPullbackOperator | LinearOperator[Any, Any]":
+        r"""The Hilbert adjoint :math:`R^\dagger = \pi^*`, the pullback relative to the whole identification; relative to a label identification the generic arrow.
 
-        SCOPE-BOUNDARY[guard] — machinery: the quotient adjoint of the marginal pair relative to a label identification (W3).
+        The typed face of the door: the body is the door's (:meth:`LinearOperator.adjoint`), whose value rule :meth:`_adjoint` returns the pullback for the whole arm, so the two
+        ``@overload`` arms are the two truths of the return type."""
+        return super().adjoint(relative_to)
+
+    def _adjoint(self, relative_to: Identification) -> "AxisPullbackOperator | LinearOperator[Any, Any]":
+        r"""The value rule: the pullback, relative to the whole identification (the pair's quotient adjoint relative to a label identification is the generic arrow).
+
+        SCOPE-BOUNDARY[guard] — machinery: the quotient adjoint of the marginal pair relative to a label identification (W3), which would return a pullback relative to the label.
         ruling: SQ59 O4 (b), ``scratch/ontology/w2/spec/rulings_spec.md``.
         revisit: when W3 lands the quotient."""
-        if relative_to != WHOLE:
-            return super().adjoint(relative_to)  # type: ignore[return-value]
-        return self._pullback
+        return self._pullback if relative_to == WHOLE else super()._adjoint(relative_to)
 
     @property
     def domain(self) -> "TensorSpace":
@@ -472,11 +481,17 @@ class AxisPullbackOperator(_AxisMarginalBase):  # concept: natural | role: arm |
         r"""The pairing with :math:`u`, the Euclidean transpose."""
         return self._contract(self._full_space.leading_coordinates_of(x), self._unit)
 
-    def adjoint(self, relative_to: Identification = WHOLE) -> AxisRetractionOperator:
+    @overload
+    def adjoint(self, relative_to: WholeIdentification = ...) -> AxisRetractionOperator: ...
+    @overload
+    def adjoint(self, relative_to: Identification) -> "LinearOperator[Any, Any]": ...
+    def adjoint(self, relative_to: Identification = WHOLE) -> "AxisRetractionOperator | LinearOperator[Any, Any]":
+        r"""The Hilbert adjoint of the pullback: the retraction relative to the whole identification, the generic arrow relative to a label identification (the typed face of the door, as for the retraction)."""
+        return super().adjoint(relative_to)
+
+    def _adjoint(self, relative_to: Identification) -> "AxisRetractionOperator | LinearOperator[Any, Any]":
         r"""The involution as an object identity: ``R.H.H is R`` (whole identification; another one is the generic adjoint)."""
-        if relative_to != WHOLE:
-            return super().adjoint(relative_to)  # type: ignore[return-value]
-        return self._retraction
+        return self._retraction if relative_to == WHOLE else super()._adjoint(relative_to)
 
 
 class _AxisMarginal(NamedTuple):  # concept: natural | role: part | kind: morphism

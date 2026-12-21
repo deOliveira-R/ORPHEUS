@@ -658,7 +658,41 @@ domain under :math:`d` and which is no leg of :math:`d` is refused
    arrow's action is the inner's ``apply_transpose``, which on a combination is
    the left fold of the terms' transposes and on a word the reversed chain of
    the factors'. The refusal is one fold, ``adjoint_refusal``, read by
-   ``posed``, by ``op.adjoint(d)`` and by the constructor alike.
+   exactly three functions: ``posed``, the one public door
+   ``LinearOperator.adjoint(d)`` and the constructor.
+
+**The door and the value rules.** ``LinearOperator.adjoint(d)`` is the only
+public door: it reads the fold, raises what the fold names, and then calls
+the class's value rule ``_adjoint(d)``. The classes override ``_adjoint`` and
+never ``adjoint``, so an override cannot bypass a refusal: ``AdjointOperator``
+(the involution when ``d`` is its own identification, else the generic
+wrapper), ``OperatorSum`` (the distribution of the D10 rule, when every term
+is a canonical map), ``CanonicalMap`` and ``ZeroMorphism`` (a canonical map
+commutes with every metric, so the adjoint is the same map at the ends the
+identification names), and the two axis marginals (their shortcut, for the
+whole identification only). ``A.H`` is ``A.adjoint(WHOLE)``,
+``DualPairing(left, on).adjoint(A)`` is ``A.adjoint(LabelIdentification(on))``
+(with an empty ``on`` it is the dual arrow), and
+``AdjointOperator(A, d)`` is built through the same fold, so the three doors
+agree on every operator: on the A0 population of 520 structural instances
+the doors build on 480, read ``Unbound`` on 30 and ``MissingAdjoint`` on 10,
+with 0 of 520 disagreements (`[M]`, ``test_g3a_the_three_doors_agree_over_the_population``).
+
+**What the fold reads, in order.** (1) The operator has no adjoint kind: a
+``MissingAdjoint``. (2) An end is unbound: ``Unbound``. (3) The
+identification does not meet an end of the operator or of an atom under it, an
+unknown label or a formless slot: ``NotIdentifiable`` (a ``MissingAdjoint``),
+read through ``Identification.meets``. (4) An atom lies across the pairing:
+``AcrossPairing``, judged over the atoms of sums, words, duals and
+adjoints relative to the same identification, never over an atom whose
+adjoint is metric free (a canonical map, a zero, a metric-free word of them)
+and never over a leg of the same identification. The end of an adjoint is
+named once, ``Identification.adjoint_end(E) = d.at(E.dual()).partner``, by
+``AdjointOperator.domain`` and ``codomain``, by the canonical map's and the
+zero's adjoint and by the placing of an adjoint's inner. A
+``LabelIdentification`` parses its argument: any iterable of labels is frozen,
+and an empty set is refused at construction (the empty identification is the
+dual arrow, and ``DualPairing`` says so itself).
 
 **Why not distribute the adjoint.** The two literal distributions,
 

@@ -1091,12 +1091,12 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return np.asarray(coordinates, dtype=float).reshape(self.shape)
 
     def apply_metric(self, x: Any) -> Any:
-        r"""The metric :math:`G x`: :meth:`flat_on` over the formed slots; a formless slot is the canonical identification of weight one. The readers of ``V`` read the completion's form: they are those of ``V.euclidean()`` (:meth:`euclidean`)."""
-        return self.flat_on(self.leading_coordinates_of(x), self.formed_labels)
+        r"""The metric :math:`G x`: :meth:`apply_form_on` over the formed slots (the whole identification's lowering leg, one body with the label arm's); a formless slot is the canonical identification of weight one. The readers of ``V`` read the completion's form: they are those of ``V.euclidean()`` (:meth:`euclidean`)."""
+        return self.apply_form_on(x, self.formed_labels)
 
     def apply_inverse_metric(self, x: Any) -> Any:
-        r"""The pseudo-inverse metric :math:`G^{+} x`: :meth:`sharp_on` over the formed slots; a formless slot is the canonical identification of weight one."""
-        return self.sharp_on(self.leading_coordinates_of(x), self.formed_labels)
+        r"""The pseudo-inverse metric :math:`G^{+} x`: :meth:`apply_inverse_form_on` over the formed slots (one body with the label arm's); a formless slot is the canonical identification of weight one."""
+        return self.apply_inverse_form_on(x, self.formed_labels)
 
     # ------------------------------------------------------------------
     # The two involutions, per slot
