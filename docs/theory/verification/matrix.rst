@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24369**
+Total tests collected: **24403**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3048, 12.5%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18435, 75.6%
+   foundation, 18469, 75.7%
    unmarked, 499, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23791
+   explicit, 23825
    class-name, 46
    func-name, 0
    case, 33
@@ -486,7 +486,7 @@ Module × level grid
    mesh/test_spatial_moment_field_space_on_the_problem, 0, 0, 0, 0, 3, 0
    mesh/test_spatial_moment_tail_on_the_problem, 0, 0, 0, 0, 7, 0
    mesh/test_structured_mesh, 0, 0, 0, 0, 83, 0
-   mesh/test_structured_of_door, 0, 0, 0, 0, 13, 0
+   mesh/test_structured_of_door, 0, 0, 0, 0, 14, 0
    mesh/test_the_mints_are_the_raw_constructors, 0, 0, 0, 0, 13, 0
    mesh/test_trace_face_shapes, 0, 0, 0, 0, 8, 0
    mesh/test_volume_measure, 0, 0, 0, 0, 10, 0
@@ -737,7 +737,7 @@ Module × level grid
    sn/test_homogenization, 21, 0, 0, 0, 0, 0
    sn/test_homogenization_order, 0, 0, 1, 0, 0, 0
    sn/test_material_xs_field_typed, 0, 0, 0, 0, 10, 0
-   sn/test_solution_read, 0, 1, 0, 0, 14, 0
+   sn/test_solution_read, 0, 1, 0, 0, 13, 0
    sn/test_true_ends_step_a, 0, 0, 0, 0, 121, 0
    solve/test_2d_anisotropic_windowing, 0, 6, 0, 0, 0, 0
    solve/test_affine_carve_bit_identity, 0, 0, 0, 0, 3, 0
@@ -846,6 +846,7 @@ Module × level grid
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
+   tools/test_mesh_builders, 0, 0, 0, 0, 34, 0
    tools/test_operator_ends, 0, 0, 0, 0, 102, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
    tools/test_w2_donewhen, 0, 0, 0, 0, 24, 0
