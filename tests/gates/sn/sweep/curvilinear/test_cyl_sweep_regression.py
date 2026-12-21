@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry import CoordSystem
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver, solve_sn
@@ -26,6 +26,7 @@ from tests.gates.sn._test_helpers import (
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -128,9 +129,7 @@ class TestAzimuthalRedistribution:
         Failure means the ξ-weighted sum doesn't vanish, which would
         cause non-physical angular flux generation.
         """
-        mesh = Mesher(Domain.cylinder(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_cylinder(1.0, CellsByCount.uniform_width(1), outer=0)
         quad = Quadrature.folded_product(n_mu=4, n_phi=8)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

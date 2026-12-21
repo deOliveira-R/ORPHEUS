@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 
@@ -20,6 +20,7 @@ from tests.gates.sn.test_homogenization import _balanced_fissile
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -78,18 +79,14 @@ class TestC2ComparativeKeffOrder:
         mats = _contrast_materials(eps)
         quad = Quadrature.gauss_legendre(n_ordinates=8)
         # One material per cell: every edge is a material interface.
-        fine = Mesher(Domain.slab(
-            self._EDGES16, self._MAT16, left=0, right=MirrorDeck(),
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        fine = meshes.mesh_of(Domain.slab(self._EDGES16, self._MAT16, left=0, right=MirrorDeck()), CellsByCount.uniform_width(1))
         fwd = solve_sn(mats, fine, quad, scattering_order=0, boundary_conditions=conditions_for(fine, _CONDITIONS))
         adj = solve_sn_adjoint(mats, fine, quad, scattering_order=0, boundary_conditions=conditions_for(fine, _CONDITIONS))
         k_fine = fwd.outcome.keff
         assert k_fine is not None
 
         P = 2
-        coarse = Mesher(Domain.slab(
-            (0.0, 4.0), (0,), left=0, right=MirrorDeck(),
-        )).partition(CellsByCount.uniform_width(P)).mesh
+        coarse = meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(P), roles=(0, MirrorDeck()))
         gaps = {}
         for tag, mm in (
             ("adj", fwd.homogenize(coarse, adjoint=adj)),
@@ -97,9 +94,7 @@ class TestC2ComparativeKeffOrder:
         ):
             # SAME-MESH replacement: the fine geometry, region-constant XS. The
             # coarse cells are the material intervals, each holding its fine cells.
-            replaced = Mesher(Domain.slab(
-                coarse.edges, range(P), left=0, right=MirrorDeck(),
-            )).partition(CellsByCount.uniform_width((self._EDGES16.size - 1) // P)).mesh
+            replaced = meshes.mesh_of(Domain.slab(coarse.edges_along(0), range(P), left=0, right=MirrorDeck()), CellsByCount.uniform_width((self._EDGES16.size - 1) // P))
             k = solve_sn(dict(mm.materials), replaced, quad,
                          scattering_order=0, boundary_conditions=conditions_for(replaced, _CONDITIONS)).outcome.keff
             assert k is not None

@@ -104,13 +104,14 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.angular.closure import morel_montry_tau_per_level
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -134,9 +135,7 @@ def _heterogeneous_2g_cylinder(n_phi: int, *, n_mu: int = 4, nx: int = 12):
     a homogeneous or 1-group fixture would null exactly the terms the
     angular recurrence redistributes (`vv-principles` #3/#4).
     """
-    mesh = Mesher(Domain.cylinder(
-        (0.0, 1.0, 2.0), (0, 1), outer=0,
-    )).partition(CellsByCount.uniform_width(nx // 2)).mesh
+    mesh = meshes.mesh_of(Domain.cylinder((0.0, 1.0, 2.0), (0, 1), outer=0), CellsByCount.uniform_width(nx // 2))
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)
     materials = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
     return SNProblem(mesh, quad, materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))

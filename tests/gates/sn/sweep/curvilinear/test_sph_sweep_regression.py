@@ -13,8 +13,8 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry import CoordSystem
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver, solve_sn
@@ -25,6 +25,7 @@ from tests.gates.sn._test_helpers import (
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -56,9 +57,7 @@ class TestAlphaCoefficients:
     @pytest.mark.parametrize("N", [4, 8, 16, 32])
     def test_alpha_boundary_conditions(self, N):
         """α_{1/2} = 0 and α_{N+1/2} = 0 by GL antisymmetry."""
-        mesh = Mesher(Domain.sphere(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(1), outer=0)
         quad = Quadrature.gauss_legendre(N)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -74,9 +73,7 @@ class TestAlphaCoefficients:
         wrong Bailey paper (a piecewise-linear FE *diffusion* paper,
         unrelated to curvilinear SN), retracted at #168 Phase B.
         """
-        mesh = Mesher(Domain.sphere(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(1), outer=0)
         quad = Quadrature.gauss_legendre(8)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -92,9 +89,7 @@ class TestAlphaCoefficients:
 
         Follows from GL symmetry (w_n = w_{N-1-n}, μ_n = -μ_{N-1-n}).
         """
-        mesh = Mesher(Domain.sphere(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(1), outer=0)
         quad = Quadrature.gauss_legendre(8)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

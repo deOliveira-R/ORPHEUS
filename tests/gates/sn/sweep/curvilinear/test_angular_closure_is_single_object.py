@@ -35,7 +35,7 @@ import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import StreamingOperator
@@ -48,6 +48,7 @@ from tests.gates.sn._test_helpers import het_operands, placeholder_materials, sw
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -62,9 +63,7 @@ _N_CELLS = 8
 
 def _cylinder_mesh(n_phi: int) -> SNProblem:
     """Cylinder fixture; ``n_phi ≡ 2 (mod 4)`` activates the per-cell path."""
-    mesh = Mesher(Domain.cylinder(
-        (0.01, 2.0), (0,), inner=0, outer=1,
-    )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
+    mesh = meshes.mesh_of(Domain.cylinder((0.01, 2.0), (0,), inner=0, outer=1), CellsByCount.uniform_width(_N_CELLS))
     quad = Quadrature.folded_product(n_mu=4, n_phi=n_phi)
     return SNProblem(mesh, quad, placeholder_materials(ng=_NG), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

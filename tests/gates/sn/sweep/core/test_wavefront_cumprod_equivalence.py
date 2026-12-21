@@ -73,8 +73,7 @@ import pytest
 
 from orpheus.derivations.common.eigenvalue import kinf_and_spectrum_homogeneous
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import solve_sn
@@ -84,6 +83,7 @@ from orpheus.transport.fields import AngularSourceSink
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -111,9 +111,7 @@ _LENGTH = 6.0            # slab thickness (cm)
 
 def _slab_sn_mesh(nx: int, *, bc: str, ng_key: str = "2g") -> SNProblem:
     """Heterogeneous-capable slab SNProblem, mixture A, Gauss-Legendre S8."""
-    mesh = Mesher(
-        Domain.slab((0.0, _LENGTH), (0,), left=_ROLE[bc], right=_ROLE[bc]),
-    ).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(_LENGTH, CellsByCount.uniform_width(nx), roles=(_ROLE[bc], _ROLE[bc]))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return SNProblem(mesh, quad, {0: get_mixture("A", ng_key)}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -197,9 +195,7 @@ def test_cumprod_path_hits_analytical_kinf():
     # Reflective slab → infinite medium. Thick enough that the eigenvalue is the
     # bulk k_inf (BC leakage negligible).
     nx = 12
-    mesh = Mesher(Domain.slab(
-        (0.0, 50.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(50.0, CellsByCount.uniform_width(nx), roles=(MirrorDeck(), MirrorDeck()))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     sol = solve_sn(
         {0: mix}, mesh, quad, keff_tol=1e-9, flux_tol=1e-8, boundary_conditions=conditions_for(mesh, _CONDITIONS),

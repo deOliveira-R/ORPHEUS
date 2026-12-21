@@ -34,20 +34,21 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import reflect_outflow_into_inflow, sweep_once
 from orpheus.transport.fields import AngularSourceSink
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation, pytest.mark.catches("ERR-055")]
 
 
 def _slab_1d(n_cells: int) -> Mesh1D:
     geom = Domain.slab((0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck())
-    return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
 
 
 def test_sweep_ng2_layout_shapes():

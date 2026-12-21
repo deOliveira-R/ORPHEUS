@@ -56,6 +56,7 @@ from tests.gates.sn._test_helpers import (
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.numerics.metric import DiagonalMetric
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -541,14 +542,12 @@ class TestMintedScanConstants:
     @staticmethod
     def _mm_cylinder():
         from orpheus.geometry import Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
         from orpheus.numerics.quadrature import Quadrature
         from orpheus.sn.problem import SNProblem
         from tests.gates.sn._test_helpers import placeholder_materials
 
-        mesh = Mesher(Domain.cylinder(
-            (0.01, 2.0), (0,), inner=0, outer=1,
-        )).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = meshes.mesh_of(Domain.cylinder((0.01, 2.0), (0,), inner=0, outer=1), CellsByCount.uniform_width(8))
         quad = Quadrature.folded_product(n_mu=4, n_phi=6)
         sn = SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         closure = sn.angular_closure

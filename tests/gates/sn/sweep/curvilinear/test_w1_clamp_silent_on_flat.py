@@ -60,8 +60,8 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry import CoordSystem
+from orpheus.mesh import CellsByCount
 from orpheus.sn.mesh.reduced_operator import spherical_streaming
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
@@ -70,6 +70,7 @@ from tests.gates.sn._test_helpers import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -155,9 +156,7 @@ def test_flat_field_coefficient_tau_independent():
     """
     R = 5.0
     nx = 20
-    mesh = Mesher(Domain.sphere(
-        (0.0, R), (0,), outer=1,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(R, CellsByCount.uniform_width(nx), outer=1)
     quad = Quadrature.gauss_legendre(16)
     op = spherical_streaming(mesh, quad)
     tau_clamped, tau_raw = _clamped_and_raw_tau(quad)

@@ -23,21 +23,21 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.sn.problem import SNProblem
-from orpheus.geometry.face import Face
 
 
 def _homogeneous_slab_mesh(n_cells: int, total_width: float, mat_id: int = 0) -> Mesh1D:
     """Single-region Cartesian mesh helper (replaces legacy ``homogeneous_1d``)."""
     geom = Domain.slab((0.0, total_width), (mat_id,), left=MirrorDeck(), right=MirrorDeck())
-    return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import sweep_once
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -102,15 +102,13 @@ class TestSNProblem:
         """streaming(0)[n,i] is the RAW down-face streaming |μ_x[n]| / dx[i]
         (#240) — the diamond 2 = 1/w_DD is the scheme's, applied in the cell
         kernel, NOT baked into this geometric accessor."""
-        mesh = Mesher(Domain.slab(
-            (0.0, 0.1, 0.3, 0.6), (0, 1, 2), left=MirrorDeck(), right=MirrorDeck(),
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.mesh_of(Domain.slab((0.0, 0.1, 0.3, 0.6), (0, 1, 2), left=MirrorDeck(), right=MirrorDeck()), CellsByCount.uniform_width(1))
         quad = Quadrature.gauss_legendre(4)
         problem = SNProblem(mesh, quad, placeholder_materials(mat_ids=(0, 1, 2)), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
         for n in range(quad.n_ordinates):
             for i in range(problem.nx):
-                expected = abs(quad.mu_x[n]) / mesh.widths[i]
+                expected = abs(quad.mu_x[n]) / mesh.widths_along(0)[i]
                 np.testing.assert_allclose(
                     problem.streaming(0)[n, i], expected, rtol=1e-14,
                 )
@@ -123,18 +121,10 @@ class TestSNProblem:
         bit-identical to the retired hand-listed x/y pair; if a future
         refactor turns the view into a rounded copy, the rtol gates above
         stay green while this one trips."""
-        mesh = Mesh2D(
-            edges_x=np.linspace(0, 1, 4),
-            edges_y=np.linspace(0, 0.5, 3),
-            mat_map=np.zeros((3, 2), dtype=int),
-            face_roles={
-                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
-                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
-            },
-        )
+        mesh = meshes.box(np.linspace(0, 1, 4), np.linspace(0, 0.5, 3), role=MirrorDeck())
         quad = Quadrature.lebedev(order=17)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        for a, widths in enumerate((mesh.dx, mesh.dy)):
+        for a, widths in enumerate((mesh.widths_along(0), mesh.widths_along(1))):
             np.testing.assert_array_equal(
                 problem.streaming(a),
                 np.abs(quad.axis_cosines(a))[:, None] / widths[None, :],
@@ -143,15 +133,7 @@ class TestSNProblem:
     def test_streaming_axis_out_of_range_raises(self):
         """G-b5 (C3.6): ``streaming(2)`` on a 2-D mesh is an IndexError —
         no phantom third axis."""
-        mesh = Mesh2D(
-            edges_x=np.linspace(0, 1, 3),
-            edges_y=np.linspace(0, 1, 3),
-            mat_map=np.zeros((2, 2), dtype=int),
-            face_roles={
-                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
-                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
-            },
-        )
+        mesh = meshes.box(np.linspace(0, 1, 3), np.linspace(0, 1, 3), role=MirrorDeck())
         problem = SNProblem(
             mesh, Quadrature.lebedev(order=5), placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
         )
@@ -167,15 +149,7 @@ class TestSNProblem:
                   applies the diamond 2 = 1/w_DD, so the denom doubles each
                   streaming term).
         """
-        mesh = Mesh2D(
-            edges_x=np.linspace(0, 1, 4),  # 3 cells, dx=1/3
-            edges_y=np.linspace(0, 0.5, 3),  # 2 cells, dy=0.25
-            mat_map=np.zeros((3, 2), dtype=int),
-            face_roles={
-                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
-                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
-            },
-        )
+        mesh = meshes.box(np.linspace(0, 1, 4), np.linspace(0, 0.5, 3), role=MirrorDeck())
         quad = Quadrature.lebedev(order=17)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -183,16 +157,13 @@ class TestSNProblem:
         for n in range(quad.n_ordinates):
             for i in range(problem.nx):
                 for j in range(problem.spatial_shape[1]):
-                    old = sig_t + 2*abs(quad.mu_x[n])/mesh.dx[i] + 2*abs(quad.mu_y[n])/mesh.dy[j]
+                    old = sig_t + 2*abs(quad.mu_x[n])/mesh.widths_along(0)[i] + 2*abs(quad.mu_y[n])/mesh.widths_along(1)[j]
                     new = sig_t + 2*problem.streaming(0)[n, i] + 2*problem.streaming(1)[n, j]
                     np.testing.assert_allclose(new, old, rtol=1e-14)
 
     def test_mesh1d_shapes(self):
         """SNProblem from Mesh1D must have rank-1 (N,) shaped mat_map and volumes."""
-        mesh = Mesher(Domain.slab(
-            tuple(np.linspace(0, 1, 6)), (0, 1, 2, 1, 0),
-            left=MirrorDeck(), right=MirrorDeck(),
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.mesh_of(Domain.slab(tuple(np.linspace(0, 1, 6)), (0, 1, 2, 1, 0), left=MirrorDeck(), right=MirrorDeck()), CellsByCount.uniform_width(1))
         quad = Quadrature.gauss_legendre(4)
         problem = SNProblem(mesh, quad, placeholder_materials(mat_ids=(0, 1, 2)), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -204,15 +175,7 @@ class TestSNProblem:
 
     def test_mesh2d_shapes(self):
         """SNProblem from Mesh2D preserves shapes."""
-        mesh = Mesh2D(
-            edges_x=np.linspace(0, 1, 4),
-            edges_y=np.linspace(0, 1, 3),
-            mat_map=np.zeros((3, 2), dtype=int),
-            face_roles={
-                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
-                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
-            },
-        )
+        mesh = meshes.box(np.linspace(0, 1, 4), np.linspace(0, 1, 3), role=MirrorDeck())
         quad = Quadrature.lebedev(order=17)
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -224,9 +187,7 @@ class TestSNProblem:
 
     def test_cylindrical_requires_level_quadrature(self):
         """Cylindrical coords require a quadrature with level structure."""
-        mesh = Mesher(Domain.cylinder(
-            (0.0, 1.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.homogeneous_cylinder(1.0, CellsByCount.uniform_width(1), outer=0)
         quad = Quadrature.gauss_legendre(4)
         with pytest.raises(ValueError, match="level structure"):
             SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -235,9 +196,7 @@ class TestSNProblem:
         """Spherical SNProblem must precompute face areas and α coefficients."""
         from orpheus.geometry import CoordSystem
 
-        mesh = Mesher(Domain.sphere(
-            (0.0, 0.5, 1.0), (0, 1), outer=0,
-        )).partition(CellsByCount.uniform_width(1)).mesh
+        mesh = meshes.mesh_of(Domain.sphere((0.0, 0.5, 1.0), (0, 1), outer=0), CellsByCount.uniform_width(1))
         quad = Quadrature.gauss_legendre(4)
         problem = SNProblem(mesh, quad, placeholder_materials(mat_ids=(0, 1)), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -300,15 +259,7 @@ class TestSNProblem:
         # 2D degenerate ny=1 — SO(2)-affine product quadrature (see docstring):
         # GL(8) polar (matches the 1-D reference) × 4 azimuthal angles, so
         # Ω_y≠0 ordinates genuinely exercise the y-wavefront on ny=1.
-        mesh_2d = Mesh2D(
-            edges_x=np.linspace(0, 1, 11),
-            edges_y=np.array([0.0, 1.0]),
-            mat_map=np.zeros((10, 1), dtype=int),
-            face_roles={
-                Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
-                Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
-            },
-        )
+        mesh_2d = meshes.box(np.linspace(0, 1, 11), np.array([0.0, 1.0]), role=MirrorDeck())
         quad_2d = Quadrature.product(n_mu=8, n_phi=4)
         solver_2d = SNSolver(SNProblem(mesh_2d, quad_2d, {0: mix}, boundary_conditions=conditions_for(mesh_2d, _CONDITIONS)), max_inner=500, inner_tol=1e-10)
         phi = solver_2d.initial_flux_distribution()

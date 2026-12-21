@@ -45,8 +45,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import _LC_matvec
 from orpheus.numerics.quadrature import Quadrature
@@ -54,6 +53,7 @@ from tests.gates.sn._test_helpers import legacy_proxy_matvec, placeholder_materi
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -62,9 +62,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 
 
 def _build_sphere(n_cells: int = 5, n_ord: int = 4) -> SNProblem:
-    mesh = Mesher(
-        Domain.sphere((0.0, 2.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(n_cells)).mesh
+    mesh = meshes.homogeneous_sphere(2.0, CellsByCount.uniform_width(n_cells), outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

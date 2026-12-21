@@ -50,7 +50,7 @@ import pytest
 
 from orpheus.derivations.common.eigenvalue import kinf_homogeneous
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.operators import streaming as sn_op
 from orpheus.sn import solve_sn
 from orpheus.sn.problem import SNProblem
@@ -59,6 +59,7 @@ from tests.gates.sn._test_helpers import _LC_matvec
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import legacy_proxy_matvec, placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -70,7 +71,7 @@ def _build_slab(n_cells: int = 5, n_ord: int = 4) -> SNProblem:
     geom = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(n_cells))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     return SNProblem(mesh, quad, placeholder_materials())
 
@@ -158,7 +159,7 @@ def test_unified_slab_l1_homogeneous_kinf_2g(nx: int) -> None:
     geom = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
 
     sol = solve_sn(

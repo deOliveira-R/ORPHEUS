@@ -29,6 +29,7 @@ from orpheus.sn.sweep.psi_half_angle_seed import (
 )
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -136,13 +137,13 @@ def test_solve_sn_si_vs_krylov_consistency_homogeneous_sphere():
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.geometry import CoordSystem, Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn
 
     fuel = get_mixture("A", "2g")
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(20)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(20))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
 
     res_si = solve_sn(

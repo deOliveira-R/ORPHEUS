@@ -49,7 +49,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.spatial.diamond import DiamondDifference
@@ -69,7 +69,7 @@ from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -83,44 +83,28 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 
 def _slab_sn_mesh(nx: int = 8, length: float = 1.0) -> SNProblem:
     """Slab SNProblem with vacuum BCs and Gauss-Legendre 1D quadrature."""
-    mesh = Mesher(Domain.slab(
-        (0.0, length), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(length, CellsByCount.uniform_width(nx), roles=(0, 0))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _spherical_sn_mesh(nx: int = 8, radius: float = 1.0) -> SNProblem:
     """Solid spherical SNProblem with a vacuum outer surface."""
-    mesh = Mesher(
-        Domain.sphere((0.0, radius), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(radius, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _cylindrical_sn_mesh(nx: int = 8, radius: float = 1.0) -> SNProblem:
     """Solid cylindrical SNProblem with a vacuum outer surface."""
-    mesh = Mesher(
-        Domain.cylinder((0.0, radius), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_cylinder(radius, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _2d_sn_mesh(nx: int = 4, ny: int = 4) -> SNProblem:
     """2-D Cartesian SNProblem with vacuum BCs and Level-Symmetric S4."""
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -134,17 +118,7 @@ def _2d_ld_sn_mesh(nx: int = 4, ny: int = 3) -> SNProblem:
     BILINEAR (a per-axis slope moment) and therefore NOT scan-march
     compatible — the #240 D5-0 negative-routing fixture.
     """
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(mesh, quad, placeholder_materials(),
                   scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -246,7 +220,7 @@ class TestHonestCurvilinearSchemeSelection:
             if coord is CoordSystem.SPHERICAL
             else Quadrature.folded_product(n_mu=4, n_phi=8)
         )
-        mesh = Mesher(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,)))).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = meshes.mesh_of(Domain.interval(coord, (0.0, 1.0), (0,), by_face((0,))), CellsByCount.uniform_width(8))
         kwargs = {} if scheme is None else {"scheme": scheme}
         return SNProblem(mesh, quad, placeholder_materials(), **kwargs, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -302,9 +276,7 @@ class TestHonestCurvilinearSchemeSelection:
     def test_slab_ld_still_selects_cumprod_scan(self):
         """Negative control: slab-LD is UNAFFECTED — the gate excludes only
         CURVILINEAR meshes; LD on a Cartesian (slab) mesh is fully supported."""
-        mesh = Mesher(Domain.slab(
-            (0.0, 1.0), (0,), left=0, right=0,
-        )).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(8), roles=(0, 0))
         quad = Quadrature.gauss_legendre(n_ordinates=8)
         problem = SNProblem(
             mesh, quad, placeholder_materials(), scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS),
@@ -522,17 +494,7 @@ class TestD3SupportsMatrix:
             chi=np.zeros(1), sig_s=np.array([[0.5]]),  # non-fissile ⇒ null χ (S10a guard)
         )
         nx, ny = 4, 3                          # coarse — where O(h²) closures diverge
-        mesh = Mesh2D(
-            edges_x=np.linspace(0.0, 1.0, nx + 1),
-            edges_y=np.linspace(0.0, 1.0, ny + 1),
-            mat_map=np.zeros((nx, ny), dtype=int),
-            face_roles={
-                Face(0, -1): 0,
-                Face(0, +1): 0,
-                Face(1, -1): 0,
-                Face(1, +1): 0,
-            },
-        )
+        mesh = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
         quad = Quadrature.level_symmetric(sn_order=4)
         N = quad.weights.size
         Q = np.ones((N, 1, nx, ny))            # (N, ng, nx, ny) per-ordinate
@@ -708,9 +670,7 @@ class TestDefaultDiscretizationScheme:
     def test_explicit_scheme_honored(self):
         """User-passed ``scheme`` is stored on the mesh."""
         custom = DiamondDifference()  # the only strategy that ships in Wave D
-        mesh = Mesher(Domain.slab(
-            (0.0, 1.0), (0,), left=0, right=0,
-        )).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(8), roles=(0, 0))
         quad = Quadrature.gauss_legendre(n_ordinates=8)
         problem = SNProblem(mesh, quad, placeholder_materials(), scheme=custom, boundary_conditions=conditions_for(mesh, _CONDITIONS))
         if problem.scheme is not custom:

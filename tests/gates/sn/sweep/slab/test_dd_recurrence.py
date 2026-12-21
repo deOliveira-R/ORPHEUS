@@ -13,6 +13,7 @@ import pytest
 
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 # The full equation-coverage list from the legacy test_cartesian module
 # is preserved verbatim on every split so no verifies(...) edge is lost.
@@ -54,7 +55,7 @@ def test_dd_per_cell_recurrence_matches_symbolic_derivation():
     import sympy as sp
     from orpheus.derivations.discrete.sn.balance import derive_cumprod_recurrence
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.sn.mesh.reduced_operator import slab_streaming
     from orpheus.transport.spatial.scheme import CellVisit, UpstreamState
     from orpheus.transport.spatial.diamond import DiamondDifference
@@ -77,7 +78,7 @@ def test_dd_per_cell_recurrence_matches_symbolic_derivation():
     geom = Domain.slab(
         (0.0, dx_val), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(1))
     op = slab_streaming(mesh, quad)
     W = quad.weights.sum()
     n_half = quad.n_ordinates // 2

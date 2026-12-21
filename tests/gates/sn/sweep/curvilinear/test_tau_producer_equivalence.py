@@ -78,8 +78,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.geometry import CoordSystem
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.angular.closure import (
@@ -88,6 +88,7 @@ from orpheus.sn.angular.closure import (
 )
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 _EPS = float(np.finfo(float).eps)
 
@@ -396,9 +397,7 @@ def test_identity_closure_tau_is_neutral_one():
     contribution vanishes identically.
     """
     nx = 8
-    mesh = Mesher(Domain.slab(
-        (0.0, 5.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(nx), roles=(MirrorDeck(), MirrorDeck()))
     quad = Quadrature.gauss_legendre(8)
     problem = SNProblem(mesh, quad, placeholder_materials())
     reduced = problem.reduced

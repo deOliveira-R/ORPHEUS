@@ -62,11 +62,12 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -125,10 +126,10 @@ def test_homogeneous_streaming_equilibrium_sphere(
     """
     fuel = get_mixture("B", "1g")
     geom = Domain.sphere((0.0, _R_SPHERE), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     quad = Quadrature.gauss_legendre(n_ordinates=n_ord)
     N = quad.n_ordinates
-    nx = mesh.N
+    nx = mesh.shape[0]
     ng = 1
     # R-1 Step 4 A1 — ``external_source`` is per-ordinate density
     # (already projected via ``/sum_w``).  Iso scalar magnitude 1 ⇒
@@ -223,10 +224,10 @@ def test_homogeneous_streaming_equilibrium_cylinder(
     """
     fuel = get_mixture("B", "1g")
     geom = Domain.cylinder((0.0, _R_CYL), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=4)
     N = quad.n_ordinates
-    nx = mesh.N
+    nx = mesh.shape[0]
     ng = 1
     # R-1 Step 4 A1 — per-ordinate density (1 / sum_w).
     sum_w = float(np.sum(quad.weights))
@@ -284,10 +285,10 @@ def test_pomraning_pole_isotropy_sphere(inner_solver: str) -> None:
     """
     fuel = get_mixture("B", "1g")
     geom = Domain.sphere((0.0, _R_SPHERE), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(40)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(40))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     N = quad.n_ordinates
-    nx = mesh.N
+    nx = mesh.shape[0]
     ng = 1
     # R-1 Step 4 A1 — per-ordinate density (1 / sum_w).
     sum_w = float(np.sum(quad.weights))
