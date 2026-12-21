@@ -34,7 +34,7 @@ from orpheus.data.cells import CellCoefficient, Channel
 from orpheus.derivations.common.exact_homogeneous import exact_infinite_medium_reference
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.mesh_free_function import RegionwiseConstant, Symbolic
 from orpheus.numerics.observable import Eigenvalue, FluxIntegral, PointValue, Ratio
 from orpheus.numerics.evidence import Measured
@@ -46,6 +46,7 @@ from orpheus.specification.specification import InfiniteMediumSpecification
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``). A Cartesian mirror is a deck and needs none; the A|B|A
@@ -64,7 +65,7 @@ _REGIONS = (0.5, 1.5, 2.0)
 def _aba():
     """The A|B|A sphere eigen solve and its mesh."""
     g = Domain.from_thicknesses(coord=CoordSystem.SPHERICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
-    mesh = Mesher(g).partition(tuple(CellsByCount.uniform_width(n) for n in (2, 4, 2))).mesh
+    mesh = meshes.mesh_of(g, tuple(CellsByCount.uniform_width(n) for n in (2, 4, 2)))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         sol = solve_sn({0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, mesh,
@@ -85,7 +86,7 @@ def _group_total(g: int) -> FluxIntegral:
 def _cell_indicator(i: int, g: int) -> FluxIntegral:
     """Group ``g``'s indicator of cell ``i`` (half-open), unnormalised."""
     _, mesh = _aba()
-    a, b = (float(x) for x in np.asarray(mesh.edges)[i:i + 2])
+    a, b = (float(x) for x in np.asarray(mesh.edges_along(0))[i:i + 2])
     w = Symbolic.r
     import sympy
     step = sympy.Piecewise((1, (w >= a) & (w < b)), (0, True))
@@ -107,8 +108,7 @@ def test_r7b2_9_1_k_is_the_outcome_k_bit_for_bit() -> None:
 
 @pytest.mark.foundation
 def test_r7b2_9_1_a_source_answer_refuses_the_eigenvalue() -> None:
-    slab = Mesher(Domain.slab((0.0, 1.0), (0,), left=MirrorDeck(), right=0)).partition(
-        CellsByCount.uniform_width(4)).mesh
+    slab = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), 0))
     quadrature = Quadrature.gauss_legendre(n_ordinates=4)
     fs = solve_sn_fixed_source({0: get_mixture("B", "2g")}, slab, quadrature, np.ones((4, 2, 4)),
                                max_inner=400, inner_tol=1e-12, boundary_conditions=conditions_for(slab, _VACUUM))
@@ -139,9 +139,9 @@ def test_r7b2_9_2_a_group_total_is_the_volume_weighted_sum() -> None:
 def test_r7b2_9_2_the_cells_sum_to_the_whole_domain() -> None:
     """Σ over every cell and group of the per-cell indicator readings equals the whole-domain reading."""
     sol, mesh = _aba()
-    parts = sum(sol.read(_cell_indicator(i, g)).value for i in range(mesh.N) for g in range(2))
+    parts = sum(sol.read(_cell_indicator(i, g)).value for i in range(mesh.shape[0]) for g in range(2))
     whole = sol.read(FluxIntegral(Symbolic.of(1, 1))).value
-    assert abs(parts - whole) <= 64 * mesh.N * math.ulp(whole), (parts, whole)
+    assert abs(parts - whole) <= 64 * mesh.shape[0] * math.ulp(whole), (parts, whole)
 
 
 @pytest.mark.foundation
@@ -151,14 +151,14 @@ def test_r7b2_9_2_a_region_table_reads_regions_0_and_2_separately() -> None:
     alone; the reference finds each cell's region by containment of its centre."""
     sol, mesh = _aba()
     phi, volumes = _phi_volumes()
-    centres = 0.5 * (np.asarray(mesh.edges)[:-1] + np.asarray(mesh.edges)[1:])
+    centres = 0.5 * (np.asarray(mesh.edges_along(0))[:-1] + np.asarray(mesh.edges_along(0))[1:])
     region = np.searchsorted(_REGIONS, centres)
     for k in (0, 2):
         table = np.zeros((3, 2))
         table[k, 0] = 1.0
         expected = float(np.sum((phi[0] * volumes)[region == k]))
         got = sol.read(FluxIntegral(RegionwiseConstant(table))).value
-        assert abs(got - expected) <= 16 * mesh.N * math.ulp(expected), (k, got, expected)
+        assert abs(got - expected) <= 16 * mesh.shape[0] * math.ulp(expected), (k, got, expected)
     r0 = sol.read(FluxIntegral(RegionwiseConstant(np.array([[1.0, 0.0], [0.0, 0.0], [0.0, 0.0]])))).value
     r2 = sol.read(FluxIntegral(RegionwiseConstant(np.array([[0.0, 0.0], [0.0, 0.0], [1.0, 0.0]])))).value
     assert r0 != r2, "regions 0 and 2 read as one"
@@ -248,11 +248,7 @@ def test_r7b2_9_4_a_weight_of_another_group_count_is_refused() -> None:
 @pytest.mark.foundation
 def test_r7b2_9_4_a_2d_problem_refuses_a_flux_integral() -> None:
     """The 2-D cell integrals and labels are #569: refused, the issue named."""
-    mesh = Mesh2D(
-        edges_x=np.array([0.0, 0.5, 1.0]), edges_y=np.array([0.0, 0.5, 1.0]), mat_map=np.zeros((2, 2), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0},
-    )
+    mesh = meshes.box_with_cell_table(np.zeros((2, 2), dtype=int), np.array([0.0, 0.5, 1.0]), np.array([0.0, 0.5, 1.0]), roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0})
     quadrature = Quadrature.level_symmetric(sn_order=4)
     n = len(np.asarray(quadrature.weights))
     with warnings.catch_warnings():
@@ -287,8 +283,7 @@ def test_r7b2_9_5_a_reflective_homogeneous_slab_reads_k_infinity() -> None:
     at keff_tol 1e-12. Blind to every spatial and angular operator (flat flux): it pins the eigenvalue reading's
     chart and threading, not transport."""
     keff_tol = 1e-12
-    mesh = Mesher(Domain.slab((0.0, 3.0), (0,), left=MirrorDeck(), right=MirrorDeck())).partition(
-        CellsByCount.uniform_width(6)).mesh
+    mesh = meshes.homogeneous_slab(3.0, CellsByCount.uniform_width(6), roles=(MirrorDeck(), MirrorDeck()))
     mixture = get_mixture("A", "2g")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

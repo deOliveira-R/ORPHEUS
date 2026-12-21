@@ -55,13 +55,14 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import _LC_matvec
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import legacy_proxy_matvec, placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -96,7 +97,7 @@ def test_cylinder_apply_matvec_preserves_flat_psi(
     fuel = get_mixture("B", "1g")
     R = 2.0
     geom = Domain.cylinder((0.0, R), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     nx = n_cells
@@ -161,10 +162,10 @@ def test_cylinder_three_way_standoff(
     fuel = get_mixture("B", "1g")
     R = 2.0
     geom = Domain.cylinder((0.0, R), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     quad = Quadrature.folded_product(n_mu=n_mu, n_phi=n_phi)
     N = quad.n_ordinates
-    nx = mesh.N
+    nx = mesh.shape[0]
     ng = 1
     # R-1 Step 4 A1 — ``external_source`` is per-ordinate density.
     # Iso scalar magnitude 1 ⇒ per-ord density ``1/sum_w``.

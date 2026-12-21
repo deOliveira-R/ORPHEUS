@@ -48,8 +48,7 @@ import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.geometry.transformation import mirror_motion
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.operators.streaming import (
@@ -73,6 +72,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -105,9 +105,7 @@ def _make_spherical_sn_mesh(
         quad = Quadrature.gauss_legendre(8)
     else:
         raise ValueError(quad_name)
-    mesh = Mesher(Domain.sphere(
-        (0.0, R), (0,), outer=_OUTER_ROLE["reflective"] if bc_outer is None else bc_outer,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(R, CellsByCount.uniform_width(nx), outer=_OUTER_ROLE["reflective"] if bc_outer is None else bc_outer)
     problem = SNProblem(mesh, quad, placeholder_materials(), angular_closure=pole_closure, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.full((1, nx), 0.5)  # (ng, nx) — rank-d
     return problem, sig_t
@@ -129,9 +127,7 @@ def _make_cylindrical_sn_mesh(
         quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     else:
         raise ValueError(quad_name)
-    mesh = Mesher(Domain.cylinder(
-        (0.0, R), (0,), outer=_OUTER_ROLE["reflective"] if bc_outer is None else bc_outer,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_cylinder(R, CellsByCount.uniform_width(nx), outer=_OUTER_ROLE["reflective"] if bc_outer is None else bc_outer)
     problem = SNProblem(mesh, quad, placeholder_materials(), angular_closure=pole_closure, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.full((1, nx), 0.5)  # (ng, nx) — rank-d
     return problem, sig_t
@@ -574,9 +570,7 @@ def test_bc_trace_contract_respected_by_matvec_vacuum_sphere():
     are zero at zero input (linearity guard on the composite carrier).
     """
     nx = 6
-    mesh = Mesher(Domain.sphere(
-        (0.0, 1.0), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.gauss_legendre(4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.full((1, nx), 0.5)  # (ng, nx) — rank-d

@@ -22,7 +22,7 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.loss_representation.sweep_graph import OctantLabel
@@ -35,6 +35,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -46,7 +47,7 @@ pytestmark = [pytest.mark.foundation]
 
 def _slab(bcs: tuple, nx: int = 4, ng: int = 1) -> SNProblem:
     geom = Domain.interval(CoordSystem.CARTESIAN, (0.0, 2.0), (0,), by_face(bcs))
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -55,12 +56,7 @@ def _box(
     *, face_roles: dict[str, object], nx: int = 4, ny: int = 4, ng: int = 1, quad=None,
 ) -> SNProblem:
     edges = np.linspace(0.0, 2.0, nx + 1)
-    mesh = Mesh2D(
-        edges_x=edges,
-        edges_y=np.linspace(0.0, 2.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles=face_roles,
-    )
+    mesh = meshes.box_with_cell_table(np.zeros((nx, ny), dtype=int), edges, np.linspace(0.0, 2.0, ny + 1), roles=face_roles)
     if quad is None:
         quad = Quadrature.product(n_mu=2, n_phi=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -85,7 +81,7 @@ def _reflective_faces(sn: SNProblem) -> set[str]:
     ``== "reflective"`` tag comparison: the tag is gone, the deck is the declaration.)
     """
     return {
-        f for f in sn.angular_trace.layout.blocks if isinstance(sn.mesh.face_roles[f], MirrorDeck)
+        f for f in sn.angular_trace.layout.blocks if isinstance(sn.mesh.domain.roles[f], MirrorDeck)
     }
 
 

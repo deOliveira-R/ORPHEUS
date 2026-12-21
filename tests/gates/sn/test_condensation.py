@@ -26,8 +26,7 @@ import pytest
 
 from orpheus.data.energy_grid import EnergyGrid
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 
@@ -73,9 +72,7 @@ def problem(materials):
     """The SHARED (mesh, quad) constituents — the two-entry pairing pattern:
     forward and adjoint solves must be built from the SAME objects for
     ``same_phase_space`` to accept the pair (P6 B2; by CONTENT since 2026-09-12)."""
-    fine = Mesher(Domain.slab(
-        (0.0, 4.0), (0,), left=0, right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(8)).mesh
+    fine = meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(8), roles=(0, MirrorDeck()))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return fine, quad
 
@@ -279,6 +276,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates.numerics._overlap_basis_oracles import fractional_columns
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).

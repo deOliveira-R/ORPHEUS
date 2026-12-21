@@ -31,13 +31,14 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from orpheus.geometry.deck import MirrorDeck, FaceRole
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -58,7 +59,7 @@ def _fine_mesh(left: FaceRole) -> Mesh1D:
         (0.0, 1.5, 2.5, 3.0, 4.0), (0, 1, 0, 1), left=left, right=MirrorDeck(),
     )
     width = CellsByCount.uniform_width
-    return Mesher(geometry).partition((width(3), width(2), width(1), width(2))).mesh
+    return meshes.mesh_of(geometry, (width(3), width(2), width(1), width(2)))
 
 
 def _coarse_mesh(breakpoints: tuple[float, ...], *, left: FaceRole = MirrorDeck()) -> Mesh1D:
@@ -66,7 +67,7 @@ def _coarse_mesh(breakpoints: tuple[float, ...], *, left: FaceRole = MirrorDeck(
     geometry = Domain.slab(
         breakpoints, range(len(breakpoints) - 1), left=left, right=MirrorDeck(),
     )
-    return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
 
 
 def _balanced_fissile(sig_c, sig_f, nu, chi, sig_s, sig_s1=None):
@@ -121,7 +122,7 @@ def test_rate_preservation_vector_channels(solution, materials):
     mm = solution.homogenize(coarse)
     phi = solution.scalar_flux.values            # (ng, n_fine)
     V = np.asarray(solution.problem.volumes)        # (n_fine,)
-    regions = _fine_region_indices(coarse.edges)
+    regions = _fine_region_indices(coarse.edges_along(0))
 
     for channel in ("SigT", "SigC", "SigL", "SigF", "SigP"):
         for R, sel in enumerate(regions):
@@ -147,7 +148,7 @@ def test_rate_preservation_scattering_and_n2n(solution, materials):
     mm = solution.homogenize(coarse)
     phi = solution.scalar_flux.values
     V = np.asarray(solution.problem.volumes)
-    regions = _fine_region_indices(coarse.edges)
+    regions = _fine_region_indices(coarse.edges_along(0))
     n_leg = len(materials[0].SigS)
 
     def fine_mat(i, order):
@@ -200,7 +201,7 @@ def test_effective_xs_bracketed_by_fine_extremes(solution, materials):
     fine-cell extremes (a physical sanity check independent of the rate gate)."""
     coarse = _coarse_two_region()
     mm = solution.homogenize(coarse)
-    for R, sel in enumerate(_fine_region_indices(coarse.edges)):
+    for R, sel in enumerate(_fine_region_indices(coarse.edges_along(0))):
         fine_sigt = np.array([materials[_MAT_IDS[i]].SigT for i in sel])  # (n_i, ng)
         lo, hi = fine_sigt.min(axis=0), fine_sigt.max(axis=0)
         eff = mm.materials[R].SigT
@@ -226,9 +227,7 @@ def test_identity_homogenization_recovers_per_cell_materials(solution, materials
 def test_single_material_region_recovers_material(materials):
     """A coarse cell containing only material m homogenizes to m (flux cancels)."""
     # Uniform single-material fine mesh → any coarse partition gives m back.
-    fine = Mesher(Domain.from_homogeneous(3.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(6),
-    ).mesh
+    fine = meshes.mesh_of(Domain.from_homogeneous(3.0, MirrorDeck()), CellsByCount.uniform_width(6))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     sol = solve_sn({0: materials[0]}, fine, quad, scattering_order=0, boundary_conditions=conditions_for(fine, _CONDITIONS))
     mm = sol.homogenize(_coarse_mesh((0.0, 1.5, 3.0)))
@@ -253,10 +252,10 @@ def test_homogenization_is_flux_weighted_not_volume_weighted(materials):
     Σ_t makes the φV-weighted effective Σ_t and the dV-weighted one numerically
     distinct; production MUST equal the φV one.  Reds a regression that drops φ
     from the weight (volume-only averaging)."""
-    fine = Mesher(Domain.slab(
+    fine = meshes.mesh_of(Domain.slab(
         (0.0, 1.0, 2.0), (0, 1),
         left=0, right=MirrorDeck(),   # strong flux tilt
-    )).partition(CellsByCount.uniform_width(2)).mesh
+    ), CellsByCount.uniform_width(2))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     sol = solve_sn(materials, fine, quad, scattering_order=0, boundary_conditions=conditions_for(fine, _CONDITIONS))
     coarse = _coarse_mesh((0.0, 2.0), left=0)   # ONE region
@@ -264,7 +263,7 @@ def test_homogenization_is_flux_weighted_not_volume_weighted(materials):
 
     phi = sol.scalar_flux.values                 # (ng, n_fine)
     V = np.asarray(sol.problem.volumes)
-    sigt_fine = np.array([materials[m].SigT for m in fine.mat_ids])  # (n_fine, ng)
+    sigt_fine = np.array([materials[m].SigT for m in fine.cell_materials])  # (n_fine, ng)
 
     discriminated = False
     for g in range(NG):
@@ -296,7 +295,7 @@ def test_chi_is_production_weighted(solution, materials):
     mm = solution.homogenize(coarse)
     phi = solution.scalar_flux.values
     V = np.asarray(solution.problem.volumes)
-    for R, sel in enumerate(_fine_region_indices(coarse.edges)):
+    for R, sel in enumerate(_fine_region_indices(coarse.edges_along(0))):
         production = np.array([
             float((materials[_MAT_IDS[i]].SigP * phi[:, i]).sum() * V[i])
             for i in sel
@@ -646,10 +645,9 @@ def test_homogenize_2d_rate_preservation(materials):
     mat_map = np.array(
         [[0, 0, 1, 1], [0, 0, 1, 1], [1, 1, 0, 0], [1, 1, 0, 0]], dtype=int,
     )
-    fine = Mesh2D(
-        edges_x=np.linspace(0.0, 4.0, 5), edges_y=np.linspace(0.0, 4.0, 5),
-        mat_map=mat_map, coord=CoordSystem.CARTESIAN,
-        face_roles={
+    fine = meshes.box_with_cell_table(
+        mat_map, np.linspace(0.0, 4.0, 5), np.linspace(0.0, 4.0, 5), coord=CoordSystem.CARTESIAN,
+        roles={
             Face(0, -1): 0,
             Face(0, +1): MirrorDeck(),
             Face(1, -1): MirrorDeck(),
@@ -659,10 +657,9 @@ def test_homogenize_2d_rate_preservation(materials):
     quad = Quadrature.level_symmetric(sn_order=4)
     sol = solve_sn(materials, fine, quad, scattering_order=0, boundary_conditions=conditions_for(fine, _CONDITIONS))
 
-    coarse = Mesh2D(
-        edges_x=np.array([0.0, 2.0, 4.0]), edges_y=np.array([0.0, 2.0, 4.0]),
-        mat_map=np.zeros((2, 2), dtype=int), coord=CoordSystem.CARTESIAN,
-        face_roles={
+    coarse = meshes.box_with_cell_table(
+        np.zeros((2, 2), dtype=int), np.array([0.0, 2.0, 4.0]), np.array([0.0, 2.0, 4.0]), coord=CoordSystem.CARTESIAN,
+        roles={
             Face(0, -1): 0,
             Face(0, +1): MirrorDeck(),
             Face(1, -1): MirrorDeck(),
@@ -676,7 +673,7 @@ def test_homogenize_2d_rate_preservation(materials):
     ng, nx, ny = phi.shape
     V = np.asarray(sol.problem.volumes).ravel()      # (n_fine,) "ij"
     phi_flat = phi.reshape(ng, -1)                # (ng, n_fine) "ij"
-    mat_flat = fine.mat_map.ravel()
+    mat_flat = fine.cell_materials.ravel()
     fx, fy = np.meshgrid(np.arange(nx), np.arange(ny), indexing="ij")
     # Coarse cell flat index of each fine cell — the IndicatorBasis "ij" raveling.
     coarse_of_fine = ((fx // 2) * 2 + (fy // 2)).ravel()
