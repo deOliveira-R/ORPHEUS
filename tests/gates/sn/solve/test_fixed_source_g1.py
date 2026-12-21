@@ -68,7 +68,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -77,6 +77,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -92,18 +93,14 @@ pytestmark = [pytest.mark.l1, pytest.mark.catches("ERR-049")]
 
 def _sphere_reflective(nx: int = 10, radius: float = 2.0) -> tuple:
     """Sphere with reflective outer BC + GL N=8."""
-    mesh = Mesher(Domain.sphere(
-        (0.0, radius), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(radius, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     return mesh, quad
 
 
 def _cylinder_reflective(nx: int = 10, radius: float = 2.0) -> tuple:
     """Cylinder with reflective outer BC + folded(2,4) quadrature."""
-    mesh = Mesher(Domain.cylinder(
-        (0.01, radius), (0,), inner=0, outer=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(Domain.cylinder((0.01, radius), (0,), inner=0, outer=0), CellsByCount.uniform_width(nx))
     quad = Quadrature.folded_product(n_mu=2, n_phi=4)
     return mesh, quad
 

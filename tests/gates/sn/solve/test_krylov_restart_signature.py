@@ -69,6 +69,7 @@ import pytest
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -96,13 +97,13 @@ def _solve_kinf(
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn
 
     fuel = get_mixture("A", "2g")
     geom = Domain.sphere((0.0, 2.0), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
@@ -230,7 +231,7 @@ def test_one_full_restart_cycle_solves_a_diffusive_infinite_medium() -> None:
     truncation, which they do not touch. The infinite-medium answer is the structurally independent reference."""
     from orpheus.data.macro_xs.synthetic import make_mixture
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn_fixed_source
 
@@ -242,7 +243,7 @@ def test_one_full_restart_cycle_solves_a_diffusive_infinite_medium() -> None:
     )
     n_cells = 100
     geometry = Domain.slab((0.0, 100.0), (0,), left=MirrorDeck(), right=MirrorDeck())
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(n_cells)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(n_cells))
     quadrature = Quadrature.gauss_legendre(n_ordinates=8)
     source = 1.0
     with warnings.catch_warnings(record=True) as caught:

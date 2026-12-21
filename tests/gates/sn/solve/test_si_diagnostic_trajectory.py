@@ -107,7 +107,7 @@ from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.coupled_system import build_within_group_system
 from orpheus.sn.problem import SNProblem
@@ -122,6 +122,7 @@ from orpheus.transport.fields import (
 from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -220,7 +221,7 @@ def _build_solver() -> SNSolver:
     geometry = Domain.slab(
         (0.0, _WIDTH / 2, _WIDTH), (0, 1), left=0, right=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(_NX // 2)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(_NX // 2))
     problem = SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=_N_ORD),
         {0: _FUEL, 1: _MODERATOR},

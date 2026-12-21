@@ -37,7 +37,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn import solve_sn_fixed_source
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.coupled_system import (
@@ -54,6 +54,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.fields import AngularSourceSink
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -72,9 +73,7 @@ pytestmark = pytest.mark.foundation
 
 def _slab_2g_2region(n_per_region: int = 3) -> tuple:
     """1-D slab, 2 regions (fuel | moderator), 2G, vacuum BCs."""
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0, 2.0), (1, 0), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(n_per_region)).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 1.0, 2.0), (1, 0), left=0, right=0), CellsByCount.uniform_width(n_per_region))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     materials = {1: get_mixture("A", "2g"), 0: get_mixture("B", "2g")}
     return mesh, quad, materials
@@ -88,9 +87,7 @@ def _sphere_2g_2region(n_per_region: int = 3) -> tuple:
     (overriding the curvilinear ``"krylov"`` default) — i.e. it exercises the
     SAME SI primitive on a curvilinear mesh.
     """
-    mesh = Mesher(Domain.sphere(
-        (0.0, 1.0, 2.0), (1, 0), outer=0,
-    )).partition(CellsByCount.uniform_width(n_per_region)).mesh
+    mesh = meshes.mesh_of(Domain.sphere((0.0, 1.0, 2.0), (1, 0), outer=0), CellsByCount.uniform_width(n_per_region))
     quad = Quadrature.gauss_legendre(n_ordinates=8)
     materials = {1: get_mixture("A", "2g"), 0: get_mixture("B", "2g")}
     return mesh, quad, materials

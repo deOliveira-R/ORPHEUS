@@ -32,7 +32,7 @@ import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.spatial.cell_balance import cell_balance_for_streaming
@@ -45,6 +45,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -76,17 +77,13 @@ def _trivial_materials(ng: int = 1) -> dict:
 
 
 def _make_slab(nx: int = 10, N: int = 8) -> SNProblem:
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
     quad = Quadrature.gauss_legendre(N)
     return SNProblem(mesh, quad, _trivial_materials(ng=1), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _make_sphere(nx: int = 10, N: int = 8) -> SNProblem:
-    mesh = Mesher(
-        Domain.sphere((0.0, 1.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(nx), outer=0)
     quad = Quadrature.gauss_legendre(N)
     return SNProblem(mesh, quad, _trivial_materials(ng=1), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -265,9 +262,7 @@ def test_collision_cache_invariance_under_source_iteration() -> None:
     mod = get_mixture("B", "2g")
     materials = {0: fuel, 1: mod}
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): MirrorDeck()})
-    mesh = Mesher(geom).partition(tuple(
-        CellsByCount.uniform_volume(n) for n in (2, 4, 2)
-    )).mesh
+    mesh = meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for n in (2, 4, 2) ))
     quad = Quadrature.gauss_legendre(4)
 
     # Reset counter, then run a converged eigenvalue (~7 outer × N inner).
@@ -332,9 +327,7 @@ def test_geometry_coefficients_invariance_under_sigma_t_change() -> None:
         chi=np.zeros(1),  # non-fissile ⇒ null spectrum (S10a __post_init__ guard)
     )
     materials = {0: mix}
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(5), roles=(0, 0))
     quad = Quadrature.gauss_legendre(4)
     problem = SNProblem(mesh, quad, materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     solver = SNSolver(problem=problem)
@@ -651,9 +644,7 @@ def test_l0_streaming_equilibrium_preserved_after_2_5c() -> None:
         chi=np.zeros(1),  # non-fissile ⇒ null spectrum (S10a __post_init__ guard)
     )
     materials = {0: mix}
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(10)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(10), roles=(MirrorDeck(), MirrorDeck()))
     quad = Quadrature.gauss_legendre(4)
     problem = SNProblem(mesh, quad, materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     # R-1 Step 4 A1 — ``external_source`` is per-ordinate density
@@ -822,9 +813,7 @@ def test_geometry_cache_builds_exactly_once_per_mesh() -> None:
     from orpheus.sn.sweep.cache import StreamingCoefficientCache
     from tests.gates.sn._test_helpers import placeholder_materials
 
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(0, 0))
     quad = Quadrature.gauss_legendre(4)
     materials = placeholder_materials(ng=2)
     problem = SNProblem(mesh, quad, materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -898,18 +887,9 @@ def test_cache_builder_refuses_a_meshless_chain_under_dash_O() -> None:
     """
     from orpheus.sn.sweep.cache import StreamingCoefficientCache
 
-    from orpheus.mesh import Mesh2D
     from tests.gates.sn._test_helpers import placeholder_materials
 
-    mesh2d = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, 4),
-        edges_y=np.linspace(0.0, 1.0, 4),
-        mat_map=np.zeros((3, 3), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh2d = meshes.box(np.linspace(0.0, 1.0, 4), np.linspace(0.0, 1.0, 4), role=MirrorDeck())
     sn2d = SNProblem(
         mesh2d, Quadrature.level_symmetric(sn_order=4), placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh2d, _CONDITIONS),
     )
@@ -932,9 +912,7 @@ def test_two_sigmas_on_one_strategy_give_two_answers() -> None:
     from orpheus.sn.loss_representation import default_for
     from tests.gates.sn._test_helpers import placeholder_materials
 
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(4), roles=(0, 0))
     quad = Quadrature.gauss_legendre(4)
     hub = SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     rep = default_for(hub, hub.scheme, hub.angular_closure)

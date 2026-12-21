@@ -78,6 +78,7 @@ from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -103,17 +104,7 @@ def _pure_streamer_2d_mesh(nx: int = 4, ny: int = 4) -> SNProblem:
 
     Single-group keeps the test reducible to per-cell analysis.
     """
-    geom = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    geom = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=0)
     quad = Quadrature.level_symmetric(sn_order=4)
     return SNProblem(geom, quad, {0: get_mixture("A", "1g")}, boundary_conditions=conditions_for(geom, _CONDITIONS))
 
@@ -206,17 +197,7 @@ def _decay_mesh_geom(nx: int = 6, ny: int = 6) -> Mesh2D:
     Slightly larger than the 4×4 face fixtures so the streaming decay has
     enough cells to be monotone and unambiguous.
     """
-    return Mesh2D(
-        edges_x=np.linspace(0.0, 3.0, nx + 1),
-        edges_y=np.linspace(0.0, 3.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    return meshes.box(np.linspace(0.0, 3.0, nx + 1), np.linspace(0.0, 3.0, ny + 1), role=0)
 
 
 def test_xmin_source_streams_in_positive_x_direction() -> None:

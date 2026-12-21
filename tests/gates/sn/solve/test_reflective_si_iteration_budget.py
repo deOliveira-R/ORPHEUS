@@ -47,8 +47,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.convergence import default_iteration_budget
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn_fixed_source
@@ -56,7 +55,7 @@ from orpheus.mesh import AxisMesh
 
 from tests.gates.numerics.test_default_iteration_budget import _MEASURED_D3_ABSORBER
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [
     pytest.mark.l1,
@@ -85,15 +84,9 @@ def _absorber(sig: tuple[float, float]):
 
 def _mesh(d: int):
     if d == 1:
-        return Mesher(Domain.from_homogeneous(1.0, MirrorDeck())).partition(
-            CellsByCount.uniform_width(3),
-        ).mesh, (3,)
+        return meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(3), roles=(MirrorDeck(), MirrorDeck())), (3,)
     if d == 2:
-        return Mesh2D(edges_x=np.linspace(0.0, 1.0, 4),
-                      edges_y=np.linspace(0.0, 2.0, 5),
-                      mat_map=np.zeros((3, 4), dtype=int),
-                      face_roles={face: MirrorDeck()
-                                 for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))}), (3, 4)
+        return meshes.box(np.linspace(0.0, 1.0, 4), np.linspace(0.0, 2.0, 5), role=MirrorDeck()), (3, 4)
     return tuple(
         AxisMesh(edges=np.linspace(0.0, ext, n + 1), role_low=MirrorDeck(), role_high=MirrorDeck())
         for ext, n in zip((1.0, 2.0, 3.0), (3, 4, 5))

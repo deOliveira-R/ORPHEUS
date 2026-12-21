@@ -20,7 +20,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import (
     SupercriticalSourceProblem, _as_problem, solve_sn, solve_sn_fixed_source, solve_sn_multiplying_source,
@@ -28,7 +28,7 @@ from orpheus.sn.solver import (
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -48,9 +48,7 @@ def _require(cond: object, msg: str) -> None:
 
 def _slab(L: float, right: str = "vacuum"):
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(Domain.slab(
-        (0.0, L / 2, L), (0, 1), left=MirrorDeck(), right=_ROLE[right],
-    )).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, L / 2, L), (0, 1), left=MirrorDeck(), right=_ROLE[right], ), CellsByCount.uniform_width(4))
     return mats, mesh, Quadrature.gauss_legendre(8)
 
 
@@ -168,14 +166,9 @@ def _gauge_singular_box():
     """The entry ledger's all-reflective (3, 4) box — ODD first axis, ≥ 2 reflective
     axis pairs: the loss operator is exactly singular and a uniform isotropic source
     EXCITES the kernel (``[M]`` the ledger gate's parity table)."""
-    from orpheus.mesh import Mesh2D
     quadrature = Quadrature.level_symmetric(sn_order=4)
     reflective = MirrorDeck()
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, 4), edges_y=np.linspace(0.0, 2.0, 5),
-        mat_map=np.zeros((3, 4), dtype=int),
-        face_roles={Face(0, -1): reflective, Face(0, +1): reflective, Face(1, -1): reflective, Face(1, +1): reflective},
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.0, 4), np.linspace(0.0, 2.0, 5), role=reflective)
     source = np.full((quadrature.weights.size, 2, 3, 4), 1.0 / float(quadrature.weights.sum()))
     return {0: _dilute_fissile()}, mesh, quadrature, source
 
