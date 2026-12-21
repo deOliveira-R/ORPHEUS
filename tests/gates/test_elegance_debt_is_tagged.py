@@ -145,24 +145,46 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
         )
 
 
-# ------------------------------------------------------------ the test harness
+# ------------------------------------------------------------ the test harness and the gate helpers
 
-#: The debts a TEST harness module holds (R77): ``tests/_harness/`` carries interim doors too (the builders' ``structured_of`` call, ``door-builders`` #646), and a
-#: ledger that reads ``orpheus/`` only counts none of them and checks no retirement. The tree walk is ``_tagged_guards`` on the harness directory, the predicate the same.
+#: The debts the TEST side holds (R77, R93): ``tests/_harness/`` and the helper modules of ``tests/gates/**`` (every ``*.py`` there that is not a collected ``test_*.py``) carry interim doors too: the builders' ``structured_of`` call
+#: and the nine helpers that keep the old mesh class for a waiting importer (``door-builders`` #646). A ledger that reads ``orpheus/`` only counts none of them and checks no retirement. The predicate is the one of the tree scan.
 _HARNESS_DEBTS = ("door-builders",)
 
 
-def _harness_tags(root: pathlib.Path | None = None) -> tuple[list[str], list[str], list[tuple[str, str]]]:
-    """``_tagged_guards`` over ``tests/_harness`` (or the ``tests/_harness`` of a copy rooted at ``root``)."""
-    return _tagged_guards(_repo_root() / "tests" / "_harness" if root is None else root)
+def _helper_files(tests_root: pathlib.Path) -> list[pathlib.Path]:
+    """The non-test modules under ``tests_root`` (``tests/``): ``_harness/*.py`` and every ``*.py`` of ``gates/**`` whose name does not start with ``test_`` (a collected test module quotes the token in its prose and controls)."""
+    harness = sorted((tests_root / "_harness").glob("*.py"))
+    gates = sorted(p for p in (tests_root / "gates").rglob("*.py") if not p.name.startswith("test_") and p.name != "_refusal_gates.py" and "__pycache__" not in p.parts)   # ``_refusal_gates.py`` QUOTES the production token to read it: not a debt of its own
+    return [*harness, *gates]
 
 
-def test_the_harness_ledger_counts_the_builders_door_and_reads_its_retirement():
-    """The builders' interim door is in the ledger (a planted token is read as well as the real one), carries its issue and its retiring change, and is the only harness debt."""
+def _harness_tags(tests_root: pathlib.Path | None = None) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+    """``(token sites, violations, token lines)`` over the helper modules of ``tests_root`` (default: the repository's ``tests/``)."""
+    tests_root = _repo_root() / "tests" if tests_root is None else tests_root
+    sites: list[str] = []
+    violations: list[str] = []
+    token_lines: list[tuple[str, str]] = []
+    for path in _helper_files(tests_root):
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(tests_root.parent).as_posix()
+        for i, line in enumerate(text.splitlines()):
+            if _TOKEN.search(line):
+                sites.append(f"{rel}:{i + 1}")
+                token_lines.append((f"{rel}:{i + 1}", line))
+        violations.extend(_violations_in(text, label=rel))
+    return sites, violations, token_lines
+
+
+def test_the_harness_ledger_counts_the_builders_door_and_the_stay_old_helpers():
+    """The builders' interim door and the stay-old helpers are in the ledger, carry their issue and their retiring change, and nothing else of the test side holds a debt."""
     sites, violations, token_lines = _harness_tags()
     words = {m.group(0) for _, line in token_lines for m in [_TOKEN.search(line)] if m}
-    if not any("door-builders" in w for w in words) or not any(site.startswith("_harness/meshes.py:") for site in sites):
+    if not any(site.startswith("tests/_harness/meshes.py:") for site in sites):
         pytest.fail(f"the builders' ELEGANCE-DEBT[door-builders] is not in the harness ledger: {sorted(words)}, {sites}")
+    helpers = {site.split(":")[0] for site in sites if site.startswith("tests/gates/")}
+    if not helpers:
+        pytest.fail("no helper of tests/gates/** carries the door-builders debt: the stay-old helpers are not counted")
     unknown = sorted(w for w in words if not any(d in w for d in _HARNESS_DEBTS))
     if unknown:
         pytest.fail(f"a harness debt this row does not know (add it to _HARNESS_DEBTS with its retirement): {unknown}")
@@ -171,20 +193,31 @@ def test_the_harness_ledger_counts_the_builders_door_and_reads_its_retirement():
 
 
 def test_the_harness_ledger_flags_a_planted_tag_without_its_retirement(tmp_path):
-    """POSITIVE CONTROL for the harness walk: a copy of ``tests/_harness`` with one tag stripped of its issue, and one with its retiring sentence, is read red."""
-    copy = tmp_path / "tests" / "_harness"
-    copy.mkdir(parents=True)
+    """POSITIVE CONTROL for the harness walk: a copy of ``tests/_harness`` and of one helper of ``tests/gates``, with one tag stripped of its issue number, and one of its retiring sentence, is read red; a ``test_*.py`` module quoting the token is NOT read."""
+    copy = tmp_path / "tests"
+    (copy / "_harness").mkdir(parents=True)
+    (copy / "gates" / "transport").mkdir(parents=True)
     text = (_repo_root() / "tests" / "_harness" / "meshes.py").read_text(encoding="utf-8")
-    (copy / "meshes.py").write_text(text, encoding="utf-8")
-    _, clean, _ = _harness_tags(copy)
-    if clean:
-        raise RuntimeError(f"UNINSTALLABLE: the unmutated copy is already red: {clean}")
-    (copy / "meshes.py").write_text(text.replace("ELEGANCE-DEBT[door-builders] #646", "ELEGANCE-DEBT[door-builders]"), encoding="utf-8")
+    helper = tmp_path / "tests" / "gates" / "transport" / "_planted_helper.py"
+    quoting = tmp_path / "tests" / "gates" / "transport" / "test_quoting.py"
+    quoting.write_text("# ELEGANCE-DEBT[door-builders] quoted in a test module: not a ledger entry\n", encoding="utf-8")
+    (copy / "_harness" / "meshes.py").write_text(text, encoding="utf-8")
+    good = "# ELEGANCE-DEBT[door-builders] #646: keeps the old class for a waiting importer; retires when the method meshes read the structured mesh.\n"
+    helper.write_text(good, encoding="utf-8")
+    sites, clean, _ = _harness_tags(copy)
+    if clean or not any("_planted_helper.py" in s for s in sites) or any("test_quoting.py" in s for s in sites):
+        raise RuntimeError(f"UNINSTALLABLE: the unmutated copy is red or misread: {clean}, {sites}")
+    helper.write_text(good.replace(" #646", ""), encoding="utf-8")
+    _, helper_no_issue, _ = _harness_tags(copy)
+    helper.write_text(good.replace("retires when", "stays while"), encoding="utf-8")
+    _, helper_no_change, _ = _harness_tags(copy)
+    helper.write_text(good, encoding="utf-8")
+    (copy / "_harness" / "meshes.py").write_text(text.replace("ELEGANCE-DEBT[door-builders] #646", "ELEGANCE-DEBT[door-builders]"), encoding="utf-8")
     _, no_issue, _ = _harness_tags(copy)
-    (copy / "meshes.py").write_text(text.replace("retires at step 3", "stays").replace("retires", "stays").replace("when ", "while "), encoding="utf-8")
+    (copy / "_harness" / "meshes.py").write_text(text.replace("retires at step 3", "stays").replace("retires", "stays").replace("when ", "while "), encoding="utf-8")
     _, no_change, _ = _harness_tags(copy)
-    if not no_issue or not no_change:
-        pytest.fail(f"the harness walk missed a planted violation: no issue {no_issue}, no retiring change {no_change}")
+    if not (no_issue and no_change and helper_no_issue and helper_no_change):
+        pytest.fail(f"the harness walk missed a planted violation: harness no issue {bool(no_issue)}, harness no change {bool(no_change)}, helper no issue {bool(helper_no_issue)}, helper no change {bool(helper_no_change)}")
 
 
 # ------------------------------------------------------------ scope boundaries

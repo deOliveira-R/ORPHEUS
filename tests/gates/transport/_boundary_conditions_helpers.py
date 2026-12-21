@@ -1,3 +1,4 @@
+# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_binding.py wait on orpheus/transport/boundary_conditions/binding.py:130; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 r"""Shared machinery of the gates on ``orpheus.transport.boundary_conditions`` (wave 2, slice S2a).
 
 Not a test module (no ``test_`` prefix). Spec: ``.claude/plans/wave2_boundary_carve.md`` sections 2.4, 3, 6.2 (S2a).

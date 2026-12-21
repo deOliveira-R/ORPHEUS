@@ -1,3 +1,4 @@
+# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_absorbing_chain_predictor.py wait on orpheus/transport/boundary_conditions/binding.py:130; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 """Shared fixtures for the singular-loss gates (space-membership U0, the Fredholm verdict). Values `[M]` 2026-10-31 on the
 membership worktree, by the test-architect (``scratch/membership_covector/u0/probes/_fx.py`` is the probe twin)."""
 from __future__ import annotations

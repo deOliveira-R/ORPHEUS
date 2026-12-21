@@ -1,3 +1,4 @@
+# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_cp_boundary_carry.py, test_cp_chord_spelling.py, test_cp_kernel_is_the_numerics_ki3.py ... wait on orpheus/cp/solver.py:1118, orpheus/cp/solver.py:237; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 r"""The CP builders of the S4 gates on the CP boundary table (wave 2, WF2.3 slice S4).
 
 Not a test module (no ``test_`` prefix). Split on 2026-10-26 from ``tests/gates/transport/_wave2_s4_helpers.py`` (layer DAG ruling 27:

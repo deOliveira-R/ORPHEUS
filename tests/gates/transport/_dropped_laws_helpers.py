@@ -1,3 +1,4 @@
+# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_cp_dropped_laws_are_refused.py, test_mc_dropped_laws_are_refused.py, test_moc_dropped_laws_are_refused.py wait on orpheus/cp/solver.py:237, orpheus/mc/solver.py:267, orpheus/moc/geometry.py:286; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 """The meshes of the dropped-law refusals of CP, MoC and MC (#513, #514; layer-DAG re-filing, Phase 1b).
 
 The three method files ``tests/gates/cp/test_cp_dropped_laws_are_refused.py``,

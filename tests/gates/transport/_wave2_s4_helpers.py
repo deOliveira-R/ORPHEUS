@@ -1,3 +1,4 @@
+# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because _cp_s4_helpers.py, _mc_s4_helpers.py, test_mc_boundary_table.py ... wait on a waiting importer through that helper, orpheus/mc/solver.py:267; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 r"""The method-agnostic builders of the S4 gates on the CP, MoC and MC boundary tables (wave 2, WF2.3 slice S4).
 
 Not a test module (no ``test_`` prefix). Spec: ``.claude/plans/wave2_boundary_carve.md`` sections 2.8 (the three tables), 4.2 (the CP, MoC

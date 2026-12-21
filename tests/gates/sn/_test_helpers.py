@@ -1,3 +1,4 @@
+# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_cp_standoff_curvilinear.py wait on orpheus/cp/solver.py:1118; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 """Shared test helpers for the SN test suite.
 
 Issue #197 PR-TYPED-0 introduced ``materials`` as a REQUIRED parameter

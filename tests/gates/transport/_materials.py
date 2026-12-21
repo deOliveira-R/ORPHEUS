@@ -1,3 +1,4 @@
+# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because _test_helpers.py wait on a waiting importer through that helper; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 r"""Material helpers shared by the transport gates and every method's gates (layer DAG Phase 4, class Fx).
 
 Re-homed from ``tests/gates/sn/_test_helpers.py`` (``placeholder_materials``, ``material_xs_from_raw``,
