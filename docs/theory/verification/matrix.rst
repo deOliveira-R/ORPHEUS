@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24403**
+Total tests collected: **24488**
 
 V&V level distribution
 ----------------------
@@ -19,10 +19,10 @@ V&V level distribution
    :widths: 15, 10, 10
 
    L0, 2302, 9.4%
-   L1, 3048, 12.5%
+   L1, 3048, 12.4%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18469, 75.7%
+   foundation, 18554, 75.8%
    unmarked, 499, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23825
+   explicit, 23910
    class-name, 46
    func-name, 0
    case, 33
@@ -811,7 +811,7 @@ Module × level grid
    test_dead_b_census_and_row_mutation, 0, 0, 0, 0, 2, 0
    test_dependencies_declared, 0, 0, 0, 0, 1, 0
    test_docstring_xrefs, 0, 0, 0, 0, 46, 0
-   test_elegance_debt_is_tagged, 0, 0, 0, 0, 7, 0
+   test_elegance_debt_is_tagged, 0, 0, 0, 0, 9, 0
    test_error_catalogue_reconciles, 0, 0, 0, 0, 13, 0
    test_harness_generated, 0, 0, 0, 0, 2, 0
    test_layer_imports, 0, 0, 0, 0, 590, 0
@@ -846,7 +846,7 @@ Module × level grid
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
-   tools/test_mesh_builders, 0, 0, 0, 0, 34, 0
+   tools/test_mesh_builders, 0, 0, 0, 0, 117, 0
    tools/test_operator_ends, 0, 0, 0, 0, 102, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
    tools/test_w2_donewhen, 0, 0, 0, 0, 24, 0
