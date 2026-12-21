@@ -32,6 +32,7 @@ from orpheus.transport.kernels import TransferKernel
 from orpheus.transport.material_field import MaterialField, TransferMaterialField
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -559,7 +560,6 @@ class TestFissionIndependentReference:
         from scipy.sparse import csr_matrix
 
         from orpheus.data.macro_xs.mixture import Mixture
-        from orpheus.mesh import Mesh2D
         from orpheus.transport.material_field import FissionMaterialField
         from orpheus.transport.mesh.material_mesh import MaterialMesh
 
@@ -579,12 +579,7 @@ class TestFissionIndependentReference:
         mat_map = np.zeros((_NX, 1), dtype=int)
         mat_map[third:2 * third, :] = 1
         mat_map[2 * third:, :] = 2
-        mesh = Mesh2D(
-            edges_x=np.arange(_NX + 1, dtype=float),
-            edges_y=np.arange(2, dtype=float),
-            mat_map=mat_map,
-            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-        )
+        mesh = meshes.box_with_cell_table(mat_map, np.arange(_NX + 1, dtype=float), np.arange(2, dtype=float), roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
         mat_xs = MaterialMesh(mesh, materials).mat_xs
         ff = FissionMaterialField.from_material_xs(mat_xs)
         np.testing.assert_array_equal(

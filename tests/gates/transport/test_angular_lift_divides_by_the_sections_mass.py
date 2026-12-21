@@ -43,8 +43,7 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.axis_marginal import AxisSectionOperator
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
@@ -57,6 +56,7 @@ from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.operators.fission import FissionOperator
 from orpheus.transport.operators.scattering import ScatteringOperator
 from tests.gates.transport._phase_space_cases import angular_full_field_space, posing_quadrature, posing_scheme
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -66,7 +66,7 @@ _RULES_WHERE_THE_SUMS_AGREE = (4, 8)  # both 2.0: the controls, green before and
 
 def _mesh() -> MaterialMesh:
     """One slab, 20 cells, the two-group mixture ``A``: the fixture of ``tests/gates/transport/test_angular_lift.py``."""
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(CellsByCount.uniform_width(20)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(20), roles=(0, 0))
     return MaterialMesh(mesh, {0: get_mixture("A", "2g")})
 
 

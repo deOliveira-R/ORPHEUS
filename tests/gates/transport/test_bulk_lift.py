@@ -45,7 +45,7 @@ from orpheus.transport.phase_spaces import scalar_trace_space
 from tests.gates.transport._phase_space_cases import scalar_full_field_space
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.assembled_operator import MissingAssembly, assemble
 from orpheus.transport.fields._bases import FieldRole
 from orpheus.transport.fields.scalar_boundary_flux import ScalarBoundaryFlux
@@ -68,6 +68,7 @@ from orpheus.transport.fields import (
     ScalarSourceSink,
 )
 import orpheus.numerics.assembled_operator as asm
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -85,7 +86,7 @@ def _mesh(n_cells: int = 4) -> MaterialMesh:
     geometry = Domain.slab(
         (0.0, 2.0), (0,), left=MirrorDeck(), right=0,
     )
-    mesh1d = Mesher(geometry).partition(CellsByCount.uniform_width(n_cells)).mesh
+    mesh1d = meshes.mesh_of(geometry, CellsByCount.uniform_width(n_cells))
     return MaterialMesh(mesh1d, {0: mix})
 
 

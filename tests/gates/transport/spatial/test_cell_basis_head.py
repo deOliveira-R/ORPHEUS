@@ -46,7 +46,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.metric import DiagonalMetric
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
@@ -61,24 +61,20 @@ _HAND_MASS = {
 
 def _ld_1d():
     """A 5-cell slab material mesh (layer DAG Phase 4: the row reads only ``bulk_space``; no method problem is posed)."""
-    from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from tests.gates.transport._materials import placeholder_materials
 
-    mesh = Mesher(Domain.slab((0.0, 1.0), (0,), left=0, right=0)).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(5), roles=(0, 0))
     return MaterialMesh(mesh, placeholder_materials(ng=2))
 
 
 def _ld_2d():
     """A 3 x 2 rectangle material mesh."""
-    from orpheus.geometry import CoordSystem
-    from orpheus.mesh import Mesh2D
     from orpheus.transport.mesh.material_mesh import MaterialMesh
     from tests.gates.transport._materials import placeholder_materials
 
-    mesh = Mesh2D(edges_x=np.linspace(0.0, 1.0, 4), edges_y=np.linspace(0.0, 1.0, 3), mat_map=np.zeros((3, 2), dtype=int),
-                  coord=CoordSystem.CARTESIAN, face_roles={f: MirrorDeck() for f in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
+    mesh = meshes.box(np.linspace(0.0, 1.0, 4), np.linspace(0.0, 1.0, 3), role=MirrorDeck())
     return MaterialMesh(mesh, placeholder_materials(ng=2))
 
 

@@ -50,8 +50,7 @@ from orpheus.transport.fields.radial_characteristic_interior_flux import (
 )
 from typing import NamedTuple
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.space import TensorSpace
@@ -63,6 +62,7 @@ from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.phase_spaces import angular_trace_space
 from orpheus.transport.spatial import DiamondDifference
 from tests.gates.transport._materials import placeholder_materials
+from tests._harness import meshes
 
 
 pytestmark = [pytest.mark.foundation]
@@ -82,7 +82,7 @@ def _sphere_mesh() -> _Loci:
     (``[M]`` the SN problem on this mesh reads levels ``(0,)``); the SN problem's own mint of the ψ½ spaces is gated in
     ``tests/gates/sn/mesh/test_radial_characteristic_split_spaces.py``."""
     mesh = MaterialMesh(
-        Mesher(Domain.sphere((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_volume(2)).mesh,
+        meshes.homogeneous_sphere(1.0, CellsByCount.uniform_volume(2), outer=0),
         placeholder_materials(ng=1),
     )
     quadrature = Quadrature.gauss_legendre(2)

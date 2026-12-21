@@ -88,11 +88,13 @@ from orpheus.derivations.continuous.analytical.homogeneous import (
     derive_4g_continuous,
 )
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn
 from tests.gates.sn._test_helpers import reflective_role, CURVED_REFLECTIVE
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.l1
@@ -131,7 +133,7 @@ def _get_continuous_case(ng_key: str):
     return _CASE_BUILDERS[ng_key]()
 
 
-def _homogeneous_mesh(coord: str, n_cells: int, length: float, mat_id: int) -> Mesh1D:
+def _homogeneous_mesh(coord: str, n_cells: int, length: float, mat_id: int) -> StructuredMesh:
     """Single-region homogeneous mesh in the requested 1D coordinate.
 
     Slab takes (left, right) BCs; sphere/cylinder take only the outer
@@ -142,7 +144,7 @@ def _homogeneous_mesh(coord: str, n_cells: int, length: float, mat_id: int) -> M
     geom = Domain.uniform_boundary(
         _COORD[coord], (0.0, length), (mat_id,), reflective_role(_COORD[coord]),
     )
-    return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
 
 
 def _quadrature_for(coord: str):

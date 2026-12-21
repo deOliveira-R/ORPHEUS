@@ -95,7 +95,7 @@ import pytest
 import inspect
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.observable import Eigenvalue
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import solve_sn
@@ -108,6 +108,7 @@ from tests.gates.derivations._characteristic_ladders import (
 from tests.gates._reference_pairing import conditions_of
 from tests.gates.derivations._ladder_rules import summed_tolerance
 from tests.gates.sn.verification.analytical._aba_reference import isotropic_mixture
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l1
 
@@ -195,7 +196,7 @@ def test_slab_with_two_partial_reflectors():
     """
     _assert_one_problem()
     specification = partial_reflector_specification("slab")
-    mesh = Mesher(specification.geometry).partition(CellsByCount.uniform_width(80)).mesh
+    mesh = meshes.mesh_of(specification.geometry, CellsByCount.uniform_width(80))
     k = _sn_k(mesh, 32, specification.exterior)
     np.testing.assert_allclose(
         k, _reference_k("slab"), rtol=_band("slab"),
@@ -225,7 +226,7 @@ def test_sphere_with_a_partial_reflector():
     """
     _assert_one_problem()
     specification = partial_reflector_specification("sphere")
-    mesh = Mesher(specification.geometry).partition(CellsByCount.uniform_width(40)).mesh
+    mesh = meshes.mesh_of(specification.geometry, CellsByCount.uniform_width(40))
     k = _sn_k(mesh, 16, specification.exterior)
     np.testing.assert_allclose(
         k, _reference_k("sphere"), rtol=_band("sphere"),

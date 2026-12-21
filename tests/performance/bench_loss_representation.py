@@ -32,8 +32,6 @@ from unittest.mock import patch
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import loss_representation as lr
 from orpheus.sn.problem import SNProblem
@@ -45,6 +43,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -73,11 +72,7 @@ def _parse(config: str) -> tuple[int, int, int, int]:
 def _problem(config: str) -> tuple[SNProblem, np.ndarray, np.ndarray]:
     nx, ny, order, ng = _parse(config)
     reflective = MirrorDeck()
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1), edges_y=np.linspace(0.0, 2.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int), coord=CoordSystem.CARTESIAN,
-        face_roles={Face(0, -1): reflective, Face(0, +1): reflective, Face(1, -1): reflective, Face(1, +1): reflective},
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 2.0, ny + 1), role=reflective)
     problem = SNProblem(mesh, Quadrature.level_symmetric(order), {0: get_mixture("A", f"{ng}g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     rng = np.random.default_rng(7)
     sig_t = rng.uniform(0.3, 3.0, size=(ng, nx, ny))
@@ -169,16 +164,7 @@ class FixedSourceSolve:
         nx = ny = 48
         mat = np.zeros((nx, ny), dtype=int)
         mat[: nx // 2, :] = 2
-        self.mesh = Mesh2D(
-            edges_x=np.linspace(0.0, 12.0, nx + 1), edges_y=np.linspace(0.0, 12.0, ny + 1),
-            mat_map=mat,
-            face_roles={
-                Face(0, -1): 0,
-                Face(0, +1): 0,
-                Face(1, -1): MirrorDeck(),
-                Face(1, +1): MirrorDeck(),
-            },
-        )
+        self.mesh = meshes.box_with_cell_table(mat, np.linspace(0.0, 12.0, nx + 1), np.linspace(0.0, 12.0, ny + 1), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
         self.quad = Quadrature.level_symmetric(8)
         self.materials = {2: get_mixture("A", "2g"), 0: get_mixture("B", "2g")}
         self.source = np.full((self.quad.n_ordinates, 2, nx, ny), 1.0 / float(self.quad.weights.sum()))

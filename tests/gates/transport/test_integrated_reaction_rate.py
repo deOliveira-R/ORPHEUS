@@ -32,7 +32,7 @@ import pytest
 from orpheus.derivations.common.eigenvalue import kinf_and_spectrum_homogeneous
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellEdges, Mesher
+from orpheus.mesh import CellEdges
 from orpheus.numerics.functional import Functional
 from orpheus.numerics.operator import LinearOperator
 from orpheus.transport.mesh.material_mesh import MaterialMesh
@@ -40,6 +40,7 @@ from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 
 from tests.gates.transport._materials import placeholder_materials
 from tests.gates.transport._functional_helpers import cross_section_field, require, slab_mesh
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -54,7 +55,7 @@ def _non_uniform_slab(ng: int) -> MaterialMesh:
     """
     edges = np.array([0.0, 0.1, 0.3, 0.6, 1.0])  # widths 0.1 / 0.2 / 0.3 / 0.4
     geometry = Domain.from_homogeneous(1.0, 0)
-    mesh = Mesher(geometry).partition(CellEdges(edges)).mesh
+    mesh = meshes.mesh_of(geometry, CellEdges(edges))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 def _stretched_nonuniform_slab(ng: int) -> MaterialMesh:
@@ -62,7 +63,7 @@ def _stretched_nonuniform_slab(ng: int) -> MaterialMesh:
     volumes (the F2 content discriminator)."""
     edges = 2.0 * np.array([0.0, 0.1, 0.3, 0.6, 1.0])
     geometry = Domain.from_homogeneous(2.0, 0)
-    mesh = Mesher(geometry).partition(CellEdges(edges)).mesh
+    mesh = meshes.mesh_of(geometry, CellEdges(edges))
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
 
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from orpheus.data.materials import Materials
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.question import Eigen
 from orpheus.specification import GeometrySpecification
 from tests.gates._content_identity_helpers import require
@@ -26,6 +26,7 @@ from tests.gates.specification._fixtures import (
     two_materials as _two_materials,
     vacuum_exterior,
 )
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l1
 
@@ -35,7 +36,7 @@ def test_s8_4_a_two_interval_specification_assembles_a_material_mesh() -> None:
 
     spec = GeometrySpecification(Materials({**_two_materials(), 9: moderator()}), slab2(), Eigen(_k()), exterior=vacuum_exterior(slab2()))
     require(sorted(spec.materials.ids) == [0, 1], f"the spectator 9 was kept: {sorted(spec.materials.ids)}")
-    mesh = Mesher(spec.geometry).partition(CellsByCount.uniform_width(3)).mesh
+    mesh = meshes.mesh_of(spec.geometry, CellsByCount.uniform_width(3))
     mm = MaterialMesh(mesh, spec.materials)
     require(mm.ng == spec.materials.uniform_group_count() == 2, f"ng {mm.ng}")
     require(mm.materials == spec.materials, "the mesh holds another declaration")

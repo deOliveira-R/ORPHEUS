@@ -45,11 +45,11 @@ from __future__ import annotations
 
 import pytest
 
-from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from tests.gates.transport._materials import placeholder_materials
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
@@ -68,9 +68,7 @@ class TestG73MeshNoneHasOneMeaning:
         """The retired 'no faces at all' arm's complement: every 1-D carrier
         answers ``areas`` (a Mesh1D concept), including a one-cell one."""
         one_cell = MaterialMesh(
-            Mesher(Domain.from_homogeneous(1.0, MirrorDeck())).partition(
-                CellsByCount.uniform_width(1),
-            ).mesh,
+            meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(1), roles=(MirrorDeck(), MirrorDeck())),
             placeholder_materials(ng=2),
         )
         _require(one_cell.areas.shape == (2,), "a one-cell 1-D carrier has two faces")

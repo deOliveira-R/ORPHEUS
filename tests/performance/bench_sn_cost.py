@@ -17,8 +17,7 @@ from __future__ import annotations
 import numpy as np
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.coupled_system import build_within_group_system
 from orpheus.sn.loss_representation import CumprodScan, FullFieldWavefront
@@ -30,6 +29,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -62,16 +62,7 @@ class CompositionOverhead:
         nx, ny = 32, 40
         mat_map = np.zeros((nx, ny), dtype=int)
         mat_map[nx // 2:, :] = 1
-        mesh = Mesh2D(
-            edges_x=_graded_edges(2.0, nx, ratio=1.02), edges_y=_graded_edges(3.0, ny, ratio=1.03),
-            mat_map=mat_map, coord=CoordSystem.CARTESIAN,
-            face_roles={
-                Face(0, -1): MirrorDeck(),
-                Face(0, +1): 0,
-                Face(1, -1): MirrorDeck(),
-                Face(1, +1): 0,
-            },
-        )
+        mesh = meshes.box_with_cell_table(mat_map, _graded_edges(2.0, nx, ratio=1.02), _graded_edges(3.0, ny, ratio=1.03), roles={ Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0, })
         problem = SNProblem(
             mesh, Quadrature.level_symmetric(sn_order=4),
             {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS),
@@ -117,9 +108,7 @@ class SlabSweep:
 
     def setup(self) -> None:
         nx, ng = 160, 4
-        mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-            CellsByCount.uniform_width(nx),
-        ).mesh
+        mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(nx), roles=(0, 0))
         self.problem = SNProblem(mesh, Quadrature.gauss_legendre(16), {0: get_mixture("A", f"{ng}g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
         self.rep = CumprodScan.pose(self.problem)
         self.stratum = self.rep.bind_sigma(np.ones((ng, nx)))
@@ -141,9 +130,7 @@ class CumprodAgainstSpine:
 
     def setup(self, representation: str) -> None:
         nx = 4096
-        mesh = Mesher(Domain.from_homogeneous(10.0, 0)).partition(
-            CellsByCount.uniform_width(nx),
-        ).mesh
+        mesh = meshes.homogeneous_slab(10.0, CellsByCount.uniform_width(nx), roles=(0, 0))
         self.problem = SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=8), {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
         rng = np.random.default_rng(99)
         sig_t = rng.uniform(0.3, 3.0, size=(self.problem.ng, nx))
@@ -169,11 +156,7 @@ class SolverComponents:
         nx, ny, delta = 6, 4, 0.2
         mat = np.zeros((nx, ny), dtype=int)
         mat[:3, :] = 2
-        mesh = Mesh2D(
-            edges_x=np.linspace(0, nx * delta, nx + 1), edges_y=np.linspace(0, ny * delta, ny + 1),
-            mat_map=mat,
-            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-        )
+        mesh = meshes.box_with_cell_table(mat, np.linspace(0, nx * delta, nx + 1), np.linspace(0, ny * delta, ny + 1), roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
         problem = SNProblem(mesh, Quadrature.lebedev(order=17), {2: get_mixture("A", "2g"), 0: get_mixture("B", "2g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
         self.solver = SNSolver(problem)
         rng = np.random.default_rng(42)

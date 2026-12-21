@@ -22,8 +22,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.space import FunctionSpace
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from tests.gates.transport._phase_space_cases import angular_full_field_space
@@ -47,6 +46,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests._harness import meshes
 
 
 pytestmark = pytest.mark.foundation
@@ -68,9 +68,7 @@ def _mat_xs():
 
 
 def _sn(mat_xs):
-    mesh = Mesher(Domain.from_homogeneous(1.0, 0)).partition(
-        CellsByCount.uniform_width(_NX),
-    ).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(_NX), roles=(0, 0))
     return MaterialMesh(mesh, mat_xs.materials)
 
 
