@@ -20,8 +20,9 @@ from orpheus.data.macro_xs.synthetic import mixture_from_diffusion_tables
 from orpheus.diffusion import ZeroFluxCondition, solve_diffusion_1d
 from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import BoundaryCondition, WallCondition
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l0  # Diffusion property checks (BC law, positivity, symmetry)
 
@@ -41,7 +42,7 @@ _CORE1D_FUEL = dict(
 def _bare_slab(bc: BoundaryCondition, n_cells: int = 20, height: float = 50.0):
     """Uniform bare fuel slab under the same condition on both faces (one tag, rule R1)."""
     geometry = Domain.from_homogeneous(height, 0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(n_cells)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(n_cells))
     materials = {0: mixture_from_diffusion_tables(_CORE1D_FUEL)}
     return solve_diffusion_1d(
         materials, mesh, keff_tol=1e-12, flux_tol=1e-10, max_outer=3000, boundary_conditions={0: bc},

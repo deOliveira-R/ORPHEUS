@@ -107,13 +107,14 @@ from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.derivations.common.eigenvalue import kinf_and_spectrum_homogeneous
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.homogeneous.solver import solve_homogeneous_infinite
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -184,7 +185,7 @@ def _heterogeneous_slab(n_cells_per_zone: int = 4, half_width: float = 2.0) -> M
         (0.0, half_width, 2.0 * half_width), (0, 1),
         left=MirrorDeck(), right=MirrorDeck(),
     )
-    return Mesher(geom).partition(CellsByCount.uniform_width(n_cells_per_zone)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_width(n_cells_per_zone))
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -291,9 +292,7 @@ class TestSNFixedSourcePermutation:
         ng = mat_b.ng
         # Homogeneous slab, vacuum on both faces. Uniform isotropic source,
         # group-flat so it is invariant under the group reversal.
-        mesh = Mesher(
-            Domain.slab((0.0, 4.0), (0,), left=0, right=0),
-        ).partition(CellsByCount.uniform_width(8)).mesh
+        mesh = meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(8), roles=(0, 0))
         quad = Quadrature.gauss_legendre(n_ordinates=8)
         n_cells = 8
         # external_source shape for a 1-D mesh: (N, ng, *spatial) =

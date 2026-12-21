@@ -28,6 +28,7 @@ from orpheus.data.materials import InconsistentMaterialsError, Materials
 from orpheus.values.content import ContentIdentity
 from tests.gates._content_identity_helpers import require
 from tests.gates.specification._fixtures import fission_only, fuel, moderator, n2n_only, slab2, vacuum_exterior
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -225,13 +226,13 @@ def test_s8_9_every_importer_reads_the_one_home_with_no_shim() -> None:
 def test_s8_9_the_rule_reads_every_declared_material() -> None:
     """A declaration with a spectator of another group count is refused, by the
     data rule and by ``MaterialMesh`` (which calls it), with the pinned fragment."""
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.transport.mesh import MaterialMesh
 
     declaration = Materials({0: fuel(), 5: fuel(ng=3)})
     with pytest.raises(InconsistentMaterialsError, match="uniform ng"):
         declaration.uniform_group_count()
-    mesh = Mesher(slab2((0, 0))).partition(CellsByCount.uniform_width(2)).mesh
+    mesh = meshes.mesh_of(slab2((0, 0)), CellsByCount.uniform_width(2))
     with pytest.raises(InconsistentMaterialsError, match="uniform ng"):
         MaterialMesh(mesh, declaration)
     require(Materials({0: fuel(), 5: moderator()}).uniform_group_count() == 2, "a uniform declaration refused")
@@ -246,7 +247,7 @@ def test_s8_9_material_mesh_and_the_specification_call_the_one_rule(monkeypatch:
     consults the rule (the step-8 elegance re-review, G2, 2026-10-02).
     Names the helper it targets: ``Materials.uniform_group_count``."""
     from orpheus.data.cells import CellCoefficient
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.question import Eigen
     from orpheus.specification import GeometrySpecification, InfiniteMediumSpecification
     from orpheus.transport.mesh import MaterialMesh
@@ -261,7 +262,7 @@ def test_s8_9_material_mesh_and_the_specification_call_the_one_rule(monkeypatch:
         raise Sentinel
 
     monkeypatch.setattr(Materials, "uniform_group_count", decoy)
-    mesh = Mesher(slab2((0, 0))).partition(CellsByCount.uniform_width(2)).mesh
+    mesh = meshes.mesh_of(slab2((0, 0)), CellsByCount.uniform_width(2))
     with pytest.raises(Sentinel):
         MaterialMesh(mesh, {0: fuel()}).ng
     with pytest.raises(Sentinel):

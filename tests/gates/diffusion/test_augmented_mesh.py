@@ -49,11 +49,12 @@ from orpheus.diffusion import DiffusionMesh
 from orpheus.diffusion import ZeroFluxCondition
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck, TranslationDeck
-from orpheus.mesh import CellsByCount, Mesh1D, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.transport.boundary_conditions import BoundaryRefused, RefusalAxis, SubmarkovViolationError, UnboundTagError, WallCondition
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from tests.gates._exterior import declare_sides
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.foundation]
 
@@ -64,7 +65,7 @@ def _mesh1d(left: Any = MirrorDeck(), right: Any = MirrorDeck()) -> tuple[Mesh1D
     """The slab and the ``{tag: condition}`` of its tags: a side is a deck or a condition (``declare_sides`` mints the tags, rule R1)."""
     (role_left, role_right), conditions = declare_sides(left, right)
     geometry = Domain.slab((0.0, 10.0), (0,), left=role_left, right=role_right)
-    return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh, conditions
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(4)), conditions
 
 
 def _diffusion_mesh(left: Any = MirrorDeck(), right: Any = MirrorDeck()) -> DiffusionMesh:
@@ -107,9 +108,7 @@ class TestRealizedBoundaryConditions:
     def test_sphere_pole_is_not_a_bc_face(self):
         """Curvilinear: the r=0 pole is a regularity condition, not a
         face — bc and trace both carry only the outer face."""
-        sphere = Mesher(
-            Domain.sphere((0.0, 5.0), (0,), outer=0),
-        ).partition(CellsByCount.uniform_width(3)).mesh
+        sphere = meshes.homogeneous_sphere(5.0, CellsByCount.uniform_width(3), outer=0)
         # A curved face has no mirror deck: the perfect mirror is the specular wall tag (rule R2).
         dm = DiffusionMesh(sphere, _MATS, boundary_conditions={0: WallCondition.specular(1.0)})
         assert dm.scalar_trace.summand_labels == (Face(0, +1),)
@@ -160,22 +159,12 @@ class TestPromotion:
 
 class TestAdmissionRefusals:
     def test_multi_d_mesh_is_refused_at_construction(self):
-        mesh2d = Mesh2D(
-            edges_x=np.array([0.0, 1.0, 2.0]),
-            edges_y=np.array([0.0, 1.0]),
-            mat_map=np.zeros((2, 1), dtype=int),
-            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-        )
+        mesh2d = meshes.box(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0]), role=MirrorDeck())
         with pytest.raises(ValueError, match="1-D"):
             DiffusionMesh(mesh2d, _MATS)
 
     def test_multi_d_promotion_is_refused(self):
-        mesh2d = Mesh2D(
-            edges_x=np.array([0.0, 1.0, 2.0]),
-            edges_y=np.array([0.0, 1.0]),
-            mat_map=np.zeros((2, 1), dtype=int),
-            face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()},
-        )
+        mesh2d = meshes.box(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0]), role=MirrorDeck())
         with pytest.raises(ValueError, match="1-D"):
             DiffusionMesh.from_material_mesh(MaterialMesh(mesh2d, _MATS))
 

@@ -50,7 +50,8 @@ from orpheus.derivations import get
 from orpheus.diffusion import solve_diffusion_1d
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l1
 
@@ -68,7 +69,7 @@ def reflective_mesh():
     buckling, no discretisation error to account for).  4 cells is enough —
     the answer is spatially flat; more cells only cost time."""
     geometry = Domain.from_homogeneous(10.0, MirrorDeck())
-    return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
 
 
 @pytest.mark.verifies("matrix-eigenvalue", "removal-matrix", "fission-matrix")

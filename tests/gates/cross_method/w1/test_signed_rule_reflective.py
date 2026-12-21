@@ -25,6 +25,7 @@ import pytest
 
 from tests.gates.cross_method.w1 import _fixtures as fx
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -35,7 +36,6 @@ def _require(cond: object, msg: str) -> None:
 
 
 def _reflective_solve(order: int) -> Any:
-    from orpheus.mesh import Mesh2D
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn
     from orpheus.transport.boundary_conditions import WallCondition
@@ -43,12 +43,7 @@ def _reflective_solve(order: int) -> Any:
     m0, m1, _ = fx._sn_mixtures(1)
     mat_map = np.zeros((2, 2), dtype=int)
     mat_map[:1, :] = 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, 1.3, 3),
-        edges_y=np.linspace(0, 0.7, 3),
-        mat_map=mat_map,
-        face_roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0},
-    )
+    mesh = meshes.box_with_cell_table(mat_map, np.linspace(0, 1.3, 3), np.linspace(0, 0.7, 3), roles={Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return solve_sn(

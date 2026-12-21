@@ -82,6 +82,7 @@ from orpheus.homogeneous.solver import (
 from orpheus.transport.mesh.material_mesh import MaterialMesh
 from orpheus.transport.operators.isotropic_transfer import IsotropicFission
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -346,13 +347,11 @@ class TestNoMaterialMeshIsBuiltOnTheHomogeneousPath:
         (`vv` anti-#17: the harness lies before the code does, and it lies
         in the safe-looking direction).
         """
-        from orpheus.geometry import Domain
-        from orpheus.mesh import CellsByCount, Mesher
+        from orpheus.mesh import CellsByCount
 
         calls = self._count(monkeypatch)
         MaterialMesh(
-            Mesher(Domain.from_homogeneous(1.0, MirrorDeck()))
-            .partition(CellsByCount.uniform_width(1)).mesh,
+            meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(1), roles=(MirrorDeck(), MirrorDeck())),
             {0: _d5_cases()["homo_2eg"]},
         )
         _require(

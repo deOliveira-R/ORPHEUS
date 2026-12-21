@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -38,18 +39,15 @@ def test_quotient_point_and_a_genuine_one_cell_mesh_are_DIFFERENT_spaces() -> No
     # with it.
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
-    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.homogeneous.solver import _pose_space
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.transport.mesh.material_mesh import MaterialMesh
 
     mix = get_mixture("A", "2g")
     quotient = _pose_space(mix)
     one_cell_mesh = MaterialMesh(
-        Mesher(Domain.from_homogeneous(2.0, MirrorDeck())).partition(
-            CellsByCount.uniform_width(1),
-        ).mesh,
+        meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(1), roles=(MirrorDeck(), MirrorDeck())),
         {0: mix},
     )
     _require(

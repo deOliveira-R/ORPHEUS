@@ -56,6 +56,7 @@ from orpheus.derivations.continuous.sood_registry import (
     UA_1_0_SP_STUB,
     La13511Case,
 )
+from tests._harness import meshes
 
 
 def _xs_from_mixture(mix: Mixture):
@@ -252,13 +253,13 @@ def test_solve_sn_accepts_registry_slab_case() -> None:
 
     from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
     from orpheus.numerics.quadrature import Quadrature
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.sn.solver import solve_sn
     from tests.gates._reference_pairing import conditions_of
 
     case = UA_1_0_SL_STUB
     materials = case.materials
-    mesh = Mesher(case.to_geometry()).partition(CellsByCount.uniform_volume(32)).mesh
+    mesh = meshes.mesh_of(case.to_geometry(), CellsByCount.uniform_volume(32))
     quadrature = Quadrature.gauss_legendre(n_ordinates=16)
 
     result = solve_sn(

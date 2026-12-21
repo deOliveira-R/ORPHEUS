@@ -48,8 +48,9 @@ import sympy as sp
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.diffusion import DiffusionMesh, DiffusionSolver, ZeroFluxCondition
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.transport.full_field import FullField
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.l1, pytest.mark.verifies("diffusion-mms")]
 
@@ -138,7 +139,7 @@ def _solve_mms(
     geometry = Domain.slab(
         edges, range(n_cells), left=0, right=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
     solver = DiffusionSolver(DiffusionMesh(mesh, _materials_from_d(d1, d2), boundary_conditions={0: ZeroFluxCondition()}))
 
     sign = +1.0 if flip_inscatter_forcing else -1.0

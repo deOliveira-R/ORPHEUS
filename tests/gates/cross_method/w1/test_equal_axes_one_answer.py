@@ -24,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -61,15 +62,14 @@ def _axes(q):
 
 def _problem(rule: str):
     """The mesh and the reduced operator a rule is posed on: the sphere for the two single-level rules, the cylinder for the folded product."""
-    from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.sn.mesh.reduced_operator import cylindrical_streaming, spherical_streaming
 
     q = _rules()[rule]()
     if not rule.startswith("folded"):
-        mesh = Mesher(Domain.sphere((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_width(5)).mesh
+        mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(5), outer=0)
         return q, mesh, spherical_streaming(mesh, q)
-    mesh = Mesher(Domain.cylinder((0.0, 1.0), (0,), outer=0)).partition(CellsByCount.uniform_width(5)).mesh
+    mesh = meshes.homogeneous_cylinder(1.0, CellsByCount.uniform_width(5), outer=0)
     return q, mesh, cylindrical_streaming(mesh, q)
 
 
@@ -86,6 +86,7 @@ def _answer(call) -> str:
 def test_equal_axes_get_one_answer_from_every_reader(rule: str) -> None:
     """Q36 (1): on each of the 3 rules the posed axis, the plain-measure axis and the identity completion are equal, and every reader answers them alike (and admits them)."""
     from orpheus.numerics.quadrature import Quadrature
+    from orpheus.geometry.domain import coordinate_word
     from orpheus.sn.angular.closure import IdentityAngularClosure, MorelMontryAngularSweep
     from orpheus.transport.frames.harmonic_frame import HarmonicFrame
     from tests.gates.cross_method.w1 import _n12_population as pop12
@@ -102,7 +103,7 @@ def test_equal_axes_get_one_answer_from_every_reader(rule: str) -> None:
         "Quadrature.reading_of": lambda ax: Quadrature.reading_of(ax.formed, label=ax.label, consumer="gate"),
         "MorelMontryAngularSweep": lambda ax: MorelMontryAngularSweep(angular, pairing, ax),
         "streaming_terms": lambda ax: dataclasses.replace(op, angular_axis=ax).streaming_terms(
-            cell_idx=1, direction_idx=0, **({"mu_level_idx": 0} if op.mesh.coord.name == "CYLINDRICAL" else {})
+            cell_idx=1, direction_idx=0, **({"mu_level_idx": 0} if coordinate_word(op.mesh.domain).name == "CYLINDRICAL" else {})
         ),
         "IdentityAngularClosure": lambda ax: IdentityAngularClosure(angular, pairing, ax),
         "HarmonicFrame.for_space": lambda ax: HarmonicFrame.for_space(pop12.one_axis_space(ax), 1),
