@@ -271,6 +271,8 @@ def test_the_pin_cell_in_2d_is_the_door_s_result() -> None:
     table = got.cell_materials
     _require_true(table.shape == (6, 6) and table[0, 0] == 0 and table[3, 3] == 2, f"pin_cell_2d: coolant at the corner, fuel at the centre; got {table[0, 0]} and {table[3, 3]}")
     _planted(lambda: _require_same(meshes.pin_cell_2d(role=MirrorDeck(), n_cells=6, pitch=3.5), want, "pitch"), "pin pitch moved")
+    _require_true(set(got.domain.roles) == {XMIN, XMAX, YMIN, YMAX} and all(isinstance(r, MirrorDeck) for r in got.domain.roles.values()), "pin_cell_2d: a mirror on each of the four faces")
+    _planted(lambda: _require_same(meshes.pin_cell_2d(role=7, n_cells=6, pitch=3.6), want, "role"), "pin role moved")
 
 
 def test_a_material_mesh_holds_the_builder_s_mesh() -> None:
