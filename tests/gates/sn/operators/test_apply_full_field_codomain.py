@@ -49,7 +49,7 @@ from orpheus.derivations.continuous.analytical.homogeneous import (
     derive_2g_continuous,
 )
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.operators.boundary import SNBoundaryOperator
 from orpheus.sn.problem import SNProblem
@@ -62,6 +62,7 @@ from orpheus.transport.full_field import FullField
 from orpheus.transport.timed_full_field import TimedFullField
 from tests.gates.sn._test_helpers import CURVED_REFLECTIVE, reflective_role
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -85,7 +86,7 @@ def _homogeneous_mesh(coord: str, mat_id: int) -> Mesh1D:
     geom = Domain.uniform_boundary(
         _COORD[coord], (0.0, 2.0), (mat_id,), reflective_role(_COORD[coord]),
     )
-    return Mesher(geom).partition(CellsByCount.uniform_volume(6)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_volume(6))
 
 
 def _quadrature_for(coord: str):

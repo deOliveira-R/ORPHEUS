@@ -35,7 +35,7 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.operator import LinearOperator
 from orpheus.sn.problem import SNProblem
 from orpheus.transport.operators.multiplication_operator import MultiplicationOperator
@@ -48,6 +48,7 @@ from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -66,14 +67,14 @@ def _slab_mesh(nx: int = 4, length: float = 1.0) -> SNProblem:
     geometry = Domain.slab(
         (0.0, length), (0,), left=0, right=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 
 def _spherical_mesh(nx: int = 4, radius: float = 1.0) -> SNProblem:
     geometry = Domain.sphere((0.0, radius), (0,), outer=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     quad = Quadrature.gauss_legendre(n_ordinates=4)
     return SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -82,7 +83,7 @@ def _cylindrical_mesh(nx: int = 4, radius: float = 1.0) -> SNProblem:
     geometry = Domain.cylinder(
         (0.01, radius), (0,), inner=1, outer=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     return SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 

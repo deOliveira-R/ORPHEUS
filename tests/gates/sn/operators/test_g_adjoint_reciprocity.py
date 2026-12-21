@@ -69,7 +69,7 @@ from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
 from orpheus.sn.operators.boundary import SNBoundaryOperator
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver
@@ -94,6 +94,7 @@ from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates.numerics._euclidean_pairing import pair
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -164,7 +165,7 @@ def _make_slab(
     quad = Quadrature.gauss_legendre(4)
     (role_left, role_right), conditions = _declared_faces(left, right)
     geom = Domain.slab((0.0, R), (0,), left=role_left, right=role_right)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions)
     # Per-group-varying σ_t so the 2g row is non-degenerate in the group axis
     # (exercises the G_bulk broadcast over ng); rank-d (ng, *spatial).
@@ -177,7 +178,7 @@ def _make_slab(
 def _make_sphere(nx: int = 4, R: float = 1.0, ng: int = 1, sigma: float = 0.5):
     quad = Quadrature.gauss_legendre(4)
     geom = Domain.sphere((0.0, R), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.stack(
         [np.full(sn.spatial_shape, sigma * (1.0 + 0.5 * g)) for g in range(ng)], axis=0
@@ -197,7 +198,7 @@ def _make_cyl(nx: int = 4, R: float = 1.0, ng: int = 1, sigma: float = 0.5):
     """
     quad = Quadrature.folded_product(n_mu=4, n_phi=8)
     geom = Domain.cylinder((0.0, R), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.full((ng, nx), sigma)
     return sn, sig_t
@@ -226,7 +227,7 @@ def _make_cyl_product(nx: int = 4, R: float = 1.0, ng: int = 1, sigma: float = 0
     """
     quad = Quadrature.folded_product(n_mu=2, n_phi=6)
     geom = Domain.cylinder((0.0, R), (0,), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(nx)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(nx))
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     sig_t = np.stack(
         [np.full(sn.spatial_shape, sigma * (1.0 + 0.5 * g)) for g in range(ng)], axis=0
@@ -251,7 +252,7 @@ def _make_ld_slab(ng: int = 2, sigma: float = 0.5):
     geom = Domain.slab(
         (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
     )
-    mesh = Mesher(geom).partition(CellEdges(edges)).mesh
+    mesh = meshes.mesh_of(geom, CellEdges(edges))
     sn = SNProblem(mesh, quad, placeholder_materials(ng=ng),
                 scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     nx = sn.spatial_shape[0]
@@ -302,13 +303,7 @@ def _cart2d_product44_problem(
     :class:`~orpheus.sn.problem.SNProblem`, as production poses.
     """
     nx, ny = _PRODUCT44_CELLS
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, _PRODUCT44_EXTENTS[0], nx + 1),
-        edges_y=np.linspace(0.0, _PRODUCT44_EXTENTS[1], ny + 1),
-        mat_map=(np.add.outer(np.arange(nx), np.arange(ny)) % 2).astype(int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={face: _PRODUCT44_ROLE[kind] for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box_with_cell_table((np.add.outer(np.arange(nx), np.arange(ny)) % 2).astype(int), np.linspace(0.0, _PRODUCT44_EXTENTS[0], nx + 1), np.linspace(0.0, _PRODUCT44_EXTENTS[1], ny + 1), roles={face: _PRODUCT44_ROLE[kind] for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
     return SNProblem(
         mesh, Quadrature.product(4, 4), materials,
         scattering_order=scattering_order, boundary_conditions=conditions_for(mesh, {0: WallCondition.vacuum()}),
@@ -373,22 +368,11 @@ def _make_ld_2d(ng: int = 2, sigma: float = 0.5):
     Non-uniform on BOTH axes (``M = diag`` varies cell-to-cell), reflective
     (``B`` live on the moment-resolved trace), σ_t group- AND space-varying.
     """
-    from orpheus.mesh import Mesh2D
     from orpheus.transport.spatial.linear_discontinuous import (
         LinearDiscontinuous,
     )
 
-    geom = Mesh2D(
-        edges_x=np.array([0.0, 0.17, 0.45, 0.62, 1.0]),
-        edges_y=np.array([0.0, 0.33, 0.8, 1.4]),
-        mat_map=np.zeros((4, 3), dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    geom = meshes.box(np.array([0.0, 0.17, 0.45, 0.62, 1.0]), np.array([0.0, 0.33, 0.8, 1.4]), role=MirrorDeck())
     sn = SNProblem(
         geom, Quadrature.level_symmetric(2), placeholder_materials(ng=ng),
         scheme=LinearDiscontinuous(), boundary_conditions=conditions_for(geom, _CONDITIONS),
@@ -871,7 +855,7 @@ def _full_loss_case(
             coord, breakpoints, mat_ids, 0,
         )
         conditions = {0: WallCondition.specular(1.0)}
-    mesh = Mesher(geom).partition(rules).mesh
+    mesh = meshes.mesh_of(geom, rules)
     if ng == 2:
         mixtures = {
             0: _mix_2g(_P0_2G_A, _P1_2G_A, np.array([[0.0, 0.03], [0.01, 0.0]])),
@@ -909,20 +893,8 @@ def _full_loss_case_cart2d():
     the multi-D walk; the anisotropic-order composition rows stay with the
     1-D full-loss cases.
     """
-    from orpheus.mesh import Mesh2D
 
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, 5),
-        edges_y=np.linspace(0.0, 3.0, 6),
-        mat_map=np.array([[0, 1, 1, 0, 0], [1, 0, 0, 1, 0],
-                          [0, 0, 1, 0, 1], [1, 0, 0, 0, 1]]),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(np.array([[0, 1, 1, 0, 0], [1, 0, 0, 1, 0], [0, 0, 1, 0, 1], [1, 0, 0, 0, 1]]), np.linspace(0.0, 2.0, 5), np.linspace(0.0, 3.0, 6), roles={ Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     mixtures = {
         0: _mix_2g(_P0_2G_A, _P1_2G_A, np.array([[0.0, 0.03], [0.01, 0.0]])),
         1: _mix_2g(_P0_2G_B, _P1_2G_B, np.array([[0.0, 0.02], [0.02, 0.0]])),

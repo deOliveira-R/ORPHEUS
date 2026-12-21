@@ -84,7 +84,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.loss_representation import (
     CumprodScan,
@@ -122,6 +121,7 @@ from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
 from tests.gates.numerics._declared_support import declared_axis
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -141,17 +141,7 @@ def _cart2d_probe_mesh() -> SNProblem:
     the dense-probe config.  Rectangular + non-uniform h + het σ makes
     ``A ≠ Aᵀ`` observable (L16: a square-uniform-symmetric config is
     transpose-BLIND to axis-swap/DOF-transposition classes)."""
-    geom = Mesh2D(
-        edges_x=np.array([0.0, 0.4, 1.1, 2.0]),
-        edges_y=np.array([0.0, 0.7, 1.5]),
-        mat_map=np.array([[0, 1], [1, 0], [0, 0]]),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    geom = meshes.box_with_cell_table(np.array([[0, 1], [1, 0], [0, 0]]), np.array([0.0, 0.4, 1.1, 2.0]), np.array([0.0, 0.7, 1.5]), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0, })
     return SNProblem(
         geom, Quadrature.level_symmetric(2),
         {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions=conditions_for(geom, _CONDITIONS),
@@ -163,17 +153,7 @@ def _cart2d_square_uniform_mesh() -> SNProblem:
     on which the x↔y swap is a symmetry of the GEOMETRY (the quadrature's S2
     ordinates have ``μ_x = μ_y`` exactly), isolating what the mutation
     breaks: the octant-identity coupling, not the mesh."""
-    geom = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, 4),
-        edges_y=np.linspace(0.0, 2.0, 4),
-        mat_map=np.zeros((3, 3), dtype=int),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    geom = meshes.box(np.linspace(0.0, 2.0, 4), np.linspace(0.0, 2.0, 4), role=0)
     return SNProblem(
         geom, Quadrature.level_symmetric(2), {0: get_mixture("A", "2g")}, boundary_conditions=conditions_for(geom, _CONDITIONS),
     )
@@ -540,17 +520,7 @@ def test_assembled_mt_2d_per_ordinate_block():
     σ is the mesh's own material field — the SAME source the assembly
     reads."""
     sn = SNProblem(
-        (_carrier1 := Mesh2D(
-            edges_x=np.array([0.0, 0.4, 1.1, 2.1, 3.0]),
-            edges_y=np.array([0.0, 0.7, 1.5, 2.0]),
-            mat_map=np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]),
-            face_roles={
-                Face(0, -1): 0,
-                Face(0, +1): 0,
-                Face(1, -1): 0,
-                Face(1, +1): 0,
-            },
-        )),
+        (_carrier1 := meshes.box_with_cell_table(np.array([[0, 1, 1], [1, 0, 0], [0, 0, 1], [1, 1, 0]]), np.array([0.0, 0.4, 1.1, 2.1, 3.0]), np.array([0.0, 0.7, 1.5, 2.0]), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0, })),
         Quadrature.level_symmetric(sn_order=4),
         {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, boundary_conditions=conditions_for(_carrier1, _CONDITIONS),
     )
@@ -824,17 +794,7 @@ def _ld2d_probe_mesh() -> SNProblem:
     carries the ``(…, 4)`` ``[avg, ŷ, x̂, x̂ŷ]`` Kronecker tail (axis-0
     outer) and every face a trailing 2-moment ``[avg, transverse-slope]``
     axis (#251)."""
-    geom = Mesh2D(
-        edges_x=np.array([0.0, 0.4, 1.1, 2.0]),
-        edges_y=np.array([0.0, 0.7, 1.5]),
-        mat_map=np.array([[0, 1], [1, 0], [0, 0]]),
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): 0,
-            Face(1, +1): 0,
-        },
-    )
+    geom = meshes.box_with_cell_table(np.array([[0, 1], [1, 0], [0, 0]]), np.array([0.0, 0.4, 1.1, 2.0]), np.array([0.0, 0.7, 1.5]), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 0, Face(1, +1): 0, })
     return SNProblem(
         geom, Quadrature.level_symmetric(2),
         {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")},
@@ -846,17 +806,7 @@ def _ld2d_reflective_mesh() -> SNProblem:
     """Reflective nonsquare non-uniform LD sibling — the boundary-cotangent
     algebra live on the MOMENT-RESOLVED trace (reflection threads the
     transverse face-slope; its transpose must too)."""
-    geom = Mesh2D(
-        edges_x=np.array([0.0, 0.5, 1.3, 2.0]),
-        edges_y=np.array([0.0, 0.9, 2.0]),
-        mat_map=np.array([[0, 1], [1, 0], [0, 0]]),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    geom = meshes.box_with_cell_table(np.array([[0, 1], [1, 0], [0, 0]]), np.array([0.0, 0.5, 1.3, 2.0]), np.array([0.0, 0.9, 2.0]), roles={ Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     return SNProblem(
         geom, Quadrature.level_symmetric(2),
         {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")},

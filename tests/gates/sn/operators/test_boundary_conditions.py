@@ -7,13 +7,11 @@ the solve), their resolution at SNProblem construction through the sealed realiz
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 import numpy as np
 import pytest
 
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.boundary.realized_operators import RankOneReemission, ScaledOrdinatePermutation, ZeroMap
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
@@ -22,6 +20,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -42,9 +41,7 @@ def quad():
 
 @pytest.fixture
 def slab_mesh():
-    return Mesher(Domain.slab(
-        (0.0, 5.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(10)).mesh
+    return meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(MirrorDeck(), MirrorDeck()))
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -73,13 +70,13 @@ class TestSNBCResolution:
             assert isinstance(sn.bc[face], ScaledOrdinatePermutation) and sn.bc[face].alpha == 1.0
 
     def test_explicit_vacuum(self, slab_mesh, quad):
-        mesh = replace(slab_mesh, face_roles={Face(0, -1): 0, Face(0, +1): 0})
+        mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(0, 0))
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         assert isinstance(sn.bc[Face(0, -1)], ZeroMap)
         assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
 
     def test_mixed_bcs(self, slab_mesh, quad):
-        mesh = replace(slab_mesh, face_roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0})
+        mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(MirrorDeck(), 0))
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         assert isinstance(sn.bc[Face(0, -1)], ScaledOrdinatePermutation)
         assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
@@ -89,7 +86,7 @@ class TestSNBCResolution:
         'white'"): the string registry listed two kinds. The diffuse chain is registered in the realizer table, so a white wall on a
         Cartesian face realizes to the rank-one re-emission; what SN still refuses is the diffuse chain on a RADIAL outer surface
         (issue #653, below)."""
-        mesh = replace(slab_mesh, face_roles={Face(0, -1): 1, Face(0, +1): MirrorDeck()})
+        mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(1, MirrorDeck()))
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         assert isinstance(sn.bc[Face(0, -1)], RankOneReemission)
 
@@ -100,7 +97,7 @@ class TestSNBCResolution:
         from orpheus.transport.boundary_conditions import BoundaryRefused
 
         geom = Domain.sphere((0.0, 1.0), (0,), outer=1)
-        mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
+        mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(5))
         with pytest.raises(BoundaryRefused, match="corner action is ruled only for a permuting return or a zero return") as refused:
             SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         assert refused.value.admission.issue == 653
@@ -112,17 +109,7 @@ class TestSNBCResolution:
         ``orpheus/numerics/trace.py`` correctly rejects it). ``level_symmetric``
         carries genuine mu_y."""
         quad = Quadrature.level_symmetric(sn_order=4)
-        mesh = Mesh2D(
-            edges_x=np.linspace(0, 2, 3),
-            edges_y=np.linspace(0, 2, 3),
-            mat_map=np.zeros((2, 2), dtype=int),
-            face_roles={
-                Face(0, -1): MirrorDeck(),
-                Face(0, +1): 0,
-                Face(1, -1): MirrorDeck(),
-                Face(1, +1): 0,
-            },
-        )
+        mesh = meshes.box_with_cell_table(np.zeros((2, 2), dtype=int), np.linspace(0, 2, 3), np.linspace(0, 2, 3), roles={ Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0, })
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         assert isinstance(sn.bc[Face(0, -1)], ScaledOrdinatePermutation)
         assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
@@ -135,7 +122,7 @@ class TestSNBCResolution:
         (the curvilinear-only-reflective gate was removed and the inward
         sweep now branches on ``is_vacuum_outer``)."""
         geom = Domain.sphere((0.0, 1.0), (0,), outer=0)
-        mesh = Mesher(geom).partition(CellsByCount.uniform_width(5)).mesh
+        mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(5))
         sn = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         assert isinstance(sn.bc[Face(0, +1)], ZeroMap)
 
@@ -159,10 +146,8 @@ def _err052_fixture():
     case = get("sn_slab_2eg_1rg")
     mix = next(iter(case.materials.values()))
     materials = {0: mix}
-    mesh_refl = Mesher(Domain.slab(
-        (0.0, 2.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_volume(20)).mesh
-    mesh_vac = replace(mesh_refl, face_roles={Face(0, -1): 0, Face(0, +1): 0})
+    mesh_refl = meshes.homogeneous_slab(2.0, CellsByCount.uniform_volume(20), roles=(MirrorDeck(), MirrorDeck()))
+    mesh_vac = meshes.homogeneous_slab(2.0, CellsByCount.uniform_volume(20), roles=(0, 0))
     # The fixture mixture is (n,2n)-free, so total production IS fission
     # production — asserted here so the hand formula below stays honest
     # if the reference case ever gains a Σ₂ channel.
@@ -172,7 +157,7 @@ def _err052_fixture():
     )
     return (
         materials, mesh_refl, mesh_vac,
-        _np.diff(mesh_refl.edges), _np.asarray(mix.SigP),
+        _np.diff(mesh_refl.edges_along(0)), _np.asarray(mix.SigP),
     )
 
 
