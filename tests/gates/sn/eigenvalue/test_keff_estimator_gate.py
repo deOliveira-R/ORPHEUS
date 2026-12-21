@@ -53,7 +53,7 @@ from tests._harness.faces import by_face
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.eigenvalue import power_iteration
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
@@ -62,6 +62,7 @@ from orpheus.mesh import AxisMesh
 from orpheus.transport.integrated_reaction_rate import IntegratedReactionRate
 from dataclasses import replace
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -74,9 +75,7 @@ _CONDITIONS = {0: WallCondition.vacuum()}
 def _mesh(regions, bc, coord):
     """regions = [(mat_id, thickness_cm, n_cells), ...]; ``bc`` is the role of every face (``_VACUUM`` or ``_REFLECTIVE``)."""
     geom = Domain.from_thicknesses(coord=coord, thicknesses=tuple(t for _, t, _ in regions), mat_ids=tuple(m for m, _, _ in regions), roles=by_face((bc, bc) if coord is CoordSystem.CARTESIAN else (bc,)))
-    return Mesher(geom).partition(
-        tuple(CellsByCount.uniform_volume(n) for *_, n in regions),
-    ).mesh
+    return meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for *_, n in regions))
 
 
 #: The eigenvalue tolerance ``_solve`` drives every solve with; a gate
@@ -550,19 +549,11 @@ def _posed_mesh(shape: str):
     face, and the one outer face of the sphere and the cylinder)."""
     left, right = 0, 1
     if shape == "slab":
-        return Mesher(Domain.slab(
-            (0.0, 4.0, 6.0), (0, 1), left=left, right=right,
-        )).partition(
-            (CellsByCount.uniform_width(20), CellsByCount.uniform_width(10)),
-        ).mesh
+        return meshes.mesh_of(Domain.slab((0.0, 4.0, 6.0), (0, 1), left=left, right=right), (CellsByCount.uniform_width(20), CellsByCount.uniform_width(10)))
     if shape == "sphere":
-        return Mesher(Domain.sphere(
-            (0.0, 4.0), (0,), outer=right,
-        )).partition(CellsByCount.uniform_width(20)).mesh
+        return meshes.homogeneous_sphere(4.0, CellsByCount.uniform_width(20), outer=right)
     if shape == "cylinder":
-        return Mesher(Domain.cylinder(
-            (0.0, 6.0), (0,), outer=right,
-        )).partition(CellsByCount.uniform_width(12)).mesh
+        return meshes.homogeneous_cylinder(6.0, CellsByCount.uniform_width(12), outer=right)
     raise ValueError(shape)
 
 

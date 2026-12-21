@@ -15,6 +15,7 @@ from functools import reduce
 
 import numpy as np
 import pytest
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -755,7 +756,7 @@ def test_is_exact_says_whether_a_cell_straddles_a_region_cut_by_hand_tables() ->
     """The slab [0, 2] of regions cut at 1: cells cut at 0, 0.5, 1, 1.5, 2 hold every cut as an edge, so no cell straddles (exact); cells cut at 0, 0.9, 2 do
     not (the cell [0.9, 2] holds the cut inside); and a cell edge one ulp above the cut 1.0 is NOT the cut (the comparison is bitwise): the cell [0.5, 1+ulp] straddles. The
     pin cell (square cells over concentric rings, cut at the radii) is not exact: the cell that holds the circle of radius 0.9 straddles it. A mesh of the mesher is exact."""
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
 
     assert _slab_mesh([0.0, 0.5, 1.0, 1.5, 2.0], [0, 1], [1.0]).is_exact is True
     assert _slab_mesh([0.0, 0.9, 2.0], [0, 1], [1.0]).is_exact is False
@@ -778,7 +779,7 @@ def test_is_exact_says_whether_a_cell_straddles_a_region_cut_by_hand_tables() ->
     )
     assert StructuredMesh.over(domain, _cells_of(edges, edges)).is_exact is False
     sphere = _body("sphere")
-    assert Mesher(sphere).partition(CellsByCount.uniform_volume(3)).mesh.N == 6  # a mesher mesh: its interval cuts are cell edges by construction
+    assert meshes.mesh_of(sphere, CellsByCount.uniform_volume(3)).shape[0] == 6  # a mesher mesh: its interval cuts are cell edges by construction
     assert StructuredMesh.over(sphere, _cells_of(np.array([0.0, 0.5, 1.0, 1.35, 1.7]))).is_exact is True
 
 

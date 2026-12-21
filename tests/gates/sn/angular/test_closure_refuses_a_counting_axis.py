@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from tests.gates.cross_method.w1 import _n12_population as pop12
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -29,14 +30,14 @@ def _spherical():
 
 def _cylindrical():
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.problem import SNProblem
     from orpheus.transport.boundary_conditions import WallCondition
     from tests.gates._exterior import conditions_for
     from tests.gates.sn._test_helpers import placeholder_materials
 
-    mesh = Mesher(Domain.cylinder((0.01, 2.0), (0,), inner=0, outer=1)).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.mesh_of(Domain.cylinder((0.01, 2.0), (0,), inner=0, outer=1), CellsByCount.uniform_width(8))
     quad = Quadrature.folded_product(n_mu=4, n_phi=6)
     conditions = {0: WallCondition.specular(1.0), 1: WallCondition.vacuum()}
     return SNProblem(mesh, quad, placeholder_materials(ng=2), boundary_conditions=conditions_for(mesh, conditions))

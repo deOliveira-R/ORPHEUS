@@ -31,13 +31,14 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.acceleration.dsa import DSACorrection
 from orpheus.sn.solver import Solution, solve_sn_fixed_source
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -67,9 +68,7 @@ def _solve(
 ) -> Solution:
     """Het 2-zone, 2G, ℓ ≥ 1 slab, S4 — the Mode-9-honest config."""
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(Domain.slab(
-        (0.0, 10.0, 20.0), (0, 1), left=_ROLES[bc[0]], right=_ROLES[bc[1]],
-    )).partition(CellsByCount.uniform_width(20)).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 10.0, 20.0), (0, 1), left=_ROLES[bc[0]], right=_ROLES[bc[1]]), CellsByCount.uniform_width(20))
     return solve_sn_fixed_source(
         materials=mats,
         mesh=mesh,
@@ -150,9 +149,7 @@ class TestD6CorrectionVanishes:
         )
         from orpheus.transport.timed_full_field import TimedFullField
 
-        mesh = Mesher(Domain.slab(
-            (0.0, 10.0, 20.0), (0, 1), left=MirrorDeck(), right=0,
-        )).partition(CellsByCount.uniform_width(20)).mesh
+        mesh = meshes.mesh_of(Domain.slab((0.0, 10.0, 20.0), (0, 1), left=MirrorDeck(), right=0), CellsByCount.uniform_width(20))
         problem = SNProblem(
             mesh,
             Quadrature.gauss_legendre(n_ordinates=4),

@@ -83,7 +83,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.coupled_system import CoupledField
 from orpheus.numerics.eigenvalue import ProductionRateSolver, power_iteration
 from orpheus.numerics.quadrature import Quadrature
@@ -106,6 +106,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -152,7 +153,7 @@ def _slab(length: float = _SUBCRITICAL_LENGTH, right: str = "vacuum"):
     geometry = Domain.slab(
         (0.0, length / 2, length), (0, 1), left=MirrorDeck(), right=_ROLE[right],
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
     return materials, mesh, Quadrature.gauss_legendre(_QUAD_N)
 
 
@@ -161,7 +162,7 @@ def _carrying_sphere():
     the coupled carrier while the seedless one iterates on a bare field."""
     materials = {0: get_mixture("A", "2g")}
     geometry = Domain.sphere((0.0, 3.0), (0,), outer=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(6)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(6))
     return materials, mesh, Quadrature.gauss_legendre(_QUAD_N)
 
 
@@ -614,7 +615,7 @@ class TestRecordThePureTransportPosingIsTheLOSS:
             _slab() if fixture == "slab" else _carrying_sphere()
         )
         problem = _as_problem(mesh, quadrature, materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
-        ng, nx = 2, len(mesh.mat_ids)
+        ng, nx = 2, len(mesh.cell_materials)
         source = _build_fixed_source_rhs(
             _uniform_source(quadrature, ng, nx), problem,
         )

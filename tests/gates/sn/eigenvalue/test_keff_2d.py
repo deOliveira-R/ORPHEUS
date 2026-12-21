@@ -28,37 +28,25 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver, solve_sn
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l0  # SN 2-D eigenvalue component checks
 
 
 def _reflective_slab_1d():
     """The 1-D homogeneous reflective slab [0, 2], 4 equal-width cells."""
-    return Mesher(Domain.from_homogeneous(2.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(4),
-    ).mesh
+    return meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), MirrorDeck()))
 
 
 def _uniform_2d(nx, ny, delta, mat_map):
     """Build a uniform Mesh2D."""
-    return Mesh2D(
-        edges_x=np.linspace(0, nx * delta, nx + 1),
-        edges_y=np.linspace(0, ny * delta, ny + 1),
-        mat_map=np.asarray(mat_map, dtype=int),
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    return meshes.box_with_cell_table(np.asarray(mat_map, dtype=int), np.linspace(0, nx * delta, nx + 1), np.linspace(0, ny * delta, ny + 1), roles={Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
 
 
 class TestHomogeneousExact:

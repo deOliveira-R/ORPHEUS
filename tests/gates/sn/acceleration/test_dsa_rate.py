@@ -60,7 +60,7 @@ from scipy.sparse import csr_matrix
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.acceleration.dsa import DSACorrection, DSALowOrderSystem
 from orpheus.sn.solver import Solution, solve_sn_fixed_source
@@ -69,6 +69,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates.sn._test_helpers import realized_slab_faces
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -113,9 +114,7 @@ def _uniform_solve_raw(
     max_inner: int = 4000,
 ) -> Solution:
     """1G homogeneous slab, K cells of optical thickness ``sth``."""
-    mesh = Mesher(Domain.slab(
-        (0.0, k * sth), (0,), left=_ROLES[bc[0]], right=_ROLES[bc[1]],
-    )).partition(CellsByCount.uniform_width(k)).mesh
+    mesh = meshes.homogeneous_slab(k * sth, CellsByCount.uniform_width(k), roles=(_ROLES[bc[0]], _ROLES[bc[1]]))
     return solve_sn_fixed_source(
         materials={0: _mix_1g(c)},
         mesh=mesh,
@@ -355,7 +354,7 @@ class TestD12ReflectiveStability:
             # apples to oranges. Collapse trigger: if a second lumped
             # variant is ever needed, refactor to a mass-delta on
             # `system.a_low` instead of a third transcription.
-            h = np.diff(np.asarray(problem.mesh.edges, dtype=float))
+            h = np.diff(np.asarray(problem.mesh.edges_along(0), dtype=float))
             k = h.shape[0]
             st = np.full(k, 1.0)
             ss = np.full(k, c)
@@ -583,9 +582,7 @@ class TestS2Exactness:
     def test_heterogeneous_exactness(self):
         """K₂ = 0 is a property of the ANGULAR closure, not of material
         uniformity — the exact landing must survive heterogeneity."""
-        mesh = Mesher(Domain.slab(
-            (0.0, 10.0, 20.0), (0, 1), left=MirrorDeck(), right=0,
-        )).partition(CellsByCount.uniform_width(10)).mesh
+        mesh = meshes.mesh_of(Domain.slab((0.0, 10.0, 20.0), (0, 1), left=MirrorDeck(), right=0), CellsByCount.uniform_width(10))
         sol = solve_sn_fixed_source(
             materials={0: _mix_1g(0.9), 1: _mix_1g(0.5, sigma_t=2.0)},
             mesh=mesh,
@@ -638,9 +635,7 @@ def _p1_solve(
 ) -> Solution:
     """1G homogeneous ℓ≥1 slab (c₀ = 0.9, σ_t·h = 1), sweep retaining
     ℓ = 1 — the anisotropy-ladder configuration."""
-    mesh = Mesher(Domain.slab(
-        (0.0, float(k)), (0,), left=_ROLES[bc[0]], right=_ROLES[bc[1]],
-    )).partition(CellsByCount.uniform_width(k)).mesh
+    mesh = meshes.homogeneous_slab(float(k), CellsByCount.uniform_width(k), roles=(_ROLES[bc[0]], _ROLES[bc[1]]))
     return solve_sn_fixed_source(
         materials={0: _mix_1g_p1(0.9, eta)},
         mesh=mesh,
@@ -1003,9 +998,7 @@ class TestD9NoMasking:
     pytestmark = pytest.mark.l2
 
     def _solve_two_zone(self, mats, acceleration=None):
-        mesh = Mesher(Domain.slab(
-            (0.0, 8.0, 16.0), (0, 1), left=0, right=0,
-        )).partition(CellsByCount.uniform_width(16)).mesh
+        mesh = meshes.mesh_of(Domain.slab((0.0, 8.0, 16.0), (0, 1), left=0, right=0), CellsByCount.uniform_width(16))
         return solve_sn_fixed_source(
             materials=mats,
             mesh=mesh,
@@ -1092,9 +1085,7 @@ class TestSigmaRFoldCaught:
     pytestmark = [pytest.mark.l2, pytest.mark.catches("ERR-070")]
 
     def _solve(self, mats, acceleration=None):
-        mesh = Mesher(Domain.slab(
-            (0.0, 10.0, 20.0), (0, 1), left=0, right=0,
-        )).partition(CellsByCount.uniform_width(20)).mesh
+        mesh = meshes.mesh_of(Domain.slab((0.0, 10.0, 20.0), (0, 1), left=0, right=0), CellsByCount.uniform_width(20))
         return solve_sn_fixed_source(
             materials=mats,
             mesh=mesh,

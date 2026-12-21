@@ -36,7 +36,7 @@ import pytest
 
 from orpheus.geometry.manifold import SPHERE
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.numerics.measure import DiscreteMeasure
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.quadrature.rules_1d import gauss_legendre_on_mu
@@ -57,6 +57,7 @@ from orpheus.sn.angular.closure import (
 from tests.gates.sn._test_helpers import placeholder_materials
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -77,7 +78,7 @@ _F_STRUCTURELESS = "level structure"
 
 def _cyl_mesh(nx: int = 4) -> Mesh1D:
     geometry = Domain.cylinder((0.0, 1.0), (0,), outer=0)
-    return Mesher(geometry).partition(CellsByCount.uniform_width(nx)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(nx))
 
 
 def _build(quad: Quadrature) -> SNProblem:
@@ -147,7 +148,7 @@ def test_the_spherical_arm_is_untouched():
     """A-P3 — the guard is CYLINDRICAL-scoped: the open-GL sphere (carrying
     by the same predicate) constructs exactly as before the flip."""
     geometry = Domain.sphere((0.0, 1.0), (0,), outer=0)
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(4))
     sn = SNProblem(mesh, Quadrature.gauss_legendre(4), placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     if sn.radial_characteristic_levels != (0,):
         pytest.fail("sphere carrier moved — the admission guard leaked "

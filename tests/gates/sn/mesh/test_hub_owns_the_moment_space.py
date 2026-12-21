@@ -49,6 +49,7 @@ from tests.gates.sn.architecture.test_monomorphic_leaves import (
 )
 from orpheus.numerics.space import TensorSpace
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -119,9 +120,8 @@ def test_g2_4c_a_carrier_that_owns_no_angular_bulk_space_is_refused_by_name():
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.diffusion.augmented_mesh import DiffusionMesh
-    from orpheus.geometry import Domain
     from orpheus.geometry.deck import MirrorDeck
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.problem import SNProblem
     from orpheus.transport.fields.angular_flux import AngularFlux
@@ -129,8 +129,7 @@ def test_g2_4c_a_carrier_that_owns_no_angular_bulk_space_is_refused_by_name():
     from orpheus.transport.fields import AngularSourceSink
 
     mm = MaterialMesh(
-        Mesher(Domain.from_homogeneous(10.0, MirrorDeck()))
-        .partition(CellsByCount.uniform_width(4)).mesh,
+        meshes.homogeneous_slab(10.0, CellsByCount.uniform_width(4), roles=(MirrorDeck(), MirrorDeck())),
         {0: get_mixture("A", "2g")},
     )
     dm = DiffusionMesh.from_material_mesh(mm)
@@ -152,27 +151,14 @@ def _windowed_driver(max_inner: int):
     """ONE 2-D Cartesian windowed SI solve (the probe fixture the pre-carve
     counts were measured on): level_symmetric(4), 4×3 cells, ng=2, L=1,
     Jacobi schedule. Returns the Solution."""
-    from orpheus.geometry import CoordSystem
     from orpheus.geometry.deck import MirrorDeck
     from orpheus.transport.boundary_conditions import WallCondition
-    from orpheus.mesh import Mesh2D
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.solver import solve_sn_fixed_source
 
     mat_map = np.zeros((4, 3), dtype=int)
     mat_map[2:, :] = 1
-    mesh = Mesh2D(
-        edges_x=np.array([0.0, 0.1, 0.35, 0.9, 1.6]),
-        edges_y=np.array([0.0, 0.2, 0.5, 1.4]),
-        mat_map=mat_map,
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): 0,
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat_map, np.array([0.0, 0.1, 0.35, 0.9, 1.6]), np.array([0.0, 0.2, 0.5, 1.4]), roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return solve_sn_fixed_source(

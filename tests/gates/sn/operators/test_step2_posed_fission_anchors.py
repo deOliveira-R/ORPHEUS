@@ -66,7 +66,7 @@ import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver, _adjoint_posing_parts, _as_problem
@@ -80,6 +80,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -100,7 +101,7 @@ def _slab_hub() -> SNProblem:
     geom = Domain.slab(
         (0.0, 1.0, 2.0), (0, 1), left=MirrorDeck(), right=0,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(4))
     return _as_problem(
         mesh, Quadrature.gauss_legendre(n_ordinates=8), materials,
         scattering_order=0, boundary_conditions=conditions_for(mesh, _CONDITIONS))
@@ -112,7 +113,7 @@ def _sphere_hub() -> SNProblem:
     geom = Domain.sphere(
         (0.01, 1.005, 2.0), (0, 1), inner=1, outer=1,
     )
-    mesh = Mesher(geom).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_width(4))
     return _as_problem(
         mesh, Quadrature.gauss_legendre(n_ordinates=8), materials,
         scattering_order=0, boundary_conditions=conditions_for(mesh, _CONDITIONS))

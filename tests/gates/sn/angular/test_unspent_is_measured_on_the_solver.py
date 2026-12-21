@@ -6,15 +6,14 @@ import numpy as np
 import pytest
 from scipy.sparse import csr_matrix
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature.directional import Quadrature
 from orpheus.numerics.quadrature.registry import GEOMETRY_ANGULAR_SYMMETRY
 from orpheus.geometry.symmetry import Realization
 from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 
 _CONDITIONS = {0: WallCondition.vacuum()}
@@ -96,8 +95,7 @@ def _evenness(psi: np.ndarray, perm: np.ndarray) -> float:
 @pytest.fixture(scope="module")
 def _cylinder_solution():
     quad = Quadrature.folded_product(4, 8)
-    mesh = Mesher(Domain.cylinder((0.0, 2.0), (0,), outer=0),
-                  ).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.homogeneous_cylinder(2.0, CellsByCount.uniform_width(8), outer=0)
     source = np.zeros((quad.n_ordinates, 1, 8))
     source[:, :, :4] = 1.0                     # r-ASYMMETRIC: no flat-flux nulling
     solution = solve_sn_fixed_source({0: _one_group_mixture()}, mesh, quad, source,
@@ -108,14 +106,7 @@ def _cylinder_solution():
 @pytest.fixture(scope="module")
 def _plane_solution():
     quad = Quadrature.product(4, 8)
-    mesh = Mesh2D(edges_x=np.linspace(0.0, 2.0, 6), edges_y=np.linspace(0.0, 1.0, 4),
-                  mat_map=np.zeros((5, 3), dtype=int), coord=CoordSystem.CARTESIAN,
-                  face_roles={
-                      Face(0, -1): 0,
-                      Face(0, +1): 0,
-                      Face(1, -1): 0,
-                      Face(1, +1): 0,
-                  })
+    mesh = meshes.box(np.linspace(0.0, 2.0, 6), np.linspace(0.0, 1.0, 4), role=0)
     source = np.zeros((quad.n_ordinates, 1, 5, 3))
     source[:, :, :2, :1] = 1.0                 # x- AND y-asymmetric corner source
     solution = solve_sn_fixed_source({0: _one_group_mixture()}, mesh, quad, source,
@@ -126,9 +117,7 @@ def _plane_solution():
 @pytest.fixture(scope="module")
 def _slab_solution():
     quad = Quadrature.gauss_legendre(8)
-    mesh = Mesher(Domain.slab((0.0, 2.0), (0,), left=0,
-                                          right=0),
-                  ).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(8), roles=(0, 0))
     source = np.zeros((quad.n_ordinates, 1, 8))
     source[:, :, :4] = 1.0
     solution = solve_sn_fixed_source({0: _one_group_mixture()}, mesh, quad, source,

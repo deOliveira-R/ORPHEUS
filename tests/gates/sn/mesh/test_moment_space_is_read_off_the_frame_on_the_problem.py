@@ -65,8 +65,7 @@ import numpy as np
 from orpheus.numerics.metric import DenseMetric, NoForm
 import pytest
 
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.basis.base import Basis, GramStructure
 from orpheus.numerics.basis.spherical_harmonic_basis import SphericalHarmonicBasis
 from orpheus.numerics.frame import GalerkinFrame
@@ -90,6 +89,7 @@ from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.axis import Axis
 from tests.gates.numerics._declared_support import whole_on_mod_kernel
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -176,9 +176,7 @@ class _ForeignTruncatedBasis(Basis):
 
 
 def _slab(nx: int = 4, n_ord: int = 4, ng: int = 2) -> SNProblem:
-    mesh = Mesher(Domain.from_homogeneous(4.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(nx),
-    ).mesh
+    mesh = meshes.homogeneous_slab(4.0, CellsByCount.uniform_width(nx), roles=(MirrorDeck(), MirrorDeck()))
     return SNProblem(mesh, Quadrature.gauss_legendre(n_ordinates=n_ord), placeholder_materials(ng=ng))
 
 

@@ -337,7 +337,7 @@ from orpheus.data.macro_xs.mixture import Mixture, compute_macro_xs
 from orpheus.data.micro_xs import load_isotope
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount, Mesh1D
 from orpheus.mesh import Mesh2D
 from orpheus.numerics.convergence import ConvergenceWarning
 from orpheus.numerics.quadrature import Quadrature
@@ -361,6 +361,7 @@ from orpheus.geometry.deck import MirrorDeck, FaceRole
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -429,11 +430,7 @@ _LIBRARY_N2N = {2: _FUEL, 0: _MOD_N2N}
 def _slab(role: FaceRole) -> Mesh1D:
     """moderator | fuel | moderator, 20 cells."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(2.0, 6.0, 2.0), mat_ids=(0, 2, 0), roles={Face(0, -1): role, Face(0, 1): role})
-    return Mesher(geom).partition((
-        CellsByCount.uniform_volume(6),
-        CellsByCount.uniform_volume(8),
-        CellsByCount.uniform_volume(6),
-    )).mesh
+    return meshes.mesh_of(geom, (CellsByCount.uniform_volume(6), CellsByCount.uniform_volume(8), CellsByCount.uniform_volume(6)))
 
 
 def _curvilinear(coord: CoordSystem, role: FaceRole) -> Mesh1D:
@@ -447,17 +444,7 @@ def _cart2d() -> Mesh2D:
     """6 x 4 Cartesian, fuel slab in x, vacuum-x / reflective-y."""
     mat = np.zeros((6, 4), dtype=int)
     mat[1:5, :] = 2
-    return Mesh2D(
-        edges_x=np.linspace(0.0, 10.0, 7),
-        edges_y=np.linspace(0.0, 10.0, 5),
-        mat_map=mat,
-        face_roles={
-            Face(0, -1): 1,
-            Face(0, +1): 1,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    return meshes.box_with_cell_table(mat, np.linspace(0.0, 10.0, 7), np.linspace(0.0, 10.0, 5), roles={Face(0, -1): 1, Face(0, +1): 1, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck()})
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -1575,11 +1562,7 @@ def be_library() -> dict[int, Mixture]:
 def be_mesh() -> Mesh1D:
     """The #426 §0 fixture verbatim: Be | U-235 metal | Be, vacuum."""
     geom = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(3.0, 4.0, 3.0), mat_ids=(1, 0, 1), roles={Face(0, -1): 1, Face(0, 1): 1})
-    return Mesher(geom).partition((
-        CellsByCount.uniform_volume(12),
-        CellsByCount.uniform_volume(16),
-        CellsByCount.uniform_volume(12),
-    )).mesh
+    return meshes.mesh_of(geom, (CellsByCount.uniform_volume(12), CellsByCount.uniform_volume(16), CellsByCount.uniform_volume(12)))
 
 
 class TestOnProductionData:

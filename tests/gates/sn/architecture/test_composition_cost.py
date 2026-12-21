@@ -170,8 +170,8 @@ from typing import TYPE_CHECKING, Any, Iterator
 import numpy as np
 import pytest
 
-from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellEdges, Mesh2D, Mesher
+from orpheus.geometry import Domain
+from orpheus.mesh import CellEdges
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn import loss_representation as _loss_representation
 from orpheus.sn.problem import SNProblem
@@ -189,6 +189,7 @@ if TYPE_CHECKING:
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -354,18 +355,7 @@ def _cart2d(nx: int, ny: int, *, ng: int = 2, sn_order: int = 4) -> SNProblem:
     """
     mat_map = np.zeros((nx, ny), dtype=int)
     mat_map[nx // 2:, :] = 1
-    mesh = Mesh2D(
-        edges_x=_stretched_edges(2.0, nx, ratio=1.02),
-        edges_y=_stretched_edges(3.0, ny, ratio=1.03),
-        mat_map=mat_map,
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): 0,
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat_map, _stretched_edges(2.0, nx, ratio=1.02), _stretched_edges(3.0, ny, ratio=1.03), roles={Face(0, -1): MirrorDeck(), Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): 0})
     materials = _two_region_materials() if ng == 2 else _ng_generic_materials(ng)
     return SNProblem(mesh, Quadrature.level_symmetric(sn_order=sn_order), materials, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -383,9 +373,7 @@ def _slab(nx: int, *, n_ord: int = 8) -> SNProblem:
         (edges[0], edges[split], edges[-1]), (0, 1),
         left=MirrorDeck(), right=0,
     )
-    mesh = Mesher(geometry).partition(
-        (CellEdges(edges[: split + 1]), CellEdges(edges[split:])),
-    ).mesh
+    mesh = meshes.mesh_of(geometry, (CellEdges(edges[: split + 1]), CellEdges(edges[split:])))
     return SNProblem(
         mesh, Quadrature.gauss_legendre(n_ordinates=n_ord),
         _two_region_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS),

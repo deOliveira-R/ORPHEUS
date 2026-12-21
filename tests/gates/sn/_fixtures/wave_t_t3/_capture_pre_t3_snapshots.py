@@ -58,14 +58,12 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import csr_matrix
 from orpheus.numerics import frame_faces
-from orpheus.geometry.face import Face
 
 # Ensure the orpheus package on the path when running standalone.
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(_REPO_ROOT))
 
 from orpheus.data.macro_xs.synthetic import make_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.solver import SNSolver
@@ -78,6 +76,7 @@ from orpheus.transport.material_field import TransferMaterialField
 from dataclasses import replace
 from orpheus.geometry.deck import MirrorDeck
 from tests.gates.transport._transfer_oracles import on_basis
+from tests._harness import meshes
 
 OUT_FILE = Path(__file__).parent / "pre_t3_snapshots.npz"
 
@@ -105,12 +104,7 @@ def build_p1_solver() -> SNSolver:
     mix = replace(mix, SigS=[csr_matrix(p0), csr_matrix(p1)], Sig2=[csr_matrix(np.array([[0.0, 0.03], [0.01, 0.0]]))])
 
     nx, ny = 3, 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, nx * 0.4, nx + 1),
-        edges_y=np.linspace(0, ny * 0.4, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box(np.linspace(0, nx * 0.4, nx + 1), np.linspace(0, ny * 0.4, ny + 1), role=MirrorDeck())
     quad = Quadrature.lebedev(order=17)
     return SNSolver(SNProblem(mesh, quad, {0: mix}, scattering_order=1))
 
@@ -134,12 +128,7 @@ def build_p3_solver() -> SNSolver:
     mix = replace(mix, SigS=[csr_matrix(p0), csr_matrix(p1), csr_matrix(p2), csr_matrix(p3)], Sig2=[csr_matrix(np.array([[0.0, 0.03], [0.01, 0.0]]))])
 
     nx, ny = 3, 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0, nx * 0.4, nx + 1),
-        edges_y=np.linspace(0, ny * 0.4, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box(np.linspace(0, nx * 0.4, nx + 1), np.linspace(0, ny * 0.4, ny + 1), role=MirrorDeck())
     quad = Quadrature.lebedev(order=17)
     return SNSolver(SNProblem(mesh, quad, {0: mix}, scattering_order=3))
 
