@@ -238,7 +238,7 @@ class TestCylinderMultiGroupMultiRegion:
 
         flux = result.scalar_flux.values.T  # PR-INDEX-5  # (nx, ng)
         V = mesh.volumes
-        mat_ids = mesh.mat_ids
+        mat_ids = mesh.cell_materials
 
         fuel_flux = np.average(flux[mat_ids == 2], axis=0, weights=V[mat_ids == 2])
         mod_flux = np.average(flux[mat_ids == 0], axis=0, weights=V[mat_ids == 0])
@@ -481,7 +481,7 @@ class TestMultiGroupMultiRegionSpherical:
 
         flux = result.scalar_flux.values.T  # PR-INDEX-5
         V = mesh.volumes
-        mat_ids = mesh.mat_ids
+        mat_ids = mesh.cell_materials
 
         fuel_flux = np.average(flux[mat_ids == 2], axis=0, weights=V[mat_ids == 2])
         mod_flux = np.average(flux[mat_ids == 0], axis=0, weights=V[mat_ids == 0])

@@ -1,4 +1,3 @@
-# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_cp_standoff_curvilinear.py wait on orpheus/cp/solver.py:1118; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 """Shared test helpers for the SN test suite.
 
 Issue #197 PR-TYPED-0 introduced ``materials`` as a REQUIRED parameter
@@ -39,6 +38,7 @@ from tests.gates.transport._materials import CURVED_REFLECTIVE, material_xs_from
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates._coupled_labels import hub_labels
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_orbit_space
 
 if TYPE_CHECKING:
@@ -274,13 +274,13 @@ def curvilinear_homogeneous_mesh(
     an ``int`` tag the caller declares a condition for) is taken verbatim.
     """
     from orpheus.geometry import CoordSystem, Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     if coord is None:
         coord = CoordSystem.CARTESIAN
     if role is None:
         role = reflective_role(coord)
     geom = Domain.uniform_boundary(coord, (0.0, total_width), (mat_id,), role)
-    return Mesher(geom).partition(CellsByCount.uniform_volume(n_cells)).mesh
+    return meshes.mesh_of(geom, CellsByCount.uniform_volume(n_cells))
 
 
 def curvilinear_two_region_mesh(
@@ -292,13 +292,11 @@ def curvilinear_two_region_mesh(
 ):
     """Two-region mesh; ``outers`` are the regions' outer positions (the default role as in :func:`curvilinear_homogeneous_mesh`)."""
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     if role is None:
         role = reflective_role(coord)
     geom = Domain.uniform_boundary(coord, (0.0, *outers), mat_ids, role)
-    return Mesher(geom).partition(
-        tuple(CellsByCount.uniform_volume(n) for n in n_cells),
-    ).mesh
+    return meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for n in n_cells))
 
 
 def make_tiny_spherical_sn_mesh(n_cells: int = 2, sn_order: int = 2) -> "SNProblem":
@@ -333,23 +331,10 @@ def cart2d_2g_nonsquare(nx: int = 5, ny: int = 7) -> "SNProblem":
     Promoted from ``test_one_octant_walk.py`` when the S6.5
     one-instance tests became its second consumer.
     """
-    from orpheus.geometry import CoordSystem
-    from orpheus.mesh import Mesh2D
     from orpheus.numerics.quadrature import Quadrature
     from orpheus.sn.problem import SNProblem
 
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 3.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 3.0, ny + 1), role=MirrorDeck())
     return SNProblem(mesh, Quadrature.level_symmetric(4), placeholder_materials(ng=2))
 
 
@@ -1183,13 +1168,11 @@ def realized_slab_faces(quadrature, left: str = "vacuum", right: str = "vacuum")
     ``bc``), so a test that feeds them to ``DSALowOrderSystem._build`` exercises the shipped realization and not a hand-built twin.
     """
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.sn.problem import SNProblem
 
     role = {"vacuum": 0, "reflective": MirrorDeck()}
-    mesh = Mesher(Domain.slab((0.0, 1.0), (0,), left=role[left], right=role[right])).partition(
-        CellsByCount.uniform_width(1),
-    ).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 1.0), (0,), left=role[left], right=role[right]), CellsByCount.uniform_width(1))
     problem = SNProblem(
         mesh, quadrature, placeholder_materials(),
         boundary_conditions={0: WallCondition.vacuum()} if 0 in (role[left], role[right]) else {},

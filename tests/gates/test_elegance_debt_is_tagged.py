@@ -151,9 +151,9 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
 #: and the nine helpers that keep the old mesh class for a waiting importer (``door-builders`` #646). A ledger that reads ``orpheus/`` only counts none of them and checks no retirement. The predicate is the one of the tree scan.
 _HARNESS_DEBTS = ("door-builders",)
 
-#: The helpers of ``tests/gates/**`` that keep the OLD mesh class (R100), each for a waiting importer named in its own tag: the exact set. The three method helpers pass the class through from ``_wave2_s4_helpers.chart_mesh``; the other five build it.
+#: The helpers of ``tests/gates/**`` that keep the OLD mesh class (R100), each for a waiting importer named in its own tag: the exact set. The three method helpers pass the class through from ``_wave2_s4_helpers.chart_mesh``; the other four build it (``sn/_test_helpers`` flipped with its callers in R107; the CP standoff file keeps its own two old meshes until step 3').
 _STAY_OLD = frozenset({
-    "tests/gates/cp/_cp_s4_helpers.py", "tests/gates/mc/_mc_s4_helpers.py", "tests/gates/moc/_moc_s4_helpers.py", "tests/gates/sn/_test_helpers.py",
+    "tests/gates/cp/_cp_s4_helpers.py", "tests/gates/mc/_mc_s4_helpers.py", "tests/gates/moc/_moc_s4_helpers.py",
     "tests/gates/transport/_boundary_conditions_helpers.py", "tests/gates/transport/_dropped_laws_helpers.py", "tests/gates/transport/_singular_loss_fixtures.py", "tests/gates/transport/_wave2_s4_helpers.py",
 })
 
