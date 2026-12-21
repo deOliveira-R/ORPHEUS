@@ -72,13 +72,13 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn, solve_sn_fixed_source
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -142,17 +142,7 @@ def _build_2d_aniso_het_vacuum():
     nx, ny = 8, 4
     mat = np.zeros((nx, ny), dtype=int)
     mat[:4, :] = 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=mat,
-        face_roles={
-            Face(0, -1): 0,
-            Face(0, +1): 0,
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), roles={ Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     quad = Quadrature.level_symmetric(sn_order=4)
     sum_w = float(quad.weights.sum())
     q_ext = np.full((quad.n_ordinates, 2, nx, ny), 1.0 / sum_w)
@@ -175,17 +165,7 @@ def _build_2d_het_all_reflective():
     nx, ny = 8, 4
     mat = np.zeros((nx, ny), dtype=int)
     mat[:4, :] = 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=mat,
-        face_roles={
-            Face(0, -1): MirrorDeck(),
-            Face(0, +1): MirrorDeck(),
-            Face(1, -1): MirrorDeck(),
-            Face(1, +1): MirrorDeck(),
-        },
-    )
+    mesh = meshes.box_with_cell_table(mat, np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), roles={ Face(0, -1): MirrorDeck(), Face(0, +1): MirrorDeck(), Face(1, -1): MirrorDeck(), Face(1, +1): MirrorDeck(), })
     quad = Quadrature.level_symmetric(sn_order=4)
     sum_w = float(quad.weights.sum())
     q_ext = np.zeros((quad.n_ordinates, 2, nx, ny))
@@ -292,12 +272,7 @@ def test_g6_eigenvalue_hits_kinf_window():
     """
     case = get("sn_slab_2eg_1rg")
     mix = next(iter(case.materials.values()))
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, 3),
-        edges_y=np.linspace(0.0, 1.0, 3),
-        mat_map=np.zeros((2, 2), dtype=int),
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box(np.linspace(0.0, 1.0, 3), np.linspace(0.0, 1.0, 3), role=MirrorDeck())
     with window_forced() as hits:
         sol = solve_sn(
             {0: mix}, mesh, Quadrature.level_symmetric(sn_order=4),
@@ -324,12 +299,7 @@ def test_g6_si_krylov_heterogeneous_window():
     nx, ny = 8, 4
     mat = np.zeros((nx, ny), dtype=int)
     mat[:4, :] = 2
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, nx * 0.25, nx + 1),
-        edges_y=np.linspace(0.0, ny * 0.25, ny + 1),
-        mat_map=mat,
-        face_roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))},
-    )
+    mesh = meshes.box_with_cell_table(mat, np.linspace(0.0, nx * 0.25, nx + 1), np.linspace(0.0, ny * 0.25, ny + 1), roles={face: MirrorDeck() for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))})
     quad = Quadrature.level_symmetric(sn_order=4)
 
     with window_forced() as hits:

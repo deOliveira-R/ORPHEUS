@@ -87,7 +87,7 @@ import pytest
 
 from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from tests.gates.sn._test_helpers import sweep_once
@@ -104,6 +104,7 @@ from tests.gates.sn.regression._regression_assert import assert_regression
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates._coupled_labels import hub_labels
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -159,19 +160,13 @@ def _build_sn_mesh(geometry: str) -> SNProblem:
     """
     mats = placeholder_materials(ng=_NG)
     if geometry == "SLB":
-        mesh = Mesher(Domain.slab(
-            (0.0, 2.0), (0,), left=0, right=0,
-        )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
+        mesh = meshes.homogeneous_slab(2.0, CellsByCount.uniform_width(_N_CELLS), roles=(0, 0))
         quad = Quadrature.gauss_legendre(n_ordinates=_N_ORD)
     elif geometry == "SPH":
-        mesh = Mesher(
-            Domain.sphere((0.0, 2.0), (0,), outer=0),
-        ).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
+        mesh = meshes.homogeneous_sphere(2.0, CellsByCount.uniform_width(_N_CELLS), outer=0)
         quad = Quadrature.gauss_legendre(n_ordinates=_N_ORD)
     elif geometry == "CYL":
-        mesh = Mesher(Domain.cylinder(
-            (0.01, 2.0), (0,), inner=1, outer=0,
-        )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
+        mesh = meshes.mesh_of(Domain.cylinder((0.01, 2.0), (0,), inner=1, outer=0), CellsByCount.uniform_width(_N_CELLS))
         quad = Quadrature.folded_product(n_mu=_N_ORD, n_phi=2 * _N_ORD)
     elif geometry == "CYL_DEG":
         # Same cylinder mesh as CYL; the quadrature differs ONLY in n_phi.
@@ -179,9 +174,7 @@ def _build_sn_mesh(geometry: str) -> SNProblem:
         # μ-level (degenerate: no downstream radial face), routing those
         # ordinates through the slow per-cell path — the sole production
         # route into ``scheme.update`` (see _GEOMS_1D note above).
-        mesh = Mesher(Domain.cylinder(
-            (0.01, 2.0), (0,), inner=1, outer=0,
-        )).partition(CellsByCount.uniform_width(_N_CELLS)).mesh
+        mesh = meshes.mesh_of(Domain.cylinder((0.01, 2.0), (0,), inner=1, outer=0), CellsByCount.uniform_width(_N_CELLS))
         quad = Quadrature.folded_product(n_mu=_N_ORD, n_phi=6)
     else:  # pragma: no cover - guarded by parametrize
         raise ValueError(geometry)

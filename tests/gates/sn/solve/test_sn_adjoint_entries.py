@@ -51,7 +51,7 @@ from orpheus.derivations.common.eigenvalue import (
 )
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solution import AdjointSolution, Solution
 from orpheus.sn.solver import (
@@ -66,6 +66,7 @@ from orpheus.numerics import frame_faces
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from orpheus.geometry.deck import MirrorDeck, FaceRole
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -88,9 +89,7 @@ def _homogeneous_2g(law: FaceRole = MirrorDeck()):
     """The homogeneous 2G slab [0, 5], 10 cells, ``law`` on both faces
     (reflective: the infinite medium)."""
     mix = get_mixture("A", "2g")
-    mesh = Mesher(Domain.from_homogeneous(5.0, law)).partition(
-        CellsByCount.uniform_width(10),
-    ).mesh
+    mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(law, law))
     return {0: mix}, mesh, mix
 
 
@@ -227,13 +226,7 @@ class TestSolveSnAdjoint:
 def _het_vacuum_slab():
     r"""2-material heterogeneous VACUUM slab, asymmetric SigS (A/B 2G)."""
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=0, right=0,
-    )).partition((
-        CellsByCount.uniform_width(2),
-        CellsByCount.uniform_width(4),
-        CellsByCount.uniform_width(2),
-    )).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=0, right=0), (CellsByCount.uniform_width(2), CellsByCount.uniform_width(4), CellsByCount.uniform_width(2)))
     return mats, mesh
 
 
@@ -357,7 +350,7 @@ class TestSolveSnAdjointFixedSource:
         )
 
         # The detector-response spelling: ⟨q*, ψ⟩_G == Σ V·Σd·φ (hand).
-        V = np.diff(np.asarray(mesh.edges))
+        V = np.diff(np.asarray(mesh.edges_along(0)))
         phi_fwd = np.asarray(fwd.scalar_flux.values)  # (ng, nx)
         hand_response = float(np.sum(V[None, :] * sigma_d * phi_fwd))
         np.testing.assert_allclose(
@@ -380,9 +373,7 @@ class TestSolveSnAdjointFixedSource:
         r"""The daggered coupled fixed-source arm ships as a REFUSAL, not
         silently unexercised (#276 A4 scope note)."""
         mats = {0: get_mixture("A", "2g")}
-        sphere = Mesher(Domain.sphere(
-            (0.0, 3.0), (0,), outer=0,
-        )).partition(CellsByCount.uniform_width(6)).mesh
+        sphere = meshes.homogeneous_sphere(3.0, CellsByCount.uniform_width(6), outer=0)
         with pytest.raises(NotImplementedError, match="(?i)coupled"):
             solve_sn_adjoint_fixed_source(
                 mats, sphere, Quadrature.gauss_legendre(n_ordinates=8),
@@ -554,7 +545,7 @@ def _response_pair(quad, order: int):
         mats, mesh, quad, sigma_d,
         scattering_order=order, inner_tol=_RUNG_INNER_TOL, max_inner=5000, boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
-    V = np.diff(np.asarray(mesh.edges))
+    V = np.diff(np.asarray(mesh.edges_along(0)))
     forward = float(np.sum(V * sigma_d * np.asarray(fwd.scalar_flux.values)))
     adjoint = float(np.sum(V * q_iso * np.asarray(adj.scalar_flux.values))) / W
     return forward, adjoint
@@ -572,7 +563,7 @@ def _dense_scattering(quad, order: int, *, transposed: bool = False):
     mats, mesh = _rung_slab(transposed=transposed)
     problem = SNProblem(mesh, quad, mats, scattering_order=order, boundary_conditions=conditions_for(mesh, _CONDITIONS))
     S = problem.system.factors.scattering
-    shape = (quad.n_ordinates, 2, mesh.N)
+    shape = (quad.n_ordinates, 2, mesh.shape[0])
     n = int(np.prod(shape))
     forward, adjoint = [], []
     for j in range(n):
@@ -584,7 +575,7 @@ def _dense_scattering(quad, order: int, *, transposed: bool = False):
         ).values).ravel())
         source = AngularSourceSink(values=unit, space=problem.angular_bulk_space)
         adjoint.append(np.asarray(bulk_apply(S.H, source).values).ravel())
-    V = np.diff(np.asarray(mesh.edges))
+    V = np.diff(np.asarray(mesh.edges_along(0)))
     G = np.einsum("n,g,c->ngc", np.asarray(quad.weights), np.ones(2), V).ravel()
     return np.array(forward).T, np.array(adjoint).T, G
 
@@ -601,7 +592,7 @@ def _install_mixed_convention(monkeypatch, quad, mesh) -> None:
     equals the correct (1/W)·R Λᵀ M wherever the square closes."""
     from orpheus.transport.operators.transfer import TransferOperator
 
-    V = np.diff(np.asarray(mesh.edges))
+    V = np.diff(np.asarray(mesh.edges_along(0)))
     G = np.asarray(quad.weights)[:, None, None] * V[None, None, :]
 
     def mixed(self, bulk):

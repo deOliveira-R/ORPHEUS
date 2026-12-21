@@ -164,11 +164,11 @@ import pytest
 from scipy.sparse import csr_matrix
 
 from orpheus.data.macro_xs.mixture import Mixture
-from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import solve_sn_fixed_source
 from orpheus.geometry.deck import MirrorDeck
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l1
 
@@ -218,9 +218,7 @@ def infinite_medium_flux() -> dict[int, float]:
     row passing or failing for an undocumented reason.
     """
     quadrature = Quadrature.gauss_legendre(n_ordinates=_N_ORDINATES)
-    mesh = Mesher(Domain.from_homogeneous(_SLAB_WIDTH, MirrorDeck())).partition(
-        CellsByCount.uniform_width(_N_CELLS),
-    ).mesh
+    mesh = meshes.homogeneous_slab(_SLAB_WIDTH, CellsByCount.uniform_width(_N_CELLS), roles=(MirrorDeck(), MirrorDeck()))
     source = np.full((_N_ORDINATES, 1, _N_CELLS), _SOURCE_PER_ORDINATE)
 
     fluxes: dict[int, float] = {}
@@ -331,9 +329,7 @@ def test_high_order_anisotropic_slab_does_not_raise() -> None:
     is a property of the 1-D chart, not of the order.
     """
     quadrature = Quadrature.gauss_legendre(n_ordinates=16)
-    mesh = Mesher(Domain.from_homogeneous(_SLAB_WIDTH, MirrorDeck())).partition(
-        CellsByCount.uniform_width(_N_CELLS),
-    ).mesh
+    mesh = meshes.homogeneous_slab(_SLAB_WIDTH, CellsByCount.uniform_width(_N_CELLS), roles=(MirrorDeck(), MirrorDeck()))
     solution = solve_sn_fixed_source(
         materials={0: _one_group_mixture(len(_MOMENTS))},
         mesh=mesh,

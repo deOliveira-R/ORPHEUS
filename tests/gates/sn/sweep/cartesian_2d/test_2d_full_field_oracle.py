@@ -31,8 +31,6 @@ import numpy as np
 import pytest
 
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.geometry import CoordSystem
-from orpheus.mesh import Mesh2D
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.loss_representation import FullFieldWavefront, MovingFrontierWindow
@@ -42,7 +40,7 @@ from orpheus.transport.timed_full_field import TimedFullField
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
-from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -64,13 +62,7 @@ CASES = [
 
 
 def _build_mesh(nx, ny, lvl, ng, bc):
-    mesh = Mesh2D(
-        edges_x=np.linspace(0.0, 2.0, nx + 1),
-        edges_y=np.linspace(0.0, 2.0, ny + 1),
-        mat_map=np.zeros((nx, ny), dtype=int),
-        coord=CoordSystem.CARTESIAN,
-        face_roles={Face(0, -1): _ROLE[bc], Face(0, +1): _ROLE[bc], Face(1, -1): _ROLE[bc], Face(1, +1): _ROLE[bc]},
-    )
+    mesh = meshes.box(np.linspace(0.0, 2.0, nx + 1), np.linspace(0.0, 2.0, ny + 1), role=_ROLE[bc])
     return SNProblem(mesh, Quadrature.level_symmetric(lvl), {0: get_mixture("A", f"{ng}g")}, boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
 

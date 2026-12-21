@@ -182,6 +182,7 @@ from tests.gates.sn._test_helpers import SN_TESTS_ROOT
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -258,17 +259,7 @@ def _build_2d_mesh(
     else:
         raise ValueError(f"n_materials must be 1 or 2; got {n_materials}")
 
-    return Mesh2D(
-        edges_x=np.linspace(0.0, 1.0, nx + 1),
-        edges_y=np.linspace(0.0, 1.0, ny + 1),
-        mat_map=mat_map,
-        face_roles={
-            Face(0, -1): _ROLE[xmin],
-            Face(0, +1): _ROLE[xmax],
-            Face(1, -1): _ROLE[ymin],
-            Face(1, +1): _ROLE[ymax],
-        },
-    )
+    return meshes.box_with_cell_table(mat_map, np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), roles={ Face(0, -1): _ROLE[xmin], Face(0, +1): _ROLE[xmax], Face(1, -1): _ROLE[ymin], Face(1, +1): _ROLE[ymax], })
 
 
 def _build_sn_mesh(

@@ -41,6 +41,7 @@ from tests.gates.sn.sweep.core._c_surrogate import (
     c_from_constants,
     mm_constants_for_ordinate,
 )
+from tests._harness import meshes
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -218,9 +219,7 @@ class FakeCurvilinearStrategy:
 # ═══════════════════════════════════════════════════════════════════════
 
 def _slab_mesh() -> Mesh1D:
-    return Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=0, right=0,
-    )).partition(CellsByCount.uniform_width(5)).mesh
+    return meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(5), roles=(0, 0))
 
 
 def _spherical_mesh() -> Mesh1D:

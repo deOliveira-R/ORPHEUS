@@ -26,13 +26,14 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.sn.problem import SNProblem
 from orpheus.numerics.quadrature import Quadrature
 from tests.gates.sn._test_helpers import placeholder_materials, reflective_role
 from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -48,9 +49,7 @@ _CONDITIONS = {0: WallCondition.specular(1.0)}
 @pytest.mark.foundation
 def test_dag_walk_spherical_outward_matches_per_ordinate():
     """Spherical +1 direction yields same cell sequence as any μ ≥ 0 ordinate."""
-    mesh = Mesher(
-        Domain.sphere((0.0, 2.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(10)).mesh
+    mesh = meshes.homogeneous_sphere(2.0, CellsByCount.uniform_width(10), outer=0)
     quad = Quadrature.gauss_legendre(8)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -72,9 +71,7 @@ def test_dag_walk_spherical_outward_matches_per_ordinate():
 @pytest.mark.foundation
 def test_dag_walk_spherical_inward_matches_per_ordinate():
     """Spherical -1 direction yields same cell sequence as any μ < 0 ordinate."""
-    mesh = Mesher(
-        Domain.sphere((0.0, 2.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(10)).mesh
+    mesh = meshes.homogeneous_sphere(2.0, CellsByCount.uniform_width(10), outer=0)
     quad = Quadrature.gauss_legendre(8)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -95,9 +92,7 @@ def test_dag_walk_spherical_inward_matches_per_ordinate():
 @pytest.mark.foundation
 def test_dag_walk_slab_matches_per_ordinate():
     """Slab (1-D Cartesian) sweep direction yields the same cell sequence."""
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0), (0,), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition(CellsByCount.uniform_width(12)).mesh
+    mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(12), roles=(MirrorDeck(), MirrorDeck()))
     quad = Quadrature.gauss_legendre(6)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -133,9 +128,7 @@ def test_dag_walk_cell_indices_matches_dag_walk_all_geometries():
         "sphere": (CoordSystem.SPHERICAL, Quadrature.gauss_legendre(8)),
     }
     for name, (coord, quad) in geometries.items():
-        mesh = Mesher(
-            Domain.uniform_boundary(coord, (0.0, 2.0), (0,), reflective_role(coord)),
-        ).partition(CellsByCount.uniform_width(10)).mesh
+        mesh = meshes.mesh_of(Domain.uniform_boundary(coord, (0.0, 2.0), (0,), reflective_role(coord)), CellsByCount.uniform_width(10))
         problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
         for sign in (+1, -1):
             twin = list(problem.dag_walk_cell_indices(direction_sign=sign))
@@ -150,9 +143,7 @@ def test_dag_walk_cell_indices_matches_dag_walk_all_geometries():
 
     # Cylinder: per-μ-level, both signs (the degenerate pure-azimuthal
     # ordinates take the forward-order branch in BOTH twins by contract).
-    mesh = Mesher(
-        Domain.cylinder((0.0, 1.5), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.homogeneous_cylinder(1.5, CellsByCount.uniform_width(8), outer=0)
     quad = Quadrature.folded_product(n_mu=2, n_phi=4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     for level_p in range(len(quad.level_indices)):
@@ -178,9 +169,7 @@ def test_dag_walk_cell_indices_matches_dag_walk_all_geometries():
 @pytest.mark.foundation
 def test_dag_walk_cylindrical_per_level_matches():
     """Cylindrical per-level direction yields same cell sequence as level ordinates."""
-    mesh = Mesher(
-        Domain.cylinder((0.0, 1.5), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(8)).mesh
+    mesh = meshes.homogeneous_cylinder(1.5, CellsByCount.uniform_width(8), outer=0)
     quad = Quadrature.folded_product(n_mu=2, n_phi=4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
 
@@ -222,9 +211,7 @@ def test_dag_walk_cylindrical_per_level_matches():
 
 @pytest.mark.foundation
 def test_dag_walk_invalid_sign_raises():
-    mesh = Mesher(
-        Domain.sphere((0.0, 1.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(4), outer=0)
     quad = Quadrature.gauss_legendre(4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     with pytest.raises(ValueError, match="direction_sign"):
@@ -235,9 +222,7 @@ def test_dag_walk_invalid_sign_raises():
 
 @pytest.mark.foundation
 def test_dag_walk_cylindrical_requires_level():
-    mesh = Mesher(
-        Domain.cylinder((0.0, 1.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_cylinder(1.0, CellsByCount.uniform_width(4), outer=0)
     quad = Quadrature.folded_product(n_mu=2, n_phi=4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     with pytest.raises(ValueError, match="mu_level_idx"):
@@ -247,9 +232,7 @@ def test_dag_walk_cylindrical_requires_level():
 @pytest.mark.foundation
 def test_dag_walk_xor_signature_enforced():
     """``dag_walk`` rejects both / neither of (ordinate_idx, direction_sign)."""
-    mesh = Mesher(
-        Domain.sphere((0.0, 1.0), (0,), outer=0),
-    ).partition(CellsByCount.uniform_width(4)).mesh
+    mesh = meshes.homogeneous_sphere(1.0, CellsByCount.uniform_width(4), outer=0)
     quad = Quadrature.gauss_legendre(4)
     problem = SNProblem(mesh, quad, placeholder_materials(), boundary_conditions=conditions_for(mesh, _CONDITIONS))
     # Neither supplied → ValueError.

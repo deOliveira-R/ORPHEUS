@@ -67,7 +67,7 @@ from orpheus.derivations.common.eigenvalue import (
     kinf_homogeneous,
 )
 from orpheus.data.macro_xs.synthetic import get_mixture
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.geometry import Domain
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.sn.solver import (
@@ -81,6 +81,7 @@ from orpheus.geometry.deck import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates._exterior import conditions_for
 from tests.gates.numerics._euclidean_pairing import pair
+from tests._harness import meshes
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -123,29 +124,19 @@ def _mix_arrays(mix):
 
 def _infinite_medium(ng_key: str):
     mix = get_mixture("A", ng_key)
-    mesh = Mesher(Domain.from_homogeneous(5.0, MirrorDeck())).partition(
-        CellsByCount.uniform_width(10),
-    ).mesh
+    mesh = meshes.homogeneous_slab(5.0, CellsByCount.uniform_width(10), roles=(MirrorDeck(), MirrorDeck()))
     return {0: mix}, mesh, mix
 
 
 def _het_slab():
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(Domain.slab(
-        (0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=MirrorDeck(), right=MirrorDeck(),
-    )).partition((
-        CellsByCount.uniform_width(2),
-        CellsByCount.uniform_width(4),
-        CellsByCount.uniform_width(2),
-    )).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 1.0, 3.0, 4.0), (0, 1, 0), left=MirrorDeck(), right=MirrorDeck()), (CellsByCount.uniform_width(2), CellsByCount.uniform_width(4), CellsByCount.uniform_width(2)))
     return mats, mesh
 
 
 def _sphere():
     mats = {0: get_mixture("A", "2g")}
-    mesh = Mesher(Domain.sphere(
-        (0.0, 3.0), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(6)).mesh
+    mesh = meshes.homogeneous_sphere(3.0, CellsByCount.uniform_width(6), outer=0)
     return mats, mesh
 
 
@@ -393,9 +384,7 @@ def _het_sphere():
     regions make φ* differ from φ spatially AND angularly.
     """
     mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
-    mesh = Mesher(Domain.sphere(
-        (0.0, 1.5, 3.0), (0, 1), outer=0,
-    )).partition(CellsByCount.uniform_width(3)).mesh
+    mesh = meshes.mesh_of(Domain.sphere((0.0, 1.5, 3.0), (0, 1), outer=0), CellsByCount.uniform_width(3))
     return mats, mesh
 
 
