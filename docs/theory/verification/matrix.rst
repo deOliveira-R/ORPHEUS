@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24511**
+Total tests collected: **24517**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3040, 12.4%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18422, 75.2%
+   foundation, 18428, 75.2%
    unmarked, 499, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23933
+   explicit, 23939
    class-name, 46
    func-name, 0
    case, 33
@@ -589,7 +589,7 @@ Module × level grid
    numerics/test_moment_layout_retired, 0, 0, 0, 0, 7, 0
    numerics/test_near_kernel, 12, 0, 0, 0, 0, 0
    numerics/test_observable, 0, 0, 0, 0, 50, 0
-   numerics/test_one_adjoint, 0, 0, 0, 0, 32, 0
+   numerics/test_one_adjoint, 0, 0, 0, 0, 37, 0
    numerics/test_operator, 0, 0, 0, 0, 59, 0
    numerics/test_operator_capability_predicates, 0, 0, 0, 0, 27, 0
    numerics/test_ordinate_pairing, 0, 6, 0, 0, 19, 0
@@ -849,7 +849,7 @@ Module × level grid
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
-   tools/test_one_adjoint_census, 0, 0, 0, 0, 3, 0
+   tools/test_one_adjoint_census, 0, 0, 0, 0, 4, 0
    tools/test_operator_ends, 0, 0, 0, 0, 102, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
    tools/test_w2_donewhen, 0, 0, 0, 0, 24, 0
