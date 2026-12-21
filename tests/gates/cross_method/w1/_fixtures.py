@@ -21,7 +21,7 @@ import numpy as np
 from orpheus.data.macro_xs.synthetic import get_mixture, make_mixture
 from orpheus.diffusion import DiffusionMesh, DiffusionSolver
 from orpheus.geometry import CoordSystem, Domain
-from tests._harness.exterior import conditions_for
+from tests._harness.exterior import conditions_for, declare_sides
 from tests._harness.faces import by_face
 from orpheus.geometry.deck import DeckTransformation, MirrorDeck
 from orpheus.mesh import CellEdges, CellsByCount, Mesh2D, Mesher
@@ -101,23 +101,7 @@ def _het_materials():
     return {0: _fuel_2g(), 1: _reflector_2g()}
 
 
-def declare_sides(*sides: Any) -> tuple[tuple[Any, ...], dict[int, Any]]:
-    """The roles and the ``{tag: condition}`` of faces declared by value, in face order (``tests/gates/_exterior.py:30``)."""
-    roles: list[Any] = []
-    conditions: dict[int, Any] = {}
-    for side in sides:
-        if isinstance(side, DeckTransformation):
-            roles.append(side)
-            continue
-        tag = next((t for t, held in conditions.items() if held == side), None)
-        if tag is None:
-            tag = len(conditions)
-            conditions[tag] = side
-        roles.append(tag)
-    return tuple(roles), conditions
-
-
-# ``conditions_for`` is the one definition of ``tests/_harness/exterior.py`` (imported above): it was a copy here, of ``tests/gates/_exterior.py:51`` and ``:57``.
+# ``conditions_for`` and ``declare_sides`` are the one definitions of ``tests/_harness/exterior.py`` (imported above): each was a copy here, of ``tests/gates/_exterior.py``.
 
 
 # tests/gates/numerics/test_quotient_metric.py:93 and :96. The rotation runs through LAPACK, so the copied code reproduces the
