@@ -284,8 +284,8 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
         parts, rebuild = self._cut_coordinates(x, np.asarray(self.leading_coordinates_of(x)))
         return rebuild([s.sharp_on(v, held) for (_, s, v, _), held in zip(parts, self._held(labels), strict=True)])
 
-    def _act_held(self, cut: _Cut, labels: Any, verb: str, leg: Callable[[FunctionSpace, Any, frozenset], Any]) -> Any:
-        r"""``leg`` on each summand's operand of a cut the door made, with the labels that summand holds (:meth:`_held`, the one spelling of the rule), the others passed through,
+    def _act_held(self, cut: _Cut, labels: Any) -> Any:
+        r"""``apply_form_on`` on each summand's operand of a cut the door made, with the labels that summand holds (:meth:`_held`, the one spelling of the rule), the others passed through,
         rebuilt as the argument's own kind; a summand that is a sum and holds a typed block is acted on by its own body, never by its door, as :meth:`_act` does.
 
         Why this is not :meth:`_act`: the whole metric acts on EVERY summand and a formless slot carries weight one there, so no summand is skipped and none refuses; a label selection
@@ -293,17 +293,13 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
         whole metric lacks."""
         parts, rebuild = cut
         return rebuild([
-            (cast("DirectSumSpace", s)._act_held(self._block_cut(label, s, operand, verb), held, verb, leg) if typed else leg(s, operand, held)) if held else operand
+            (cast("DirectSumSpace", s)._act_held(self._block_cut(label, s, operand, "apply_form_on"), held) if typed else s.apply_form_on(operand, held)) if held else operand
             for (label, s, operand, typed), held in zip(parts, self._held(labels), strict=True)
         ])
 
     def apply_form_on(self, x: Any, labels: Any) -> Any:
         r"""The lowering leg's action on ``labels``, summand by summand, in the argument's own kind."""
-        return self._act_held(self._cut(x, "apply_form_on"), labels, "apply_form_on", lambda s, v, held: s.apply_form_on(v, held))
-
-    def apply_inverse_form_on(self, x: Any, labels: Any) -> Any:
-        r"""The raising leg's action on ``labels``, summand by summand, in the argument's own kind."""
-        return self._act_held(self._cut(x, "apply_inverse_form_on"), labels, "apply_inverse_form_on", lambda s, v, held: s.apply_inverse_form_on(v, held))
+        return self._act_held(self._cut(x, "apply_form_on"), labels)
 
     def with_summand(self, label: LabelT, space: FunctionSpace) -> "DirectSumSpace[LabelT]":
         r"""This sum with the summand ``label`` replaced by ``space`` (the order and the labels kept), settled by :meth:`~orpheus.numerics.space.FunctionSpace._settled`: the sum itself, or its memoised dual,

@@ -386,13 +386,10 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         direct sum summand by summand where the summand holds the label (the ``riesz(on=)`` and ``dual(on=)`` rule, law L6)."""
 
     def apply_form_on(self, x: Any, labels: Any) -> Any:
-        r""":meth:`flat_on` on the leading coordinates of a typed element or of coordinates: the action of the lowering leg of an identification on ``labels``.
+        r""":meth:`flat_on` on the leading coordinates of a typed element or of coordinates: the action of the lowering leg of an identification on ``labels`` (the raising leg is this action
+        of the partner space).
         Returned as coordinates: the typed partner element is the carrier's question (W3)."""
         return self.flat_on(self.leading_coordinates_of(x), labels)
-
-    def apply_inverse_form_on(self, x: Any, labels: Any) -> Any:
-        r"""The inverse of :meth:`apply_form_on`, :meth:`sharp_on` on leading coordinates: the action of the raising leg of an identification on ``labels``."""
-        return self.sharp_on(self.leading_coordinates_of(x), labels)
 
     @abstractmethod
     def completed(self, on: Any) -> "FunctionSpace":
@@ -1123,8 +1120,8 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         return self.apply_form_on(x, self.formed_labels)
 
     def apply_inverse_metric(self, x: Any) -> Any:
-        r"""The pseudo-inverse metric :math:`G^{+} x`: :meth:`apply_inverse_form_on` over the formed slots (one body with the label arm's); a formless slot is the canonical identification of weight one."""
-        return self.apply_inverse_form_on(x, self.formed_labels)
+        r"""The pseudo-inverse metric :math:`G^{+} x`: :meth:`sharp_on` over the formed slots, on the leading coordinates; a formless slot is the canonical identification of weight one."""
+        return self.sharp_on(self.leading_coordinates_of(x), self.formed_labels)
 
     # ------------------------------------------------------------------
     # The two involutions, per slot

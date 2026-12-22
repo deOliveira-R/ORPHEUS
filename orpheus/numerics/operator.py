@@ -259,7 +259,8 @@ def _algebra_key(op: object) -> Hashable:
     adjoint, the dual, the inverse) is keyed by its kind and its inner's key (an adjoint also by the identification it is relative to: ``("adjoint", relative_to, key(inner))``),
     so ``A.H == A.H`` across two builds although each ``.H`` mints a fresh
     wrapper (ruling 53's spec, Q5; memoisation was rejected). A combination
-    or a word is keyed by its structure. The keyed classes are exactly the
+    or a word is keyed by its structure, and a Riesz leg by its kind and its
+    Riesz pair. The keyed classes are exactly the
     :class:`_KeyedEquality` ones, each declaring its key; every other operator,
     nominal or structural, is an atom.
     """
@@ -270,8 +271,8 @@ class _KeyedEquality:  # concept: value | role: twin | kind: element
     r"""Equality and hashing by :func:`_algebra_key` — the formal objects.
 
     Mixed into the classes whose identity is their structure: the
-    combination, the word and the three formal arrows. An atom inherits
-    ``object``'s identity equality, which is the same relation the key reads.
+    combination, the word, the three formal arrows and the two Riesz legs. Any
+    other atom inherits ``object``'s identity equality, which is the same relation the key reads.
     """
 
     __slots__ = ()
@@ -1284,8 +1285,8 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
     ends = _ends(op)
     if not getattr(op, "is_metric_free_adjoint", False) and any(end is None for end in ends):
         return Unbound(
-            f"{type(op).__name__} is UNBOUND (domain/codomain None) — the Hilbert adjoint needs the two spaces' metrics; declare both, or use apply_transpose for the "
-            f"bare representation transpose. (The identity and the zero, canonical maps, are metric-free; a field multiplier needs the space whose metric it meets.)"
+            f"{type(op).__name__} is UNBOUND (domain/codomain None) — the Hilbert adjoint needs the two spaces' metrics; declare both, or take "
+            f"the dual arrow .dual(), which needs no metric. (The identity and the zero, canonical maps, are metric-free; a field multiplier needs the space whose metric it meets.)"
         )
     # only the operator's OWN ends: the value ``lower . A^T . raise`` reads only them, so a middle space of a word without the label is legal
     for end in ends:
