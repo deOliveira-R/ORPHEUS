@@ -459,9 +459,10 @@ def test_the_raising_legs_codomain_is_the_partner_of_the_partner() -> None:
     assert O.RieszLeg(WHOLE.at(WHOLE.partner(V))).codomain is V
 
 
-def test_the_battery_reads_its_legs_by_position_because_the_two_are_one_leg_across() -> None:
+def test_the_battery_reads_its_legs_by_position_because_the_two_are_one_leg_across(monkeypatch: pytest.MonkeyPatch) -> None:
     """Why the SN per-leg battery selects ``_domain_leg`` or ``_codomain_leg`` by position: for an across operator the two legs are equal, so a selection by pair takes both and a selection by position
-    takes one. The battery's table names the two positions. First red at 8f37b4bcf: the legs have different classes."""
+    takes one. The battery's table names the two positions, and its own mutation, applied here to an across operator, replaces one leg and keeps the other (a selection by pair would replace both; the SN
+    leaves of the battery are endomorphisms, whose legs differ, so only an across operator can tell). First red at 8f37b4bcf: the legs have different classes."""
     V = nm3_space()
     h = _CrossSide(V).H
     positions = ("_domain_leg", "_codomain_leg")
@@ -469,6 +470,14 @@ def test_the_battery_reads_its_legs_by_position_because_the_two_are_one_leg_acro
     battery = ast.parse((ROOT / "tests/gates/sn/architecture/test_monomorphic_leaves.py").read_text())
     tables = [node.value for node in ast.walk(battery) if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "_RIESZ_LEGS" for t in node.targets)]
     assert len(tables) == 1 and sorted(ast.literal_eval(tables[0]).values()) == sorted(positions), "the battery does not select its legs by position"
+    drop, = (node for node in battery.body if isinstance(node, ast.FunctionDef) and node.name == "_with_one_leg_dropped")
+    namespace: dict[str, object] = {"_operator_module": O}
+    exec(compile(ast.Module(body=[drop], type_ignores=[]), "battery", "exec"), namespace)  # the battery's mutation itself, without importing its SN module
+    for position, other in (positions, positions[::-1]):
+        with monkeypatch.context() as patched:
+            patched.setattr(O.AdjointOperator, "__init__", namespace["_with_one_leg_dropped"](position))
+            mutated = _CrossSide(V).H
+        assert isinstance(getattr(mutated, position), O.IdentityOperator) and isinstance(getattr(mutated, other), O.RieszLeg), f"dropping {position} did not leave {other}"
 
 
 # ── G3m: the two arms ───────────────────────────────────────────────────────────────────────────────────────────────────
