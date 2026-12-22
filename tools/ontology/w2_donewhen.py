@@ -384,12 +384,12 @@ def render_a7(r: Any) -> str:
 
 
 def control_a7(ctx: Context) -> Any:
-    """A planted operator, no leg, whose codomain is the dual of its domain is found by the across-pairing reader and refused ``AcrossPairing``."""
+    """A planted operator, no leg, whose codomain is the dual of its domain is found by the across-pairing reader, and its adjoint builds (SQ67: no refusal across the pairing)."""
     H = harness()
     hub = ctx.population.hubs["homog"]
     planted = H.Instance("PlantedAcross", "p", "planted", False, "homog", H._synth("PlantedAcross", hub.spaces["flux"], hub.spaces["flux"].dual()))
     got = H.across_pairing(dataclasses.replace(ctx.population, instances=(planted,), n_structural=1, seeds={"planted": H.Seed(planted.op, "homog")}))
-    return _reading(got["refused_by"].get("AcrossPairing", 0), list(got["by_class"]))
+    return _reading(got["h_built"], list(got["by_class"]))
 
 
 def scan_a9(ctx: Context) -> Any:

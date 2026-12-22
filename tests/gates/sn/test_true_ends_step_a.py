@@ -17,6 +17,7 @@ the metric it must carry, so the row is spelling-independent.
 
 from __future__ import annotations
 
+import dataclasses
 import warnings
 from functools import cache
 
@@ -24,8 +25,8 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.coordinate_space import NotInCoordinateSpace
-from orpheus.numerics.operator import IncompatibleOperatorComposition, MissingAdjoint
-from tests.gates._true_ends import H_REFUSAL_FRAGMENT, pairing_of
+from orpheus.numerics.operator import IncompatibleOperatorComposition
+from tests.gates._true_ends import pairing_of
 from tests.gates.cross_method import _source_chart_cases as cc
 from tests.gates._coupled_labels import hub_labels
 
@@ -181,20 +182,93 @@ def test_sa4_sweep_after_loss_composes(name: str) -> None:
     assert k.domain == s.domain and k.codomain == lc.domain
 
 
-# ── SA-5 / SA-6: the Hilbert adjoint refuses a V → V* operator; the pairing adjoint is the transport adjoint ─────
+# ── SA-5 / SA-6: the adjoint flux's space is named and a flux of another space is refused; the pairing adjoint is the transport adjoint ──
+#
+# SQ67.2 (2026-12-22): the across-the-pairing refusal of ``.H`` is retired (``.H`` is correct for every operator), so the alarm the true-ends carve needs
+# moved to where the quantity is used. Each adjoint entry's question is posed on a domain, the space its flux lives in, which must be the Problem's state
+# space (the density chart its consumers read), and the outcome and the Solution refuse a state of another space. When the loss becomes ``V -> V*``, a
+# site that keeps ``.H`` poses on ``V*`` and is refused; the re-spelling to ``.dual()`` poses on ``V`` and is admitted.
+
+_ENTRIES = ("solve_sn_adjoint", "solve_sn_adjoint_fixed_source")
 
 
-@pytest.mark.parametrize(("name", "atom"), _cases())
-@pytest.mark.xfail(strict=True, reason="#707 Step A: red by design until the true-ends carve (ontology chart W1 to W4); the flip-edit removes this marker")
-def test_sa5_hilbert_adjoint_refuses_across_sides(name: str, atom: str) -> None:
-    """SA-5 RED. ``.H`` (♯ ∘ dual ∘ ♭ with both ends' metrics) is not the transport adjoint of V → V*, and refuses,
-    naming its replacement, ``DualPairing.adjoint`` (Pattern 4 corollary (3): the replacement refuses the old idiom).
+@cache
+def _adjoint_solution(entry: str):
+    """A small two-material vacuum slab solved by one adjoint entry (GL4, loose tolerances: the row reads spaces, not numbers)."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.geometry import Domain
+    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn import solver
+    from orpheus.transport.boundary_conditions import WallCondition
+    from tests.gates._exterior import conditions_for
 
-    First red today: ``.H`` constructs (15 of 18 production ``.H`` sites take it, spec §2.4).
-    """
-    op = _atom(name, atom)
-    with pytest.raises(MissingAdjoint, match=H_REFUSAL_FRAGMENT):
-        op.H
+    mats = {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
+    mesh = Mesher(Domain.slab((0.0, 1.0, 2.0), (0, 1), left=0, right=0)).partition((CellsByCount.uniform_width(2), CellsByCount.uniform_width(2))).mesh
+    quad = Quadrature.gauss_legendre(n_ordinates=4)
+    kwargs = {"boundary_conditions": conditions_for(mesh, {0: WallCondition.vacuum()})}
+    if entry == "solve_sn_adjoint":
+        return solver.solve_sn_adjoint(mats, mesh, quad, keff_tol=1e-4, flux_tol=1e-3, inner_tol=1e-5, **kwargs)
+    detector = np.zeros((2, 4))
+    detector[1, 2:] = 0.7
+    return solver.solve_sn_adjoint_fixed_source(mats, mesh, quad, detector, inner_tol=1e-6, **kwargs)
+
+
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_sa5_each_adjoint_entry_poses_its_flux_on_the_state_space(entry: str) -> None:
+    """SA-5s (SQ67.2). The question each adjoint entry records is posed on the space the returned flux lives in, and that is the Problem's state space: ``posing.domain ==
+    state.space == problem.system.space``. Green before the carve by nature; it reddens when the loss's ends move and the entry keeps ``.H`` (the planted row below shows the
+    consumer refusing it)."""
+    sol = _adjoint_solution(entry)
+    V = sol.problem.system.space
+    assert sol.outcome.posing.domain == V
+    assert sol.outcome.state.space == V and sol.state.space == V
+
+
+def _moved_ends_posing(sol, how: str):
+    """The adjoint question with the loss re-declared ``V -> V*`` (lowering after it, the shape of the true-ends carve), its adjoint spelled ``how``."""
+    from orpheus.numerics.operator import RieszLowerOperator
+    from orpheus.numerics.identification import WHOLE
+    from orpheus.numerics.pencil import OperatorPencil
+    from orpheus.numerics.posing import EigenPosing, SourcePosing
+
+    pencil = sol.problem.pencil
+    V = sol.problem.system.space
+    flat = RieszLowerOperator(WHOLE.at(V))
+    moved = OperatorPencil(flat @ pencil.lhs, flat @ pencil.rhs)
+    dagger = moved.H if how == ".H" else OperatorPencil(moved.lhs.dual(), moved.rhs.dual())
+    if isinstance(sol.outcome.posing, EigenPosing):
+        return EigenPosing(dagger, sol.outcome.posing.spectral_map)
+    if how == ".H":
+        return SourcePosing(dagger.lhs, sol.outcome.posing.source)
+    # the .dual() spelling reads data; a source typed on V* needs the true-ends carve, so the row poses a bare one (the outcome law reads the domain only)
+    return SourcePosing(dagger.lhs, np.zeros(dagger.lhs.codomain.shape))
+
+
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_sa5_the_outcome_refuses_a_flux_of_another_space_after_the_ends_move(entry: str) -> None:
+    """SA-5c (SQ67.2). With the loss ``V -> V*``, a ``.H``-spelled adjoint question is posed on ``V*`` (``!= V``) and the outcome refuses the ``V``-typed state (state-on-domain);
+    the ``.dual()`` spelling is posed on ``V`` and admits it. This is the alarm that replaces the retired ``.H`` refusal: W4 re-spells the 15 sites against it, red first.
+    The label arm and bare arrays do not separate the two adjoints (tagged ``SCOPE-BOUNDARY[W4]`` at ``_require_state_on_domain``). Teeth: the consumer's space check dropped."""
+    sol = _adjoint_solution(entry)
+    V = sol.problem.system.space
+    keeps_H = _moved_ends_posing(sol, ".H")
+    respelled = _moved_ends_posing(sol, ".dual()")
+    assert keeps_H.domain != V and respelled.domain == V
+    with pytest.raises(ValueError, match="state-on-domain"):
+        dataclasses.replace(sol.outcome, posing=keeps_H)
+    dataclasses.replace(sol.outcome, posing=respelled)
+
+
+@pytest.mark.parametrize("entry", _ENTRIES)
+def test_sa5_the_solution_refuses_a_flux_of_another_problems_space(entry: str) -> None:
+    """SA-5p (SQ67.2). The second consumer: an entry that kept ``.H`` and typed its state on ``posing.domain`` would pass the outcome law, so the Solution also holds the state on the
+    Problem's space (state-on-Problem). Teeth: that check dropped."""
+    sol = _adjoint_solution(entry)
+    other = _problem("slab_dd_p1")
+    assert other.system.space != sol.state.space
+    with pytest.raises(ValueError, match="state-on-Problem"):
+        dataclasses.replace(sol, problem=other)
 
 
 def _dense(op, name: str, *, transpose: bool = False) -> np.ndarray:
@@ -225,7 +299,7 @@ def _pairing_weights(name: str) -> np.ndarray:
 
 @pytest.mark.parametrize("atom", ("StreamingCollisionOperator", "ScatteringOperator", "FissionOperator"))
 def test_sa6r_hilbert_adjoint_today_record(atom: str) -> None:
-    """SA-6r RECORD, GREEN today and designed to redden at the carve (``.H`` refuses, SA-5). Runs SA-6's apparatus
+    """SA-6r RECORD, GREEN today and designed to redden at the carve (``.H`` of ``V -> V*`` is then another map, SA-5c). Runs SA-6's apparatus
     (``_dense``, the live-slot mask) against today's ``.H = G⁻¹AᵀG`` with the FULL Hilbert weights (bulk
     ``w_n V``, trace ``|Ω·n| w_n A_f``), so the strict-xfail row's machinery has executed before its verb exists."""
     name = "slab_dd_p1"
@@ -244,7 +318,7 @@ def test_sa6r_hilbert_adjoint_today_record(atom: str) -> None:
     assert err <= 256 * np.finfo(float).eps * scale, f"{atom}: today's .H != G⁻¹AᵀG: {err / scale:.3e}"
 
 
-@pytest.mark.rests_on("tests/gates/sn/test_true_ends_step_a.py::test_sa6r_hilbert_adjoint_today_record", "tests/gates/sn/test_true_ends_step_a.py::test_sa5_hilbert_adjoint_refuses_across_sides")
+@pytest.mark.rests_on("tests/gates/sn/test_true_ends_step_a.py::test_sa6r_hilbert_adjoint_today_record", "tests/gates/sn/test_true_ends_step_a.py::test_sa5_the_outcome_refuses_a_flux_of_another_space_after_the_ends_move")
 # FLIPPED by W2a A3: DualPairing.adjoint(op) = op.adjoint(LabelIdentification(on))
 @pytest.mark.parametrize("atom", ("StreamingCollisionOperator", "ScatteringOperator", "FissionOperator"))
 def test_sa6_pairing_adjoint_is_angular_legs_only(atom: str) -> None:
