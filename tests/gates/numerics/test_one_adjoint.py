@@ -228,13 +228,15 @@ def _g3e_census(text: str) -> dict[str, object]:
         "bad_defaults": bad_defaults,
         "fold_instantiates": sorted({n.func.id for n in ast.walk(fns["adjoint_refusal"]) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id[0].isupper()}) if "adjoint_refusal" in fns else [],
         "retired_names": sorted(({"_lies_across", "_judged", "_across_offender"} & defs) | ({"AcrossPairing"} & classes)),
-        "unmet_reads_own_ends_only": "_unmet" in fns and "_judged" not in {n.id for n in ast.walk(fns["_unmet"]) if isinstance(n, ast.Name)} and "_parts" not in {n.id for n in ast.walk(fns["_unmet"]) if isinstance(n, ast.Name)},
+        "unmet_reads_own_ends_only": "adjoint_refusal" in fns and "_ends" in (read := {n.id for n in ast.walk(fns["adjoint_refusal"]) if isinstance(n, ast.Name)}) and not {"_parts", "_judged"} & read,
         "refusal": ast.unparse(fns["adjoint_refusal"]) if "adjoint_refusal" in fns else "",
         "posed": ast.unparse(fns["posed"]) if "posed" in fns else "",
         "init": ast.unparse(fns["AdjointOperator.__init__"]) if "AdjointOperator.__init__" in fns else "",
         "linear_adjoint": ast.unparse(fns["LinearOperator.adjoint"]) if "LinearOperator.adjoint" in fns else "",
+        # the legs' ACTIONS only: the leg's own law (``_adjoint``) compares identifications, which is what the law is about
         "leg_reach_throughs": sum(isinstance(n, ast.Attribute) and n.attr == "identification" and isinstance(n.value, ast.Attribute) and n.value.attr == "riesz_pair"
-                                  for c in ast.walk(tree) if isinstance(c, ast.ClassDef) and c.name.startswith("Riesz") for n in ast.walk(c)),  # the leg classes only: the fold's stamp row reads the stamp
+                                  for c in ast.walk(tree) if isinstance(c, ast.ClassDef) and c.name.startswith("Riesz")
+                                  for f in c.body if isinstance(f, ast.FunctionDef) and f.name != "_adjoint" for n in ast.walk(f)),
     }
 
 
@@ -280,7 +282,7 @@ def test_g3e_only_the_door_and_its_typed_faces_define_a_public_adjoint_anywhere_
     assert _public_adjoint_offenders({**texts, "orpheus/numerics/planted.py": planted}) == ["orpheus/numerics/planted.py:AxisRetractionOperator.adjoint"]
 
 
-def test_g3e_the_door_is_one_fold_read_by_exactly_three_functions() -> None:
+def test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions() -> None:
     """G3e, AST over ``numerics/operator.py`` (SQ59, SQ60.1, SQ60.3). ``adjoint_refusal`` is called by exactly ``posed``, ``LinearOperator.adjoint`` (the door of ``op.adjoint(d)``,
     whose value rules are the ``_adjoint`` methods consulted AFTER the fold) and ``AdjointOperator.__init__``; ``adjoint`` is defined publicly only by ``LinearOperator`` (every other
     class overrides ``_adjoint``; the only other ``adjoint`` defs are the typed faces of the door, one ``@overload`` per arm and an implementation that is exactly ``return super().adjoint(relative_to)``, which ``test_g3e_only_the_door_and_its_typed_faces_define_a_public_adjoint_anywhere_in_orpheus`` reads over all of ``orpheus/``); ``Unbound`` is instantiated only in ``_unbound_refusal``, ``UnmetIdentification`` only in
@@ -293,8 +295,8 @@ def test_g3e_the_door_is_one_fold_read_by_exactly_three_functions() -> None:
     assert got["public_adjoint_defs"] == ["LinearOperator.adjoint"], got["public_adjoint_defs"]
     assert _public_adjoint_offenders({str(p.relative_to(ROOT)): p.read_text() for p in sorted((ROOT / "orpheus").rglob("*.py"))}) == []
     assert got["value_rule_defs"] == ["AdjointOperator._adjoint", "CanonicalMap._adjoint", "LinearOperator._adjoint", "OperatorSum._adjoint", "RieszLeg._adjoint", "ZeroMorphism._adjoint"], got["value_rule_defs"]
-    assert got["unbound_sites"] == ["_unbound_refusal"] and got["unmet_sites"] == ["adjoint_refusal"], (got["unbound_sites"], got["unmet_sites"])
-    assert got["fold_instantiates"] == ["MissingAdjoint", "UnmetIdentification"], got["fold_instantiates"]
+    assert got["unbound_sites"] == ["adjoint_refusal"] and got["unmet_sites"] == ["adjoint_refusal"], (got["unbound_sites"], got["unmet_sites"])
+    assert got["fold_instantiates"] == ["MissingAdjoint", "Unbound", "UnmetIdentification"], got["fold_instantiates"]
     assert got["retired_names"] == [], got["retired_names"]
     assert "MissingAdjoint(" in str(got["refusal"]) and "adjointable" in str(got["refusal"]), "the adjointable arm is not the first arm of the fold"
     assert not got["has_distributes"] and not got["has_adjoint_parts"]
@@ -338,17 +340,26 @@ def test_g3e_the_descent_arm_has_one_site() -> None:
 
 
 def test_g3f_a_leg_carries_its_riesz_pair_and_nothing_else_does() -> None:
-    """G3f. A leg built from a Riesz pair is a ``RieszLeg`` with ``riesz_pair == the pair``; its ``.H`` on the whole arm is its partner leg of the same pair (a law of the leg, not an
-    exemption of a fold) and ``(2f).H`` builds; the space route mints ``WHOLE.at(V)``; ``_DualOperator``, ``InverseOperator`` and ``AdjointOperator`` have no attribute ``riesz_pair``;
-    a planted generic ``V -> V*`` operator is no ``RieszLeg`` and its ``.H`` is the generic arrow. First red at 2db5cea33: the leg's ``.H`` is an ``AdjointOperator`` and the planted one is refused."""
+    """G3f. A leg built from a Riesz pair is a ``RieszLeg`` with ``riesz_pair == the pair``; a leg is its class and its pair (SQ69.6): two legs minted apart are equal and hash alike, a lowering and a
+    raising leg of one pair are not equal, and no leg caches its opposite. Relative to its own identification its adjoint is the opposite leg at ``d.adjoint_end(V)`` with no test on the ends
+    (SQ69.3), on both arms, and ``leg.H.H == leg``; ``(2f).H`` builds; the space route mints ``WHOLE.at(V)``; ``_DualOperator``, ``InverseOperator`` and ``AdjointOperator`` have no attribute
+    ``riesz_pair``; a planted generic ``V -> V*`` operator is no ``RieszLeg`` and its ``.H`` is the generic arrow. First red at 5fdf7397a: two legs minted apart are unequal."""
     V = nm3_space()
     pair = WHOLE.at(V)
     assert isinstance(pair, RieszPair) and pair.space is V and pair.identification == WHOLE and pair.partner == V.dual()
+    other_of = {O.RieszLowerOperator: O.RieszRaiseOperator, O.RieszRaiseOperator: O.RieszLowerOperator}
     for leg_class in (O.RieszLowerOperator, O.RieszRaiseOperator):
         leg = leg_class(pair)
         assert isinstance(leg, O.RieszLeg) and leg.riesz_pair == pair
-        other = {O.RieszLowerOperator: O.RieszRaiseOperator, O.RieszRaiseOperator: O.RieszLowerOperator}[leg_class]
-        assert type(leg.H) is other and leg.H.riesz_pair == pair and leg.H.H is leg, f"{leg_class.__name__}.H is not its partner leg"
+        twin = leg_class(WHOLE.at(V))
+        assert leg == twin and hash(leg) == hash(twin) and leg != other_of[leg_class](pair), f"{leg_class.__name__} is not keyed by its class and pair"
+        assert type(leg.H) is other_of[leg_class] and leg.H.riesz_pair == pair and leg.H.H == leg, f"{leg_class.__name__}.H is not its opposite leg"
+        assert "_partner_leg" not in vars(leg.H), "an opposite leg holds a cache of its sibling"
+        for d in (LabelIdentification({"a"}), LabelIdentification({"a", "b"})):
+            T = _two_formed()
+            own = leg_class(d.at(T))
+            h = own.adjoint(d)
+            assert type(h) is other_of[leg_class] and h.riesz_pair == d.at(d.adjoint_end(T)) and h.adjoint(d) == own, f"{leg_class.__name__} under {d!r}"
         assert isinstance((2.0 * leg).H, O.AdjointOperator)
         assert leg_class(V).riesz_pair == WHOLE.at(V), "the space route does not mint WHOLE.at(space)"
     f = O.RieszLowerOperator(WHOLE.at(V))
@@ -461,14 +472,16 @@ def _stamp_form(arg: str) -> bool:
 
 
 def test_g3p_legs_are_built_only_inside_the_adjoint_and_from_a_pair() -> None:
-    """G3p, the ``orpheus/`` row. ``RieszLowerOperator(`` and ``RieszRaiseOperator(`` are constructed only inside ``AdjointOperator`` (2 sites), each from an ``.at(...)``
-    pair, and 0 constructions in ``orpheus/`` pass a space. Control: a call planted in another class counts +1. Teeth: M3-11 (a leg built in ``pairing.py``)."""
+    """G3p, the ``orpheus/`` row. ``RieszLowerOperator(`` and ``RieszRaiseOperator(`` are constructed only inside ``AdjointOperator`` (one site each, from an ``.at(...)`` pair) and inside the OTHER leg's
+    ``_opposite`` (one site each, from the ``RieszPair`` it is handed, SQ69.3), and 0 constructions in ``orpheus/`` pass a space. Control: a call planted in another class counts +1. Teeth:
+    M3-11 (a leg built in ``pairing.py``)."""
     rows = []
     for p in sorted((ROOT / "orpheus").rglob("*.py")):
         rows += [(str(p.relative_to(ROOT)), *r) for r in _leg_constructions(p.read_text(), p.name)]
-    assert len(rows) == 2 and sorted(r[1] for r in rows) == sorted(_LEGS), rows
-    assert all(r[0] == "orpheus/numerics/operator.py" and r[2] == "AdjointOperator" for r in rows), rows
-    assert all(_stamp_form(r[3]) for r in rows), f"a leg in orpheus/ is built from a space: {rows}"
+    lower, raise_ = _LEGS
+    assert sorted((r[1], r[2]) for r in rows) == sorted([(lower, "AdjointOperator"), (raise_, "AdjointOperator"), (lower, raise_), (raise_, lower)]), rows
+    assert all(r[0] == "orpheus/numerics/operator.py" for r in rows), rows
+    assert all(_stamp_form(r[3]) if r[2] == "AdjointOperator" else r[3] == "pair" for r in rows), f"a leg in orpheus/ is built from a space: {rows}"
     planted = _leg_constructions("class Q:\n    def f(self, v):\n        return RieszLowerOperator(v)\n", "planted")
     assert len(planted) == 1 and not _stamp_form(planted[0][2]), "control: the planted space-form call is not counted"
 
@@ -768,24 +781,14 @@ def test_g3t_an_identification_adjoint_composes_with_a_metric_free_adjoint_on_it
 
 
 def test_g3u_a_label_identification_parses_its_labels() -> None:
-    """G3u (SQ60.6, SQ65). Any iterable of labels is frozen to a ``frozenset`` (a set, a list, a tuple and a generator equal the frozenset form and hash alike); the EMPTY set is refused at
-    construction (the adjoint relative to no identification is the dual); a bare string is ONE label and not its characters, in both interpreters. ``DualPairing(V, ()).adjoint(A)`` is ``A.dual()``.
-    First red of the string clause at 2db5cea33: ``TypeError`` under plain and ``{a, b}`` under ``-O``."""
+    """G3u (SQ60.6 as overturned by SQ69.4, SQ65). Any iterable of labels is frozen to a ``frozenset`` (a set, a list, a tuple and a generator equal the frozenset form and hash alike), the empty
+    set included (the neutral identification), and a bare string is ONE label and not its characters, in both interpreters."""
     ref = LabelIdentification(frozenset({"a", "b"}))
     for spelled in ({"a", "b"}, ["a", "b"], ("b", "a"), (l for l in "ab"), frozenset({"a", "b"})):
         made = LabelIdentification(spelled)
         assert made == ref and hash(made) == hash(ref) and isinstance(made.on, frozenset)
     assert LabelIdentification("ab") == LabelIdentification(frozenset({"ab"})) and LabelIdentification("ab").on == frozenset({"ab"})
-    if __debug__:  # the misuse check of the parse is under ``if __debug__:`` (SQ60.6)
-        with pytest.raises(ValueError, match="label set is empty"):
-            LabelIdentification(frozenset())
-        with pytest.raises(ValueError, match="label set is empty"):
-            LabelIdentification([])
-    with pytest.raises(ValueError):  # reading the identification of a pairing with no labels is refused in both interpreters
-        DualPairing(_two_formed(), ()).identification
-    T = _two_formed()
-    A = OE._DenseOp(np.eye(6), T, T)
-    assert DualPairing(T, ()).adjoint(A) == A.dual()
+    assert LabelIdentification(()) == LabelIdentification([]) and LabelIdentification(()).on == frozenset()
 
 
 def test_g3u_a_refusal_is_typed_where_an_identification_does_not_meet_a_space() -> None:
@@ -923,7 +926,7 @@ def test_g3v_the_end_of_an_adjoint_is_one_method_of_the_identification() -> None
 
 def test_g3v_a_riesz_pair_names_its_two_actions() -> None:
     """G3v (SQ60.4). ``RieszPair.lower(x)`` and ``raise_(x)`` equal the identification's actions at the pair's space, bitwise, on both arms, and ``RieszLowerOperator`` and
-    ``RieszRaiseOperator`` apply them (a leg reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_fold_read_by_exactly_three_functions`` counts)."""
+    ``RieszRaiseOperator`` apply them (a leg reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions`` counts)."""
     T = _two_formed()
     x = np.random.default_rng(9).standard_normal(T.shape)
     for d in (WHOLE, LabelIdentification(frozenset({"a"}))):
@@ -1065,18 +1068,16 @@ def test_g3w_the_scalar_sum_and_product_laws_hold_across_the_pairing(arm: str, m
 
 @pytest.mark.parametrize(("arm", "metric"), _FAMILIES)
 def test_g3w_a_legs_adjoint_is_the_other_legs_value_and_the_involution_holds(arm: str, metric: str) -> None:
-    """``lower^d`` has the value of ``raise`` and ``raise^d`` of ``lower``; on the whole arm, where the ends coincide, it IS the partner leg of the same pair (the leg's own law). Every
-    member of the family has ``A^d.adjoint(d) is A``. First red at 2db5cea33: a leg's adjoint is an ``AdjointOperator`` and the across members are refused."""
+    """``lower^d`` is the raising leg at ``d.adjoint_end(T)`` and ``raise^d`` the lowering one, with the value of the other leg of ``T`` (SQ69.3), on both arms and with no test on the ends.
+    Every member of the family has ``A^d.adjoint(d) == A``. First red at 5fdf7397a: under a label arm a leg's adjoint is the formal ``AdjointOperator``."""
     F = _family(arm, metric)
     for leg, other, Mother in ((F.lo, F.hi, F.Mhi), (F.hi, F.lo, F.Mlo)):
         h = leg.adjoint(F.d)
         assert _rel(_matrix(h), Mother) <= 64 * EPS, type(leg).__name__
-        if F.d is WHOLE:
-            assert type(h) is type(other) and h.riesz_pair == other.riesz_pair and h.domain == other.domain and h.codomain == other.codomain
-        else:
-            assert isinstance(h, O.AdjointOperator) and h.domain == F.d.adjoint_end(leg.codomain)
+        assert type(h) is type(other) and h.riesz_pair == F.d.at(F.d.adjoint_end(leg.space)), type(h).__name__
+        assert h.domain == F.d.adjoint_end(leg.codomain) and h.codomain == F.d.adjoint_end(leg.domain)
     for name, (op, _, _, _) in F.ops.items():
-        assert op.adjoint(F.d).adjoint(F.d) is op, name
+        assert op.adjoint(F.d).adjoint(F.d) == op, name
 
 
 @pytest.mark.parametrize(("arm", "metric"), _FAMILIES)
@@ -1101,10 +1102,11 @@ def test_g3w_the_defining_identity_holds_with_each_ends_own_pairing(arm: str, me
 @pytest.mark.parametrize(("arm", "metric"), _FAMILIES)
 def test_g3w_composition_and_sum_refuse_the_wrong_one_of_the_adjoint_and_the_dual_by_its_ends(arm: str, metric: str) -> None:
     """The two adjoints of an across operator differ by their ends: ``A^d : partner(W) -> partner(V)`` against ``A.dual() : W* -> V*``. An endomorphism of the adjoint's domain composes
-    with ``A^d`` and refuses ``A.dual()`` on the right, an endomorphism of its codomain on the left, and ``A^d + A.dual()`` is refused. This is what tells them apart now that neither is
-    refused. A typed member of ``A^d``'s domain is taken by ``A^d`` and refused by ``A.dual()`` on the whole arm (every across member); a label arm and a bare array do not tell them apart
-    (the gap is tagged ``SCOPE-BOUNDARY[W4]`` at the outcome's state-on-domain law). First red at 2db5cea33: the across members are refused."""
+    with ``A^d`` and refuses ``A.dual()`` on the right, an endomorphism of its codomain on the left, and ``A^d + A.dual()`` is refused. On both arms ``A^d`` takes a typed member of its own
+    domain and refuses one of ``A.dual()``'s (SQ69.1), on all 12 across members of each metric. A bare array does not tell them apart (the gap is tagged at the outcome's state-on-domain
+    law). First red at 5fdf7397a under the label arm, 24 of 24 each way: the raising leg asked the space and not the partner."""
     F = _family(arm, metric)
+    assert len(F.across) == 12
     for name in F.across:
         op = F.ops[name][0]
         h, du = op.adjoint(F.d), op.dual()
@@ -1114,19 +1116,90 @@ def test_g3w_composition_and_sum_refuse_the_wrong_one_of_the_adjoint_and_the_dua
         for wrong in (lambda: du @ right, lambda: left @ du, lambda: h + du):
             with pytest.raises(O.IncompatibleOperatorComposition):
                 wrong()
-        x, bare = h.domain.member(np.ones(h.domain.shape)), np.ones(h.domain.shape)
+        own, foreign, bare = h.domain.member(np.ones(h.domain.shape)), du.domain.member(np.ones(du.domain.shape)), np.ones(h.domain.shape)
         h.apply(bare), du.apply(bare)  # record: a bare array tells neither apart
-        if F.d is WHOLE:
-            h.apply(x)
-            with pytest.raises(ValueError):
-                du.apply(x)
-        else:  # record (W3): a label arm's adjoint refuses a typed member of its OWN domain, so typed members separate nothing there
-            with pytest.raises(ValueError):
-                h.apply(x)
+        h.apply(own)
+        with pytest.raises(ValueError, match="is not a member of"):
+            h.apply(foreign)
 
 
-def test_g3w_the_across_refusal_is_retired() -> None:
-    """The names of the retired refusal are gone from the module and its exports (retirement audit; a re-added class or walk reds)."""
-    for gone in ("AcrossPairing", "_lies_across", "_judged", "_across_offender"):
-        assert not hasattr(O, gone), gone
-    assert "AcrossPairing" not in O.__all__
+# ── amend 4 (SQ69, SQ70): the one raising body, the neutral identification, one parse of a label set, the condition of the leg law ──
+
+
+def test_g3u_the_raising_action_is_one_body_of_the_base_identification() -> None:
+    """SQ69.1. ``raise_`` is defined once, on ``Identification``, as the lowering action of the partner; the raising leg of each arm takes a member of the partner and refuses one of the space,
+    on a space whose label arm moves its dual. First red at 5fdf7397a: two arms define it, and the label arm asked the space."""
+    for arm in (WholeIdentification, LabelIdentification):
+        assert "raise_" not in vars(arm), f"{arm.__name__} overrides the raising action"
+    V = _two_formed()
+    for d in (WHOLE, LabelIdentification({"a"})):
+        pair = d.at(V)
+        pair.raise_(pair.partner.member(np.ones(pair.partner.shape)))
+        with pytest.raises(ValueError):
+            pair.raise_(V.member(np.ones(V.shape)))
+
+
+@pytest.mark.parametrize("metric", ["regular", "singular"])
+def test_g3u_the_adjoint_relative_to_the_empty_label_set_is_the_dual(metric: str) -> None:
+    """SQ69.4 (SQ60.6 overturned). Relative to no identification the adjoint IS the dual, as a value of the one law, in both interpreters: ``A.adjoint(LabelIdentification(()))`` has the ends and
+    the bits of ``A.dual()`` on every member of the family, and the pairing with no labels reads that identification. First red at 5fdf7397a: the parse refuses the empty set and
+    ``DualPairing(V, ()).identification`` raises."""
+    F = _family("WHOLE", metric)
+    none = DualPairing(F.T, ()).identification
+    assert none == LabelIdentification(()) and none.on == frozenset()
+    rng = np.random.default_rng(3)
+    for name, (op, _, V, W) in F.ops.items():
+        h, du = op.adjoint(none), op.dual()
+        assert h.domain == du.domain and h.codomain == du.codomain, name
+        y = rng.standard_normal(W.n_coordinates).reshape(h.domain.shape)
+        np.testing.assert_array_equal(np.asarray(h.apply(y)), np.asarray(du.apply(y)), err_msg=name)
+    A = OE._DenseOp(rng.standard_normal((6, 6)), _two_formed(), _two_formed())
+    y = rng.standard_normal(6).reshape(A.domain.shape)
+    h = DualPairing(A.domain, ()).adjoint(A)
+    assert h.domain == A.dual().domain and h.codomain == A.dual().codomain
+    np.testing.assert_array_equal(np.asarray(h.apply(y)), np.asarray(A.dual().apply(y)))
+
+
+def _named_space():
+    """A tensor space with one factor labelled ``"ab"``: a bare string read as its characters names no factor of it."""
+    return TensorSpace.of_axes(Factor(OE._axis("ab", [1.0, 2.0]), OE._DV, OE._subquotient([1.0, 2.0])))
+
+
+def test_g3u_a_bare_string_is_one_label_at_every_entry() -> None:
+    """SQ69.5. One parse of a label set: ``LabelIdentification``, ``factor_labels_in``, ``riesz(on=)`` and ``DualPairing`` read a bare string as ONE label, in both interpreters, on a tensor space
+    and on a direct sum. First red at 5fdf7397a: ``factor_labels_in`` raises ``TypeError``."""
+    for V in (_named_space(), DirectSumSpace.of_pairs((("bulk", _named_space()),))):
+        assert LabelIdentification("ab").on == frozenset({"ab"})
+        assert V.factor_labels_in("ab") == frozenset({"ab"})
+        assert V.riesz(on="ab") == V.riesz(on={"ab"})
+        assert DualPairing(V, "ab").on == frozenset({"ab"}) and DualPairing(V, "ab") == DualPairing(V, {"ab"})
+        with pytest.raises(KeyError):
+            V.factor_labels_in("a")
+
+
+def test_g3u_the_four_entries_read_the_one_parse(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SQ69.5, the single source: each entry calls ``label_set``. First red at 5fdf7397a: ``label_set`` does not exist; teeth: a second parse in either module."""
+    from orpheus.numerics import identification as identification_module
+    from orpheus.numerics import space as space_module
+
+    seen: list[str] = []
+    real = space_module.label_set
+    for module, tag in ((space_module, "space"), (identification_module, "identification")):
+        monkeypatch.setattr(module, "label_set", lambda on, tag=tag: (seen.append(tag), real(on))[1])
+    V = _named_space()
+    for entry, want in ((lambda: LabelIdentification("ab"), "identification"), (lambda: V.factor_labels_in("ab"), "space"), (lambda: V.riesz(on="ab"), "space"), (lambda: DualPairing(V, "ab"), "space")):
+        seen.clear()
+        entry()
+        assert want in seen, want
+
+
+def test_g3w_a_label_leg_relative_to_the_whole_identification_is_the_generic_value() -> None:
+    """SQ70 S2 (mutant R1, the identification condition of the leg law dropped). The lowering leg of the label arm ``{b}`` is a leg of THAT identification only: relative to ``WHOLE`` its adjoint is
+    ``G_V^+ M^T G_P`` with ``M = G_b`` on ``T = a (x) b``, slot ``a`` singular, and not the opposite leg. Hand forms from the fixture weights."""
+    T = TensorSpace.of_axes(Factor(OE._axis("a", _SINGULAR), OE._DV, OE._subquotient(_SINGULAR)), Factor(OE._axis("b", _WB), OE._DV, OE._subquotient(_WB)))
+    leg = O.RieszLowerOperator(LabelIdentification({"b"}).at(T))
+    h = leg.adjoint(WHOLE)
+    M = np.diag(np.kron(np.ones(len(_SINGULAR)), _WB))
+    gV, gP = np.kron(_SINGULAR, _WB), np.kron(_SINGULAR, _pinv_vec(np.asarray(_WB, float)))
+    assert isinstance(h, O.AdjointOperator) and h.domain == leg.codomain.dual().dual() and h.codomain == T
+    np.testing.assert_allclose(_matrix(h), np.diag(_pinv_vec(gV)) @ M.T @ np.diag(gP), rtol=0.0, atol=64 * EPS)

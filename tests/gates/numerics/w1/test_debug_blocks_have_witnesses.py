@@ -8,7 +8,7 @@ a string constant of the block's own ``raise``) and against the witness (the fil
 At the opening the census reads 10 blocks in 6 files; ``SNMethodSpace.__post_init__`` (``sn/mesh/method_space.py``) retires with the unit (its three claims are true by construction), leaving 9 in 5 files, and the one block with
 no witness was ``CoupledField``'s, whose witness is ``tests/gates/cross_method/w1/test_coupled_field_labels_door.py``. The face's one misuse
 check (``require_face``) adds three blocks, in the face record, the pairing and the section's normal, read by
-``tests/gates/cross_method/w1/test_face_door.py``: 12 blocks in 7 files; W2a's unit A3 amend 2 adds the parse of ``LabelIdentification`` (a bare string, an empty label set), one block in `numerics/identification.py`: 13 blocks in 8 files.
+``tests/gates/cross_method/w1/test_face_door.py``: 12 blocks in 7 files.
 
 Mutation: a planted 10th block in a copy of a module (``test_a_planted_block_is_found``): the census finds it, named.
 """
@@ -28,7 +28,6 @@ ORPHEUS = ROOT / "orpheus"
 #: (file under orpheus/, ordinal of the block in the file) -> (fragment of the block's message, witness test file, fragment the witness carries)
 TABLE: dict[tuple[str, int], tuple[str, str, str]] = {
     ("numerics/coupled_system.py", 0): ("summand_labels must be a tuple with one distinct label per system", "tests/gates/cross_method/w1/test_coupled_field_labels_door.py", "summand_labels must be a tuple with one distinct label per system"),
-    ("numerics/identification.py", 0): ("the label set is empty", "tests/gates/numerics/test_one_adjoint.py", "label set is empty"),
     ("numerics/metric.py", 0): ("a kept eigenvalue is not positive", "tests/gates/numerics/w1/test_n04_review_repairs.py", "kept eigenvalue is not positive"),
     ("numerics/spaces/radial_characteristic_space.py", 0): ("address the legs", "tests/gates/cross_method/w1/test_radial_levels_routes.py", 'refused: " + type(error).__name__'),
     ("geometry/deck.py", 0): ("FacePairing", "tests/gates/cross_method/w1/test_face_door.py", "FacePairing: 'xmax' is not a Face"),
@@ -86,8 +85,8 @@ def test_every_debug_block_has_a_witness() -> None:
             problems.append(f"{key}: the witness {witness} does not exist")
         elif witness_fragment not in path.read_text():
             problems.append(f"{key}: the witness {witness} does not carry {witness_fragment!r}")
-    if len(TABLE) != 13:
-        problems.append(f"the table holds {len(TABLE)} rows, expected 13")
+    if len(TABLE) != 12:
+        problems.append(f"the table holds {len(TABLE)} rows, expected 12")
     if problems:
         pytest.fail("\n".join(problems))
 

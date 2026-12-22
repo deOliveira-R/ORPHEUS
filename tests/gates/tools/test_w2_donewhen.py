@@ -41,7 +41,7 @@ PINNED_ROWS = (
     'DW-A4 | I + A: refused (IncompatibleOperatorComposition); Ab + I: refused (IncompatibleOperatorComposition); 0 + A: built, applies; I + B: built, applies | MET',
     'DW-A5 | ConstantMultiplier: 0 class definition, 0 isinstance readers (orpheus/, tests/, tools/) | MET',
     'DW-A6 | SA-6 and NM-3: 0 of 4 test functions carry an xfail marker (the one adjoint flips them; the markers are removed) | OWNED',
-    'DW-A7 | 850 across-pairing objects (codomain == domain.dual()) of the classes RieszLowerOperator, RieszRaiseOperator, each a stamped leg of the whole identification; the adjoint builds on 850 and is refused on 0 | OWNED',
+    'DW-A7 | 850 across-pairing objects (codomain == domain.dual()) of the classes RieszLowerOperator, RieszRaiseOperator, each a Riesz leg; the adjoint builds on 850 and is refused on 0 | OWNED',
     'DW-A8 | test_dual_metric.py under the unified refusal predicate: 32 test functions, 0 xfail markers | OWNED',
     'DW-A9 | shortcut table, codomain-side live block, singular space: inexact S1, S4, S21, S22, S23; S9, S10 (the stored pullback pair) recorded and excluded | OWNED',
     'DW-A10 | the #705 control: A.H of a leaking operator builds, A.H.H is A: True, the codomain-side leak |P A (I - P)| of A is 0.70 (absolute, read from the matrix) | OWNED',

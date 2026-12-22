@@ -458,7 +458,7 @@ def _foreign_probe(on: Any, leaf: type, door: Callable[[Any], bool], minted: col
 
 def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> None:
     """B12 (the amendment of EL 1, sized). The base refused a face field (a ``Member``) handed to a sum whose space it is not on, by the identity leg, and admitted a composite on another space (the hole the ``#666`` tag of ``_blocks_of`` marks, which the
-    adjoint walks through: ``numerics/operator.py`` applies ``self.space.dual().apply_metric(x)`` to a composite of the primal space); the tip keeps that population and no larger. (a) An element of another space, the DUAL of a face sum or a Riesz image of its first
+    adjoint walks through: ``numerics/identification.py`` lowers at the partner of a composite of the primal space); the tip keeps that population and no larger. (a) An element of another space, the DUAL of a face sum or a Riesz image of its first
     formed slot (or, for the completion verbs, the completion of either), is refused (``ValueError``, ``is not a member of``) by ``apply_metric``, ``apply_inverse_metric``, ``inner_product`` and ``norm`` of the sum, on the 40 face sums (40 dual cases and 40 Riesz cases).
     The probe is minted through the foreign space where it has a carrier (``_foreign_probe``, ruling O794-U2; a Riesz image has none, and is minted by class): until N12 it was the family's flux class on every foreign space, which the one door law refuses on a dual (the dual's member is a ``Covector``); the composite
     arm of the sum's door (a face field) and its coordinate arm (a ``Covector``, a plain ``Member``) each keep a population (``FOREIGN_MINTS``). (b) The adjoint's call, the DUAL sum applied
@@ -522,14 +522,15 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
             for verb, call in _verbs_of(space.dual(), x).items():
                 call()
             before = nested
-            RieszRaiseOperator(WHOLE.at(space)).apply(x)  # the adjoint's own call of the dual sum: the raising leg of the identification (``WholeIdentification.raise_``)
+            RieszRaiseOperator(WHOLE.at(space)).apply(x)  # the adjoint's own call of the dual sum: the raising leg of the identification (``Identification.raise_``)
             through_the_adjoint += nested - before
             admitted += 1
     _require(admitted == 33, f"the dual sum was applied to {admitted} of 33 composites")
     _require(nested > 0, "no mismatched face-field block was handed down to a summand that is a sum: the exemption population is empty")
     _require(through_the_adjoint > 0, "no mismatched face-field block was handed down THROUGH the adjoint's raising leg: the exemption's reach through the adjoint is empty")
     source = (Path(__file__).resolve().parents[4] / "orpheus" / "numerics" / "identification.py").read_text()
-    _require("space.dual().apply_metric(x)" in source, "numerics/identification.py no longer holds the adjoint's call of the dual sum (the raising leg of the whole identification)")
+    _require("return self.lower(self.partner(space), x)" in source and "return space.apply_metric(x)" in source,
+             "numerics/identification.py no longer holds the adjoint's call of the dual sum (the raising body lowers the partner; for the whole arm the partner is the dual)")
 
 
 def test_a_covector_in_is_a_covector_out() -> None:

@@ -164,8 +164,7 @@ def test_row5_on_is_parsed_by_the_space_algebra() -> None:
     assert p == q and hash(p) == hash(q), "equal and hash equal on (left, on)"
     assert p.on == ANG and isinstance(p.on, frozenset)
     assert cls(imp, ANG) != cls(imp, frozenset({"spatial"})), "pairings differing in on alone are unequal"
-    with pytest.raises(TypeError, match="not the string"):
-        cls(imp, "angular")
+    assert cls(imp, "angular") == cls(imp, {"angular"}), "a bare string is one label (SQ69.5)"
     with pytest.raises(KeyError, match="unknown factor labels"):
         cls(imp, {"ghost"})
 

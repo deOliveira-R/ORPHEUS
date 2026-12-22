@@ -107,8 +107,7 @@ def test_node_tested_is_parsed_by_the_spaces() -> None:
         assert got == want and hash(got) == hash(want) and got.node_tested == frozenset(labels), f"a {type(spelling).__name__} of the labels does not build the frozenset's pair"
     one = pp.diag_axis("x", (0.5, 1.0))
     for text, trial, test in (("angular", trial3(), fn3()), ("x", pp.tensor(M, (one,)), pp.tensor(F, (one,)))):
-        with pytest.raises(TypeError, match=re.escape("not the string")):
-            pair(trial, test, text)
+        assert pair(trial, test, text) == pair(trial, test, {text}), f"a bare string is one label (SQ69.5): {text!r}"
 
 
 @pytest.mark.verifies("spaces-trial-test-derived")

@@ -379,17 +379,21 @@ def target_a7(r: Any) -> bool:
 
 def render_a7(r: Any) -> str:
     census = dict(r.census)
-    return (f"{r.count} across-pairing objects (codomain == domain.dual()) of the classes {', '.join(r.members)}, each a stamped leg of the whole identification; "
+    return (f"{r.count} across-pairing objects (codomain == domain.dual()) of the classes {', '.join(r.members)}, each a Riesz leg; "
             f"the adjoint builds on {census['built']} and is refused on {census['refused']}")
 
 
 def control_a7(ctx: Context) -> Any:
-    """A planted operator, no leg, whose codomain is the dual of its domain is found by the across-pairing reader, and its adjoint builds (SQ67: no refusal across the pairing)."""
+    """Two planted operators, no legs, whose codomain is the dual of their domain: the reader finds both, the adjoint builds on the one with a transpose (SQ67: no refusal across the pairing) and
+    is refused ``MissingAdjoint`` on the one with none (SQ70 S3)."""
     H = harness()
     hub = ctx.population.hubs["homog"]
-    planted = H.Instance("PlantedAcross", "p", "planted", False, "homog", H._synth("PlantedAcross", hub.spaces["flux"], hub.spaces["flux"].dual()))
-    got = H.across_pairing(dataclasses.replace(ctx.population, instances=(planted,), n_structural=1, seeds={"planted": H.Seed(planted.op, "homog")}))
-    return _reading(got["h_built"], list(got["by_class"]))
+    V = hub.spaces["flux"]
+    ops = {name: H._synth(name, V, V.dual()) for name in ("PlantedAcross", "PlantedUntransposable")}
+    type(ops["PlantedUntransposable"]).is_adjointable = False  # a fresh class per plant
+    planted = tuple(H.Instance(name, "p", "planted", False, "homog", op) for name, op in ops.items())
+    got = H.across_pairing(dataclasses.replace(ctx.population, instances=planted, n_structural=2, seeds={"planted": H.Seed(ops["PlantedAcross"], "homog")}))
+    return _reading(got["h_built"], [*got["by_class"], *got["refused_by"]])
 
 
 def scan_a9(ctx: Context) -> Any:
@@ -519,7 +523,7 @@ def build_rows() -> tuple[Any, ...]:
         row("DW-A5", scan_a5, lambda r: r.count == 0, render_a5, control_a5, 3, ("definition", "reader", "reader")),
         row("DW-A12", scan_a12, lambda r: frozenset(r.members) == TARGET_CANONICAL, render_a12, control_a12, 3,
             ("PlantedIdentity", "PlantedThird", "PlantedZero")),
-        _owned("DW-A7", scan_a7, render_a7, control_a7, 1, ("PlantedAcross",), target=target_a7),
+        _owned("DW-A7", scan_a7, render_a7, control_a7, 1, ("PlantedAcross", "PlantedUntransposable", "MissingAdjoint"), target=target_a7),
         _owned("DW-A9", scan_a9, render_a9, control_a9, 1, ("S2",), target=lambda r: frozenset(r.members) == SHORTCUT_TARGET),
         _owned("DW-A10", scan_a10, render_a10, control_a10, 1, ("leak 0.00",)),
         _owned("DW-A6", scan_a6, render_a6, control_a6, 1, ("test_sa6_marked",), target=lambda r: r.count == 0),

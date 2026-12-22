@@ -61,6 +61,7 @@ from dataclasses import replace
 
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.factor import Factor, Kind, Variance
+from orpheus.numerics.identification import WHOLE
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.declaration import Coord
 from tests.gates.numerics._declared_support import declared_mod_kernel
@@ -401,7 +402,7 @@ def test_L2_the_double_lowering_is_the_identity():
     "test_the_pairing_keeps_the_legacy_reduction_tree_bit_exactly",
 )
 def test_L3_lowering_adjoint_is_raising_by_reciprocity(weights):
-    """``♭_V.H`` IS ``♯_V`` as the partner leg of the same pair (SQ67.1: a law of the leg in ``_adjoint``, no ``adjoint``/``H`` override) and ``♯.H`` is ``♭``:
+    """``♭_V.H`` IS ``♯_V``, the opposite leg of the same pair, keyed by its class and pair (SQ67.1, SQ69.6: a law of the leg in ``_adjoint``, no ``adjoint``/``H`` override) and ``♯.H`` is ``♭``:
     reciprocity ``⟨♭x, f⟩_{V*} = ⟨x, ♭.H f⟩_V`` and ``♭.H f == ♯f``. First red at 2db5cea33: ``♭.H`` is an ``AdjointOperator`` (G⁺GG⁺, three roundings).
     Mutation: the leg returning its own class (the row's type leg)."""
     V = declared_mod_kernel("s6a_L3", (weights.size,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(weights))
@@ -410,7 +411,7 @@ def test_L3_lowering_adjoint_is_raising_by_reciprocity(weights):
         _require("adjoint" not in vars(cls) and "H" not in vars(cls), f"{cls.__name__} overrides its adjoint")
     x, f = _sample(weights.shape, 16), _sample(weights.shape, 17)
     lH = low.H
-    _require(type(lH) is RieszRaiseOperator and lH.H is low, f"♭.H is a {type(lH).__name__}")
+    _require(type(lH) is RieszRaiseOperator and lH.H == low and lH == high and low == RieszLowerOperator(WHOLE.at(V)), f"♭.H is a {type(lH).__name__}")
     lhs, rhs = V.dual().inner_product(low.apply(x), f), V.inner_product(x, lH.apply(f))
     _require(abs(lhs - rhs) <= 16 * _EPS * max(1.0, abs(lhs)), f"♭ reciprocity {lhs!r} vs {rhs!r}")
     np.testing.assert_array_equal(lH.apply(f), high.apply(f))
