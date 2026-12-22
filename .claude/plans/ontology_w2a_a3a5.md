@@ -343,6 +343,8 @@ The status column says where the red was read: "this round" is a run of this dra
 
 ## 6.4 A5 `descent` (wave 5; W2-U3, W2-U8, #705; SQ50, SQ51 (2), SQ56, SQ57), on the A3 tip
 
+**[SUPERSEDED 2026-12-22, SQ95 and SQ102]** This section was written before unit A3 was built and 33 of its statement lines are stale against the merged tree. The specification of record is `ontology_w2a_a5a.md` (unit A5a `one-leg`, #829) and `ontology_w2a_a5b.md` (unit A5b `descent`); rulings SQ72 to SQ102 are in `scratch/ontology/w2/spec/rulings_spec.md`. The text below is kept as the record of what was planned.
+
 SQ57: this text is re-verified on the A3 tree after A3 merges; the readings below were taken on the prototype and on `tree_nodesc`.
 
 **Outcome.**
@@ -710,6 +712,8 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 ---
 
 ## A5 hand-off (on the A3 tip; SQ57: re-verify this section on the A3 tree before building)
+
+**[SUPERSEDED 2026-12-22, SQ95 and SQ102]** This section was written before unit A3 was built and 33 of its statement lines are stale against the merged tree. The specification of record is `ontology_w2a_a5a.md` (unit A5a `one-leg`, #829) and `ontology_w2a_a5b.md` (unit A5b `descent`); rulings SQ72 to SQ102 are in `scratch/ontology/w2/spec/rulings_spec.md`. The text below is kept as the record of what was planned.
 
 **Files touched.**
 
