@@ -234,12 +234,22 @@ EPS = float(np.finfo(float).eps)
 def test_row23_hp6_is_within_four_eps_of_tensordot() -> None:
     from tests.gates.sn import test_solution_read as T
 
-    sol, mesh = T._aba()
+    sol, _ = T._aba()
     flux = np.asarray(sol.scalar_flux.values)
     weights = [T._group_total(g) for g in range(2)] + [T._cell_indicator(i, g) for i in range(8) for g in range(2)]
+    # The cell integrals of the 18 weights by hand, in their order: the declared cells' volumes where the weight is 1 (group g: every cell of g; indicator (i, g): cell i of g).
+    hand = []
+    for g in range(2):
+        ints = np.zeros_like(flux)
+        ints[g] = T._VOLUMES
+        hand.append(ints)
+    for i in range(8):
+        for g in range(2):
+            ints = np.zeros_like(flux)
+            ints[g, i] = T._VOLUMES[i]
+            hand.append(ints)
     worst, bad = 0.0, []
-    for w in weights:
-        ints = mesh.cell_integrals(w.weight)
+    for w, ints in zip(weights, hand, strict=True):
         today = float(np.tensordot(ints, flux, axes=ints.ndim))
         rel = abs(sol.read(w).value - today) / max(abs(today), 1e-300)
         worst = max(worst, rel)

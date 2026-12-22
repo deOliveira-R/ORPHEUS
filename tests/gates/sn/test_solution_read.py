@@ -63,6 +63,8 @@ _REGIONS = (0.5, 1.5, 2.0)
 #: gave the mesher, not the mesh's own ``edges_along`` (a reference that reads what production reads cannot see production move it).
 _COUNTS = (2, 4, 2)
 _EDGES = np.concatenate([np.linspace(a, b, n + 1)[:-1] for a, b, n in zip((0.0,) + _REGIONS[:-1], _REGIONS, _COUNTS)] + [[_REGIONS[-1]]])
+#: The shell volumes of those edges by the closed form ``4 pi / 3 (b^3 - a^3)``: the reference of every volume-weighted reading.
+_VOLUMES = 4.0 * math.pi / 3.0 * np.diff(_EDGES ** 3)
 
 
 @functools.cache
@@ -79,8 +81,8 @@ def _aba():
 
 
 def _phi_volumes():
-    sol, mesh = _aba()
-    return np.asarray(sol.scalar_flux.values, dtype=float), np.asarray(mesh.volumes, dtype=float)
+    sol, _ = _aba()
+    return np.asarray(sol.scalar_flux.values, dtype=float), _VOLUMES
 
 
 def _group_total(g: int) -> FluxIntegral:
@@ -154,7 +156,7 @@ def test_r7b2_9_2_a_region_table_reads_regions_0_and_2_separately() -> None:
     alone; the reference finds each cell's region by containment of its centre."""
     sol, mesh = _aba()
     phi, volumes = _phi_volumes()
-    centres = 0.5 * (np.asarray(mesh.edges_along(0))[:-1] + np.asarray(mesh.edges_along(0))[1:])
+    centres = 0.5 * (_EDGES[:-1] + _EDGES[1:])
     region = np.searchsorted(_REGIONS, centres)
     for k in (0, 2):
         table = np.zeros((3, 2))
