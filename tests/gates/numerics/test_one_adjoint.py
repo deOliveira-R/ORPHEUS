@@ -25,7 +25,7 @@ from orpheus.numerics.identification import WHOLE, Identification, LabelIdentifi
 from orpheus.numerics.pairing import DualPairing
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.space import TensorSpace
+from orpheus.numerics.space import FunctionSpace, TensorSpace
 from tests._harness import operator_ends as OE
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_energy_factor
 from tests.gates.numerics.test_true_ends_member_seam import _CrossSide
@@ -288,7 +288,7 @@ def test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions() -> None
     class overrides ``_adjoint``; the only other ``adjoint`` defs are the typed faces of the door, one ``@overload`` per arm and an implementation that is exactly ``return super().adjoint(relative_to)``, which ``test_g3e_only_the_door_and_its_typed_faces_define_a_public_adjoint_anywhere_in_orpheus`` reads over all of ``orpheus/``); ``Unbound`` and ``UnmetIdentification`` are instantiated only in
     ``adjoint_refusal``, whose constructed refusals are those two and ``MissingAdjoint``: three arms, no across arm (SQ67.1: no ``AcrossPairing``,
     ``_lies_across``, ``_judged`` or ``_across_offender``); no ``DistributesAdjoint`` and no ``_adjoint_parts``; no parameter named ``relative_to`` or ``identification`` has a ``None`` default or an ``Any`` annotation anywhere in ``numerics/``; the legs reach the identification
-    through the pair's ``lower`` and ``raise_`` (0 reads of ``riesz_pair.identification``). First red: ``UnmetIdentification`` and ``LinearOperator._adjoint`` do not exist; teeth: M3-4 and the
+    through the pair's ``lower`` and ``raise_`` (0 reads of ``riesz_pair.identification`` outside the legs' own ``_adjoint``, which compares it). First red: ``UnmetIdentification`` and ``LinearOperator._adjoint`` do not exist; teeth: M3-4 and the
     mutants of the amend battery (an override that bypasses the door)."""
     got = _g3e_census(sp.read("numerics/operator.py"))
     assert got["adjoint_refusal_callers"] == ["AdjointOperator.__init__", "LinearOperator.adjoint", "posed"], got["adjoint_refusal_callers"]
@@ -360,6 +360,8 @@ def test_g3f_a_leg_carries_its_riesz_pair_and_nothing_else_does() -> None:
             own = leg_class(d.at(T))
             h = own.adjoint(d)
             assert type(h) is other_of[leg_class] and h.riesz_pair == d.at(d.adjoint_end(T)) and h.adjoint(d) == own, f"{leg_class.__name__} under {d!r}"
+        T = _two_formed()
+        assert leg_class(WHOLE.at(T)) != leg_class(LabelIdentification({"a"}).at(T)), f"the key of {leg_class.__name__} does not carry the identification"
         assert isinstance((2.0 * leg).H, O.AdjointOperator)
         assert leg_class(V).riesz_pair == WHOLE.at(V), "the space route does not mint WHOLE.at(space)"
     f = O.RieszLowerOperator(WHOLE.at(V))
@@ -926,7 +928,7 @@ def test_g3v_the_end_of_an_adjoint_is_one_method_of_the_identification() -> None
 
 def test_g3v_a_riesz_pair_names_its_two_actions() -> None:
     """G3v (SQ60.4). ``RieszPair.lower(x)`` and ``raise_(x)`` equal the identification's actions at the pair's space, bitwise, on both arms, and ``RieszLowerOperator`` and
-    ``RieszRaiseOperator`` apply them (a leg reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions`` counts)."""
+    ``RieszRaiseOperator`` apply them (a leg's action reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions`` counts)."""
     T = _two_formed()
     x = np.random.default_rng(9).standard_normal(T.shape)
     for d in (WHOLE, LabelIdentification(frozenset({"a"}))):
@@ -937,13 +939,15 @@ def test_g3v_a_riesz_pair_names_its_two_actions() -> None:
 
 
 def test_g3v_the_two_metric_verbs_of_a_tensor_space_are_the_form_verbs_on_the_formed_slots() -> None:
-    """G3v (SQ60.11, the tensor twin): ``TensorSpace.apply_metric`` and ``apply_inverse_metric`` are ``apply_form_on`` and ``apply_inverse_form_on`` on ``formed_labels`` (one body,
-    by delegation; measured alpha-identical before the collapse)."""
-    tree = ast.parse(sp.read("numerics/space.py"))
-    fns = dict(_functions(tree))
-    for verb, form in (("apply_metric", "apply_form_on"), ("apply_inverse_metric", "apply_inverse_form_on")):
+    """G3v (SQ60.11, the tensor twin; SQ71 V3). ``TensorSpace.apply_metric`` is ``apply_form_on`` and ``apply_inverse_metric`` is ``sharp_on``, each on ``formed_labels``. The raising leg is the
+    lowering action of the partner (SQ69.1), so no space carries an inverse form action of an identification."""
+    fns = dict(_functions(ast.parse(sp.read("numerics/space.py"))))
+    for verb, form, other in (("apply_metric", "apply_form_on", "sharp_on"), ("apply_inverse_metric", "sharp_on", "flat_on")):
         body = ast.unparse(fns[f"TensorSpace.{verb}"])
-        assert form in body and "flat_on" not in body and "sharp_on" not in body, (verb, body)
+        assert f"self.{form}(" in body and "formed_labels" in body and other not in body, (verb, body)
+    for space_class in (FunctionSpace, TensorSpace, DirectSumSpace):
+        assert not hasattr(space_class, "apply_inverse_form_on"), f"{space_class.__name__} carries a retired verb"
+    assert hasattr(FunctionSpace, "apply_form_on"), "control: the lowering action is found by the same probe"
 
 
 def test_g3v_no_type_ignore_hides_a_door_or_a_false_return_annotation() -> None:
@@ -1158,6 +1162,21 @@ def test_g3u_the_adjoint_relative_to_the_empty_label_set_is_the_dual(metric: str
     h = DualPairing(A.domain, ()).adjoint(A)
     assert h.domain == A.dual().domain and h.codomain == A.dual().codomain
     np.testing.assert_array_equal(np.asarray(h.apply(y)), np.asarray(A.dual().apply(y)))
+
+
+def test_g3u_an_operator_with_an_undeclared_end_is_refused_unbound_and_its_dual_builds() -> None:
+    """SQ71.1. The identification is read AT the ends, so SQ69.4 is a statement about an operator with both ends declared: with an undeclared end the adjoint is refused ``Unbound`` relative to every
+    identification, the empty one included (the pairing with no labels reads it), the refusal names ``.dual()``, and the dual arrow builds. First red at e7102ce34: the message does not name ``.dual()``."""
+    M = np.random.default_rng(5).standard_normal((3, 3))
+    A = OE._DenseOp(M, None, None)
+    V = _named_space()
+    for adjoint in (lambda: A.adjoint(LabelIdentification(())), lambda: A.adjoint(WHOLE), lambda: DualPairing(V, ()).adjoint(A)):
+        with pytest.raises(O.Unbound, match=r"\.dual\(\)"):
+            adjoint()
+    y = np.array([1.0, -2.0, 0.5])
+    du = A.dual()
+    assert du.domain is None and du.codomain is None
+    np.testing.assert_array_equal(np.asarray(A.apply_transpose(y)), np.asarray(du.apply(y)))
 
 
 def _named_space():
