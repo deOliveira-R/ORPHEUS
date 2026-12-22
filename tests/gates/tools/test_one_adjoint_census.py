@@ -17,7 +17,7 @@ fixture was given (G3t) are where that input axis is independent.
 A third part, the DOORS gate (SQ62.6): over the same 520 instances ``posed(op)``, ``op.H`` and ``AdjointOperator(op)`` agree on every one (a refusal of one is a refusal of the others).
 
 Instrument: the population is built once (about 13 s). Every assertion reads alike under ``python -O`` and plain. First red: the type gate at design (a) (the distributed
-adjoint gives an ``OperatorSum`` or ``OperatorProduct`` on all 80 composite inners) and the value gate under mutation M3-12 (the whole arm's ``raise_`` applies the metric).
+adjoint gives an ``OperatorSum`` or ``OperatorProduct`` on all 80 composite inners) and the value gate under mutation M3-12 (the whole arm's raising action applies the metric).
 """
 
 from __future__ import annotations

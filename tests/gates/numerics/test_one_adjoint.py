@@ -289,7 +289,7 @@ def test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions() -> None
     class overrides ``_adjoint``; the only other ``adjoint`` defs are the typed faces of the door, one ``@overload`` per arm and an implementation that is exactly ``return super().adjoint(relative_to)``, which ``test_g3e_only_the_door_and_its_typed_faces_define_a_public_adjoint_anywhere_in_orpheus`` reads over all of ``orpheus/``); ``Unbound`` and ``UnmetIdentification`` are instantiated only in
     ``adjoint_refusal``, whose constructed refusals are those two and ``MissingAdjoint``: three arms, no across arm (SQ67.1: no ``AcrossPairing``,
     ``_lies_across``, ``_judged`` or ``_across_offender``); no ``DistributesAdjoint`` and no ``_adjoint_parts``; no parameter named ``relative_to`` or ``identification`` has a ``None`` default or an ``Any`` annotation anywhere in ``numerics/``; the legs reach the identification
-    through the pair's ``lower`` and ``raise_`` (0 reads of ``riesz_pair.identification`` outside the legs' own ``_adjoint``, which compares it). First red: ``UnmetIdentification`` and ``LinearOperator._adjoint`` do not exist; teeth: M3-4 and the
+    through the pair's ``lower`` (0 reads of ``riesz_pair.identification`` outside the legs' own ``_adjoint``, which compares it). First red: ``UnmetIdentification`` and ``LinearOperator._adjoint`` do not exist; teeth: M3-4 and the
     mutants of the amend battery (an override that bypasses the door)."""
     got = _g3e_census(sp.read("numerics/operator.py"))
     assert got["adjoint_refusal_callers"] == ["AdjointOperator.__init__", "LinearOperator.adjoint", "posed"], got["adjoint_refusal_callers"]
@@ -305,7 +305,7 @@ def test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions() -> None
     assert "adjoint_refusal" in str(got["posed"]) and "is None" in str(got["posed"])
     assert "raise" in str(got["init"]) and "adjoint_refusal" in str(got["init"])
     assert "adjoint_refusal" in str(got["linear_adjoint"]) and "_adjoint(" in str(got["linear_adjoint"]) and "adjointable" not in str(got["linear_adjoint"])
-    assert got["leg_reach_throughs"] == 0, "a leg reads riesz_pair.identification instead of the pair's own lower/raise_"
+    assert got["leg_reach_throughs"] == 0, "a leg reads riesz_pair.identification instead of the pair's own lower"
     total = sum(_g3e_census(p.read_text())["bad_defaults"] for p in sorted((ROOT / "orpheus" / "numerics").rglob("*.py")))  # type: ignore[misc]
     assert total == 0, f"{total} relative_to/identification parameters carry a None default or an Any annotation"
 
@@ -327,6 +327,28 @@ def test_g3e_the_census_has_teeth_on_planted_controls() -> None:
         moved = _g3e_census(text + "\n" + src)[key]
         assert moved != base[key], f"planted control for {key} did not move the census"
     assert _g3e_census(text + "\n" + planted["bad_defaults"])["bad_defaults"] == base["bad_defaults"] + 1
+
+
+def _retired_spellings(identification_text: str, texts: list[str]) -> tuple[int, int, int]:
+    """``(defs of raise_ in the identification module, _kind declarations, _opposite defs)``, the last two over the class bodies of the classes whose name starts ``Riesz``."""
+    raises = sum(isinstance(n, ast.FunctionDef) and n.name == "raise_" for n in ast.walk(ast.parse(identification_text)))
+    kinds = opposites = 0
+    for text in texts:
+        for c in (n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.ClassDef) and n.name.startswith("Riesz")):
+            for st in c.body:
+                targets = st.targets if isinstance(st, ast.Assign) else [st.target] if isinstance(st, ast.AnnAssign) else []
+                kinds += sum(getattr(t, "id", None) == "_kind" for t in targets)
+                opposites += isinstance(st, ast.FunctionDef) and st.name == "_opposite"
+    return raises, kinds, opposites
+
+
+def test_g3e_no_leg_is_told_from_another_by_a_direction() -> None:
+    """G4. ``identification.py`` defines no ``raise_`` and no ``Riesz`` class of ``orpheus/`` declares ``_kind`` or defines ``_opposite``. Planted controls: a source holding one of each counts one of
+    each. First red at 8f37b4bcf."""
+    texts = [p.read_text() for p in sorted((ROOT / "orpheus").rglob("*.py"))]
+    assert _retired_spellings(sp.read("numerics/identification.py"), texts) == (0, 0, 0)
+    planted = "class RieszQ:\n    _kind = 'q'\n\n    def _opposite(self, p):\n        return p\n"
+    assert _retired_spellings("class A:\n    def raise_(self, x):\n        return x\n", [planted]) == (1, 1, 1)
 
 
 @pytest.mark.xfail(strict=True, reason="A5: descent (NotDescending and _descent_refusal do not exist before the unit that decides descent)")
@@ -453,7 +475,7 @@ def test_the_battery_reads_its_legs_by_position_because_the_two_are_one_leg_acro
 
 
 def test_g3m_the_label_arm_on_all_labels_has_the_whole_arms_legs_and_a_different_partner() -> None:
-    """G3m. On an all-formed space and on the formless-slot space the ``lower`` and ``raise_`` actions of ``WHOLE`` and of ``LabelIdentification(formed labels)`` are
+    """G3m. On an all-formed space and on the formless-slot space the ``lower`` actions of ``WHOLE`` and of ``LabelIdentification(formed labels)``, at the space and at each arm's partner of it, are
     bitwise equal; the partners differ (``V.riesz() != V.dual()``), so ``ALL != WHOLE``. The formless-slot refusal is ``FunctionSpace.riesz``'s policy (W3) and is not pinned.
     A collapse of the two arms is a decision: teeth M3-8."""
     V = _two_formed()
@@ -462,7 +484,7 @@ def test_g3m_the_label_arm_on_all_labels_has_the_whole_arms_legs_and_a_different
     rng = np.random.default_rng(1)
     x, y = rng.standard_normal(V.shape), rng.standard_normal(V.shape)
     assert np.array_equal(np.asarray(ALL.lower(V, x)).ravel(), np.asarray(WHOLE.lower(V, x)).ravel())
-    assert np.array_equal(np.asarray(ALL.raise_(V, y)).ravel(), np.asarray(WHOLE.raise_(V, y)).ravel())
+    assert np.array_equal(np.asarray(ALL.lower(ALL.partner(V), y)).ravel(), np.asarray(WHOLE.lower(WHOLE.partner(V), y)).ravel())
     E = TensorSpace.of_axes(hand_energy_factor(2), Factor(OE._axis("b", [2.0, 3.0]), OE._DV, OE._subquotient([2.0, 3.0])))
     formed = LabelIdentification(frozenset(E.formed_labels))
     xe = np.random.default_rng(4).standard_normal(E.shape)
@@ -952,14 +974,14 @@ def test_g3u_a_word_through_a_space_without_the_label_has_the_label_arms_adjoint
 
 
 def test_g3m_the_label_arm_on_all_labels_has_the_whole_arms_actions_on_a_direct_sum_too() -> None:
-    """G3m (SQ63.5), the direct sum. On ``_sum_space()`` (a tensor summand ``a (x) b`` and a summand ``c`` that holds no label of the first) the ``lower`` and ``raise_`` of
-    ``LabelIdentification(all factor labels)`` equal those of ``WHOLE`` bitwise on coordinates, and the partners differ."""
+    """G3m (SQ63.5), the direct sum. On ``_sum_space()`` (a tensor summand ``a (x) b`` and a summand ``c`` that holds no label of the first) the ``lower`` of
+    ``LabelIdentification(all factor labels)``, at the space and at its partner, equals that of ``WHOLE`` bitwise on coordinates, and the partners differ."""
     V = _sum_space()
     ALL = LabelIdentification(V.factor_labels())
     rng = np.random.default_rng(11)
     x, y = rng.standard_normal(V.n_coordinates), rng.standard_normal(V.n_coordinates)
     assert np.array_equal(np.asarray(ALL.lower(V, x)).ravel(), np.asarray(WHOLE.lower(V, x)).ravel())
-    assert np.array_equal(np.asarray(ALL.raise_(V, y)).ravel(), np.asarray(WHOLE.raise_(V, y)).ravel())
+    assert np.array_equal(np.asarray(ALL.lower(ALL.partner(V), y)).ravel(), np.asarray(WHOLE.lower(WHOLE.partner(V), y)).ravel())
     assert ALL.partner(V) == V.riesz() and ALL.partner(V) != WHOLE.partner(V)
 
 
@@ -994,15 +1016,14 @@ def test_g3v_the_end_of_an_adjoint_is_one_method_of_the_identification() -> None
     assert sum(found.values()) == 0, {k: v for k, v in found.items() if v}
 
 
-def test_g3v_a_riesz_pair_names_its_two_actions() -> None:
-    """G3v (SQ60.4). ``RieszPair.lower(x)`` and ``raise_(x)`` equal the identification's actions at the pair's space, bitwise, on both arms, and ``RieszLeg`` applies the
-    lowering one (a leg's action reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions`` counts)."""
+def test_g3v_a_riesz_pair_names_its_action() -> None:
+    """G3v (SQ60.4). ``RieszPair.lower(x)`` equals the identification's action at the pair's space, bitwise, on both arms, and ``RieszLeg`` applies it
+    (a leg's action reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions`` counts)."""
     T = _two_formed()
     x = np.random.default_rng(9).standard_normal(T.shape)
     for d in (WHOLE, LabelIdentification(frozenset({"a"}))):
         pair = d.at(T)
         assert np.array_equal(np.asarray(pair.lower(x)), np.asarray(d.lower(T, x)))
-        assert np.array_equal(np.asarray(pair.raise_(x)), np.asarray(d.raise_(T, x)))
         assert np.array_equal(np.asarray(O.RieszLeg(d.at(T)).apply(x)), np.asarray(pair.lower(x)))
 
 
@@ -1199,17 +1220,17 @@ def test_g3w_composition_and_sum_refuse_the_wrong_one_of_the_adjoint_and_the_dua
 # ── amend 4 (SQ69, SQ70): the one raising body, the neutral identification, one parse of a label set, the condition of the leg law ──
 
 
-def test_g3u_the_raising_action_is_one_body_of_the_base_identification() -> None:
-    """SQ69.1. ``raise_`` is defined once, on ``Identification``, as the lowering action of the partner; the raising leg of each arm takes a member of the partner and refuses one of the space,
-    on a space whose label arm moves its dual. First red at 5fdf7397a: two arms define it, and the label arm asked the space."""
-    for arm in (WholeIdentification, LabelIdentification):
-        assert "raise_" not in vars(arm), f"{arm.__name__} overrides the raising action"
+def test_g3u_the_raising_action_is_the_lowering_action_of_the_partner() -> None:
+    """SQ69.1, SQ89. No identification and no pair defines a second action: the raising leg at ``V`` is the leg of the pair at the partner, whose ``lower`` takes a member of the partner and refuses one
+    of the space, on a space whose label arm moves its dual. First red at 5fdf7397a: the raising action asked the space."""
+    for owner in (Identification, WholeIdentification, LabelIdentification, RieszPair):
+        assert not hasattr(owner, "raise_"), f"{owner.__name__} carries a raising action"
     V = _two_formed()
     for d in (WHOLE, LabelIdentification({"a"})):
-        pair = d.at(V)
-        pair.raise_(pair.partner.member(np.ones(pair.partner.shape)))
+        pair = d.at(d.partner(V))
+        pair.lower(pair.space.member(np.ones(pair.space.shape)))
         with pytest.raises(ValueError):
-            pair.raise_(V.member(np.ones(V.shape)))
+            pair.lower(V.member(np.ones(V.shape)))
 
 
 @pytest.mark.parametrize("metric", ["regular", "singular"])

@@ -6,10 +6,10 @@ whole arm, ``WHOLE``, whose partner is ``V.dual()`` and whose legs apply the for
 partner by an element of the kind group, so they are two arms and not one class with an optional label set (W1's law L10).
 
 A *Riesz pair* ``RieszPair(space, identification)`` is the identification evaluated at one space, made by ``identification.at(space)``: the stamp a Riesz leg carries.
-It names the two actions ``lower`` (``space -> partner``) and ``raise_`` (``partner -> space``) and mints no operator; the legs are built from it in ``operator.py``,
-the module that knows operators.
+It names the action ``lower`` (``space -> partner``) and mints no operator; the legs are built from it in ``operator.py``, the module that knows operators. The action back,
+``partner -> space``, is ``lower`` of the pair at the partner, so no second action is named.
 
-An adjoint relative to an identification ``d`` is ``A^d = lower_{d.at(V*)} . A^T . raise_{d.at(W*)}``: two Riesz pairs of ``d``, one at each end, so what an adjoint is
+An adjoint relative to an identification ``d`` is ``A^d = lower_{d.at(V*)} . A^T . lower_{d.at(d.adjoint_end(W))}``: two Riesz pairs of ``d``, one at each end, so what an adjoint is
 relative to is the space-free identification and not a space-bound pair (``docs/theory/foundations/operator_adjoint.rst``, ``operator-adjoint-composites``).
 """
 
@@ -43,11 +43,6 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
     @abstractmethod
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         r"""The action of the lowering leg of ``space``: its forms applied to ``x``."""
-
-    def raise_(self, space: FunctionSpace, x: Any) -> Any:
-        r"""The action of the raising leg of ``space``, ``partner(space) -> space``: the lowering action of the partner (:math:`V^{**}` is :math:`V`, and the partner carries the pseudo-inverse forms),
-        so the membership check asks the space the input lives in. One body for every arm."""
-        return self.lower(self.partner(space), x)
 
     def at(self, space: FunctionSpace) -> "RieszPair":
         r"""This identification evaluated at ``space``: the one constructor of a :class:`RieszPair`.
@@ -121,9 +116,12 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
 
 @dataclass(frozen=True)
 class RieszPair:  # concept: identification | role: component | kind: element
-    r"""The identification ``identification`` evaluated at ``space``: the partner and the two form actions at one space, the stamp a Riesz leg carries.
+    r"""The identification ``identification`` evaluated at ``space``: the partner and the form action at one space, the stamp a Riesz leg carries.
 
-    Made only by :meth:`Identification.at`. The law (I3): the pair of the dual space under the same identification, :meth:`dual`, is what the adjoint of a leg and the
+    Made only by :meth:`Identification.at`. A pair and a :class:`~orpheus.numerics.operator.RieszLeg` are in bijection, and the pair is the value this module can name: ``identification.py``
+    does not know operators (SQ89), so the leg is built from a pair in ``operator.py`` and the pair exists here.
+
+    The law (I3): the pair of the dual space under the same identification, :meth:`dual`, is what the adjoint of a leg and the
     transpose of a leg are the legs of."""
 
     space: FunctionSpace
@@ -136,10 +134,6 @@ class RieszPair:  # concept: identification | role: component | kind: element
     def lower(self, x: Any) -> Any:
         r"""The lowering action at this pair's space, ``space -> partner``: its identification's forms applied to ``x``."""
         return self.identification.lower(self.space, x)
-
-    def raise_(self, x: Any) -> Any:
-        r"""The raising action at this pair's space, ``partner -> space``: its identification's pseudo-inverse forms applied to ``x``."""
-        return self.identification.raise_(self.space, x)
 
     def dual(self) -> "RieszPair":
         r"""The pair of the dual space under the same identification (I3)."""

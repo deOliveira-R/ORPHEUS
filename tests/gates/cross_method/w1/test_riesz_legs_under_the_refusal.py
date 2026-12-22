@@ -120,9 +120,10 @@ def test_the_legs_act_through_the_pair_and_the_whole_arm_calls_apply_metric() ->
     fn = sp.method(sp.klass(identification, "WholeIdentification"), "lower")
     assert "apply_metric" in sp.called_names(fn), "WholeIdentification.lower does not call apply_metric"
     assert not ({"flat_on", "sharp_on"} & sp.names_in(fn)), "WholeIdentification.lower names flat_on or sharp_on"
-    # one raising body (SQ69.1): the lowering action of the partner, on the base, which no arm overrides
-    body = sp.method(sp.klass(identification, "Identification"), "raise_")
-    assert {"lower", "partner"} <= set(sp.called_names(body)), "Identification.raise_ does not lower at the partner"
+    # no second action (SQ69.1, SQ89): raising is lowering at the partner, so no identification defines ``raise_``; ``lower`` is found by the same reader
+    for cls in ("Identification", "WholeIdentification", "LabelIdentification", "RieszPair"):
+        names = {st.name for st in sp.klass(identification, cls).body if isinstance(st, ast.FunctionDef)}
+        assert "raise_" not in names and "lower" in names, f"{cls}: {sorted(names)}"
 
 
 _LEGS = ("RieszLeg",)

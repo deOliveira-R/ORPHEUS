@@ -56,7 +56,7 @@ class DualPairing:  # concept: pairing | role: head | kind: element
         return LabelIdentification(self.on)
 
     def adjoint(self, op: Any) -> Any:
-        r"""The adjoint of ``op`` relative to this pairing's identification, ``lower_{i(V*)} . op^T . raise_{i(W*)}``: the one class of ``.H`` (``AdjointOperator``) under another key.
+        r"""The adjoint of ``op`` relative to this pairing's identification, ``lower_{i(V*)} . op^T . lower_{i(i.adjoint_end(W))}``: the one class of ``.H`` (``AdjointOperator``) under another key.
 
         With ``on`` empty the pairing identifies nothing and the legs are the identity, so on an operator with both ends declared this is ``op.dual()``
         by value; an operator with an undeclared end is refused ``Unbound``, as every adjoint of it is, and its dual arrow is ``op.dual()``."""
