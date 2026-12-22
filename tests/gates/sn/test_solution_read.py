@@ -59,13 +59,17 @@ _HERE = "tests/gates/sn/test_solution_read.py"
 _CELLS = "tests/gates/mesh/test_mesh1d_cell_integrals.py"
 _RATIO_RULE = "tests/gates/homogeneous/test_homogeneous_verification.py::test_r7_19_every_answer_reads_a_ratio_through_the_one_quotient"
 _REGIONS = (0.5, 1.5, 2.0)
+#: The A|B|A sphere's declared cell counts and the edges they cut: the reference of a cell indicator reads these, the input the test
+#: gave the mesher, not the mesh's own ``edges_along`` (a reference that reads what production reads cannot see production move it).
+_COUNTS = (2, 4, 2)
+_EDGES = np.concatenate([np.linspace(a, b, n + 1)[:-1] for a, b, n in zip((0.0,) + _REGIONS[:-1], _REGIONS, _COUNTS)] + [[_REGIONS[-1]]])
 
 
 @functools.cache
 def _aba():
     """The A|B|A sphere eigen solve and its mesh."""
     g = Domain.from_thicknesses(coord=CoordSystem.SPHERICAL, thicknesses=(0.5, 1.0, 0.5), mat_ids=(0, 1, 0), roles={Face(0, 1): 0})
-    mesh = meshes.mesh_of(g, tuple(CellsByCount.uniform_width(n) for n in (2, 4, 2)))
+    mesh = meshes.mesh_of(g, tuple(CellsByCount.uniform_width(n) for n in _COUNTS))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         sol = solve_sn({0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, mesh,
@@ -85,8 +89,7 @@ def _group_total(g: int) -> FluxIntegral:
 
 def _cell_indicator(i: int, g: int) -> FluxIntegral:
     """Group ``g``'s indicator of cell ``i`` (half-open), unnormalised."""
-    _, mesh = _aba()
-    a, b = (float(x) for x in np.asarray(mesh.edges_along(0))[i:i + 2])
+    a, b = (float(x) for x in _EDGES[i:i + 2])
     w = Symbolic.r
     import sympy
     step = sympy.Piecewise((1, (w >= a) & (w < b)), (0, True))
