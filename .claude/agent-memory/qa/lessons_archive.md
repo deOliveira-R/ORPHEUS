@@ -6307,3 +6307,9 @@ untracked, may be gone), the behaviour in its digest rule, the tense in git.
 | Task 51 CYL snapshot reds | L-069 → A10, D14-r, H13 |
 | Q5.6.4 SN cylindrical τ | L-068 → C1, F14, H12 |
 | L-001..L-067, the SN campaigns | the digest's §A–§H |
+
+## L-109
+A static probe read a STALE seed fingerprint on `qa/tip/` while my own mutation battery had `operator.py` mutated in that same copy (W2a A3 review, 2026-12-21); the same probe on the clean worktree read 0 stale, and the ledger gate was green in both interpreters. Clause not covered: `process-discipline` "Mutation-testing an uncommitted file" governs the restore, and `code-search` governs which tree an import resolves to; neither says that a background battery makes its copy a moving target for every other reader. Nearly published a MUST.
+
+## L-110
+W2a A3 verify, 2026-12-21. The amend typed a label-arm refusal (`NotIdentifiable`) and every gate was green, but the meeting fold read the ends of the ATOMS under the operator, not the operator's own ends. The probe that found it: take one matrix and spell it two ways, as one atom `_DenseOp(C.M @ B.M, T, T)` and as a word `C @ B` through an interior space `U` without the label. The atom built and the word was refused, and the value law reads only the ends. Over the population under the transport pairing's own label `{angular}`: 25 of 174 operators were refused although both their own ends meet. No gate had a composite through an interior space without the label. The clause this is not covered by: `vv-principles` and the qa definition say "vary each parameter and confirm the answer moves as the mathematics says". They do not name the factorisation of an operator as a parameter the answer must NOT move under.

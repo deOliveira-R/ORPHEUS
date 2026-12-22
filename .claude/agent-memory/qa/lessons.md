@@ -680,6 +680,10 @@ run with `-p pyproject.toml`, quote `filesAnalyzed` beside `errorCount`, and pla
 
 ---
 
+**H-race. Never read the mutation battery's tree while the battery runs.** A background battery makes its copy a moving target: point every concurrent probe at the clean worktree or at a second archive, and re-run any surprising reading there before writing it up. → L-109
+
+**H-factor. A predicate on a composite's adjoint, posing or refusal is invariant under refactoring the same matrix.** check: spell one operator as one atom and as a word through an interior space that lacks the property (a label, a form, a bound end), and require the same verdict at every door; a fold that walks atoms for a property of the ends fails it. → L-110
+
 ## I. Retired INTO the skills and rules — point, don't restate
 
 These digest rules retired into a skill or rule clause; the ledger (rule →
