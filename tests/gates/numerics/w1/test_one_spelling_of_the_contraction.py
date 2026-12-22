@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[4]
 VERBS = ("apply_metric", "apply_inverse_metric")
 WALKERS = {"apply", "apply_inverse", "_walk", "apply_block"}
 OWNERS = ("flat_on", "sharp_on")
+#: The base class's forwarder (``FunctionSpace.apply_form_on``, one call of ``flat_on`` on the leading coordinates): W2a unit A3's one body for ``apply_metric`` and the identification's action. A call of it reaches an owner.
+FORWARDERS = ("apply_form_on",)
 
 
 def _require(cond: object, msg: str) -> None:
@@ -40,7 +42,7 @@ def findings(source: str) -> list[str]:
     }
 
     def reaches(name: str, seen: frozenset[str] = frozenset()) -> bool:
-        if name in OWNERS:
+        if name in OWNERS or name in FORWARDERS:
             return True
         if name in seen or name not in self_calls:
             return False

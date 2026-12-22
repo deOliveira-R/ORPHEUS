@@ -2,6 +2,8 @@
 
 Draft 3 (the final amend round), 2026-12-21. This file replaces sections 6H, 6.3 and 6.4 of `.claude/plans/ontology_w2a_spec.md` and amends its section 2.3. It is written from the prototype worktree `.claude/worktrees/w2-adjoint-proto`, tip `70764724a` (design (c)), measured against the A2 tip `f4970cfb2`, under rulings SQ23, SQ24, SQ42, SQ50, SQ51, SQ54 to SQ59 (`scratch/ontology/w2/spec/rulings_spec.md`). Draft 3 folds SQ58 and SQ59 and the checker's "Round 2" into the text and ends with two hand-off lists, one per unit; draft 2 answered the structural check `a3a5_review/structure/check.md` and the elegance review `a3a5_review/elegance/review_elegance.md`; the table "Review findings and where each is answered" at the end maps each finding to its paragraph. Every measurement a changed claim rests on was re-run in this round, on the design as now written; a reading taken from a reviewer's log names that log.
 
+**Amends 3 and 4, 2026-12-22 (SQ65 to SQ70).** Sections 2.3 and 6.3 state the built design. `[REFUTED 2026-12-22]` the refusal of an operator lying across an identification (SQ51 (1); section 6.3, "The across fold"). SA-5 is posed at the consumers (the outcome's state-on-domain law and the Solution's state-on-Problem law), tagged `ELEGANCE-DEBT[guard] #664`. A refuted candidate that carries the tag records the design before SQ67.
+
 **Where the evidence lives.** Every probe named below is in `scratch/ontology/w2/spec/a3a5_probes/`, with three exceptions: `p_sets_redraft.py` is in `scratch/ontology/w2/spec/`, `m5_O.log` is `scratch/ontology/w2/spec/inst/m5_O.log`, and a log marked `[M review]` is in the reviewer's directory it names. `blast.py` was copied into the probes directory in this round (`blast_{proto,base}.log`). Each probe prints `orpheus.__file__` first, and each was run under `python -O` and plain Python. The two logs agree after the header line unless a row says otherwise. Each probe ran against one of five trees:
 
 | tree | what it is |
@@ -28,6 +30,7 @@ An *identification* `d` (SQ23, SQ56: the concept `identification`, a sum type wi
 
 - **The whole arm, `WHOLE`.** The partner is `V.dual()`. The leg `flat` is `G_V` and the leg `sharp` is `G_V^+`. The kernel is `N_V`.
 - **The label arm, `on = S`.** The partner is `V.riesz(S)`. The legs act with the form on the slots in `S` and as the identity on the other slots. The kernel is the kernel of the form on `S`. This is N-M4: on a partial label set, the round trip of the two legs is `P_{V,S}`, not `P_V`.
+- **The label arm is asked of the operator's OWN two ends only** (SQ64.1), because the value `lower ∘ A^T ∘ raise` reads only them: an own end that carries none of the labels of `S` is `UnmetIdentification`, and a middle space of a word without the label is legal (`C @ B : T → U → T` with `U` holding no slot of `S` builds under `S` when its own ends carry it, and the same matrix written as one operator gives the same verdict and value). `Identification.at(V)` refuses a space the identification does not meet (`NotIdentifiable`), so no Riesz leg exists at such a space.
 
 A *Riesz pair* `ι = RieszPair(V, d)` is the identification `d` evaluated at one space. It is made by one constructor, `d.at(V)`, so that the pair `(space, identification)` is never assembled by hand. It holds the space, the identification and the derived `partner = d.partner(V)`, and `dual() = d.at(V*)`. It names the two actions `flat : V → partner` and `sharp : partner → V` as the arm's `lower` and `raise_` at `V`; it mints no operator (D2). The two leg operators are built from it and carry it as their stamp. (The prototype called it `Identification(space, duality)` and called the two-arm type `Duality`; SQ56 renames the two-arm type to `Identification`, and SQ57 names the space-bound value `RieszPair`.)
 
@@ -79,25 +82,21 @@ The quotient category `Desc` has as morphisms the maps that *descend*, `A N_V �
 | L6 inverse descent | A invertible | exact | With `k_V = dim N_V = k_W = dim N_W`: a bijection maps `N_V` into `N_W` with equal dimensions, so `A N_V = N_W`, so `A^{-1}` descends iff A does. With `k_V > k_W`, A never descends (it is injective), so the inverse `A^{-1} : W → V` has `dim N(dom) = k_W < k_V = dim N(cod)` and only the exact test decides it. With `k_V < k_W`, `A^{-1}` LEAKS by law, with no solve (elegance A5-S2). `[M]` `p_inverse_law.py`: the equal-dimension law equals the exact test on 392 of 392 maps. `[M]` `p_unequal.py`: on 148 of 148 maps with `k = 1 → 2` the inverse leaks, as the law says. |
 | T1 an adjoint descends | `A^d` relative to `d`, in the identification `d` reads | exact | `A^d : W → V` applies `G_W` first, and `G_W x = 0` for `x ∈ N_W`, so `A^d N_W = 0 ⊆ N_V`. `[M]` `p_undecidable.py`: 5 of 5 decided adjoint wrappers descend, witness 0.0. On the label arm T1 is `[R]`. |
 | L7 the dual distributes | none | exact in exact arithmetic; in floats the two spellings differ by up to 5.6e-17 on 4 census rows | `(A+B)^T = A^T + B^T` and `(AB)^T = B^T A^T` are metric-free. In floats, `inner.dual()` re-associates a sum (a one-term coefficient is hoisted), so its value is not bitwise that of `_DualOperator(inner)` `[M]` `p_g3a.py`. There is no door on `_DualOperator` (M6). |
-| L8 metric-free adjoint | `is_metric_free_adjoint(A)` | exact | The value needs no legs. The fold reads the inner's flag through `AdjointOperator` (closes 2 of 4149, section 3.1). |
+| L8 metric-free adjoint | `is_metric_free_adjoint(A)` | exact | The value needs no legs. `adjoint_refusal` reads the inner's flag through `AdjointOperator` (closes 2 of 4149, section 3.1). |
 
 Not a law (SQ42): `.H` distributes over nothing except a sum of canonical maps. That one is SQ42's own term, and with SQ50 it is read modulo the kernel. Two laws are lost as *object* identities and kept as *value* identities (exact, L1): L1 (`(2A+B).H == 2A.H + B.H` False) and the scalar law (`(2f).H == 2 f.H` False) `[M]` `m6_depth2.py`. They are pinned as False (G3n), so that a future distribution is a decision and not a drift.
 
-### The verdict: one fold, one door (SQ51 (1), M2)
+### The verdict: one predicate, one door
 
-`adjoint_refusal(op, d) -> Refusal | None` is one fold over the node kinds of `_parts`. Three doors read it and nothing else:
+`adjoint_refusal(op, d) -> Refusal | None` is the one predicate. Three doors read it and nothing else: `posed(op, d)`; `op.adjoint(d)`, where `.H` is `adjoint(WHOLE)`; and the direct constructor `AdjointOperator(inner, d)`. Its arms, in order:
 
-- `posed(op, d)`;
-- `op.adjoint(d)`, where `.H` is `adjoint(WHOLE)`;
-- the direct constructor `AdjointOperator(inner, d)`.
+1. **Not adjointable** (`MissingAdjoint`): no coded transpose, so no dual arrow.
+2. **`Unbound`.** An end is undeclared and the adjoint is not metric-free.
+3. **`UnmetIdentification`.** `d` does not apply at one of the operator's own ends (a `NotIdentifiable` and a `MissingAdjoint`).
 
-The order of the fold:
+A5 adds **`NotDescending`** as a fourth arm (6.4): `UNDECIDED` is admitted at the door and takes no shortcut.
 
-1. **`Unbound`.** An end is undeclared and the adjoint is not metric-free.
-2. **`AcrossPairing`.** An atom lies across `d` (`codomain == d.partner(domain)`) and carries no stamp of `d`. The message names `DualPairing`, which owns the adjoint there.
-3. **`NotDescending`** (A5). The descent value of `op` is `LEAKS`. `UNDECIDED` is admitted at the door; it takes no shortcut: its `.inverse()` is refused by name and its `.H.H` is built by the formula (SQ57, SQ58; 6.4).
-
-The fold table is in 6.3 (the across part) and 6.4 (descent). The refusals are subclasses of `MissingAdjoint`, so every existing `except MissingAdjoint` still catches them.
+An operator across the pairing (`codomain == d.partner(domain)`) is not refused: its `A^d` is the formula at its own ends, and it is told from `A.dual()` by those ends. The consumers check the space (the outcome's state-on-domain law and the Solution's state-on-Problem law). `[REFUTED 2026-12-22]` refusing an operator across the pairing at the door (SQ51 (1)): a form's adjoint exists and is the formula; what tells the two apart is the space the consumer reads, not the operator.
 
 ---
 
@@ -126,7 +125,7 @@ The prototype's two reviews and the attack review are the source of the laws abo
 - `Identification` is a two-arm sum type (`WholeIdentification`, `LabelIdentification(on)`) in its own module.
 - `RieszPair(space, identification)`, made by `identification.at(space)`, is the stamp a Riesz leg carries; the two legs share the base `RieszLeg`, and no other operator carries a stamp.
 - `AdjointOperator(inner, relative_to)` is the one adjoint value, at the composite's own ends, and it never distributes.
-- `adjoint_refusal(op, identification)` is the one fold read by the three doors, with the refusals `Unbound` and `AcrossPairing`.
+- `adjoint_refusal(op, identification)` is the one predicate read by the three doors, with the refusals `MissingAdjoint`, `Unbound` and `UnmetIdentification`.
 - `DualPairing.adjoint(op)` is `op.adjoint(LabelIdentification(on))`.
 - SA-6 (3 rows) and NM-3 flip green.
 - Descent is not in this unit. Its 27 rows of the port (24 refusal rows and 3 activation-count rows) are strict xfail, and 6 of the 7 pinned records stay at the A2 reading.
@@ -137,7 +136,7 @@ The prototype's two reviews and the attack review are the source of the laws abo
 
 - **The concept `identification`** is the two-arm, space-free sum type `Identification`, with the arms `WholeIdentification` and `LabelIdentification(on)` and the singleton `WHOLE`. It is the prototype's `Duality`, `WholeDuality`, `LabelDuality` and `WHOLE`, renamed as SQ56 directs. Its head is `Identification`, so the head delta is +1. Its module, `orpheus/numerics/identification.py`, sits in the concept order between `space` and `pairing`.
 - **The measurement agrees with the rename.** `[M]` `p_ends_differ.py`: 167 of 425 census adjoints have inner domain ≠ inner codomain, so what an adjoint is relative to must be space-free, which the two-arm type is.
-- **The stamp** is the space-bound value, the prototype's `Identification(space, duality)`. SQ57 names it `RieszPair(space, identification)`. It is a part row of the concept `identification`.
+- **The stamp** is the space-bound value, the prototype's `Identification(space, duality)`. SQ57 names it `RieszPair(space, identification)`. It is a `role: component` row of the concept `identification` (a component of the head, carried as a class declaration, not a separate head; `[M]` as built, ruled SQ60.10 2026-12). The adjoint's value rules call `super()._adjoint(relative_to)` with no `type: ignore`: the door `LinearOperator.adjoint` reads the predicate and calls `_adjoint`, and the classes override `_adjoint` only (SQ60.10, deviation 4).
 - **The concept's definition must disambiguate the word.** The corpus already uses "identification" for two other things. `ontology_chart.md` W2-U7 calls the albedo's outflow-to-inflow map "an identification", a map between two different spaces that leaves the numbers unchanged. `spaces.rst` at the A2 tip uses the word 15 times (`git grep -cw`), with the label `spaces-formless-identification` ("the energy slot's identification is the counting form"), where it means the space-bound form. The concept row reads: "an identification is a rule that, for every space, names the partner space and the form that identifies the space with it; at one space it is a `RieszPair`". The 15 uses in `spaces.rst` are re-worded in A3's U9 prose merge: a use that means the form at one space becomes "the Riesz pair" or "the form"; the label is kept, because it is cited. The albedo's map is W7's and keeps the chart's wording, with a sentence in the concept row naming it as a different object.
 - **"Pair" beside `DualPairing`.** The next module of the concept order holds `DualPairing`. The two names are read differently (a pair of maps at one space, against a bilinear pairing of two spaces); the concept row says so in one sentence. This is a reader hazard, not a defect (elegance A3-S2).
 - **Two fields of different roles.** A leg's stamp field is `riesz_pair`. An adjoint's parameter and field is `relative_to: Identification`.
@@ -146,37 +145,34 @@ The prototype's two reviews and the attack review are the source of the laws abo
 ### Design
 
 - **D1, the identification** (`identification.py`). A frozen sum type with two arms.
-  - `WholeIdentification`: `partner(V) = V.dual()`, `lower(V, x) = V.apply_metric(x)`, `raise_(V, y) = V.apply_inverse_metric(y)`.
-  - `LabelIdentification(on: frozenset[str])`: `partner(V) = V.riesz(on)`, `lower` and `raise_` through `V.apply_form_on(x, on)` and `V.apply_inverse_form_on(y, on)`.
+  - `WholeIdentification`: `partner(V) = V.dual()`, `lower(V, x) = V.apply_metric(x)`, `raise_` is one body on the base, `lower(partner(V), y)` (SQ69.1).
+  - `LabelIdentification(on: frozenset[str])`: `partner(V) = V.riesz(on)`, `lower` through `V.apply_form_on(x, on)`; `on` is any collection, an empty one being the neutral identification (SQ69.4), and a bare string one label (SQ69.5).
   - `at(V) -> RieszPair`, the one constructor of the stamp, on the base.
   - **`kernel_basis` is absent in A3 on both arms.** A3 has no reader of it (descent is A5's). A5 adds it to both arms in one hunk: `WholeIdentification.kernel_basis(V) = V.kernel_basis()` and `LabelIdentification.kernel_basis(V) = V.kernel_basis_on(on)`, with `kernel_basis_on` (structure C5, elegance A3-S3).
   - The key is the arm and `on`. The module imports `space` only.
-- **D2, the Riesz pair** (`identification.py`). A frozen `RieszPair(space, identification)`, constructed by `identification.at(space)`, with `partner` (derived) and `dual() = identification.at(space.dual())`. It mints no operator: the legs are built from it by their constructors, `RieszLowerOperator(ι)` and `RieszRaiseOperator(ι)`, in `operator.py`, which is the module that knows operators. This departs from the prototype, where `Identification.lower()` and `.raise_()` constructed the legs inside `operator.py`. `[R]`: the concept order puts `identification` below `operator`, so the value cannot construct operators. The AST row G3p reads "in `orpheus/`, constructed only inside `AdjointOperator`".
-- **D3, the legs and their base.** `RieszLeg` is a nominal base of the two leg classes, in `operator.py`, with one field, `riesz_pair: RieszPair`. `RieszLowerOperator(RieszLeg)` built from `ι` has domain `ι.space` and codomain `ι.partner`, and acts by `ι.identification.lower`. `RieszRaiseOperator(RieszLeg)` is the same with the ends exchanged. The fold's atom row tests `isinstance(atom, RieszLeg)` and reads the field; no other operator has the attribute, so there is no `riesz_pair = None` on every operator (the optional-attribute weld, elegance A3-M3).
+- **D2, the Riesz pair** (`identification.py`). A frozen `RieszPair(space, identification)`, constructed by `identification.at(space)`, with `partner` (derived) and `dual() = identification.at(space.dual())`. It mints no operator: the legs are built from it by their constructors, `RieszLowerOperator(ι)` and `RieszRaiseOperator(ι)`, in `operator.py`, which is the module that knows operators. This departs from the prototype, where `Identification.lower()` and `.raise_()` constructed the legs inside `operator.py`. `[R]`: the concept order puts `identification` below `operator`, so the value cannot construct operators. The AST row G3p reads "in `orpheus/`, constructed only inside `AdjointOperator` and the two legs' `_opposite`".
+- **D3, the legs and their base.** `RieszLeg` is a nominal base of the two leg classes, in `operator.py`, with one field, `riesz_pair: RieszPair`. `RieszLowerOperator(RieszLeg)` built from `ι` has domain `ι.space` and codomain `ι.partner`, and acts by `ι.identification.lower`. `RieszRaiseOperator(RieszLeg)` is the same with the ends exchanged. No other operator has the attribute, so there is no `riesz_pair = None` on every operator (the optional-attribute weld, elegance A3-M3). A leg is its class and its pair (keyed, SQ69.6), and relative to its own identification `d` its adjoint is the opposite leg at `d.adjoint_end(V)` (SQ69.3).
   - The two SQ24 routes `RieszLowerOperator(space)` and `RieszRaiseOperator(space)` mint `WHOLE.at(space)` in one line, tagged `ELEGANCE-DEBT[ends] W2b`. Its blocker population is the 47 space-form constructions in 11 test files `[M]` `p_legcalls_{proto,base}_{O,plain}.log` (this round; the reviewers read the same 49 = 2 + 47): `test_dual_metric.py` 15, `test_riesz_legs.py` 14, `test_linear_combination.py` 4, `_adjointability` 3, `test_covector.py` 2, `test_quotient_metric.py` 2, the cross-method Riesz file 2, `test_linear_combination_sn.py` 2, `test_canonical_maps.py` 1, `test_pullback_covector.py` 1 and `test_g_adjoint_reciprocity.py` 1 (U9 and U10). It retires in W2b when G3p's ratchet row reads 0 (SQ57).
 - **D4, the stamp lives on the legs only (SQ57).**
-  - **No stamp on the dual wrapper.** The prototype stamps `_DualOperator` by `inner.riesz_pair.dual()`. Nothing reads it: `_across_offender` recurses through `_DualOperator` before it reads a stamp. `[M]` this round, `dualstamp_plugin.py` (the dual's stamp always `None`) over 7 files (`test_dual_metric.py`, `test_riesz_legs.py`, `test_true_ends_member_seam.py`, `w1/test_riesz_legs_under_the_refusal.py`, `test_shortcut_prediction.py`, `test_linear_combination.py`, `test_canonical_maps.py`): 300 of 300 passed (and 3 xfailed) in both interpreters, as unmutated (`300 passed, 3 xfailed` without the plugin); the planted control `test_ctrl_dualstamp.py` is red without the plugin and green with it, so the plugin is active `dualstamp_{O,plain}.log`; `m6_depth2.py` prints the same 27 lines `m6_dualstamp_{O,plain}.log`. The reviewers read 0 of 418 over 14 files `[M review]`.
+  - **No stamp on the dual wrapper.** The prototype stamps `_DualOperator` by `inner.riesz_pair.dual()`. `[M]` this round, `dualstamp_plugin.py` (the dual's stamp always `None`) over 7 files (`test_dual_metric.py`, `test_riesz_legs.py`, `test_true_ends_member_seam.py`, `w1/test_riesz_legs_under_the_refusal.py`, `test_shortcut_prediction.py`, `test_linear_combination.py`, `test_canonical_maps.py`): 300 of 300 passed (and 3 xfailed) in both interpreters, as unmutated (`300 passed, 3 xfailed` without the plugin); the planted control `test_ctrl_dualstamp.py` is red without the plugin and green with it, so the plugin is active `dualstamp_{O,plain}.log`; `m6_depth2.py` prints the same 27 lines `m6_dualstamp_{O,plain}.log`. The reviewers read 0 of 418 over 14 files `[M review]`.
   - **No stamp on an inverse.** No inverse of a leg is constructible: `[M]` `p_invstamp.py`, `InverseOperator(f)` raises `NotInvertible`, and both legs read `is_invertible` False.
-  - **No stamp on an adjoint.** `[M]` `m6_depth2.py`: stamp False on `(2f).H`. Its across verdict comes from its inner.
+  - **No stamp on an adjoint.** `[M]` `m6_depth2.py`: stamp False on `(2f).H`.
   - I3 ("the dual of a leg's adjoint is the other leg's") remains a law of the VALUE: `AdjointOperator` builds the legs of `d.at(V*)` and `d.at(W*)` at its two ends. G3b gates it through `(2f).H.dual().H`.
 - **D5, the value** (SQ55).
   - `AdjointOperator(inner, relative_to: Identification = WHOLE)`. The key is `("adjoint", relative_to, key(inner))`.
   - The ends: `domain = relative_to.partner(inner.codomain.dual())` and `codomain = relative_to.partner(inner.domain.dual())`.
   - `apply` is `lower_{ι(V*)} ∘ inner.apply_transpose ∘ raise_{ι(W*)}`.
-  - `adjoint(d')`: in A3, returns `inner` iff `d' == relative_to` (the prototype's shortcut, unchanged: today's object, today's bits); otherwise it goes through the fold, so `f.adjoint(L).H` is refused (G3o). A5 conditions the shortcut on proven descent or a metric-free inner (SQ58 O10; G4r).
+  - `adjoint(d')`: in A3, returns `inner` iff `d' == relative_to` (the prototype's shortcut, unchanged: today's object, today's bits); otherwise it is the generic arrow of the door. A5 conditions the shortcut on proven descent or a metric-free inner (SQ58 O10; G4r).
   - `inverse()`: in A3, the prototype's swap `inner.inverse().adjoint(relative_to)` with no condition (descent is absent). A5 returns it on `DESCENDS` only and refuses by name otherwise (SQ58 O9; G4p).
   - `is_metric_free_adjoint` folds the inner's.
-  - **O4 (b), ruled by SQ59.** `adjoint(d)` lives on `LinearOperator` and is `AdjointOperator(self, d)`, whose constructor raises the fold; the mixin `DistributesAdjoint` is not built (it exists in the prototype only), nor `_adjoint_parts`, `_distributes_linearly` or `_distribute`. This is the A2 tip's own shape, kept: at `f4970cfb2` `LinearOperator.adjoint` (line 739) is the door, `OperatorProduct` has no `adjoint` override, and `OperatorSum.adjoint` (line 1961) already states D10's law; A3 adds the parameter `relative_to: Identification = WHOLE` to each. The one distributed case (D10) is that `OperatorSum` law: `OperatorSum.adjoint(d)` returns `linear_combination(c_i, t_i.adjoint(d))` when every term is a `CanonicalMap`, and `LinearOperator.adjoint(self, d)` otherwise. A canonical map's own `adjoint` (the A2 override) needs no fold: it is metric-free and never across. The other overrides of `adjoint` that return a stored object are unchanged: `AdjointOperator.adjoint` (the involution, D5), `CanonicalMap.adjoint`, `ZeroMorphism.adjoint`, and the two `axis_marginal.py` overrides (the stored pair S9, S10, W2b).
-- **D6, the fold** (SQ51 (1), M2). This is `adjoint_refusal(op, identification)`. The across offender is a synthesised attribute.
-  - For the kinds it recurses into (sum, word, dual, adjoint relative to the same identification), it reads the children through `_parts`, the ONE definition of a node's parts (A2, SQ44). There is no second `_adjoint_parts` (elegance S1; SQ59).
-  - The three other `_parts` kinds (`InverseOperator`, `FusedAtom`, `TensorProductOperator`) are judged as atoms, each by its own row of the table. This is the prototype's recursion set, on which the 365 of 365 census was measured.
-  - **Classes `_parts` does not open are atoms.** Over the structural walk, 22 classes hold a child operator; 6 are `_parts` kinds and 16 are not (for example `CoupledOperator`, `GreenOperator`, `FissionOperator`) `[M review]` `structure/p5b_kinds_O.log`. A further 47 leaf classes hold an operator-valued attribute (for example `RealizedSum.terms`) `[M review]` `elegance/e3_kinds.py`. Both folds judge all of them as atoms, which is correct for the exact test and for the across test (each has its own ends). The gap is pre-existing and not widened here.
+  - **O4 (b), ruled by SQ59.** `adjoint(d)` lives on `LinearOperator` and is `AdjointOperator(self, d)`, whose constructor raises the predicate's refusal; the mixin `DistributesAdjoint` is not built (it exists in the prototype only), nor `_adjoint_parts`, `_distributes_linearly` or `_distribute`. This is the A2 tip's own shape, kept: at `f4970cfb2` `LinearOperator.adjoint` (line 739) is the door, `OperatorProduct` has no `adjoint` override, and `OperatorSum.adjoint` (line 1961) already states D10's law; A3 adds the parameter `relative_to: Identification = WHOLE` to each. The one distributed case (D10) is that `OperatorSum` law: `OperatorSum.adjoint(d)` returns `linear_combination(c_i, t_i.adjoint(d))` when every term is a `CanonicalMap`, and `LinearOperator.adjoint(self, d)` otherwise. The other overrides of `adjoint` that return a stored object are unchanged: `AdjointOperator.adjoint` (the involution, D5), `CanonicalMap.adjoint`, `ZeroMorphism.adjoint`, and the two `axis_marginal.py` overrides (the stored pair S9, S10, W2b).
+- **D6, the predicate** (SQ64.1, SQ67.1, SQ69). This is `adjoint_refusal(op, identification)` with the three arms of 2.3, over the operator's own ends; it opens no parts.
   - **Descent's inverse row dispatches on a member, not on `_parts`.** `InverseWrapMixin.descends_by_law(d)` is polymorphism over 5 mixin classes, of which `_parts` opens only `InverseOperator`; `_parts` is not consulted for it (elegance C2, structure C1).
 - **D7, no `None` default** (elegance S2).
   - Every `relative_to` and `identification` parameter has the default `WHOLE`, never `None`. This covers the 5 signatures in `operator.py` and the two overrides in `axis_marginal.py`, whose `relative_to: Any = None` and function-scope import go away.
   - `[M]` `blast.py` (`blast_{proto,base}.log`; the structure check re-read it with `p3_ast.py`): `def adjoint` occurs 10 times in the prototype over `orpheus/`, `tests/` and `tools/`. 7 take `relative_to`. `[M]` `p_amend_{O,plain}.log` (this round, AST, planted control +1): 7 parameters named `relative_to` or `duality` in `orpheus/numerics/` have a `None` default or an `Any` annotation, 5 in `operator.py` and 2 in `axis_marginal.py`. `DualPairing.adjoint(op)` is a different verb. `DensePencil.adjoint(self)` (derivations) and `EndPattern.adjoint(self)` (the A0 harness) are nullary and are not operators. No test file overrides `adjoint` on an operator.
-- **D8, the pairing.** `DualPairing(left, on).adjoint(op)` is `op.adjoint(LabelIdentification(on))`. In the prototype, `DualPairing.on` and `LabelDuality.on` hold one label set twice (elegance C2), so the pairing holds the identification, `DualPairing.identification`, and `on` becomes its read.
-- **D9, the form actions.** `FunctionSpace.apply_form_on(x, labels)` and `apply_inverse_form_on(y, labels)` keep the prototype's argument order (the carrier first, the label set second, `space.py:382`, `:387`, the order of `apply_metric(x)` with one more argument): they act on the leading coordinates of the slots in `labels` (concrete, in `space.py`). `DirectSumSpace` acts summand by summand (`_act_held`, `direct_sum.py:297`, `:301`), and SA-6 needs this. `kernel_basis_on(labels)` is A5's.
+- **D8, the pairing.** `DualPairing(left, on).adjoint(op)` is `op.adjoint(self.identification)`, and `DualPairing.identification` is `LabelIdentification(self.on)`; with `on` empty that is the neutral identification, so the adjoint is the dual (SQ69.4).
+- **D9, the form action.** `FunctionSpace.apply_form_on(x, labels)` keeps the prototype's argument order (the carrier first, the label set second, `space.py:382`, `:387`, the order of `apply_metric(x)` with one more argument): they act on the leading coordinates of the slots in `labels` (concrete, in `space.py`). `DirectSumSpace` acts summand by summand (`_act_held`, `direct_sum.py:297`, `:301`), and SA-6 needs this. `kernel_basis_on(labels)` is A5's.
 - **D10, the one distributed adjoint (SQ42).** A sum whose terms are all canonical maps distributes: `(Σ c_i I).H = Σ c_i I.H`, read modulo the kernel (SQ50). `[M]` `p_g3a.py` on proto: of 80 composite inners whose `.H` builds, 78 give an `AdjointOperator` and 2 give an `OperatorSum` of `IdentityOperator`. The two are `diffusion.mesh.bc[Face(axis=0, sign=1)]` and `scalar_multiple`. They are gated by G3q.
   - **A syntactic choice of representative (elegance C1, accepted as ruled).** The class of the inner (all canonical, or mixed) chooses between two value paths, so the representative on a kernel coordinate depends on whether a non-canonical term is present. `[M]` `p_amend_{O,plain}.log` (this round), on `W = (4, 0, 1, 2)` with `x = (1, 2, 3, 4)`: `(2.5I + 3I).H` is an `OperatorSum` and reads `[5.5, 11, 16.5, 22]`, so `5.5·x_k = 11` on the kernel coordinate; `(2.5I + B).H` is an `AdjointOperator` and reads 0 there. The two are equal modulo the kernel, which SQ50 rules. The collapse trigger is a quotient type on singular metrics (W3); it is recorded beside the `W2b-tensor-law` boundary as `SCOPE-BOUNDARY[guard] quotient (W3)` at D10's branch.
 
@@ -185,30 +181,15 @@ The prototype's two reviews and the attack review are the source of the laws abo
 | departure | where | gate or mutation |
 |---|---|---|
 | the two-arm type named `Identification`, the stamp `RieszPair` | D1, D2 | G3l (the concept row and head 69); G3f (`f.riesz_pair == WHOLE.at(V)`) |
-| the legs built by their constructors, not by the value | D2 | G3p (AST over `orpheus/`: constructions only in `AdjointOperator`; a planted call in `identification.py` +1) |
-| the stamp on the legs only, through `RieszLeg`; none on the dual, the inverse or the adjoint | D3, D4 | M3-9 (the fold's atom row stops reading the field: 8 existing rows and G3b red, run this round); refuted candidates 16 and 20 |
-| the fold reads `_parts`; no `DistributesAdjoint`, no `_adjoint_parts`; `adjoint` on `LinearOperator`, D10 on `OperatorSum` | D5, D6 | AST rows in G3e: `_across_offender` calls `_parts`; no class `DistributesAdjoint` and no function `_adjoint_parts` exists in `operator.py` |
+| the legs built by their constructors, not by the value | D2 | G3p (AST over `orpheus/`: constructions only in `AdjointOperator` and the legs' `_opposite`; a planted call in `identification.py` +1) |
 | `WHOLE` default, no `None` | D7 | AST row in G3e: 0 parameters named `relative_to` or `identification` with default `None` or annotation `Any` over `orpheus/numerics/` (the prototype reads 7: `blast.py` plus the grep of section D7) |
 | the pairing holds the identification | D8 | G3g (SA-6) and an equality row: `DualPairing(V, on).identification == LabelIdentification(on)` |
 | descent three-valued, T1 by law, the inverse law a member, the record a function | 6.4 | G4d (pin 32), G4e (0 applications), M5-3 and M5-7, and an AST row: no module-level `Counter` or `dict` named `DESCENT_*` in `operator.py` |
 
-### The across fold, by node kind (A3)
 
-`across(atom, d)` means `atom.codomain == d.partner(atom.domain)`. "Stamped by d" means `isinstance(atom, RieszLeg)` and `atom.riesz_pair.identification == d`. The four recursing rows read their children through `_parts`; the last three rows are `_parts` kinds judged as atoms (D6).
+### The across fold `[REFUTED 2026-12-22]`
 
-| node kind (`_parts`) | across offender (synthesised) | source |
-|---|---|---|
-| atom (a leaf, `CanonicalMap` excluded) | the atom itself iff `across(atom, d)` and not stamped by `d`; else none | SQ51 (1) |
-| `CanonicalMap` (identity, zero), placed | none: canonical maps are never across (their codomain is their domain) | A2, SQ42 |
-| `OperatorSum` | the first offender among its terms | `[M]` `m6_depth2.py`: `(2f).H` builds, `(2X).H` refused |
-| `OperatorProduct` | the first offender among its factors | `[M]`: `((2f).H @ X).H` refused; `((f@I).H + f.H).H` builds |
-| `_DualOperator` | the offender of its inner (`_parts`) | `[M]` `m6c_controls.py`: `X.dual().H` and `(2 X.dual()).H` refused |
-| `AdjointOperator` relative to the same `d` | the offender of its inner (`_parts`); the adjoint itself carries no stamp (`m6_depth2.py`: stamp False on `(2f).H`) | `[M]`: `(2(2f).H).H` builds, because the inner `2f` has no offender |
-| `AdjointOperator` relative to another `d'` | the node itself (an atom for `d`) | `[M]`: `f.adjoint(L).H`, `(2f).adjoint(L).H`, `X.adjoint(L).H` refused |
-| `InverseOperator` (any `InverseWrapMixin`) | treated as an atom: the node itself iff `across(inv, d)`; it carries no stamp (D4) | `[R]`; no inverse of a leg is constructible (`p_invstamp.py`), so no admitted across inverse exists |
-| any class `_parts` does not open (16 child-holding classes, 47 leaf classes with an operator attribute) | an atom | D6 |
-| `FusedAtom` | treated as an atom | `[R]`; the prototype does not walk the expansion. Walking it is W2b's with the tensor law |
-| `TensorProductOperator` | treated as an atom | SQ18: the tensor law is W2b's. Tagged `SCOPE-BOUNDARY[guard] W2b-tensor-law` at the fold's row |
+A fold over the node kinds that refused every operator across the pairing was built and retired (SQ67.1). The structural reason: the adjoint of such an operator is the formula at its own ends like any other's, so the refusal named no missing object; the confusion it guarded, the Hilbert adjoint against the dual arrow, is one of spaces and is caught where a space is consumed.
 
 ### Gates
 
@@ -228,39 +209,34 @@ Every gate runs under `python -O` and plain Python. The new files are `tests/gat
     - First red: `tree_9766`, with 108 of 520 type moves and 332 of 365 bitwise (max relative deviation 1.11e-15) `[M]` `p_compare.py p_census_base_O.pkl p_census_9766_O.pkl`.
     - Bitwise is meaningful here because both trees run on one machine and in the same arithmetic order. It is not a CI gate, because a stored census would carry a platform dependence.
 - **G3b, depth-2 composites over a leg.**
-  - *Asserts.* `(2f).H`, `(2(2f).H).H`, `((f+f').H @ I).H`, `(2f).H.dual().H` and `((f@I).H + f.H).H` build as `AdjointOperator` with `posed` True. `(2f).H` has domain `V*` and codomain `V`, and its value equals the numpy `G^+(2G)^T G^+` modulo the kernel to `64 eps` relative to the oracle's max norm. The controls `(2X).H` and `((2f).H @ X).H` are refused `AcrossPairing`.
-  - *Readings.* `[M]` `m6_depth2.py`: 5 of 5 build and 2 of 2 controls are refused. `[M]` `p_mine.py` (3): the value deviates 0.0.
+  - *Asserts.* `(2f).H`, `(2(2f).H).H`, `((f+f').H @ I).H`, `(2f).H.dual().H` and `((f@I).H + f.H).H` build as `AdjointOperator` with `posed` True. `(2f).H` has domain `V*` and codomain `V`, and its value equals the numpy `G^+(2G)^T G^+` modulo the kernel to `64 eps` relative to the oracle's max norm.
+  - *Readings.* `[M]` `m6_depth2.py`: 5 of 5 build; the two controls over the across `X`, `(2X).H` and `((2f).H @ X).H`, build too (SQ67.1). `[M]` `p_mine.py` (3): the value deviates 0.0.
   - *Modulo the kernel* because the comparison is against the hand law on the legs, whose `G^+ G` is `P` (L4), not because of L1, which is exact as values (structure S6).
-  - *First red.* Import-only at A2 (`AcrossPairing` does not exist), and mutation M3-1.
 - **G3c, the 0.35 witness.**
   - *Asserts.* `(A_leak @ C).H`, where C carries the range of `A_leak^T G` off the middle kernel, equals the value at the ends `G^+ (A_leak C)^T G` modulo the kernel to `64 eps` relative to the oracle's max norm, and differs from the distributed law by 0.35.
   - *Readings.* `[M]` `p_mine.py` (2): the prototype deviates 0.00 from the ends and 0.3500 from the law. `[M]` `p_witness.py`: `A_leak @ C` deviates 0.00 by all three routes.
   - *First red.* `tree_9766`, the admitted route: an `OperatorProduct` deviating 3.50e-1 `[M]` `p_witness_9766_O.log`.
-  - *Note.* This row needs no descent. In A3, `A_leak @ C` builds by the across fold alone; in A5 it is decided by the exact test on the whole, and it descends.
+  - *Note.* This row needs no descent.
 - **G3d, `(2.5 I + B).H` on the kernel coordinate.**
   - *Asserts.* The result's kernel coordinate (index 1) is exactly 0.0: the first leg `G^+` writes exact zeros on kernel rows, so the check is bitwise. The value equals the hand law `2.5x + Bx` on the live block to `64 eps` relative to the hand law's max norm, modulo the kernel by L4.
   - *Readings.* `[M]` `m7_kernel_coord.py`: `[7.7857, 0, 31.9286, 25.7857]`. The hand law gives `[6.0714, 5, 22.2143, 30.2857]`, and the dense spelling dependence is 8.9e-16 modulo the kernel.
   - *First red.* Mutation M3-3 (the identity term of a MIXED sum distributed as `I.H = I`, extending D10 beyond sums of canonical maps only): the kernel coordinate reads 5 `[M]` `m7_kernel_coord.py` (the SQ42 pin `(2.5 I).H + B`). The A2 base also reads 0, so the row is a mutation guard and not a flip.
 - **G3e, the one door (elegance M2; SQ59: only what exists in A3).**
-  - *Asserts, behaviour.* For an across `X`, all three doors refuse with `AcrossPairing` and the same message: `posed(X)` is False, `X.H` raises, and `AdjointOperator(X)` raises.
+  - *Asserts, behaviour.* The three doors agree on every operator, the planted refusals included, and an operator across the pairing builds at all three.
   - *Asserts, AST over `orpheus/numerics/operator.py`.*
     - `posed` returns `adjoint_refusal(...) is None`.
     - `AdjointOperator.__init__` raises `adjoint_refusal(...)`.
     - `LinearOperator.adjoint` constructs `AdjointOperator`, and `OperatorSum.adjoint` calls either `LinearOperator.adjoint` or the terms' `adjoint` (D5).
-    - **The caller list, re-derived from D5.** `adjoint_refusal` is called by exactly 2 functions, `posed` (the predicate) and `AdjointOperator.__init__` (the one raising site); it is the one caller SQ59 names, because every `.H` and `.adjoint(d)` that is not a stored-object override reaches the fold through that constructor.
-    - **No third predicate.** `Unbound(` is instantiated only in `_unbound_refusal`, and `AcrossPairing(` only in `adjoint_refusal` (the prototype builds it inline there, `operator.py:1456`; no `_across_refusal` helper is built).
-    - No class `DistributesAdjoint`, no function `_adjoint_parts` (D5, SQ59); `_across_offender` reads `_parts`.
+    - **The caller list, re-derived from D5.** `adjoint_refusal` is called by exactly 3 functions, `posed` (the predicate), `LinearOperator.adjoint` (the door) and `AdjointOperator.__init__` (the direct constructor).
     - 0 parameters named `relative_to` or `identification` in `orpheus/numerics/` with default `None` or annotation `Any` (prototype: 7, `p_amend_*`).
-    - Controls: a planted `raise AcrossPairing(...)` in another function, a planted call of `adjoint_refusal` in another function, a planted `def _adjoint_parts` and a planted `relative_to: Any = None` each count +1.
   - *The A5 arm, a strict-xfail row in A3* (reason "A5: descent"): `NotDescending(` is instantiated only in `_descent_refusal`, which only `adjoint_refusal` calls. It xfails in A3 because neither symbol exists (an `ImportError`/lookup failure is the expected failure); A5 removes the marker.
-  - This replaces the old G3g "posed iff `.H` builds", which elegance S4 found to be a tautology once `posed` reads the fold.
-  - *First red.* Mutation M3-4 (the constructor skips the fold: probe red and 30 existing rows red `[M review]`). History: tip `b5e972f93`, where the direct constructor built an across operator `[M report_c]`.
+  - This replaces the old G3g "posed iff `.H` builds", which elegance S4 found to be a tautology once `posed` reads the predicate.
+  - *First red.* Mutation M3-4 (the constructor skips the predicate: probe red and 30 existing rows red `[M review]`).
 - **G3f, the leg stamp (D3, D4).**
-  - *Asserts.* A leg built from `ι` is a `RieszLeg` with `riesz_pair == ι`, and its `.H` and `(2f).H` build (the stamp is read: this is the clause M3-9 reddens); `RieszLowerOperator(V).riesz_pair == WHOLE.at(V)` on the route; `_DualOperator`, `InverseOperator` and `AdjointOperator` have no attribute `riesz_pair` (`hasattr` False). A planted generic `V → V*` operator is not a `RieszLeg` and is refused `AcrossPairing`.
+  - *Asserts.* A leg built from `ι` is a `RieszLeg` with `riesz_pair == ι`, keyed by its class and pair; its adjoint under its own identification is the opposite leg at `d.adjoint_end(V)` and `leg.H.H == leg`; `_DualOperator`, `InverseOperator` and `AdjointOperator` have no attribute `riesz_pair`; a planted generic `V → V*` operator is no `RieszLeg` and its `.H` is the generic arrow.
   - *Readings.* `[M]` `p_invstamp.py`, in the prototype's names: a leg's stamp equals `Identification(V, WHOLE)`. The prototype stamps the dual too, which this row refuses (D4).
-  - *First red.* Import-only (`RieszPair` and `RieszLeg` do not exist at A2), and on the prototype the `hasattr` clause (its `_DualOperator` has the property). Teeth: mutation M3-9.
+  - *First red.* Import-only (`RieszPair` and `RieszLeg` do not exist at A2), and on the prototype the `hasattr` clause (its `_DualOperator` has the property).
 - **G3g, SA-6 ×3 and NM-3 flip.**
-  - *Asserts.* `tests/gates/sn/test_true_ends_step_a.py::test_sa6_pairing_adjoint_is_angular_legs_only` ×3 and `tests/gates/numerics/test_true_ends_member_seam.py::test_nm3_hilbert_adjoint_refuses_across_sides` pass with their markers removed (DW-A6).
   - *Readings.* `[M]` proto: SA-6 6 passed under `-k sa6` (3 rows and their 3 record rows). `test_true_ends_member_seam.py`: 3 passed and 2 xfailed (NM-2), with NM-3 passing.
   - *First red.* The strict xfails at A2.
 - **G3h, `test_dual_metric.py` 84 of 84** (DW-A8). The fixture edit of `singular_to_dense` is A5's (it exists for descent, SQ51 (2)). In A3 the file is unchanged and must stay 84 of 84. `[M]` `g3h_nodesc_A2file_{O,plain}.log`: the A2 file on the A3 shape (`tree_nodesc`) gives 84 passed in both interpreters. `[M]` proto, with the A5 fixture: 104 passed and 2 xfailed over `test_dual_metric.py` (84), `test_riesz_legs.py` (17) and `test_true_ends_member_seam.py` (5).
@@ -278,11 +254,12 @@ Every gate runs under `python -O` and plain Python. The new files are `tests/gat
   - *First red.* The A3 tree itself.
 - **G3k, DW-A7 re-posed.**
   - *The problem.* The row prints "the adjoint builds on every one of them, no refusal exists" on both the A2 and the prototype trees `[M]` `donewhen_{base,proto}.log`, so it cannot turn.
-  - *Asserts.* `scan_a7` plants an unstamped across operator and reads its refusal type (`AcrossPairing`). This needs one edit of `tests/_harness/operator_ends.py`: `across_pairing` today swallows every exception (`except Exception: continue`, line 1529 at the prototype, the same at `f4970cfb2`) and returns `h_built` only; it gains `refused_by`, a `Counter` of the refusal class names, and the bare `except Exception` narrows to `except MissingAdjoint` (any other exception propagates). The row lists the 850 leg instances (425 `RieszLowerOperator` and 425 `RieszRaiseOperator`) as stamped and admitted (`refused_by` empty), and the planted one as refused `AcrossPairing`. `[M]` `p_amend_{O,plain}.log`: `across_pairing` reads `n` 850 and `h_built` 850, 425 per leg class. So `operator_ends.py` is in A3's files (and `test_operator_ends.py` if it pins the reader's keys: the builder runs it).
+  - *Asserts.* The reader finds every object whose codomain is the dual of its domain, and the adjoint builds on every one that has a transpose; a planted one with none is refused `MissingAdjoint` (`refused_by`).
+  So `operator_ends.py` is in A3's files (and `test_operator_ends.py` if it pins the reader's keys: the builder runs it).
   - *First red.* A2 (the planted operator builds).
 - **G3l, the concept ledger.**
   - `EXPECTED_CONCEPTS`: 91 → 92. The head pin `len(heads) == 68` becomes 69 (`tests/gates/test_concept_table.py:36,190` at `f4970cfb2`; the plan's 6H "67 to 68" is stale after A2).
-  - **The class walk.** `tests/gates/test_concept_table_page.py:272` pins `len(walked) == 705` (every class of `orpheus/` outside `derivations/`). A3 adds 7 classes: `Identification`, `WholeIdentification`, `LabelIdentification`, `RieszPair` (`identification.py`), and `RieszLeg`, `Unbound`, `AcrossPairing` (`operator.py`); so 705 → 712, with a comment clause. A5 adds `NotDescending` and `Descent`: 712 → 714. Each new class carries its `# concept: … | role: … | kind: …` declaration (the page raises `PageError: … has no parsable declaration` otherwise): `[M]` `concept_proto_O.log`, the two concept files on the prototype read 32 failed, 49 passed, every failure that `PageError` on `DistributesAdjoint` (the prototype maintained no ledger). The prototype's class delta is +8 `[M]` `p_classdiff.log` (`AcrossPairing`, `DistributesAdjoint`, `Identification`, `NotDescending`, `Unbound`, `Duality`, `LabelDuality`, `WholeDuality`); the spec's differs by the rename, `RieszLeg` and `RieszPair` added, `DistributesAdjoint` not built, and `NotDescending` moved to A5. No new concrete operator class, so A0's `CLASS_LEDGER` is unchanged `[R]` (`RieszLeg` is an abstract base; the builder runs `test_operator_ends.py`).
+  - **The class walk.** `tests/gates/test_concept_table_page.py:272` pins `len(walked) == 705` (every class of `orpheus/` outside `derivations/`). A5 adds `NotDescending` and `Descent`: 712 → 714. Each new class carries its `# concept: … | role: … | kind: …` declaration (the page raises `PageError: … has no parsable declaration` otherwise): `[M]` `concept_proto_O.log`, the two concept files on the prototype read 32 failed, 49 passed, every failure that `PageError` on `DistributesAdjoint` (the prototype maintained no ledger). No new concrete operator class, so A0's `CLASS_LEDGER` is unchanged `[R]` (`RieszLeg` is an abstract base; the builder runs `test_operator_ends.py`).
   - `test_concept_order.py`: `("identification",)` is inserted between `("space",)` and `("pairing",)`. The control is that `identification` importing `operator` reddens the order gate.
   - Concept row: `identification`, kind `element`, phase `structure`, layer `numerics`, wave `W2`, ruling `O23`. Theory: `ref:operator-adjoint-composites`, `eq:composite-adjoint-at-the-ends`. The `adjoint` row's theory list gains the same two.
   - **Two homes.** The rows that read A0's population (`build_population()`, about 13 s in `p_g3a_oracle.py`, built from SN, diffusion and other method objects) cannot sit in the layered `tests/gates/numerics/`: A0 moved `test_operator_ends.py` out of it for that reason (the `N_PATHS` comment at `f4970cfb2`) into `tests/gates/tools/` and the `generators` list. So G3a (type and value gates) and G4d live in a new `tests/gates/tools/test_one_adjoint_census.py` (`generators` list), and the population-free rows (G3b to G3g, G3m to G3q, G4b, G4c, G4e to G4q) in `tests/gates/numerics/test_one_adjoint.py` (`space_algebra` list). The port `test_shortcut_prediction.py` imports only `orpheus.numerics` and `tests.gates` helpers (read at the prototype) and joins `space_algebra`.
@@ -290,11 +267,10 @@ Every gate runs under `python -O` and plain Python. The new files are `tests/gat
 - **G3m, the twin arms are pinned distinct, with the same legs.** On an all-formed space and on the formless-slot space, the `lower` and `raise_` actions of `WHOLE` and of `LabelIdentification(formed labels)` are bitwise equal, and the kernel bases are equal; the partners differ (`ALL.partner == WHOLE.partner` False), and `ALL != WHOLE`. `[M]` `p_mine.py` (1). This makes a collapse a decision. The refusal of the label arm on a formless slot is NOT pinned here: it belongs to `FunctionSpace.riesz` and goes to W3 (2.3; SQ57).
 - **G3n, two object laws are pinned False.** `(2A+B).H == 2A.H + B.H` and `(2f).H == 2 f.H` are both False as objects and equal modulo the kernel as values. The first red is mutation M3-2 (distribution makes them True).
 - **G3o, relative-to is in the key.**
-  - `A.adjoint(L) == A.H` is False and their ends differ, while their values differ by 0.0 on the formed slots. `[M]` `m8_twin.py`.
-  - `X.adjoint(L).H` is refused `AcrossPairing`, and `S.H.H is S` is True. `[M]` `m6c_controls.py`, `m6_depth2.py`.
+  - `A.adjoint(L) == A.H` is False and their ends differ, while their values differ by 0.0 on the formed slots. `[M]` `m8_twin.py`, `m6c_controls.py`, `m6_depth2.py`.
   - First red: mutations M3-6 and M3-7.
 - **G3p, where legs are built (SQ57).** Two rows, both AST (`p_legcalls.py` is the instrument; it reads source only).
-  - *The gate, over `orpheus/`.* `RieszLowerOperator(` and `RieszRaiseOperator(` are constructed only inside `AdjointOperator` (2 sites), and 0 constructions in `orpheus/` pass a space. This is the re-posed form of the cross-method row `test_each_leg_is_constructed_once_inside_the_adjoint`, which already scans `orpheus/` only. `[M]` `p_legcalls_{proto,base}_{O,plain}.log` (this round): the prototype has its 2 `orpheus/` constructions inside `Identification.lower` and `.raise_` (D2 moves them into `AdjointOperator`); the A2 tip has them inside `AdjointOperator.__init__`. Control: a planted call in another class counts +1 (asserted in the probe).
+  - *The gate, over `orpheus/`.* `RieszLowerOperator(` and `RieszRaiseOperator(` are constructed only inside `AdjointOperator` (2 sites) and the legs' `_opposite` (2 sites), and 0 constructions in `orpheus/` pass a space. This is the re-posed form of the cross-method row `test_each_leg_is_constructed_once_inside_the_adjoint`, which already scans `orpheus/` only. `[M]` `p_legcalls_{proto,base}_{O,plain}.log` (this round): the prototype has its 2 `orpheus/` constructions inside `Identification.lower` and `.raise_` (D2 moves them into `AdjointOperator`); the A2 tip has them inside `AdjointOperator.__init__`. Control: a planted call in another class counts +1 (asserted in the probe).
   - *The ratchet, over `tests/` and `tools/`.* The count of space-form constructions may only fall; it is 47 in 11 files today (D3). The discriminator is syntactic: a construction is stamp-form iff its one argument is a call of `.at(...)` (`RieszLowerOperator(WHOLE.at(V))`), and space-form otherwise. New code, `test_one_adjoint.py` included, writes the stamp form, so the ratchet does not rise when A3 lands. `[M]`: today 0 of 47 test constructions are stamp-form (the probe prints each argument; every one is a space expression). The row's pinned literal is 47, and it retires in W2b at 0 (SQ24's debt).
 - **G3q, the one distributed adjoint (D10, SQ42).** The `.H` of a sum of canonical maps is the sum of their adjoints: the two census rows `diffusion.mesh.bc[Face(axis=0, sign=1)]` and `scalar_multiple` give an `OperatorSum` of `IdentityOperator` `[M]` `p_g3a.py`. The value equals the `AdjointOperator` spelling modulo the kernel, and on the kernel coordinate `(2.5I + 3I).H` reads `5.5·x_k` where `(2.5I + B).H` reads 0 (D10, `p_amend`). First red: mutation M3-10; the existing `test_canonical_maps.py` rows g2v and g2x ×2 also redden `[M review]` `elegance/keys_mut_M3-10_O.log`.
 
@@ -304,28 +280,24 @@ The status column says where the red was read: "this round" is a run of this dra
 
 | # | mutation | gate expected red | status |
 |---|---|---|---|
-| M3-1 | the across fold reads stamps at atoms only (sums and words are treated as atoms) | G3b (`(2f).H` refused) | [M review] probe red 5 of 5 (`elegance/mut_M3-1_*`); 0 existing rows |
 | M3-2 | `AdjointOperator` distributes over sums and words (design (a)) | G3a type gate (80 of 80 composite inners distributed `[M]` `p_g3a_9766_O.log`), G3c (0.35), G3n | the design (a) tip stands for the mutant (`tree_9766`) |
 | M3-3 | the identity term of a mixed sum distributes as `I.H = I` | G3d (kernel coordinate 5) | `[M]` `m7_kernel_coord.py` (the SQ42 pin) |
-| M3-4 | `AdjointOperator.__init__` skips the fold | G3e | [M review] probe red, 30 existing rows red |
-| M3-5 | `posed` reads only `is_metric_free_adjoint` and the ends (the A2 predicate) | G3e (posed True on an across X) | [M review] probe red; the existing `test_P2` red is confounded (an AST read of `posed`'s source) |
+| M3-4 | `AdjointOperator.__init__` skips the predicate | G3e | [M review] probe red, 30 existing rows red |
 | M3-6 | the key omits `relative_to` | G3o (`A.adjoint(L) == A.H` True) | [M review] probe red |
 | M3-7 | `AdjointOperator.adjoint(d')` returns the inner for any `d'` | G3o (`f.adjoint(L).H` builds) | [M review] probe red |
 | M3-8 | `LabelIdentification(all labels)` normalised to `WHOLE` | G3m | [R] |
-| M3-9 | re-aimed (SQ57): the fold's atom row stops reading the leg's field (every stamp read as absent) | G3b (5 of 5 depth-2 composites refused `AcrossPairing`), G3f's "builds" clause (`(2f).H` refused in `m6_legstamp_*`), and 8 existing rows | this round: `legstamp_plugin.py`; `m6_legstamp_{O,plain}.log` (all 6 composites refused); `mut_M3-9_legstamp_{O,plain}.log`: 8 failed, 113 passed, 2 xfailed over `test_dual_metric.py`, `test_riesz_legs.py`, `test_true_ends_member_seam.py` and `w1/test_riesz_legs_under_the_refusal.py` (`test_L3` ×3, `test_P1`, `test_H1` ×3, `test_H2`) |
 | M3-10 | D10 removed: a sum of canonical maps goes to `AdjointOperator` | G3q; existing `test_canonical_maps.py` g2v, g2x ×2 | [M review] `elegance/keys_mut_M3-10_O.log` |
 | M3-11 | a leg is constructed in `pairing.py` | G3p (the `orpheus/` row) | the probe's planted control (+1) |
 | M3-12 | the whole arm's `raise_` applies the metric, not its pseudo-inverse | G3a value gate (133 of 140 rows red) | this round: `p_g3a_oracle_mut_{O,plain}.log` |
 
-Draft 1's M3-9 (the dual wrapper's stamp set to `None`) is dropped: it reddens nothing, `[M]` `dualstamp_{O,plain}.log` (D4), and its named reds were carried from the prototype's `DROP_WRAPPER` plug of an earlier design.
 
 ### Files
 
 - **Production.**
   - `orpheus/numerics/identification.py` (new: `Identification` with its two arms, and `RieszPair`).
-  - `orpheus/numerics/operator.py`: `RieszLeg` and the two legs, `AdjointOperator`, `adjoint_refusal` and `_unbound_refusal`, `posed`, and the parameter `relative_to` on `LinearOperator.adjoint`, `OperatorSum.adjoint` and the other overrides (D5, D7); no mixin is ported.
+  - `orpheus/numerics/operator.py`: `RieszLeg` and the two legs, `AdjointOperator`, `adjoint_refusal`, `posed`, and the parameter `relative_to` on `LinearOperator.adjoint`, `OperatorSum.adjoint` and the other overrides (D5, D7); no mixin is ported.
   - `orpheus/numerics/pairing.py` (`DualPairing.identification`, `DualPairing.adjoint`; the prototype's `Duality` family leaves this file).
-  - `orpheus/numerics/space.py` and `orpheus/numerics/direct_sum.py` (`apply_form_on`, `apply_inverse_form_on`, `_act_held`).
+  - `orpheus/numerics/space.py` and `orpheus/numerics/direct_sum.py` (`apply_form_on`, `_act_held`).
   - `orpheus/numerics/axis_marginal.py` (the two `adjoint(relative_to = WHOLE)`).
   - `orpheus/numerics/__init__.py` if it exports.
 - **Tests.**
@@ -334,7 +306,6 @@ Draft 1's M3-9 (the dual wrapper's stamp set to `None`) is dropped: it reddens n
   - `tests/gates/sn/test_true_ends_step_a.py` (3 SA-6 markers) and `tests/gates/numerics/test_true_ends_member_seam.py` (NM-3 marker).
   - `tests/gates/cross_method/w1/test_riesz_legs_under_the_refusal.py` (2 AST rows re-posed).
   - `tests/gates/numerics/test_concept_order.py`, `tests/gates/test_concept_table.py` (lines 36 and 190 only) and `tests/gates/test_concept_table_page.py` (line 272).
-  - `tests/_harness/operator_ends.py` (`across_pairing`, G3k).
   - `tests/gates/tools/test_w2_donewhen.py` and `tools/ontology/w2_donewhen.py` (G3j, G3k, DW-A6 and DW-A8 measured).
   - `tools/ontology/w2_adjoint_census.py` (new: G3a's acceptance instrument, the tracked merge of `p_census.py` and `p_compare.py`).
   - `tools/ci/gate_lists/space_algebra.txt` and `tests/gates/tools/test_gate_lists.py`.
@@ -349,8 +320,8 @@ Draft 1's M3-9 (the dual wrapper's stamp set to `None`) is dropped: it reddens n
 
   These are ledger and prose files, edited under section 9's per-unit ledger rule. Section 9 admits the U9 file `test_concept_table.py`: SQ14 and SQ27 make its two pinned lines (36, `EXPECTED_CONCEPTS`, and 190, `len(heads)`) ledger content that a unit moving a head edits on its own line, and no other line (`ontology_w2a_spec.md` 2.x rows SQ14, SQ27 and section 9's A2 row, which edited the same two lines). A3 edits those two lines only. `test_concept_table_page.py` is not in U9 or U10 (A1 edited it, section 9).
 - **Reconciled with the prototype.** `git diff --name-only f4970cfb2..70764724a` lists 11 files. A3 takes 9 of them: all except `test_dual_metric.py` and `w1/test_closed_on_two_arms.py`, which are A5's. Three of the 9 carry hunks of both units, split by symbol:
-  - `operator.py`: A3 takes the legs, `RieszLeg`, `AdjointOperator` (with the unconditional swap and the unconditional involution), the fold with `Unbound` and `AcrossPairing`, `posed`, `adjoint` on `LinearOperator`, `OperatorSum.adjoint` (D10), `DualPairing`'s use; it does not take `DistributesAdjoint`. A5 takes `Descent`, `_descends` and its probe (`_CANNOT_PROBE`, `_apply_to`, `_coordinates`, collapsed into `_probe`), `NotDescending` and `_descent_refusal`, `InverseWrapMixin.descends_by_law`, the refusal of `.inverse()` where descent is not proven, and the condition on the involution.
-  - `space.py` and `direct_sum.py`: A3 takes `apply_form_on`, `apply_inverse_form_on` and `_act_held`; A5 takes `kernel_basis_on`.
+  A5 takes `Descent`, `_descends` and its probe (`_CANNOT_PROBE`, `_apply_to`, `_coordinates`, collapsed into `_probe`), `NotDescending` and `_descent_refusal`, `InverseWrapMixin.descends_by_law`, the refusal of `.inverse()` where descent is not proven, and the condition on the involution.
+  - `space.py` and `direct_sum.py`: A3 takes `apply_form_on` and `_act_held`; A5 takes `kernel_basis_on`.
   - The prototype's `pairing.py` hunk (the `Duality` family) moves to `identification.py` in A3. A3's partial `test_shortcut_prediction.py` carries the 27 markers. Every other file above is a specification addition with its gate named: `identification.py` (D1, D2), `test_one_adjoint.py`, the concept files (G3l), the done-when files (G3j, G3k), the gate lists, the docs, `tests/_harness/operator_ends.py` (G3k) and `tests/gates/test_concept_table_page.py` (G3l).
 
 ### What A3 leaves for A5
@@ -364,9 +335,7 @@ Draft 1's M3-9 (the dual wrapper's stamp set to `None`) is dropped: it reddens n
 ### Debts and tags added
 
 - `ELEGANCE-DEBT[ends] W2b` on the two leg routes (SQ24). Its blocker population is 47 space-form constructions in 11 test files (D3), held by G3p's ratchet; it retires in W2b when the ratchet reads 0 (SQ57).
-- `ELEGANCE-DEBT[guard] R11 (SQ51 (1))` on the across refusal (the prototype's tag at `operator.py:1455`, carried): the refusal is a policy at atoms, not a non-existence, and it retires when the kind question is ruled (W3) (elegance A3-S4).
 - `SCOPE-BOUNDARY[guard] quotient (W3)` at D10's branch (elegance C1).
-- `SCOPE-BOUNDARY[guard] W2b-tensor-law` at the fold's `TensorProductOperator` and `FusedAtom` rows. It retires with W2b's tensor law (SQ18).
 
 **Not in this unit.** Descent, the inverse law, `kernel_basis_on`, the `CarrierSpec` boundary, and the kind question (W3).
 
@@ -536,7 +505,7 @@ The instrument is `tools/ontology/w2_donewhen.py`, run against each tree. Its lo
 | row | today (A2 `f4970cfb2`) `[M]` | after A3 | after A5 |
 |---|---|---|---|
 | DW-A6 | text row, OWNED: "SA-6 and NM-3: the strict xfail rows that the one adjoint flips" | measured: SA-6 3 of 3 and NM-3 1 of 1 pass, with the markers gone | unchanged |
-| DW-A7 | "classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists", the same on both trees, so it cannot turn | re-posed (G3k): 850 leg instances (425 per leg class) stamped and admitted; a planted unstamped across operator refused `AcrossPairing` | unchanged |
+| DW-A7 | "classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists", the same on both trees, so it cannot turn | re-posed (G3k): 850 leg instances (425 per leg class) stamped and admitted; a planted operator with no transpose refused `MissingAdjoint` | unchanged |
 | DW-A8 | text row: "test_dual_metric.py under the unified refusal predicate" | measured: 84 of 84 | 84 of 84 with the A5 fixture |
 | DW-A9 | "inexact S1, S4, S21, S22, S23; S9, S10 ... excluded" | unchanged (descent absent) `[M]` `donewhen_nodesc.log` | re-posed (G4h): S1, S4, S21, S22, S23 refused `NotDescending`; the rest exact; S9, S10 excluded |
 | DW-A10 | "A.H of a leaking operator builds, A.H.H is A: True, ... leak 0.70" | unchanged | re-worded (SQ58): "refused NotDescending" `[M]` `donewhen_proto.log`, plus the count of production `.H.H` that are no longer `A` and of values that moved (G4r) `[R]` |
@@ -552,11 +521,11 @@ Each entry has the form "refuted FOR <question>; the fact it establishes is <fac
 
 1. **Design (a), `.H` distributed as objects over sums and words** (prototype tip `9766e75ab`). Refuted FOR "what the adjoint of a composite is" (SQ55). The fact: the distributed object differs from the value at the ends by 0.35 on a leaking middle factor, and on 33 of 365 census values by up to 1.11e-15. The distributed law needs descent at every middle space, while the value at the ends needs it nowhere. `[M]` `p_compare.py` `tree_9766`, `p_witness_9766`.
 2. **The legs override `adjoint`.** Refuted FOR "where a leg's adjoint comes from". The fact: `test_L3` reddens, and the leg's adjoint is the other leg by the stamp (I3) through the one value. `[M report.md]`.
-3. **Distribution through the transpose to decide verdicts.** Refuted FOR "how the across verdict is computed". The fact: it gives wrong verdicts on words over duals. `[M report.md]`.
+3. **Distribution through the transpose to decide verdicts.** Refuted FOR "how the across verdict is computed". The fact: it gives wrong verdicts on words over duals. `[M report.md]`. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
 4. **Distribution through the inverse.** Refuted FOR "the inverse's adjoint". The fact: it recurses. The swap is `inner.inverse().adjoint(d)` behind the door (L5). `[M report.md]`.
 5. **`Identification(space, on=None)`.** Refuted FOR "the identification's form". The fact: it is the `Optional` weld; the arm is a sum type (D1). Elegance S2.
-6. **`posed` reading only the across test.** Refuted FOR "one door". The fact: `Unbound` and descent are skipped, and `posed` reads True while `.H` raises. `[M report.md]`.
-7. **`posed` reading the atom predicate on composites.** Refuted FOR the across verdict of words. The fact: 3 of 3 words are misjudged. `[M report.md]`.
+6. **`posed` reading only the across test.** Refuted FOR "one door". The fact: `Unbound` and descent are skipped, and `posed` reads True while `.H` raises. `[M report.md]`. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+7. **`posed` reading the atom predicate on composites.** Refuted FOR the across verdict of words. The fact: 3 of 3 words are misjudged. `[M report.md]`. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
 8. **The two-arm type in `operator.py`.** Refuted FOR the module home. The fact: the concept order reddens, because `pairing` needs the type and sits below `operator`. `[M report.md]`.
 9. **`apply_form_on` abstract per arm.** Refuted FOR the form actions. The fact: it re-spells the label rule per arm. The concrete action on leading coordinates is one definition (D9). `[M report.md]`.
 10. **Keeping the `CanonicalMap` branch of `.H`.** Refuted FOR SQ42. The fact: `id.H = id` holds only modulo the kernel, and the kernel coordinate reads 5 instead of 0 (G3d). `[M]` `m7_kernel_coord_9766`.
@@ -566,7 +535,7 @@ Each entry has the form "refuted FOR <question>; the fact it establishes is <fac
 14. **`LabelIdentification(all labels) ≡ WHOLE`.** Refuted FOR "are the two arms one object". The fact: the legs are bitwise the same and the partners differ by an element of the kind group; the formless-slot refusal is `riesz`'s policy, not a second fact about the arms (SQ57). `[M]` `p_mine.py` (1).
 15. **The inverse law without the equal-dimension premise.** Refuted FOR the law's domain. The fact: 149 of 248 dense pairs with `k_V ≠ k_W` would be misjudged `[R]`, by arithmetic from `[M]` `p_unequal.py` (inverse descends on 50 where the forward never does, and the forward on 99 where the inverse never does).
 16. **`InverseOperator.riesz_pair` (the stamp through an inverse).** Refuted FOR "does an inverse carry a stamp". The fact: no inverse of a leg is constructible (`NotInvertible`), so the property has no activation. `[M]` `p_invstamp.py`.
-20. **`_DualOperator.riesz_pair` (the stamp through the dual wrapper; draft 1's D4).** Refuted FOR "does the dual carry a stamp". The fact: the fold recurses through the dual before it reads a stamp, so deleting it reddens 0 of 300 rows in 7 files `[M]` `dualstamp_*` (0 of 418 in 14 files `[M review]`). I3 is kept as a law of the value (D4).
+20. **`_DualOperator.riesz_pair` (the stamp through the dual wrapper; draft 1's D4).** Refuted FOR "does the dual carry a stamp". The fact: the fold recurses through the dual before it reads a stamp, so deleting it reddens 0 of 300 rows in 7 files `[M]` `dualstamp_*` (0 of 418 in 14 files `[M review]`). I3 is kept as a law of the value (D4). [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
 21. **The swap at the inverse on `UNDECIDED`** (the prototype; SQ56's "an undecided atom cannot change a value"). Refuted FOR "may an undecided atom take a shortcut" (SQ57). The fact: 6.010e-2 on the live block `[M]` `p_e4_swap_*`. **An "exact route" in its place** is refuted too FOR "what `.inverse()` returns without descent" (SQ58): no applying object exists (`p_e4_exact_*`), so the inverse is refused by name.
 22. **A 64 eps value clause against `lower @ inner.dual() @ raise_`** (draft 1's G3a). Refuted FOR "what evidence a value gate is". The fact: the comparator is a second spelling of the formula (X4), re-normalised on 6 of 51 sum inners; the independent numpy oracle replaces it (G3a).
 23. **G3p over `tests/` with a one-site allowance** (draft 1). Refuted FOR "where legs may be built". The fact: 47 test-side space-form constructions in 11 files `[M]` `p_legcalls_*`; the gate is scoped to `orpheus/` and the 47 become a ratchet (SQ57).
@@ -579,7 +548,7 @@ Each entry has the form "refuted FOR <question>; the fact it establishes is <fac
 ## Open items (options; recommendation first)
 
 - **O1, the stamp's name.** Ruled by SQ57: `RieszPair`, field `riesz_pair`, constructor `identification.at(space)`. Closed.
-- **O2, the head count.** It assumes one head (`Identification`), with `RieszPair` as a part row. If the maintainer rules the stamp a head too, the counts are 93 and 70.
+- **O2, the head count.** It assumes one head (`Identification`), with `RieszPair` as a component. If the maintainer rules the stamp a head too, the counts are 93 and 70.
 - **O3, the unequal-dimension input.** Ruled by SQ57: a planted dense pair (G4c). Closed.
 - **O4, `DistributesAdjoint`.** Ruled by SQ59: (b). `adjoint` on `LinearOperator`, the mixin and `_adjoint_parts` not built, D10 as `OperatorSum`'s own law (D5). Closed.
 - **O5, T1 on the label arm.** It is `[R]`, and the gate's planted input is untested. Recommendation: A5 runs it before the pin of 32 is written. If it fails, the pin is 32 plus the label-arm adjoints in the set. `[R]`: the census reads `.H`, which is relative to `WHOLE`, so the 9 are taken to be on the whole arm; this is not counted.
@@ -691,7 +660,7 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 **Gates, in the order to write them, each red before the code (the first red named in its paragraph).**
 
 1. G3l (the ledger: order, table, page walk, gate lists) — red on the moved pins.
-2. G3e (the one door; its A5 arm as a strict xfail) — red: `AcrossPairing` does not exist.
+2. G3e (the one door; its A5 arm as a strict xfail) — red: the predicate does not exist.
 3. G3f (the leg stamp, `RieszLeg`) — red: import.
 4. G3b (depth-2 composites over a leg) — red: import.
 5. G3o (relative-to in the key) — red: import.
@@ -715,13 +684,13 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 - `test_w2_donewhen.py::test_the_record_lines_are_the_recorded_counts`: `REC-depth` 408 → 450; `REC-refused` `H MissingAdjoint 40` → `H MissingAdjoint 10, H Unbound 30`; `REC-class` `RieszLowerOperator` 110 → 120 and `RieszRaiseOperator` 120 → 110 off the square.
 - New pins: G3a type gate (78 `AdjointOperator`, 2 `OperatorSum`, the drop breakdown of 365); G3a value gate (213 rows and its drop breakdown); G3p (2 in `orpheus/`, ratchet 47).
 
-**Done-when rows.** DW-A6 (SA-6 3 of 3, NM-3 1 of 1), DW-A7 (850 admitted, the planted operator refused `AcrossPairing`), DW-A8 (84 of 84), DW-A11 (65 of 92, 27 strict xfail).
+**Done-when rows.** DW-A6 (SA-6 3 of 3, NM-3 1 of 1), DW-A7 (850 admitted, the planted transpose-less operator refused `MissingAdjoint`), DW-A8 (84 of 84), DW-A11 (65 of 92, 27 strict xfail).
 
 **Checks before returning.**
 
 - Every file above under `python -O -m pytest` and plain, one pytest session at a time.
 - The acceptance census: `tools/ontology/w2_adjoint_census.py` on the A3 tip and on `git archive f4970cfb2`: 365 of 365 bitwise, exactly the 30 type moves; recorded in "As built".
-- The mutations M3-1 to M3-12, each red on its named gate (the A3 mutations table).
+- The mutations of the A3 mutations table, each red on its named gate.
 - The regression files: `test_dual_metric.py`, `test_riesz_legs.py`, `test_canonical_maps.py`, `test_linear_combination.py`, `tests/gates/sn/operators/test_inverse_adjoint_coherence.py` (19 of 19), `tests/gates/tools/test_operator_ends.py`, `tests/gates/test_layer_imports.py`, and the U9 and U10 files of the plan's section 9 rows. A red there that the unit did not cause is `NEEDS:`.
 - pyright (`npx pyright`) on the touched files; `sphinx-build -W`; Nexus `dead_references` after the renames.
 

@@ -623,18 +623,113 @@ whole composite. ``(A + B).H`` and ``(A @ B).H`` are therefore one
 its involution is an object identity: ``S.H.H is S`` holds on a
 combination as on a leaf (`[M]` 2026-10-20, the archivist's probe on the
 worktree). Two adjoints built separately compare equal, ``A.H == A.H``,
-because a formal arrow is keyed by its kind and its inner
-(:ref:`composition-algebra`).
+because a formal arrow is keyed by its kind, the identification it is
+relative to and its inner (:ref:`composition-algebra`).
+
+**The adjoint is relative to an identification** (W2a, unit A3). The
+bare :math:`\sharp \circ \mathsf T \circ \flat` above is the case of the whole
+identification, ``WHOLE``, whose partner of a space is its dual. In general an
+:class:`~orpheus.numerics.identification.Identification` :math:`d` names, for
+every space, the partner :math:`d(V)` and the two form actions between the
+space and its partner (``lower`` and ``raise_``); its value at one space is a
+:class:`~orpheus.numerics.identification.RieszPair`. The adjoint relative to
+:math:`d` of an operator :math:`A : V \to W` is
+
+.. math::
+
+   A^{d} \;=\; \operatorname{lower}_{d(V^{*})} \circ A^{\mathsf T} \circ
+   \operatorname{raise}_{d(W^{*})} \;:\; d(W^{*}) \to d(V^{*}),
+
+two Riesz pairs of :math:`d`, one at each end. For ``WHOLE`` this is
+:math:`G_V^{+} A^{\mathsf T} G_W`, bit for bit the formula of
+:eq:`composite-adjoint-at-the-ends`. ``DualPairing(left, on).adjoint(A)`` is
+``A.adjoint(LabelIdentification(on))``: the transport pairing's adjoint is the
+same class under another key.
+
+**An operator across the pairing has an adjoint like any other.** When the
+codomain of ``A`` is the partner of its domain (:math:`A : V \to V^{*}`, a
+form), the formula reads each end's own Riesz pair and returns
+:math:`A^{d} : d(W^{*}) \to d(V^{*}) = V^{*} \to V`, which satisfies the
+defining identity :math:`\langle A\psi,\varphi\rangle_W =
+\langle\psi,A^{d}\varphi\rangle_V` with each end's own pairing. It is a
+different map from the dual arrow :math:`A^{\mathsf T} : W^{*} \to V^{*}`, which
+is what a reader of :math:`A` as a bilinear form wants; the two are told apart
+by their ends, so composition and sum refuse the wrong one. A consumer of a
+specific space checks it: each adjoint entry poses its flux on the Problem's
+state space, and the outcome and the Solution refuse a state of another space.
+On both arms the adjoint takes a typed member of its own domain and refuses
+one of the dual's, so a typed member tells them apart at the operator's own
+door (a zero and an identity take anything, and refuse neither). A bare array does not, and a composite member is admitted by its block
+labels and not by its space (#664, #666); neither does the state-on-domain
+law read the strategy's own pair, which is W4's. The product law
+:math:`(AB)^{d}=B^{d}A^{d}` holds on a regular metric; on a singular one it
+needs :math:`A` to descend through the middle kernel, a separate question.
 
 .. implements:: composite-adjoint-at-the-ends
    :by: orpheus.numerics.operator.AdjointOperator
 
-   **Implemented by** the class: its three legs, built at construction,
-   are ``RieszRaiseOperator(inner.domain)``, the dual arrow of the whole
-   inner, and ``RieszLowerOperator(inner.codomain)``; the dual arrow's
-   action is the inner's ``apply_transpose``, which on a combination is
-   the left fold of the terms' transposes and on a word the reversed
-   chain of the factors'.
+   **Implemented by** the class, relative to an identification ``d``
+   (default ``WHOLE``): its three legs, built at construction, are
+   ``RieszRaiseOperator(d.at(inner.codomain.dual()))``, the dual arrow of the
+   whole inner, and ``RieszLowerOperator(d.at(inner.domain.dual()))``; the dual
+   arrow's action is the inner's ``apply_transpose``, which on a combination is
+   the left fold of the terms' transposes and on a word the reversed chain of
+   the factors'. The refusal is one predicate, ``adjoint_refusal``, read by
+   exactly three functions: ``posed``, the one public door
+   ``LinearOperator.adjoint(d)`` and the constructor.
+
+**The door and the value rules.** ``LinearOperator.adjoint(d)`` is the only
+public door: it reads the predicate, raises what it names, and then calls the
+class's value rule ``_adjoint(d)``. The classes override ``_adjoint``; the only
+other ``adjoint`` definitions are typed faces that are exactly the door's call,
+so an override cannot bypass a refusal: ``AdjointOperator`` (the involution when
+``d`` is its own identification, else the generic wrapper), ``OperatorSum`` (the
+distribution of the D10 rule, when every term is a canonical map),
+``CanonicalMap`` and ``ZeroMorphism`` (a canonical map commutes with every
+metric, so the adjoint is the same map at the ends the identification names), the
+two axis marginals (their shortcut, for the whole identification only), and
+``RieszLeg``: relative to its own identification ``d``, the adjoint of ``♭`` at
+``V`` is ``♯`` at ``d.adjoint_end(V)`` and conversely, with no test on the ends.
+A leg is its class and its pair, so legs are keyed and ``♭.adjoint(d).adjoint(d)``
+equals ``♭``. ``A.H`` is ``A.adjoint(WHOLE)``,
+``DualPairing(left, on).adjoint(A)`` is ``A.adjoint(LabelIdentification(on))``
+(with an empty ``on`` the legs are the identity and, on an operator with both
+ends declared, it is the dual arrow by value), and ``AdjointOperator(A, d)`` is built through the same predicate, so the three doors
+agree on every operator: on the A0 population of 520 structural instances
+the doors build on 480, read ``Unbound`` on 30 and ``MissingAdjoint`` on 10,
+with 0 of 520 disagreements (`[M]`, ``test_g3a_the_three_doors_agree_over_the_population``).
+
+**What the predicate reads, in order.** (1) The operator has no adjoint kind: a
+``MissingAdjoint``. (2) An end is unbound: ``Unbound``. (3) The
+identification does not meet an end of the operator ITSELF, an
+unknown label or a formless slot: ``UnmetIdentification`` (a
+``NotIdentifiable`` and a ``MissingAdjoint``), read through
+``Identification.meets``, which is the space's own parse of the labels as a
+value; the value ``lower . A^T . raise`` reads only the operator's own ends, so
+a middle space of a word without the label is legal. There is no fourth arm:
+an operator whose codomain is the partner of its domain is not refused.
+``Identification.at(V)``, the one constructor of a Riesz pair, itself refuses
+such a space with ``NotIdentifiable``, so the predicate never meets a ``KeyError``
+or a ``ValueError``.
+
+Where the refusals sit with respect to ``python -O`` (SQ64.4): the refusals
+of an identification at a space (``meets``, ``at``, the predicate's arms) are
+semantics and not a check on a caller, so none is under ``if __debug__:``: they
+decide which adjoints exist, and ``meets`` answers the same in both interpreters.
+The parse of a label set by a space (``factor_labels_in``, ``formed_labels_in``)
+stays unconditional for the same reason. The end of an adjoint is named once,
+``Identification.adjoint_end(E) = d.at(E.dual()).partner``, by
+``AdjointOperator.domain`` and ``codomain``, by the canonical map's and the
+zero's adjoint and by the placing of an adjoint's inner. One parse,
+:func:`~orpheus.numerics.space.label_set`, reads a label set at every entry
+(``LabelIdentification``, ``factor_labels_in``, ``riesz(on=)``,
+``DualPairing``): a bare string is one label, never its characters. The empty
+set is the neutral identification: it lowers and raises nothing, so the adjoint
+of an operator with both ends declared, relative to it, is the dual arrow by
+value, and ``DualPairing`` with no labels reads it. An identification is read
+at the ends, so an operator with an undeclared end is refused ``Unbound``
+relative to every identification, the empty one included; its dual arrow is
+``A.dual()``.
 
 **Why not distribute the adjoint.** The two literal distributions,
 
@@ -681,6 +776,14 @@ word's distributed form moves bits: the carrying sphere's
 ``pencil.H.at(2.5)`` moved 1.8e-19 relative under it, because the sphere's
 fission operator is the word ``CoupledOperator @ SystemRestrictionOperator``
 (the S2 spec's finding 2).
+
+A third witness, taken at the ends and not distributed through a leaking
+middle (A3's gate G3c): with the singular metric :math:`[1, 1, 0]` and a
+middle map :math:`C` whose third row carries the leak
+:math:`(0.5, 0.3, 0)`, :math:`(A C)^{*}` at the ends is
+:math:`G^{+}(AC)^{\mathsf T}G` and the distributed
+:math:`(G^{+}C^{\mathsf T}G)(G^{+}A^{\mathsf T}G)` differs from it by **0.35**
+(`[M]` 2026-12, ``test_one_adjoint.py``, G3c).
 
 The second case is a law modulo the kernel: :math:`\flat_U \sharp_U` is
 the live projector of :math:`U` (:ref:`spaces-quotient`), so

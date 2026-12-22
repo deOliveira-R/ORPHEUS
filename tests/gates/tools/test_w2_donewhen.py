@@ -33,19 +33,19 @@ pytestmark = pytest.mark.foundation
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
-#: The printed table after A2: DW-A1 to A5 and DW-A12 MET, the owned rows OWNED.
+#: The printed table after A3: DW-A1 to A5 and DW-A12 MET, the owned rows OWNED (A6, A7, A8 and A11 measured by A3).
 PINNED_ROWS = (
     'DW-A1 | 66 of 66 concrete classes reached, not reached: none; all 66: off-square 14, wrong space 4, wrong variance 23, no ends 5, undecided 2, unplaced 2, FITS 16; numerics/ 30: off-square 4, wrong space 4, wrong variance 5, no ends 4, undecided 2, unplaced 2, FITS 9; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects); 38 objects of 12 classes are built outside every hub and set no verdict | MET',
     'DW-A2 | 3 of 5 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator | MET',
     'DW-A3 | hand-assigning 3: CoupledOperator, OperatorSum, SystemRestrictionOperator; subclasses of StoredEndsOperator in numerics/ 5: CrossGramInverse, PermutationOperator, SparseAssembledOperator, TraceRestrictionOperator, ZeroMorphism | MET',
     'DW-A4 | I + A: refused (IncompatibleOperatorComposition); Ab + I: refused (IncompatibleOperatorComposition); 0 + A: built, applies; I + B: built, applies | MET',
     'DW-A5 | ConstantMultiplier: 0 class definition, 0 isinstance readers (orpheus/, tests/, tools/) | MET',
-    'DW-A6 | SA-6 and NM-3: the strict xfail rows that the one adjoint flips (owned by the prototype, not read here) | OWNED',
-    'DW-A7 | across-pairing objects (codomain == domain.dual()) are of the classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists | OWNED',
-    'DW-A8 | test_dual_metric.py under the unified refusal predicate (owned by the prototype, not read here) | OWNED',
+    'DW-A6 | SA-6 and NM-3: 0 of 4 test functions carry an xfail marker (the one adjoint flips them; the markers are removed) | OWNED',
+    'DW-A7 | 850 across-pairing objects (codomain == domain.dual()) of the classes RieszLowerOperator, RieszRaiseOperator, each a Riesz leg; the adjoint builds on 850 and is refused on 0 | OWNED',
+    'DW-A8 | test_dual_metric.py under the unified refusal predicate: 32 test functions, 0 xfail markers | OWNED',
     'DW-A9 | shortcut table, codomain-side live block, singular space: inexact S1, S4, S21, S22, S23; S9, S10 (the stored pullback pair) recorded and excluded | OWNED',
     'DW-A10 | the #705 control: A.H of a leaking operator builds, A.H.H is A: True, the codomain-side leak |P A (I - P)| of A is 0.70 (absolute, read from the matrix) | OWNED',
-    'DW-A11 | the ported shortcut gate, test_shortcut_prediction.py (owned by the prototype, not read here) | OWNED',
+    'DW-A11 | the ported shortcut gate, test_shortcut_prediction.py: 29 test functions, 5 xfail marker sites \'A5: descent\' on 5 of them (strict xfail until A5) | OWNED',
     'DW-A12 | 2 classes under CanonicalMap: IdentityOperator, ZeroOperator | MET',
 )
 #: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).

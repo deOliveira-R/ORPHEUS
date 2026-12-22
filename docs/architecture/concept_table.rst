@@ -97,25 +97,25 @@ Summary
    * - quantity
      - count
    * - classes
-     - 705
+     - 713
    * - concepts
-     - 91
+     - 92
    * - classes by role: ``head``
-     - 68
+     - 69
    * - classes by role: ``arm``
-     - 129
+     - 131
    * - classes by role: ``weld``
      - 72
    * - classes by role: ``part``
-     - 129
+     - 130
    * - classes by role: ``component``
-     - 76
+     - 77
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
-     - 138
+     - 141
    * - classes by kind: ``set``
      - 91
    * - classes by kind: ``measure``
@@ -123,15 +123,15 @@ Summary
    * - classes by kind: ``space``
      - 9
    * - classes by kind: ``element``
-     - 208
+     - 212
    * - classes by kind: ``morphism``
-     - 199
+     - 200
    * - classes by kind: ``record``
-     - 161
+     - 164
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
-     - 68
+     - 69
    * - concepts with head status ``sum``
      - 8
    * - concepts with head status ``functions``
@@ -290,7 +290,7 @@ The concepts
      - W2
      - O23
      - ``AdjointOperator`` (``orpheus/numerics/operator.py``)
-     - head 1, part 2, interface 1, annex 1
+     - head 1, part 3, interface 1, annex 3
      - - :ref:`spaces-riesz-legs <spaces-riesz-legs>`
        - :eq:`spaces-riesz-lower-raise`
        - :eq:`spaces-riesz-round-trip`
@@ -684,6 +684,18 @@ The concepts
      - ``MethodMesh`` (``orpheus/transport/method.py``)
      - head 1, arm 1, weld 11, component 2, interface 5, twin 1
      - - :ref:`the-problem-hub <the-problem-hub>`
+   * - :ref:`identification <concept-identification>`
+     - Identification
+     - a rule that, for every space, names the partner space and the form that identifies the space with it (the whole arm gives the dual, a label arm the Riesz image on the labels); at one space it is a Riesz pair, and the adjoint of an operator is taken relative to one. Not the albedo's outflow-to-inflow map, and not a DualPairing, which pairs two spaces
+     - element
+     - structure
+     - numerics
+     - W2
+     - O23
+     - ``Identification`` (``orpheus/numerics/identification.py``)
+     - head 1, arm 2, component 1, annex 1
+     - - :ref:`operator-adjoint-composites <operator-adjoint-composites>`
+       - :eq:`composite-adjoint-at-the-ends`
    * - :ref:`impresp <concept-impresp>`
      - Importance and response member
      - importance and response members
@@ -1461,6 +1473,7 @@ adjoint
 
 .. rubric:: part
 
+- ``RieszLeg`` (``orpheus/numerics/operator.py``) ``morphism.operator``
 - ``RieszLowerOperator`` (``orpheus/numerics/operator.py``) ``morphism.operator``
 - ``RieszRaiseOperator`` (``orpheus/numerics/operator.py``) ``morphism.operator``
 
@@ -1471,6 +1484,8 @@ adjoint
 .. rubric:: annex
 
 - ``MissingAdjoint`` (``orpheus/numerics/operator.py``) ``record``
+- ``Unbound`` (``orpheus/numerics/operator.py``) ``record``
+- ``UnmetIdentification`` (``orpheus/numerics/operator.py``) ``record``
 
 .. _concept-algorithm:
 
@@ -2122,6 +2137,28 @@ hub
 .. rubric:: twin
 
 - ``Mesh1DMethodMesh`` (``orpheus/transport/method.py``) ``element``
+
+.. _concept-identification:
+
+identification
+~~~~~~~~~~~~~~
+
+.. rubric:: head
+
+- ``Identification`` (``orpheus/numerics/identification.py``) ``element``
+
+.. rubric:: arm
+
+- ``LabelIdentification`` (``orpheus/numerics/identification.py``) ``element``
+- ``WholeIdentification`` (``orpheus/numerics/identification.py``) ``element``
+
+.. rubric:: component
+
+- ``RieszPair`` (``orpheus/numerics/identification.py``) ``element``
+
+.. rubric:: annex
+
+- ``NotIdentifiable`` (``orpheus/numerics/identification.py``) ``record``
 
 .. _concept-impresp:
 
@@ -3394,7 +3431,7 @@ edge
 cycle
 ~~~~~
 
-- ``concepts [adjoint, axis, block, bsource, canonical-map, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, inverse, member, mesh, multiplier, natural, nullspace, otensor, pair, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
+- ``concepts [adjoint, axis, block, bsource, canonical-map, closure, compose, covector, ends, faces, factor, fission, fluxsrc, four, frame, groups, hub, identification, inverse, member, mesh, multiplier, natural, nullspace, otensor, pair, pairing, rate, realized, realizer, restrict, scheme, space, streaming, transfer, transpose, walllaw, xsfield]``
 - ``concepts [group, manifold, measure, orbit, quadrature, refmeasure]``
 - ``concepts [algorithm, green, schedule, strategy]``
 

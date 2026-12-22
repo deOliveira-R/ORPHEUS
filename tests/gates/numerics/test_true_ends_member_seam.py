@@ -16,9 +16,8 @@ import pytest
 from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.geometry.manifold import RealSpace
 from orpheus.numerics.measure import DiscreteMeasure
-from orpheus.numerics.operator import LinearOperator, MissingAdjoint
+from orpheus.numerics.operator import IncompatibleOperatorComposition, LinearOperator, MissingAdjoint
 from orpheus.numerics.space import Covector, FunctionSpace
-from tests.gates._true_ends import H_REFUSAL_FRAGMENT
 from orpheus.numerics.factor import Factor, Kind
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
@@ -133,17 +132,25 @@ def test_nm2_the_flattened_inverse_hands_its_inner_a_member_of_the_inverse_domai
     assert received and received[0].space is V.dual()
 
 
-@pytest.mark.xfail(strict=True, reason="#707 Step A: red by design until the true-ends carve (ontology chart W1 to W4); the flip-edit removes this marker")
-def test_nm3_hilbert_adjoint_refuses_across_sides() -> None:
-    """NM-3 RED. ``.H`` on an operator whose ends lie on opposite sides (V → V*) raises ``MissingAdjoint`` naming
-    ``DualPairing`` (which owns the adjoint there); ``.dual()`` stays the metric-free arrow V** = V → V*.
+# SQ67 (2026-12-22): the across refusal of SQ51 (1) is retired
+def test_nm3_hilbert_adjoint_across_sides_is_told_from_the_dual_by_its_ends() -> None:
+    """NM-3. ``.H`` on an operator whose ends lie on opposite sides (V -> V*) builds, as ``G^+ A^T G^+`` with the ends ``V* -> V`` (the form of each end from the space); ``.dual()`` stays
+    the metric-free arrow ``V** = V -> V*``. The two differ at both ends, so composition and sum refuse the wrong one.
 
-    First red today: ``AdjointOperator`` builds both Riesz legs and returns (``operator.py:1672``).
+    First red at 2db5cea33: ``.H`` is refused ``AcrossPairing``.
     """
     A = _CrossSide(_space())
+    V = A.domain
     assert A.dual().domain is A.codomain.dual() and A.dual().codomain is A.domain.dual()
-    with pytest.raises(MissingAdjoint, match=H_REFUSAL_FRAGMENT):
-        A.H
+    h = A.H
+    assert h.domain == A.codomain and h.codomain == V and h.domain != A.dual().domain
+    g = np.asarray(V.metric_diagonal(), float).ravel()
+    M = np.stack([np.asarray(A.apply(np.eye(g.size)[j].reshape(V.shape))).ravel() for j in range(g.size)], 1)
+    H = np.stack([np.asarray(h.apply(np.eye(g.size)[j].reshape(h.domain.shape))).ravel() for j in range(g.size)], 1)
+    want = np.diag(1.0 / g) @ M.T @ np.diag(1.0 / g)
+    assert float(np.abs(H - want).max()) <= 64 * np.finfo(float).eps * float(np.abs(want).max())
+    with pytest.raises(IncompatibleOperatorComposition):
+        h + A.dual()
 
 
 def test_nm3_hilbert_adjoint_stays_on_one_side() -> None:

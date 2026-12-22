@@ -2452,8 +2452,8 @@ nothing more:
 * A **word** is an atom or a product. An **atom** is any operator that is
   neither a sum nor a product: a leaf such as the collision multiplier, a
   fused atom such as the sweep-invertible
-  :class:`~orpheus.sn.operators.streaming.StreamingCollisionOperator`, or a
-  formal arrow (an adjoint, a dual, an inverse).
+  :class:`~orpheus.sn.operators.streaming.StreamingCollisionOperator`, a
+  Riesz leg, or a formal arrow (an adjoint, a dual, an inverse).
 
 Every ``+``, ``-``, unary ``-``, ``α *`` and ``/ α`` routes through one
 constructor, :func:`~orpheus.numerics.operator.linear_combination`, and
@@ -2522,10 +2522,15 @@ the algebra's own (``_algebra_key`` in :mod:`orpheus.numerics.operator`):
   ``__hash__`` is ``None``, sums, compares and collects like any other atom;
 * a **formal arrow** (:class:`~orpheus.numerics.operator.AdjointOperator`,
   the dual arrow, :class:`~orpheus.numerics.operator.InverseOperator`) is
-  keyed by its kind and its inner's key. ``A.H`` mints a fresh wrapper on
+  keyed by its kind and its inner's key (an adjoint also by the identification it is relative to, so ``A.adjoint(d) == A.adjoint(d)`` and ``A.adjoint(d) != A.H`` for a label
+  identification ``d``). ``A.H`` mints a fresh wrapper on
   every call (``A.H is A.H`` is ``False``), yet ``A.H == A.H`` is ``True``
   and ``A.H + A.H`` collects to ``2·A.H``. Memoising the wrappers was the
   rejected alternative: it would make equality depend on a cache;
+* a **Riesz leg** (:class:`~orpheus.numerics.operator.RieszLowerOperator`,
+  :class:`~orpheus.numerics.operator.RieszRaiseOperator`) is keyed by its
+  kind and its Riesz pair, so two legs minted apart from one pair are equal and
+  collect;
 * a combination is keyed by its structure (the frozen set of
   ``(key, coefficient)`` pairs and its ends), and a word by the tuple of
   its factors' keys.

@@ -109,14 +109,21 @@ def test_the_typed_door_of_the_flux_sum_adjoint() -> None:
     assert isinstance(out, FullField), f"the adjoint returned a {type(out).__name__}, not a typed FullField"
 
 
-def test_the_legs_call_apply_metric_and_name_no_flat_or_sharp() -> None:
+def test_the_legs_act_through_the_pair_and_the_whole_arm_calls_apply_metric() -> None:
     tree = sp.parse(sp.read("numerics/operator.py"))
-    for cls in ("RieszLowerOperator", "RieszRaiseOperator"):
+    # RE-POSED by W2a A3: a leg acts through its identification's ``lower`` / ``raise_``; the WHOLE arm's two verbs call ``apply_metric``; neither layer names ``flat_on`` or ``sharp_on``.
+    for cls, verb in (("RieszLowerOperator", "lower"), ("RieszRaiseOperator", "raise_")):
         c = sp.klass(tree, cls)
-        lines = [sp.method(c, m) for m in ("apply", "apply_transpose")]
-        for fn in lines:
-            assert "apply_metric" in sp.called_names(fn), f"{cls}.{fn.name} does not call apply_metric"
-            assert not ({"flat_on", "sharp_on"} & sp.names_in(fn)), f"{cls}.{fn.name} names flat_on or sharp_on"
+        for fn in (sp.method(c, m) for m in ("apply", "apply_transpose")):
+            assert verb in sp.called_names(fn), f"{cls}.{fn.name} does not call the identification's {verb}"
+            assert not ({"flat_on", "sharp_on", "apply_metric"} & sp.names_in(fn)), f"{cls}.{fn.name} acts on the space directly"
+    identification = sp.parse(sp.read("numerics/identification.py"))
+    fn = sp.method(sp.klass(identification, "WholeIdentification"), "lower")
+    assert "apply_metric" in sp.called_names(fn), "WholeIdentification.lower does not call apply_metric"
+    assert not ({"flat_on", "sharp_on"} & sp.names_in(fn)), "WholeIdentification.lower names flat_on or sharp_on"
+    # one raising body (SQ69.1): the lowering action of the partner, on the base, which no arm overrides
+    body = sp.method(sp.klass(identification, "Identification"), "raise_")
+    assert {"lower", "partner"} <= set(sp.called_names(body)), "Identification.raise_ does not lower at the partner"
 
 
 _LEGS = ("RieszLowerOperator", "RieszRaiseOperator")
@@ -140,7 +147,7 @@ def _constructions(texts: dict[str, str]) -> list[tuple[str, str, str | None]]:
 
 
 @pytest.mark.verifies("spaces-adjoint-formless-slot")
-def test_each_leg_is_constructed_once_inside_the_adjoint() -> None:
+def test_each_leg_is_constructed_by_the_adjoint_and_by_its_opposite() -> None:
     root = sp.ORPHEUS
     texts = {str(p.relative_to(root)): p.read_text() for p in sorted(root.rglob("*.py"))}
     op = "numerics/operator.py"
@@ -149,8 +156,8 @@ def test_each_leg_is_constructed_once_inside_the_adjoint() -> None:
     real = _constructions(texts)
     planted = {op: sp.with_function_appended(texts[op], "class _Planted:\n    def f(self, v):\n        return RieszLowerOperator(v)")}
     assert len(_constructions(planted)) == len(_constructions({op: texts[op]})) + 1, "control: a call appended in another class is not counted"
-    assert sorted(n for _, n, _ in real) == sorted(_LEGS), f"the legs are constructed {[(n, c) for _, n, c in real]}"
-    assert all(c == "AdjointOperator" for _, _, c in real), f"a leg is constructed outside AdjointOperator: {real}"
+    lower, raise_ = _LEGS
+    assert sorted((n, c) for _, n, c in real) == sorted([(lower, "AdjointOperator"), (raise_, "AdjointOperator"), (lower, raise_), (raise_, lower)]), f"the legs are constructed {[(n, c) for _, n, c in real]}"
 
 
 @pytest.mark.verifies("spaces-adjoint-formless-slot")

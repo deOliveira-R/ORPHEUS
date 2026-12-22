@@ -111,7 +111,13 @@ def _require_state_on_domain(outcome: str, state: Any, domain: Any) -> None:
     law has one home and one message; :class:`~orpheus.sn.solution.SolutionBase` keeps its own law, that the state lives on its Problem's space.
 
     **ELEGANCE-DEBT[guard] #664** — this check retires when the carrier is typed end to end: the outcome is then built from the solve's own typed
-    member of ``posing.domain``, and a state of another space cannot be spelled.
+    member of ``posing.domain``, and a state of another space cannot be spelled. The same machinery, with the block-space check of #666, closes what it cannot read today.
+
+    It is also the alarm that tells the Hilbert adjoint of a ``V -> V*`` loss (whose question is posed on ``V*``) from the dual arrow (posed on ``V``) at a consumer, since ``.H`` refuses neither.
+    A typed member of an atom's domain separates the two on both arms, at the operator's own door. What stays untold: a bare array carries no space (#664), and a composite member is admitted by its
+    block labels and not by its space (#666, ``direct_sum.py`` ``_blocks_of``). The check also reads the QUESTION's operators only and never the strategy's pair: ``implicit.H`` and ``gain.H`` are
+    4 of the 13 ``.H`` reads W4 moves, and a flux lowered under a correct question is accepted at both entries, 0.31 off (`[M]` 2026-12-22, qa). W4 owes a gate on the flux's space at the strategy,
+    and re-spells the adjoint sites against SA-5 (``tests/gates/sn/test_true_ends_step_a.py``), red first; their count is recounted when W4 is specified (13 by qa, 15 in the plan).
     """
     space = getattr(state, "space", None)
     if space != domain:

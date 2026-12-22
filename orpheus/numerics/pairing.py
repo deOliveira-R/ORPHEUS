@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from orpheus.numerics.identification import LabelIdentification
 from orpheus.numerics.space import Covector, FunctionSpace
 
 
@@ -48,3 +49,15 @@ class DualPairing:  # concept: pairing | role: head | kind: element
 
     def __call__(self, x: Any, y: Any) -> float:
         return self.covector(x).evaluate(y)
+
+    @property
+    def identification(self) -> LabelIdentification:
+        r"""The identification this pairing reads: the forms of the slots ``on`` (a read of the one label set the pairing holds, never a second copy of it). An empty ``on`` is the neutral identification."""
+        return LabelIdentification(self.on)
+
+    def adjoint(self, op: Any) -> Any:
+        r"""The adjoint of ``op`` relative to this pairing's identification, ``lower_{i(V*)} . op^T . raise_{i(W*)}``: the one class of ``.H`` (``AdjointOperator``) under another key.
+
+        With ``on`` empty the pairing identifies nothing and the legs are the identity, so on an operator with both ends declared this is ``op.dual()``
+        by value; an operator with an undeclared end is refused ``Unbound``, as every adjoint of it is, and its dual arrow is ``op.dual()``."""
+        return op.adjoint(self.identification)

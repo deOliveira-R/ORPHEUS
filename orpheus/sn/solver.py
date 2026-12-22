@@ -2580,6 +2580,9 @@ def solve_sn_adjoint(
         = the adjoint scalar flux :math:`\varphi^* = \sum_n w_n \psi^*_n`
         (the importance map — also readable as
         :attr:`~orpheus.sn.solution.AdjointSolution.importance`).
+
+        :math:`\psi^*` lives on the Problem's state space ``problem.system.space``, which is the domain of the recorded question (``outcome.posing.domain``): the space every consumer
+        of the flux reads it in.
     """
     problem = _as_problem(
         mesh, quadrature, materials, mat_map=mat_map,
@@ -2748,7 +2751,8 @@ def solve_sn_adjoint_fixed_source(
         The role-typed return (the A5 carrier ruling): ``keff`` is
         ``None`` (fixed-source), ``scalar_flux`` = the importance map
         :math:`\varphi^*` (also readable as
-        :attr:`~orpheus.sn.solution.AdjointSolution.importance`).
+        :attr:`~orpheus.sn.solution.AdjointSolution.importance`). :math:`\psi^*` lives on the Problem's state space ``problem.system.space``, which is the domain of the recorded
+        question (``outcome.posing.domain``): the space every consumer of the flux reads it in.
 
     Notes
     -----

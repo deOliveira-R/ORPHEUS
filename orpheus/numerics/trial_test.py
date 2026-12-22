@@ -12,7 +12,7 @@ Every label not in ``node_tested`` is tested by integrals and its pairing runs t
 represents the same pairing in the other chart: the two pairs are two values (``==`` refuses them), related by ``riesz(on=node_tested)`` on the test and the residual together. One
 ``node_tested`` serves the pair and its adjoint (the adjoint pair swaps trial and test, and the two derived spaces swap with them).
 
-``node_tested`` is a ``frozenset`` of labels. ``__post_init__`` parses it through the space algebra's one parse of a label collection (:meth:`~orpheus.numerics.space.FunctionSpace.factor_labels_in`), which normalises the collection it is given to the ``frozenset`` and refuses a ``str`` and a
+``node_tested`` is a ``frozenset`` of labels. ``__post_init__`` parses it through the space algebra's one parse of a label collection (:meth:`~orpheus.numerics.space.FunctionSpace.factor_labels_in`), which normalises the collection it is given to the ``frozenset`` (a bare string is one label, never its characters) and refuses a
 label the pair does not hold. The pair holds three invariants, each a ``raise`` alive under ``-O`` (they are the type's laws, not a constructor's misuse check): trial and test
 are the same tree (the same arm at each node and the same summand labels in the same order at each sum, at any depth: the sameness the pairing uses, one label sequence with the legs in slot order and the summands in
 summand order, and no looser notion of the pair's own; :ref:`spaces-trial-test-checks`); at each leaf pair the label sequences agree, slot order included (the index sets under a label may differ); at each leaf and label the kinds are opposite. A node-tested label on a formless slot is ``riesz``'s refusal and a whole subquotient on a singular form is ``Factor``'s;
@@ -57,7 +57,7 @@ def _walk(trial: FunctionSpace, test: FunctionSpace) -> None:
 class TrialTest:  # concept: pair | role: head | kind: element
     r"""The pair of a trial space and a test space with the factor labels tested at their nodes; every other label is tested by integrals.
 
-    ``node_tested`` is a ``frozenset`` of labels: ``__post_init__`` parses what it is given through :meth:`~orpheus.numerics.space.FunctionSpace.factor_labels_in` (any collection of labels is normalised to the ``frozenset``; a ``str`` and a label the trial does not hold are refused).
+    ``node_tested`` is a ``frozenset`` of labels: ``__post_init__`` parses what it is given through :meth:`~orpheus.numerics.space.FunctionSpace.factor_labels_in` (any collection of labels is normalised to the ``frozenset``, a bare string being one label; a label the trial does not hold is refused).
     ``residual_space`` and ``functional_space`` are derived at construction from the three data (:eq:`spaces-trial-test-derived`), so a pair that cannot derive them cannot be
     built; they take part in comparison as the dataclass default does, which changes no answer since they are functions of the data.
 

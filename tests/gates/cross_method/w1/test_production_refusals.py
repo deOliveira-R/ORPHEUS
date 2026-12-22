@@ -9,7 +9,7 @@ signed diagonal form ``(1, -1, 2)`` on one formed slot and a formless energy slo
 Rows: (i) 35 cells (7 spaces x 5 verbs) each raise the refusal; (ii) ``flat_on(x, ["energy", "spatial"])`` raises as well (7 cells); (iii) the partial verbs do not refuse (the 7 + 5 = 12 readings of the 3 bulk spaces, 36 cells); (iv) the completion works
 (``V.euclidean().norm`` and ``.inner_product`` are finite floats on all 7 spaces, the sums through the per-summand completion) and ``V.euclidean_norm(x)`` is bytewise ``V.euclidean().norm(V.coordinates_of(x))``; (v) the order of refusals on the hand
 signed formless space (``norm`` says ``needs a positive form``, ``inner_product`` the formless fragments); (vi) ``ast``: ``TensorSpace.flat_on`` and ``sharp_on`` use ``formed_labels_in`` and ``_metric_on`` and ``_whole_metric`` hold no ``raise`` (control: a
-``raise`` planted in ``_metric_on`` reads red); (vii) ``ast`` census of ``numerics/``: exactly one ``raise`` whose message holds ``is not defined: ``, inside ``formed_labels_in``, and ``riesz``, ``flat_on``, ``sharp_on`` call that parse (control: ``riesz``'s old raise
+``raise`` planted in ``_metric_on`` reads red); (vii) ``ast`` census of ``numerics/``: exactly one place composes a message holding ``is not defined: ``, ``formless_refusal``, whose value ``formed_labels_in`` raises, and ``riesz``, ``flat_on``, ``sharp_on`` call that parse (control: ``riesz``'s old raise
 restored reads 2); (viii) ``riesz`` on a formless label has the head ``riesz is not defined: `` and the shared tail.
 
 Reading at the base tip ``ce3dbc998``: (i) 0 of 35 raise: 33 cells ``DID NOT RAISE`` and the 2 cells ``sharp_on`` on the two sums by ``AttributeError`` (absent); (ii) 0 of 7 raise; (iii) green (a witness; the clause that discriminates the refused site);
@@ -173,8 +173,15 @@ def test_the_refusal_lives_in_the_selection_and_not_in_the_metric() -> None:
     assert _vi_findings(text) == [], f"the refusal's placement: {_vi_findings(text)}"
 
 
-def _census(texts: dict[str, str]) -> list[tuple[str, int, str]]:
-    return [(name, line, fn) for name, text in texts.items() for line, fn in sp.raises_with_text(ast.parse(text), "is not defined: ")]
+def _census(texts: dict[str, str]) -> list[tuple[str, str]]:
+    """The ``(file, function)`` of every string literal holding ``is not defined: `` that is not a docstring: the places the refusal's message is COMPOSED."""
+    out = []
+    for name, text in texts.items():
+        for fn in ast.walk(ast.parse(text)):
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                body = fn.body[1:] if fn.body and isinstance(fn.body[0], ast.Expr) and isinstance(fn.body[0].value, ast.Constant) else fn.body
+                out += [(name, fn.name) for stmt in body for n in ast.walk(stmt) if isinstance(n, ast.Constant) and isinstance(n.value, str) and "is not defined: " in n.value]
+    return out
 
 
 def test_one_predicate_one_raise() -> None:
@@ -185,8 +192,10 @@ def test_one_predicate_one_raise() -> None:
     planted["space.py"] = sp.with_statement_appended_to_method(texts["space.py"], "TensorSpace", "riesz", "raise ValueError(f'riesz is not defined: {1}')")
     assert len(_census(planted)) == len(_census(texts)) + 1, "control: riesz's old raise restored is not counted"
     real = _census(texts)
-    assert len(real) == 1 and real[0][2] == "formed_labels_in", f"the census of raises holding 'is not defined: ' reads {real}, expected one, inside formed_labels_in"
+    assert real == [("space.py", "formless_refusal")], f"the refusal message is composed in {real}, expected one place, TensorSpace.formless_refusal"
     cls = sp.klass(_space_tree(texts["space.py"]), "TensorSpace")
+    raisers = [n for n in ast.walk(sp.method(cls, "formed_labels_in")) if isinstance(n, ast.Raise)]
+    assert any(ast.unparse(r.exc) == "ValueError(refusal)" for r in raisers) and "formless_refusal(" in ast.unparse(sp.method(cls, "formed_labels_in")), "formed_labels_in does not raise formless_refusal's value"
     for verb in ("riesz", "flat_on", "sharp_on"):
         assert _uses_parse(sp.method(cls, verb)), f"TensorSpace.{verb} does not call formed_labels_in"
 

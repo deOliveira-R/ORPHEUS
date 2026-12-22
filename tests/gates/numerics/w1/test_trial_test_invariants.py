@@ -7,7 +7,7 @@ that holds a label the trial lacks, and the test's slots permuted (R39); (3) six
 the FIRST label only and on the LAST label only, and equal kinds in different charts on one label. That is 16 rows, and the invariants' marker is on them alone.
 ``test_an_unknown_label_is_the_spaces_refusal``: a label of no space is the space algebra's own ``KeyError`` (``unknown factor labels``). The pair has no raise of its own for it, and the row is a witness of the
 refusal and not of the pair's call of the parse: the same refusal is raised whether the pair's constructor reaches it through the parse or ``riesz`` does, so no mutation of the pair's own code reddens it.
-``test_node_tested_is_parsed_by_the_spaces`` (R33): a ``set``, a ``list`` and a ``tuple`` of the labels build pairs equal to the ``frozenset`` one and hashable; a ``str`` is refused, also where the string is a label of one
+``test_node_tested_is_parsed_by_the_spaces`` (R33): a ``set``, a ``list`` and a ``tuple`` of the labels build pairs equal to the ``frozenset`` one and hashable; a ``str`` is ONE label (SQ69.5), also where the string is a label of one
 letter. ``test_a_list_of_labels_is_stored_as_a_frozenset``: what the pair's own call of the parse adds is the normalisation of the stored value, so a pair built from a ``list`` stores a ``frozenset`` (by type) and equals the
 pair built from the ``frozenset``; removing the pair's call of the parse reddens it. ``test_a_sum_of_different_label_sets_constructs`` (R36): the shape the diffusion bulk and trace have (summands holding different labels) with ``node_tested`` a label of the first summand only.
 ``test_a_node_label_on_a_formless_slot_is_riesz_s_refusal``: the pair adds no door in front of ``riesz``. ``test_equality_reads_the_three_data`` (R20): pairs built from equal data are ``==`` and hash equal; pairs
@@ -107,8 +107,7 @@ def test_node_tested_is_parsed_by_the_spaces() -> None:
         assert got == want and hash(got) == hash(want) and got.node_tested == frozenset(labels), f"a {type(spelling).__name__} of the labels does not build the frozenset's pair"
     one = pp.diag_axis("x", (0.5, 1.0))
     for text, trial, test in (("angular", trial3(), fn3()), ("x", pp.tensor(M, (one,)), pp.tensor(F, (one,)))):
-        with pytest.raises(TypeError, match=re.escape("not the string")):
-            pair(trial, test, text)
+        assert pair(trial, test, text) == pair(trial, test, {text}), f"a bare string is one label (SQ69.5): {text!r}"
 
 
 @pytest.mark.verifies("spaces-trial-test-derived")

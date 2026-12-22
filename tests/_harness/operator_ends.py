@@ -52,6 +52,7 @@ from orpheus.numerics.operator import (
     IdentityOperator,
     InverseOperator,
     LinearOperator,
+    MissingAdjoint,
     OperatorProduct,
     OperatorSum,
     TensorProductOperator,
@@ -1522,13 +1523,14 @@ def across_pairing(population: Population) -> dict[str, Any]:
         if d is not None and c is not None and c == d.dual():
             hits.append(inst)
     built = 0
+    refused_by: collections.Counter = collections.Counter()
     for inst in hits:
         try:
             inst.op.H
             built += 1
-        except Exception:  # a refusal is what the row would count
-            continue
-    return {"n": len(hits), "of": len(population.instances), "by_class": dict(sorted(collections.Counter(i.cls for i in hits).items())), "h_built": built}
+        except MissingAdjoint as refusal:  # the refusal the row counts; any other exception is a defect and propagates
+            refused_by[type(refusal).__name__] += 1
+    return {"n": len(hits), "of": len(population.instances), "by_class": dict(sorted(collections.Counter(i.cls for i in hits).items())), "h_built": built, "refused_by": dict(sorted(refused_by.items()))}
 
 
 def kernel_leak(matrix: np.ndarray, space: Any) -> float:
