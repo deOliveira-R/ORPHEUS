@@ -227,14 +227,14 @@ def test_sa5_each_adjoint_entry_poses_its_flux_on_the_state_space(entry: str) ->
 
 def _moved_ends_posing(sol, how: str):
     """The adjoint question with the loss re-declared ``V -> V*`` (lowering after it, the shape of the true-ends carve), its adjoint spelled ``how``."""
-    from orpheus.numerics.operator import RieszLowerOperator
+    from orpheus.numerics.operator import RieszLeg
     from orpheus.numerics.identification import WHOLE
     from orpheus.numerics.pencil import OperatorPencil
     from orpheus.numerics.posing import EigenPosing, SourcePosing
 
     pencil = sol.problem.pencil
     V = sol.problem.system.space
-    flat = RieszLowerOperator(WHOLE.at(V))
+    flat = RieszLeg(WHOLE.at(V))
     moved = OperatorPencil(flat @ pencil.lhs, flat @ pencil.rhs)
     dagger = moved.H if how == ".H" else OperatorPencil(moved.lhs.dual(), moved.rhs.dual())
     if isinstance(sol.outcome.posing, EigenPosing):

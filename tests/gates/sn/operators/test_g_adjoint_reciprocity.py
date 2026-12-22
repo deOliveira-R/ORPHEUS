@@ -79,7 +79,7 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.transport.fields.angular_flux import AngularFlux
 from orpheus.transport.fields.angular_boundary_flux import AngularBoundaryFlux
 from orpheus.transport.timed_full_field import TimedFullField
-from orpheus.numerics.operator import RieszLowerOperator
+from orpheus.numerics.operator import RieszLeg
 from tests.gates.sn._test_helpers import (
     cart2d_2g_nonsquare,
     face_omega_dot_n,
@@ -1187,7 +1187,7 @@ def test_tangential_trace_slots_are_a_zero_summand_of_the_loss(bc):
     is non-vacuity: a rule whose grazing cosines were only round-off zeros
     would empty ``K`` and pass every leg. ``K`` is counted a second way from
     the quadrature's own cosines, and ``K`` equals the zero set of the
-    PRODUCTION metric (``RieszLowerOperator`` of the all-ones composite), so the
+    PRODUCTION metric (``RieszLeg`` of the all-ones composite), so the
     gate's ``K`` is the kernel the adjoint actually projects.
 
     **What reds it** (in-process mutations, ``python -O``, `[M]` 2026-09-22):
@@ -1226,7 +1226,7 @@ def test_tangential_trace_slots_are_a_zero_summand_of_the_loss(bc):
         )
     ones = TimedFullField.from_flat(np.ones(n), template)
     metric_zero_set = (
-        RieszLowerOperator(sn.full_field_space).apply(ones).to_flat() == 0.0
+        RieszLeg(sn.full_field_space).apply(ones).to_flat() == 0.0
     )
     if not np.array_equal(kernel, metric_zero_set):
         pytest.fail(

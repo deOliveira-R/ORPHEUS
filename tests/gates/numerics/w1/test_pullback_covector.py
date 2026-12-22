@@ -62,13 +62,13 @@ def _space() -> Any:
 
 def _operator(name: str, space: Any) -> Any:
     from orpheus.numerics.axis_marginal import AxisRetractionOperator
-    from orpheus.numerics.operator import RieszRaiseOperator
+    from orpheus.numerics.operator import RieszLeg
 
     if name == "nonsymmetric square":
         from tests.gates.numerics._energy_pencil import bound, energy_space
 
         return bound(np.array(NONSYMMETRIC), energy_space(len(NONSYMMETRIC)))
-    return AxisRetractionOperator.of(space, "spatial") if name == "retraction" else RieszRaiseOperator(space)
+    return AxisRetractionOperator.of(space, "spatial") if name == "retraction" else RieszLeg(space.dual())
 
 
 def _dense(op: Any, n_domain: int, n_codomain: int) -> np.ndarray:

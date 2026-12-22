@@ -29,7 +29,7 @@ from orpheus.numerics.axis import Axis, BasisKind
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.frame import FRAME_GRAM_RANK_RTOL, frame_gram_kernel
 from orpheus.numerics.metric import DenseMetric, DiagonalMetric, FactoredMetric, MetricSide, NoForm
-from orpheus.numerics.operator import AdjointOperator, RieszLowerOperator, RieszRaiseOperator, adjointable
+from orpheus.numerics.operator import AdjointOperator, RieszLeg, adjointable
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
 from tests.gates._dense import declared_kernel
@@ -287,7 +287,7 @@ def test_B4_the_riesz_round_trip_is_the_live_projector(name):
     as its own arithmetic that drifts from the legs."""
     V = _spaces()[name]
     x = _rng(3).standard_normal(V.shape)
-    np.testing.assert_array_equal(RieszRaiseOperator(V).apply(RieszLowerOperator(V).apply(x)), project_live(V, x))
+    np.testing.assert_array_equal(RieszLeg(V.dual()).apply(RieszLeg(V).apply(x)), project_live(V, x))
 
 
 # ═══════════════════════════════════════════════════════════════════════

@@ -22,7 +22,7 @@ import pytest
 from orpheus.numerics import frame_faces
 from orpheus.numerics.axis import Axis, BasisKind, EnergyAxis
 from orpheus.numerics.field import Field
-from orpheus.numerics.operator import RieszRaiseOperator
+from orpheus.numerics.operator import RieszLeg
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import Covector, FunctionSpace
 from orpheus.numerics.units import SCALAR_FLUX_UNITS
@@ -102,12 +102,12 @@ class TestTheRaisingLegActsOnTheDual:
 
     def test_sharp_of_flat_is_the_identity(self):
         """♯ ∘ ♭ = G⁺ G = I on a non-degenerate metric. Two roundings per entry (a multiply and a divide)."""
-        back = np.asarray(RieszRaiseOperator(V).apply(V.flat(SIGMA)))
+        back = np.asarray(RieszLeg(V.dual()).apply(V.flat(SIGMA)))
         np.testing.assert_allclose(back, SIGMA, rtol=2 * _EPS)
 
     def test_a_member_of_V_is_REFUSED_by_sharp(self):
         with pytest.raises(ValueError, match="not a member of"):
-            RieszRaiseOperator(V).apply(_phi())
+            RieszLeg(V.dual()).apply(_phi())
 
 
 class TestTheIntegrationCovectorReadsTheUnit:

@@ -17,7 +17,7 @@ it also edits the one pinned DW-A1 line and the one docs sentence of counts, and
 
 *Record* (the object counts of the population, in the file ``operator_ends_record.json`` beside this module): the fixtures this module reads by import
 are rewritten by later units of another lane, so a count that rests on them is the tip's reading and not a law. The walker keys by
-``id()`` (67 of the 80 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
+``id()`` (62 of the 79 operator classes define no equality), so what it counts are objects, and ``id()`` is also its guard against a
 cycle. One command re-records the file and prints the lines that moved::
 
     ORPHEUS_TREE=<tree root> <python> -I <tree root>/tools/ontology/w2_donewhen.py --record
@@ -174,17 +174,12 @@ class Same(EndPattern):
 
 @dataclasses.dataclass(frozen=True)
 class Partner(EndPattern):
-    """A Riesz leg, judged by its own law and not by the hub's table: the lowering leg ``V -> V.dual()`` has
-    ``codomain == domain.dual()``, the raising leg ``V.dual() -> V`` has ``domain == codomain.dual()``."""
-    lowering: bool
-
-    def inverse(self) -> EndPattern:
-        return Partner(not self.lowering)
+    """A Riesz leg, judged by its own law and not by the hub's table: ``codomain == domain.dual()``. The dual is an involution, so a leg that raises into ``V`` (``V.dual() -> V``)
+    satisfies the same relation, and the direction of a leg is not judged."""
 
     def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
-        ok = c == d.dual() if self.lowering else d == c.dual()
-        law = "codomain == domain.dual()" if self.lowering else "domain == codomain.dual()"
-        return (Verdict.FITS, f"Riesz leg: {law}") if ok else (Verdict.WRONG_VARIANCE, f"Riesz leg: {law} fails")
+        law = "codomain == domain.dual()"
+        return (Verdict.FITS, f"Riesz leg: {law}") if c == d.dual() else (Verdict.WRONG_VARIANCE, f"Riesz leg: {law} fails")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -206,10 +201,6 @@ class Outside(EndPattern):
 
     def reading(self, d: Any, c: Any, rd: set, rc: set) -> tuple[Verdict, str]:
         return Verdict.UNDECIDED, f"role outside the square: {self.why}"
-
-
-def _leg(lowering: bool) -> Partner:
-    return Partner(lowering)
 
 
 def _head(what: str) -> Outside:
@@ -279,8 +270,7 @@ CLASS_LEDGER.update({
     'RankOneOperator': (Free(), Verdict.NO_ENDS),  # orpheus/numerics/elementary_operators.py::RankOneOperator
     'RankOneReemission': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::RankOneReemission
     'RealizedSum': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::RealizedSum
-    'RieszLowerOperator': (Partner(True), Verdict.FITS),  # orpheus/numerics/operator.py::RieszLowerOperator
-    'RieszRaiseOperator': (Partner(False), Verdict.FITS),  # orpheus/numerics/operator.py::RieszRaiseOperator
+    'RieszLeg': (Partner(), Verdict.FITS),  # orpheus/numerics/operator.py::RieszLeg
     'SNBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/boundary.py::SNBoundaryOperator
     'SNMaskedBoundaryOperator': (Arrow('flux', 'source'), Verdict.WRONG_VARIANCE),  # orpheus/sn/operators/boundary.py::SNMaskedBoundaryOperator
     'ScaledOrdinatePermutation': (Same(), Verdict.FITS),  # orpheus/sn/boundary/realized_operators.py::ScaledOrdinatePermutation
@@ -970,9 +960,9 @@ def planted_verdicts(population: Population) -> list[tuple[str, Verdict, Verdict
             ("a literal None end", "MultiplicationOperator", Verdict.NO_ENDS, slab, None, sf["flux"]),
             ("arrow, flux -> source", "MultiplicationOperator", Verdict.FITS, slab, sf["flux"], sf["source"]),
             ("arrow, source -> flux (the wrong way round)", "MultiplicationOperator", Verdict.WRONG_VARIANCE, slab, sf["source"], sf["flux"]),
-            ("Riesz lowering leg, V -> V.dual(), on the slab", "RieszLowerOperator", Verdict.FITS, slab, sf["flux"], sf["flux"].dual()),
-            ("Riesz lowering leg, V -> V (not the dual)", "RieszLowerOperator", Verdict.WRONG_VARIANCE, slab, sf["flux"], sf["flux"]),
-            ("Riesz raising leg, V.dual() -> V", "RieszRaiseOperator", Verdict.FITS, slab, sf["flux"].dual(), sf["flux"]),
+            ("Riesz lowering leg, V -> V.dual(), on the slab", "RieszLeg", Verdict.FITS, slab, sf["flux"], sf["flux"].dual()),
+            ("Riesz lowering leg, V -> V (not the dual)", "RieszLeg", Verdict.WRONG_VARIANCE, slab, sf["flux"], sf["flux"]),
+            ("Riesz raising leg, V.dual() -> V", "RieszLeg", Verdict.FITS, slab, sf["flux"].dual(), sf["flux"]),
             ("same, flux -> flux", "PermutationOperator", Verdict.FITS, slab, sf["flux"], sf["flux"]),
             ("same, flux -> source", "PermutationOperator", Verdict.WRONG_VARIANCE, slab, sf["flux"], sf["source"]),
             ("free, flux -> source", "DiagonalOperator", Verdict.FITS, slab, sf["flux"], sf["source"])):
@@ -995,7 +985,7 @@ def riesz_direction(population: Population) -> dict[str, int]:
     """How many Riesz-leg objects are judged (hub-keyed, on the square), and on how many the lowering law and the raising law both hold. The
     dual is an involution (``V.dual().dual() is V``) and no space says which of ``V`` and ``V.dual()`` is the primal one, so the two laws are
     one relation and the direction of a leg is not judged: ``both_ways == judged``. A measurement for wave W3, not a verdict."""
-    legs = [i for i in population.instances if i.cls in ("RieszLowerOperator", "RieszRaiseOperator")]
+    legs = [i for i in population.instances if i.cls == "RieszLeg"]
     judged = [i for i in legs if i.hub is not None and verdict(i.op, population.hubs[i.hub])[0] is not Verdict.OFF_SQUARE]
     both = [i for i in judged if i.op.codomain == i.op.domain.dual() and i.op.domain == i.op.codomain.dual()]
     return {"legs": len(legs), "judged": len(judged), "both_ways": len(both)}
@@ -1009,7 +999,7 @@ def riesz_census(population: Population) -> dict[str, Any]:
     function-density), which hubs, and how many Riesz-leg objects stand on them. A measurement for the question of kinds
     (wave W3), not a verdict on the legs, which are judged by their own law."""
     broken = sorted(name for name, hub in population.hubs.items() if hub.role_of_dual["flux"] != "response")
-    legs = [i for i in population.instances if i.cls in ("RieszLowerOperator", "RieszRaiseOperator") and i.hub is not None]
+    legs = [i for i in population.instances if i.cls == "RieszLeg" and i.hub is not None]
     on_broken = [i for i in legs if i.hub in broken]
     return {"hubs": len(population.hubs), "broken": broken, "legs": len(legs), "legs_on_broken": len(on_broken)}
 

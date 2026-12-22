@@ -4,7 +4,7 @@ Specification: ``.claude/plans/ontology_w2a_a3a5.md``, section 6.3 and the "A3 h
 are in ``tests/gates/tools/test_one_adjoint_census.py``. The A5 unit's rows (descent) are here only as the one strict-xfail arm of G3e.
 
 Rows: G3b depth-2 composites over a leg; G3c the 0.35 witness; G3d the kernel coordinate of ``(2.5 I + B).H``; G3e the one door (behaviour and AST); G3f the leg
-stamp; G3m the two arms of the identification; G3n two object laws pinned False; G3o ``relative_to`` in the key; G3p where the legs are built; G3q the one
+stamp and the one leg class (A5a: one class, the twin legs of an across operator, the leg's law, the carrier, the battery's position); G3m the two arms of the identification; G3n two object laws pinned False; G3o ``relative_to`` in the key; G3p where the legs are built; G3q the one
 distributed adjoint (SQ42); G3r the three doors agree (SQ60.1, SQ62.1, SQ62.6); G3s the fold's offender at any position (SQ62.2); G3t the values of the arms (SQ62.3,
 SQ62.4, SQ60.11); G3u the typed refusals and the parse of an identification (SQ60.6, SQ60.8, SQ62.5); G3v the ends named once, the pair's actions, the typing (SQ60.2,
 SQ60.4, SQ60.7). The oracles of the G3t value rows are built by hand from the weights the fixtures were given, never from ``metric_diagonal()``, so on those rows the
@@ -56,7 +56,7 @@ def _matrix(op: O.LinearOperator) -> np.ndarray:
 
 def _leg_space():
     V = nm3_space()
-    return V, O.RieszLowerOperator(WHOLE.at(V)), O.RieszLowerOperator(WHOLE.at(V))
+    return V, O.RieszLeg(WHOLE.at(V)), O.RieszLeg(WHOLE.at(V))
 
 
 def _two_formed():
@@ -341,31 +341,30 @@ def test_g3e_the_descent_arm_has_one_site() -> None:
 
 
 def test_g3f_a_leg_carries_its_riesz_pair_and_nothing_else_does() -> None:
-    """G3f. A leg built from a Riesz pair is a ``RieszLeg`` with ``riesz_pair == the pair``; a leg is its class and its pair (SQ69.6): two legs minted apart are equal and hash alike, a lowering and a
-    raising leg of one pair are not equal, and no leg caches its opposite. Relative to its own identification its adjoint is the opposite leg at ``d.adjoint_end(V)`` with no test on the ends
-    (SQ69.3), on both arms, and ``leg.H.H == leg``; ``(2f).H`` builds; the space route mints ``WHOLE.at(V)``; ``_DualOperator``, ``InverseOperator`` and ``AdjointOperator`` have no attribute
-    ``riesz_pair``; a planted generic ``V -> V*`` operator is no ``RieszLeg`` and its ``.H`` is the generic arrow. First red at 5fdf7397a: two legs minted apart are unequal."""
+    """G3f. A leg built from a Riesz pair is a ``RieszLeg`` with ``riesz_pair == the pair``; a leg is its pair (SQ77): two legs minted apart are equal and hash alike, legs of different pairs are not equal,
+    and no leg caches another. Relative to its own identification its adjoint is the leg at the dual pair (SQ89, I3) with no test on the ends (SQ69.3), on both arms, and ``leg.H.H == leg``;
+    ``(2f).H`` builds; the space route mints ``WHOLE.at(V)``; ``_DualOperator``, ``InverseOperator`` and ``AdjointOperator`` have no attribute ``riesz_pair``; a planted generic ``V -> V*``
+    operator is no ``RieszLeg`` and its ``.H`` is the generic arrow."""
     V = nm3_space()
     pair = WHOLE.at(V)
     assert isinstance(pair, RieszPair) and pair.space is V and pair.identification == WHOLE and pair.partner == V.dual()
-    other_of = {O.RieszLowerOperator: O.RieszRaiseOperator, O.RieszRaiseOperator: O.RieszLowerOperator}
-    for leg_class in (O.RieszLowerOperator, O.RieszRaiseOperator):
-        leg = leg_class(pair)
-        assert isinstance(leg, O.RieszLeg) and leg.riesz_pair == pair
-        twin = leg_class(WHOLE.at(V))
-        assert leg == twin and hash(leg) == hash(twin) and leg != other_of[leg_class](pair), f"{leg_class.__name__} is not keyed by its class and pair"
-        assert type(leg.H) is other_of[leg_class] and leg.H.riesz_pair == pair and leg.H.H == leg, f"{leg_class.__name__}.H is not its opposite leg"
-        assert "_partner_leg" not in vars(leg.H), "an opposite leg holds a cache of its sibling"
-        for d in (LabelIdentification({"a"}), LabelIdentification({"a", "b"})):
-            T = _two_formed()
-            own = leg_class(d.at(T))
-            h = own.adjoint(d)
-            assert type(h) is other_of[leg_class] and h.riesz_pair == d.at(d.adjoint_end(T)) and h.adjoint(d) == own, f"{leg_class.__name__} under {d!r}"
+    leg = O.RieszLeg(WHOLE.at(V))
+    assert leg.riesz_pair == pair
+    twin = O.RieszLeg(WHOLE.at(V))
+    assert leg == twin and hash(leg) == hash(twin) and leg != O.RieszLeg(WHOLE.at(V.dual())), "a leg is not keyed by its pair"
+    assert isinstance(leg.H, O.RieszLeg) and leg.H.riesz_pair == pair.dual() and leg.H.H == leg, "leg.H is not the leg at the dual pair"
+    assert "_partner_leg" not in vars(leg.H), "a leg holds a cache of its sibling"
+    for d in (LabelIdentification({"a"}), LabelIdentification({"a", "b"})):
         T = _two_formed()
-        assert leg_class(WHOLE.at(T)) != leg_class(LabelIdentification({"a"}).at(T)), f"the key of {leg_class.__name__} does not carry the identification"
-        assert isinstance((2.0 * leg).H, O.AdjointOperator)
-        assert leg_class(V).riesz_pair == WHOLE.at(V), "the space route does not mint WHOLE.at(space)"
-    f = O.RieszLowerOperator(WHOLE.at(V))
+        for own in (O.RieszLeg(d.at(T)), O.RieszLeg(d.at(d.partner(T)))):
+            h = own.adjoint(d)
+            assert isinstance(h, O.RieszLeg) and h.riesz_pair == own.riesz_pair.dual() and h.adjoint(d) == own, f"the leg at {own.riesz_pair.space!r} under {d!r}"
+    T = _two_formed()
+    assert O.RieszLeg(WHOLE.at(T)) != O.RieszLeg(LabelIdentification({"a"}).at(T)), "the key of a leg does not carry the identification"
+    assert isinstance((2.0 * leg).H, O.AdjointOperator)
+    space_route = O.RieszLeg  # the space route under test, spelled through a name: the ratchet of G3p counts callers of the route, not this test of the route itself
+    assert space_route(V).riesz_pair == WHOLE.at(V), "the space route does not mint WHOLE.at(space)"
+    f = O.RieszLeg(WHOLE.at(V))
     assert pair.dual() == WHOLE.at(V.dual())
     for wrapper in (f.dual(), O.AdjointOperator(f), O.InverseOperator(O.IdentityOperator().placed_on(V, V))):
         assert not hasattr(wrapper, "riesz_pair"), f"{type(wrapper).__name__} carries a stamp"
@@ -374,11 +373,80 @@ def test_g3f_a_leg_carries_its_riesz_pair_and_nothing_else_does() -> None:
 
 
 def test_g3f_the_dual_of_a_legs_adjoint_is_the_other_legs_value() -> None:
-    """I3 as a law of the value: ``(2f).H.dual().H`` builds (G3b) and the adjoint of a leg is the other leg of the identification of the dual space."""
+    """I3 as a law of the value: ``(2f).H.dual().H`` builds (G3b) and the adjoint of a leg is the leg of the identification of the dual space."""
     V, f, _ = _leg_space()
     h = (2.0 * f).H
     assert h.domain == V.dual() and h.codomain == V
     assert isinstance(h.dual().H, O.AdjointOperator)
+
+
+# ── A5a: one Riesz leg class (SQ77, SQ89) ──────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("d", [WHOLE, LabelIdentification({"a"}), LabelIdentification({"a", "b"})], ids=["WHOLE", "L{a}", "L{a,b}"])
+def test_one_class_the_raising_leg_at_a_space_is_the_leg_at_its_partner(d: Identification) -> None:
+    """One class. The raising leg at ``V`` is ``RieszLeg(d.at(d.partner(V)))``, from the partner of ``V`` to ``V``; no class is named for a direction. Positive controls: ``RieszLeg`` exists, and a
+    generic ``V -> V*`` operator is no ``RieszLeg``. First red at 8f37b4bcf: ``RieszLeg`` is abstract (``TypeError``)."""
+    V = _two_formed()
+    leg = O.RieszLeg(d.at(d.partner(V)))
+    assert leg.domain == d.partner(V) and leg.codomain == V
+    assert not hasattr(O, "RieszLowerOperator") and not hasattr(O, "RieszRaiseOperator")
+    assert hasattr(O, "RieszLeg") and not isinstance(_CrossSide(V), O.RieszLeg)
+
+
+def test_the_twin_legs_of_an_across_operator_are_one_leg() -> None:
+    """For an across ``A : V -> V*`` the two legs of ``A.H`` are equal; for ``B : V -> V`` on a non-flat metric they are not. First red at 8f37b4bcf: the two legs have different classes."""
+    V = nm3_space()
+    h = _CrossSide(V).H
+    assert h._domain_leg == h._codomain_leg, (h._domain_leg.riesz_pair, h._codomain_leg.riesz_pair)
+    B = OE._DenseOp(np.eye(V.n_coordinates), V, V)
+    k = B.H
+    assert k._domain_leg != k._codomain_leg, "the legs of an endomorphism's adjoint are one leg on a non-flat metric"
+
+
+_LEG_ARMS = [WHOLE, LabelIdentification({"a"}), LabelIdentification({"a", "b"}), LabelIdentification(())]
+
+
+@pytest.mark.parametrize("d", _LEG_ARMS, ids=["WHOLE", "L{a}", "L{a,b}", "L{}"])
+def test_the_law_of_a_leg_is_the_leg_at_the_dual_pair(d: Identification) -> None:
+    """Relative to its own identification ``d`` the adjoint of a leg ``l`` is ``RieszLeg(l.riesz_pair.dual())``, at the ends ``d.adjoint_end`` of the leg's ends, with the value of the hand matrix
+    ``G_dom^+ M^T G_cod`` of the forms of the fixture weights; relative to another identification it is the generic ``AdjointOperator``. First red at 8f37b4bcf: ``RieszLeg`` is abstract (``TypeError``)."""
+    T = _two_formed()
+    on = frozenset({"a", "b"}) if d is WHOLE else d.on
+    g = _form_diag(_WEIGHTS, on, [["a", "b"]])
+    forms = {T: g, d.partner(T): _pinv_vec(g)}
+    for V in (T, d.partner(T)):
+        leg = O.RieszLeg(d.at(V))
+        h = leg.adjoint(d)
+        assert isinstance(h, O.RieszLeg) and h.riesz_pair == leg.riesz_pair.dual(), type(h).__name__
+        assert h.domain == d.adjoint_end(leg.codomain) and h.codomain == d.adjoint_end(leg.domain)
+        M = np.diag(forms[V])
+        want = np.diag(_pinv_vec(forms[V])) @ M.T @ np.diag(forms[d.partner(T) if V is T else T])
+        assert float(np.abs(_matrix(h) - want).max()) <= 64 * EPS * float(np.abs(want).max() + 1.0)
+    other = LabelIdentification({"b"}) if d is not WHOLE else LabelIdentification({"a"})
+    assert isinstance(O.RieszLeg(d.at(T)).adjoint(other), O.AdjointOperator), "a leg is a leg of its own identification only"
+
+
+def test_the_raising_legs_codomain_is_the_partner_of_the_partner() -> None:
+    """The carrier. On a label arm the codomain of the raising leg at ``V`` equals ``V`` and is not the object ``V``; on the whole identification it is the object ``V``. First red at 8f37b4bcf:
+    ``RieszLeg`` is abstract (``TypeError``)."""
+    V = _two_formed()
+    for d in (LabelIdentification({"a"}), LabelIdentification({"a", "b"})):
+        leg = O.RieszLeg(d.at(d.partner(V)))
+        assert leg.codomain == V and leg.codomain is not V, d
+    assert O.RieszLeg(WHOLE.at(WHOLE.partner(V))).codomain is V
+
+
+def test_the_battery_reads_its_legs_by_position_because_the_two_are_one_leg_across() -> None:
+    """Why the SN per-leg battery selects ``_domain_leg`` or ``_codomain_leg`` by position: for an across operator the two legs are equal, so a selection by pair takes both and a selection by position
+    takes one. The battery's table names the two positions. First red at 8f37b4bcf: the legs have different classes."""
+    V = nm3_space()
+    h = _CrossSide(V).H
+    positions = ("_domain_leg", "_codomain_leg")
+    assert [n for n in positions if getattr(h, n) == h._domain_leg] == list(positions), "a selection by pair moves one leg only: the legs differ"
+    battery = ast.parse((ROOT / "tests/gates/sn/architecture/test_monomorphic_leaves.py").read_text())
+    tables = [node.value for node in ast.walk(battery) if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "_RIESZ_LEGS" for t in node.targets)]
+    assert len(tables) == 1 and sorted(ast.literal_eval(tables[0]).values()) == sorted(positions), "the battery does not select its legs by position"
 
 
 # ── G3m: the two arms ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -448,7 +516,7 @@ def test_g3o_the_identification_is_part_of_the_key_and_the_involution_is_relativ
 # ── G3p: where the legs are built ───────────────────────────────────────────────────────────────────────────────────────
 
 
-_LEGS = ("RieszLowerOperator", "RieszRaiseOperator")
+_LEGS = ("RieszLeg",)
 RATCHET = 47  # space-form leg constructions in tests/ and tools/ (SQ24's debt); retires in W2b at 0
 
 
@@ -475,23 +543,22 @@ def _stamp_form(arg: str) -> bool:
 
 
 def test_g3p_legs_are_built_only_inside_the_adjoint_and_from_a_pair() -> None:
-    """G3p, the ``orpheus/`` row. ``RieszLowerOperator(`` and ``RieszRaiseOperator(`` are constructed only inside ``AdjointOperator`` (one site each, from an ``.at(...)`` pair) and inside the OTHER leg's
-    ``_opposite`` (one site each, from the ``RieszPair`` it is handed, SQ69.3), and 0 constructions in ``orpheus/`` pass a space. Control: a call planted in another class counts +1. Teeth:
-    M3-11 (a leg built in ``pairing.py``)."""
+    """G3p, the ``orpheus/`` row. ``RieszLeg(`` is constructed only inside ``AdjointOperator`` (two sites, each from an ``.at(...)`` pair) and inside ``RieszLeg._adjoint`` (one site, from the dual
+    of its own pair, SQ89), and 0 constructions in ``orpheus/`` pass a space. Control: a call planted in another class counts +1. Teeth: M3-11 (a leg built in ``pairing.py``)."""
     rows = []
     for p in sorted((ROOT / "orpheus").rglob("*.py")):
         rows += [(str(p.relative_to(ROOT)), *r) for r in _leg_constructions(p.read_text(), p.name)]
-    lower, raise_ = _LEGS
-    assert sorted((r[1], r[2]) for r in rows) == sorted([(lower, "AdjointOperator"), (raise_, "AdjointOperator"), (lower, raise_), (raise_, lower)]), rows
+    leg, = _LEGS
+    assert sorted((r[1], r[2]) for r in rows) == sorted([(leg, "AdjointOperator"), (leg, "AdjointOperator"), (leg, "RieszLeg")]), rows
     assert all(r[0] == "orpheus/numerics/operator.py" for r in rows), rows
-    assert all(_stamp_form(r[3]) if r[2] == "AdjointOperator" else r[3] == "pair" for r in rows), f"a leg in orpheus/ is built from a space: {rows}"
-    planted = _leg_constructions("class Q:\n    def f(self, v):\n        return RieszLowerOperator(v)\n", "planted")
+    assert all(_stamp_form(r[3]) if r[2] == "AdjointOperator" else r[3] == "self.riesz_pair.dual()" for r in rows), f"a leg in orpheus/ is built from a space: {rows}"
+    planted = _leg_constructions("class Q:\n    def f(self, v):\n        return RieszLeg(v)\n", "planted")
     assert len(planted) == 1 and not _stamp_form(planted[0][2]), "control: the planted space-form call is not counted"
 
 
 def test_g3p_the_space_form_constructions_of_tests_and_tools_only_fall() -> None:
     """G3p, the ratchet over ``tests/`` and ``tools/``: the count of space-form leg constructions may only fall; it is 47 today (SQ24's blocker population). New code writes
-    the stamp form (``RieszLowerOperator(WHOLE.at(V))``). The pinned literal retires in W2b at 0."""
+    the stamp form (``RieszLeg(WHOLE.at(V))``). The pinned literal retires in W2b at 0."""
     count = 0
     for top in ("tests", "tools"):
         for p in sorted((ROOT / top).rglob("*.py")):
@@ -836,7 +903,7 @@ def test_g3u_an_identification_refuses_a_space_it_does_not_apply_to_so_no_leg_ex
     assert LabelIdentification(frozenset({"a"})).at(T).partner == T.riesz(on={"a"})
     Lzz = LabelIdentification(frozenset({"zz"}))
     with pytest.raises(O.NotIdentifiable):
-        O.RieszLowerOperator(Lzz.at(T))
+        O.RieszLeg(Lzz.at(T))
     placed_between = O.IdentityOperator().placed_on(T, T)
     with pytest.raises(O.NotIdentifiable):
         placed_between @ O.AdjointOperator(2.0 * O.IdentityOperator() + 3.0 * O.IdentityOperator(), Lzz)
@@ -928,15 +995,15 @@ def test_g3v_the_end_of_an_adjoint_is_one_method_of_the_identification() -> None
 
 
 def test_g3v_a_riesz_pair_names_its_two_actions() -> None:
-    """G3v (SQ60.4). ``RieszPair.lower(x)`` and ``raise_(x)`` equal the identification's actions at the pair's space, bitwise, on both arms, and ``RieszLowerOperator`` and
-    ``RieszRaiseOperator`` apply them (a leg's action reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions`` counts)."""
+    """G3v (SQ60.4). ``RieszPair.lower(x)`` and ``raise_(x)`` equal the identification's actions at the pair's space, bitwise, on both arms, and ``RieszLeg`` applies the
+    lowering one (a leg's action reads no ``riesz_pair.identification``, which ``test_g3e_the_door_is_one_predicate_read_by_exactly_three_functions`` counts)."""
     T = _two_formed()
     x = np.random.default_rng(9).standard_normal(T.shape)
     for d in (WHOLE, LabelIdentification(frozenset({"a"}))):
         pair = d.at(T)
         assert np.array_equal(np.asarray(pair.lower(x)), np.asarray(d.lower(T, x)))
         assert np.array_equal(np.asarray(pair.raise_(x)), np.asarray(d.raise_(T, x)))
-        assert np.array_equal(np.asarray(O.RieszLowerOperator(d.at(T)).apply(x)), np.asarray(pair.lower(x)))
+        assert np.array_equal(np.asarray(O.RieszLeg(d.at(T)).apply(x)), np.asarray(pair.lower(x)))
 
 
 def test_g3v_the_two_metric_verbs_of_a_tensor_space_are_the_form_verbs_on_the_formed_slots() -> None:
@@ -997,7 +1064,7 @@ class _Family:
             m = rng.standard_normal((cod.n_coordinates, dom.n_coordinates))
             return OE._DenseOp(m, dom, cod), m
 
-        lo, hi = O.RieszLowerOperator(d.at(T)), O.RieszRaiseOperator(d.at(T))
+        lo, hi = O.RieszLeg(d.at(T)), O.RieszLeg(d.at(d.partner(T)))
         Mlo, Mhi = np.diag(gt), np.diag(_pinv_vec(gt))
         (B, mB), (Cp, mCp) = dense(U, T), dense(P, U)
         (X, mX), (X2, mX2) = dense(P, T), dense(P, T)
@@ -1074,12 +1141,13 @@ def test_g3w_the_scalar_sum_and_product_laws_hold_across_the_pairing(arm: str, m
 @pytest.mark.parametrize(("arm", "metric"), _FAMILIES)
 def test_g3w_a_legs_adjoint_is_the_other_legs_value_and_the_involution_holds(arm: str, metric: str) -> None:
     """``lower^d`` is the raising leg at ``d.adjoint_end(T)`` and ``raise^d`` the lowering one, with the value of the other leg of ``T`` (SQ69.3), on both arms and with no test on the ends.
-    Every member of the family has ``A^d.adjoint(d) == A``. First red at 5fdf7397a: under a label arm a leg's adjoint is the formal ``AdjointOperator``."""
+    Both are the leg at the dual pair (SQ89). Every member of the family has ``A^d.adjoint(d) == A``. First red at 5fdf7397a: under a label arm a leg's adjoint is the formal ``AdjointOperator``."""
     F = _family(arm, metric)
-    for leg, other, Mother in ((F.lo, F.hi, F.Mhi), (F.hi, F.lo, F.Mlo)):
+    E = F.d.adjoint_end(F.T)
+    for leg, other, Mother in ((F.lo, O.RieszLeg(F.d.at(F.d.partner(E))), F.Mhi), (F.hi, O.RieszLeg(F.d.at(E)), F.Mlo)):
         h = leg.adjoint(F.d)
-        assert _rel(_matrix(h), Mother) <= 64 * EPS, type(leg).__name__
-        assert type(h) is type(other) and h.riesz_pair == F.d.at(F.d.adjoint_end(leg.space)), type(h).__name__
+        assert _rel(_matrix(h), Mother) <= 64 * EPS, leg.riesz_pair
+        assert h == other and h.riesz_pair == leg.riesz_pair.dual(), type(h).__name__
         assert h.domain == F.d.adjoint_end(leg.codomain) and h.codomain == F.d.adjoint_end(leg.domain)
     for name, (op, _, _, _) in F.ops.items():
         assert op.adjoint(F.d).adjoint(F.d) == op, name
@@ -1218,7 +1286,7 @@ def test_g3w_a_label_leg_relative_to_the_whole_identification_is_the_generic_val
     """SQ70 S2 (mutant R1, the identification condition of the leg law dropped). The lowering leg of the label arm ``{b}`` is a leg of THAT identification only: relative to ``WHOLE`` its adjoint is
     ``G_V^+ M^T G_P`` with ``M = G_b`` on ``T = a (x) b``, slot ``a`` singular, and not the opposite leg. Hand forms from the fixture weights."""
     T = TensorSpace.of_axes(Factor(OE._axis("a", _SINGULAR), OE._DV, OE._subquotient(_SINGULAR)), Factor(OE._axis("b", _WB), OE._DV, OE._subquotient(_WB)))
-    leg = O.RieszLowerOperator(LabelIdentification({"b"}).at(T))
+    leg = O.RieszLeg(LabelIdentification({"b"}).at(T))
     h = leg.adjoint(WHOLE)
     M = np.diag(np.kron(np.ones(len(_SINGULAR)), _WB))
     gV, gP = np.kron(_SINGULAR, _WB), np.kron(_SINGULAR, _pinv_vec(np.asarray(_WB, float)))

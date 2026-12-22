@@ -34,7 +34,7 @@ import numpy as np
 import pytest
 
 from orpheus.numerics.identification import WHOLE
-from orpheus.numerics.operator import RieszRaiseOperator
+from orpheus.numerics.operator import RieszLeg
 
 
 from tests.gates.cross_method.w1 import _composite_probe_population as pop
@@ -522,7 +522,7 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
             for verb, call in _verbs_of(space.dual(), x).items():
                 call()
             before = nested
-            RieszRaiseOperator(WHOLE.at(space)).apply(x)  # the adjoint's own call of the dual sum: the raising leg of the identification (``Identification.raise_``)
+            RieszLeg(WHOLE.at(space.dual())).apply(x)  # the adjoint's own call of the dual sum: the raising leg of the identification, which is the leg at the dual
             through_the_adjoint += nested - before
             admitted += 1
     _require(admitted == 33, f"the dual sum was applied to {admitted} of 33 composites")

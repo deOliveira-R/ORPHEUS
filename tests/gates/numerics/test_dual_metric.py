@@ -51,8 +51,7 @@ from orpheus.numerics.operator import (
     IdentityOperator,
     IncompatibleOperatorComposition,
     LinearOperator,
-    RieszLowerOperator,
-    RieszRaiseOperator,
+    RieszLeg,
     ZeroOperator,
     posed,
 )
@@ -236,8 +235,8 @@ def test_S2_the_dual_pairing_is_the_pairing_of_the_raises_exact_binary():
     V = TensorSpace.declared("s6a_S2", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     f, g = np.ones(3), np.array([2.0, 4.0, 8.0])
     _require(V.dual().inner_product(f, g) == 8.0, f"⟨f,g⟩_V* = {V.dual().inner_product(f, g)!r}, hand value 8.0")
-    raise_ = RieszRaiseOperator(V)
-    _require(V.inner_product(raise_.apply(f), raise_.apply(g)) == 8.0, "⟨♯f,♯g⟩_V ≠ 8.0")
+    sharp = RieszLeg(V.dual())
+    _require(V.inner_product(sharp.apply(f), sharp.apply(g)) == 8.0, "⟨♯f,♯g⟩_V ≠ 8.0")
 
 
 def test_S2b_dense_dual_pairing_against_the_exact_rational_inverse():
@@ -264,7 +263,7 @@ def test_S2b_dense_dual_pairing_against_the_exact_rational_inverse():
     tol = 8 * _EPS * kappa * max(1.0, abs(exact))
     got = V.dual().inner_product(f, g)
     _require(abs(got - exact) <= tol, f"⟨f,g⟩_V* = {got!r} vs fᵀG⁻¹g = {exact!r} (tol {tol:.1e})")
-    raised = V.inner_product(RieszRaiseOperator(V).apply(f), RieszRaiseOperator(V).apply(g))
+    raised = V.inner_product(RieszLeg(V.dual()).apply(f), RieszLeg(V.dual()).apply(g))
     _require(abs(raised - exact) <= tol, f"⟨♯f,♯g⟩_V = {raised!r} vs {exact!r}")
 
 
@@ -280,7 +279,7 @@ def test_S2c_the_dual_pairing_is_the_pairing_of_the_raises(name):
     V = _leaf_spaces()[name]
     f, g = _sample(V.shape, 14), _sample(V.shape, 15)
     lhs = V.dual().inner_product(f, g)
-    R = RieszRaiseOperator(V)
+    R = RieszLeg(V.dual())
     rhs = V.inner_product(R.apply(f), R.apply(g))
     _require(abs(lhs - rhs) <= 64 * _EPS * max(1.0, abs(lhs), abs(rhs)) * 1e2,
              f"[{name}] ⟨f,g⟩_V* = {lhs!r} vs ⟨♯f,♯g⟩_V = {rhs!r}")
@@ -371,7 +370,7 @@ def test_L1_the_legs_admit_a_dual_space():
     ``TypeError: PRIMAL space only``)."""
     V = TensorSpace.declared("s6a_L1", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     Vd = V.dual()
-    low, high = RieszLowerOperator(Vd), RieszRaiseOperator(Vd)
+    low, high = RieszLeg(Vd), RieszLeg(Vd.dual())
     _require(low.domain == Vd and low.codomain == V, "♭_{V*} ends are not V* → V")
     _require(high.domain == V and high.codomain == Vd, "♯_{V*} ends are not V → V*")
     x = np.array([0.7, -1.2, 0.9])
@@ -386,11 +385,11 @@ def test_L2_the_double_lowering_is_the_identity():
     `[M]` with ``V*`` carrying G this read ``G²x = [0.25, 4, 16]`` for x = 1."""
     V = TensorSpace.declared("s6a_L2", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     x = np.array([1.0, 1.0, 1.0])
-    np.testing.assert_array_equal(RieszLowerOperator(V.dual()).apply(RieszLowerOperator(V).apply(x)), x)
+    np.testing.assert_array_equal(RieszLeg(V.dual()).apply(RieszLeg(V).apply(x)), x)
     Vs = declared_mod_kernel("s6a_L2s", (4,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_SING))
     xs = np.array([1.0, 2.0, 3.0, 4.0])
     np.testing.assert_array_equal(
-        RieszLowerOperator(Vs.dual()).apply(RieszLowerOperator(Vs).apply(xs)), np.where(_W_SING != 0, xs, 0.0)
+        RieszLeg(Vs.dual()).apply(RieszLeg(Vs).apply(xs)), np.where(_W_SING != 0, xs, 0.0)
     )
 
 
@@ -402,16 +401,15 @@ def test_L2_the_double_lowering_is_the_identity():
     "test_the_pairing_keeps_the_legacy_reduction_tree_bit_exactly",
 )
 def test_L3_lowering_adjoint_is_raising_by_reciprocity(weights):
-    """``♭_V.H`` IS ``♯_V``, the opposite leg of the same pair, keyed by its class and pair (SQ67.1, SQ69.6: a law of the leg in ``_adjoint``, no ``adjoint``/``H`` override) and ``♯.H`` is ``♭``:
+    """``♭_V.H`` IS ``♯_V``, the leg at the dual of the pair, keyed by its pair (SQ67.1, SQ77, SQ89: a law of the leg in ``_adjoint``, no ``adjoint``/``H`` override) and ``♯.H`` is ``♭``:
     reciprocity ``⟨♭x, f⟩_{V*} = ⟨x, ♭.H f⟩_V`` and ``♭.H f == ♯f``. First red at 2db5cea33: ``♭.H`` is an ``AdjointOperator`` (G⁺GG⁺, three roundings).
-    Mutation: the leg returning its own class (the row's type leg)."""
+    Mutation: ``_adjoint`` returning the leg of its own pair (the row's value leg)."""
     V = declared_mod_kernel("s6a_L3", (weights.size,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(weights))
-    low, high = RieszLowerOperator(V), RieszRaiseOperator(V)
-    for cls in (RieszLowerOperator, RieszRaiseOperator):
-        _require("adjoint" not in vars(cls) and "H" not in vars(cls), f"{cls.__name__} overrides its adjoint")
+    low, high = RieszLeg(V), RieszLeg(V.dual())
+    _require("adjoint" not in vars(RieszLeg) and "H" not in vars(RieszLeg), "RieszLeg overrides its adjoint")
     x, f = _sample(weights.shape, 16), _sample(weights.shape, 17)
     lH = low.H
-    _require(type(lH) is RieszRaiseOperator and lH.H == low and lH == high and low == RieszLowerOperator(WHOLE.at(V)), f"♭.H is a {type(lH).__name__}")
+    _require(type(lH) is RieszLeg and lH.H == low and lH == high and low == RieszLeg(WHOLE.at(V)), f"♭.H is a {type(lH).__name__}")
     lhs, rhs = V.dual().inner_product(low.apply(x), f), V.inner_product(x, lH.apply(f))
     _require(abs(lhs - rhs) <= 16 * _EPS * max(1.0, abs(lhs)), f"♭ reciprocity {lhs!r} vs {rhs!r}")
     np.testing.assert_array_equal(lH.apply(f), high.apply(f))
@@ -466,7 +464,7 @@ def test_P1_posed_reads_the_ends_only():
     branch; census §3). First red TODAY: ``posed(♭_V)`` is False."""
     V = TensorSpace.declared("s6a_P1V", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
     W = TensorSpace.declared("s6a_P1W", (2,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(np.array([3.0, 0.25])))
-    _require(posed(RieszLowerOperator(V)) is True, "posed(♭_V) is not True")
+    _require(posed(RieszLeg(V)) is True, "posed(♭_V) is not True")
     _require(posed(_Rect(V, W).dual()) is True, "posed(A.dual()) is not True")
     _require(posed(_Unbound(V, W)) is False, "an unbound operator reads posed (negative leg)")
     tree = ast.parse(_OPERATOR_PY.read_text())
@@ -657,7 +655,7 @@ def test_G1_the_guard_refuses_R_at_R_dual():
     with pytest.raises(IncompatibleOperatorComposition, match="domain"):
         _ = R @ R.dual()
     m = frame_faces.measure_space(fr)
-    w = R.dual() @ RieszLowerOperator(m)
+    w = R.dual() @ RieszLeg(m)
     _require(np.shape(w.apply(np.ones(m.shape))) == tuple(R.domain.shape), "the positive leg does not apply")
 
 
@@ -710,7 +708,7 @@ def test_H1_the_dual_space_rows_open(row):
 def test_H2_the_dual_of_lowering_commutes():
     """``(♭.dual()).H ≡ (♭.H).dual()`` bitwise (``riesz_lower_primal_dual``'s value)."""
     V = TensorSpace.declared("s6a_H2", (3,), Variance(Kind.FUNCTION, VarianceChart.DENSITY), form=DiagonalMetric(_W_POS))
-    low = RieszLowerOperator(V)
+    low = RieszLeg(V)
     f = np.array([1.0, -2.0, 0.5])
     np.testing.assert_array_equal(low.dual().H.apply(f), low.H.dual().apply(f))
 

@@ -76,7 +76,6 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Callable,
-    ClassVar,
     Final,
     Generic,
     Optional,
@@ -156,8 +155,6 @@ __all__ = [
     "UnmetIdentification",
     "Unbound",
     "RieszLeg",
-    "RieszLowerOperator",
-    "RieszRaiseOperator",
     "CanonicalMap",
     "IdentityOperator",
     "PointwiseOperator",
@@ -259,8 +256,7 @@ def _algebra_key(op: object) -> Hashable:
     adjoint, the dual, the inverse) is keyed by its kind and its inner's key (an adjoint also by the identification it is relative to: ``("adjoint", relative_to, key(inner))``),
     so ``A.H == A.H`` across two builds although each ``.H`` mints a fresh
     wrapper (ruling 53's spec, Q5; memoisation was rejected). A combination
-    or a word is keyed by its structure, and a Riesz leg by its kind and its
-    Riesz pair. The keyed classes are exactly the
+    or a word is keyed by its structure, and a Riesz leg by its Riesz pair. The keyed classes are exactly the
     :class:`_KeyedEquality` ones, each declaring its key; every other operator,
     nominal or structural, is an atom.
     """
@@ -271,7 +267,7 @@ class _KeyedEquality:  # concept: value | role: twin | kind: element
     r"""Equality and hashing by :func:`_algebra_key` — the formal objects.
 
     Mixed into the classes whose identity is their structure: the
-    combination, the word, the three formal arrows and the two Riesz legs. Any
+    combination, the word, the three formal arrows and the Riesz leg. Any
     other atom inherits ``object``'s identity equality, which is the same relation the key reads.
     """
 
@@ -810,12 +806,12 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         .. math::
 
            A^{*} \;=\; \sharp_V \circ A^{\mathsf T} \circ \flat_W
-           \qquad\text{(``RieszRaiseOperator(domain) ∘ A.dual() ∘
-           RieszLowerOperator(codomain)``)}
+           \qquad\text{(``RieszLeg(domain.dual()) ∘ A.dual() ∘
+           RieszLeg(codomain)``)}
 
         realized by :class:`AdjointOperator` — the dual is the middle
-        factor, and the metrics live entirely in the Riesz legs
-        (:class:`RieszLowerOperator` / :class:`RieszRaiseOperator`).
+        factor, and the metrics live entirely in the two Riesz legs
+        (:class:`RieszLeg`).
 
         Involution: ``A.dual().dual() is A`` (object identity — the
         wrapper's own :meth:`_DualOperator.dual` returns the inner).
@@ -1243,9 +1239,9 @@ def _inverse_transposes(op: "LinearOperator[Domain, Codomain]") -> bool:
 #
 # The VALUE of the adjoint of a composite is ONE :class:`AdjointOperator` taken at the composite's own ends, relative to an identification ``d``:
 #
-#     A^d  =  lower_{d.at(V*)}  .  A^T  .  raise_{d.at(W*)}   :   d.adjoint_end(W) -> d.adjoint_end(V)
+#     A^d  =  lower_{d.at(V*)}  .  A^T  .  lower_{d.at(d.adjoint_end(W))}   :   d.adjoint_end(W) -> d.adjoint_end(V)
 #
-# the Riesz pairs of the DUAL ends. The dual distributes inside the value (``A^T`` is the metric-free wrapper); the legs stand only at the two ends. For ``WHOLE``,
+# the two Riesz legs; the first applied lowers at ``d.adjoint_end(W)``, so it raises into ``d.partner(d.adjoint_end(W))``, the dual of ``W``. The dual distributes inside the value (``A^T`` is the metric-free wrapper); the legs stand only at the two ends. For ``WHOLE``,
 # ``d.adjoint_end(W) = W`` and ``lower_{d.at(V*)}`` applies ``G_V^+``, so ``A^d = G_V^+ A^T G_W``, today's formula bit for bit. The REFUSAL is one predicate over the
 # operator and its own ends, :func:`adjoint_refusal`, read by exactly three functions: :func:`posed`, the door ``op.adjoint(d)`` (:meth:`LinearOperator.adjoint`) and the constructor of
 # :class:`AdjointOperator`. A subclass supplies a VALUE RULE, ``_adjoint`` (its only ``adjoint`` is a typed face that is just the door's call), which the door consults only after the predicate has found nothing, so no override can bypass the
@@ -1270,8 +1266,8 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
     Its arms, in order: (1) the operator is not adjointable (:class:`MissingAdjoint`: no coded transpose, so no dual arrow); (2) an end undeclared and the adjoint not metric-free
     (:class:`Unbound`); (3) the identification does not apply at an OWN end of the operator (:class:`UnmetIdentification`; a middle space of a word without the label is legal). An operator
     whose codomain is its domain's partner (``V -> V*``) is no refusal: ``A^d = lower . A^T . raise`` at the operator's own ends is its adjoint like any other's, and it is told from
-    ``A.dual()`` by its ends. The VALUE never depends on the route of the predicate: it is one :class:`AdjointOperator` at the ends of ``op`` (a Riesz leg returns its opposite
-    leg). The predicate is total: it answers by a refusal, never by a ``KeyError`` or a ``ValueError``, because the identification's applicability is read as a value
+    ``A.dual()`` by its ends. The VALUE never depends on the route of the predicate: it is one :class:`AdjointOperator` at the ends of ``op`` (a Riesz leg returns the leg
+    of its dual pair). The predicate is total: it answers by a refusal, never by a ``KeyError`` or a ``ValueError``, because the identification's applicability is read as a value
     (:meth:`~orpheus.numerics.identification.Identification.meets`) and :meth:`~orpheus.numerics.identification.Identification.at` refuses an unmet space.
 
     SCOPE-BOUNDARY[guard] — machinery: the identification of a formless slot (arm 3, where the slot named has no form).
@@ -1306,72 +1302,43 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
 
 
 class RieszLeg(_KeyedEquality, LinearOperator[Domain, Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
-    r"""The base of the two Riesz legs: an operator stamped with the :class:`~orpheus.numerics.identification.RieszPair` it is a leg of.
+    r"""The Riesz leg :math:`V \to V^*` of a :class:`~orpheus.numerics.identification.RieszPair`: the form of its identification applied at its space.
 
-    The stamp carries the leg's own law: relative to the identification ``d`` it belongs to, ``♭^d`` at ``V`` is ``♯`` at ``d.adjoint_end(V)``, and conversely. A leg is its class and its pair, so it is keyed by the two.
-    No other operator carries one (the dual wrapper, an inverse and an adjoint read their inner's), and an operator is a leg iff it is an instance of this base.
+    The pair is all a leg is: its domain is the pair's space ``V``, its codomain the pair's partner (``V.dual()`` on the whole arm), both non-Optional by construction, and two legs
+    are equal when their pairs are. ``apply`` is the pair's :meth:`~orpheus.numerics.identification.RieszPair.lower`, which is the identification's action at the space
+    (:meth:`~orpheus.numerics.space.FunctionSpace.apply_metric` on the whole arm, :meth:`~orpheus.numerics.space.FunctionSpace.apply_form_on` on a label arm), so the metric
+    ARITHMETIC stays single-sourced in the space's resolved :class:`~orpheus.numerics.metric.HilbertMetric` (or its per-axis path) and this class contributes only the ARROW.
+    ``apply_transpose`` is ``apply``: every shipped metric realization is symmetric (a diagonal weight; a :class:`DenseMetric` admitted only through its symmetry guard), so
+    :math:`\flat^{\mathsf T} = \flat` under the reflexive identification ``V** = V``.
 
-    ELEGANCE-DEBT[ends] #330 (W2b, SQ24): a leg is also minted from a bare space, ``RieszLowerOperator(space)``, which mints ``WHOLE.at(space)``; the route retires when the
+    **One class, both directions.** The leg that raises into ``V`` is the leg that lowers at the partner of ``V``: ``RieszLeg(d.at(d.partner(V)))``, from ``partner(V)`` to
+    ``partner(partner(V))``, which is ``V`` (on the whole identification the object ``V``, on a label arm a space equal to it). On a dual space the leg is the inverse map: a dual
+    space (:meth:`~orpheus.numerics.space.FunctionSpace.dual`) carries the inverse Riesz form :math:`G^{+}` (numerics_untangling.md ruling 26, issue #617), so
+    ``RieszLeg(V.dual())`` :math:`: V^* \to V^{**} = V` applies :math:`G^{+}`, the Moore-Penrose inverse Riesz map (the reciprocal on the metric's range, zero on its kernel: the
+    tangential ``|Ω·n| = 0`` trace slots). The round trip is the law of the pseudo-inverse and not the identity: :math:`G^{+} G = P_{\mathrm{range}(G)}`, the identity exactly
+    when the metric is strictly positive (`[M]` 2026-08-30: a legal 2-D ``Quadrature.product(4,4)`` mesh has 32/64 tangential trace slots and round-trip trace defect ``2.87``;
+    every strictly-positive fixture reads ``≤ 4.4e-16``).
+
+    Constructed by the tests and tools that spell a leg, by :class:`AdjointOperator`, whose factors at the two ends these are (``lower_{d.at(W*)}`` raised into ``d.partner`` first,
+    ``lower_{d.at(V*)}`` last), and by the leg's own law (:meth:`_adjoint`).
+
+    ELEGANCE-DEBT[ends] #330 (W2b, SQ24): a leg is also minted from a bare space, ``RieszLeg(space)``, which mints ``WHOLE.at(space)``; the route retires when the
     47 space-form constructions of the test tree are re-spelled (the ratchet of the one-adjoint gate reads 0)."""
 
     def __init__(self, of: "RieszPair | FunctionSpace") -> None:
         self.riesz_pair: Final = of if isinstance(of, RieszPair) else WHOLE.at(of)
         self.space: Final = self.riesz_pair.space
 
-    _kind: ClassVar[str]
-
     def _algebra_key(self) -> Hashable:
-        return (self._kind, self.riesz_pair)
-
-    @abstractmethod
-    def _opposite(self, pair: RieszPair) -> "RieszLeg[Domain]":
-        r"""The other leg at ``pair``: the raising leg of a lowering one, and conversely."""
+        return ("riesz", self.riesz_pair)
 
     def _adjoint(self, relative_to: Identification) -> "LinearOperator[Domain, Domain]":
-        r"""A law of the leg: ``♭^d = ♯`` and ``♯^d = ♭`` relative to the leg's OWN identification, the opposite leg at ``d.adjoint_end(V)`` (for ``WHOLE``, at ``V``). Under
-        another identification the adjoint is the formal arrow of the generic value rule."""
+        r"""A law of the leg: relative to the leg's OWN identification its adjoint is the leg of the dual pair, :meth:`~orpheus.numerics.identification.RieszPair.dual`
+        (:math:`\flat^d` at ``V`` is :math:`\flat^d` at ``V*``). Under another identification the adjoint is the formal arrow of the generic value rule."""
         if relative_to == self.riesz_pair.identification:
-            return self._opposite(relative_to.at(relative_to.adjoint_end(self.space)))
+            return RieszLeg(self.riesz_pair.dual())
         return super()._adjoint(relative_to)
 
-
-class RieszLowerOperator(RieszLeg[Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
-    r"""The Riesz LOWERING leg :math:`\flat : V \to V^*` — apply the form of its identification.
-
-    ``♭ x = G x`` on the whole identification: the isomorphism a Hilbert space's inner product induces
-    between the space and its dual (the Riesz representation theorem,
-    realized). It applies :meth:`~orpheus.numerics.identification.RieszPair.lower` of the pair it is a leg of, which is the identification's action at the space
-    (:meth:`~orpheus.numerics.space.FunctionSpace.apply_metric` on the whole arm, :meth:`~orpheus.numerics.space.FunctionSpace.apply_form_on` on a label arm), so the
-    metric ARITHMETIC stays single-sourced in the space's resolved
-    :class:`~orpheus.numerics.metric.HilbertMetric` (or its per-axis
-    path) — this class contributes only the ARROW: ``domain`` is the
-    space ``V`` of the pair, ``codomain`` is the pair's partner (``V.dual()`` on the whole arm), both non-Optional by
-    construction (the leg is born bound).
-
-    Constructed by the tests and tools that spell a leg, and by :class:`AdjointOperator`, whose factor at the INNER'S DOMAIN end this is, the last one applied (the lowering leg of the identification at the
-    dual of the inner's domain: ``lower_{d.at(V*)}``).
-
-    **On a dual space** the leg is the inverse map: a dual space
-    (:meth:`~orpheus.numerics.space.FunctionSpace.dual`) carries the inverse Riesz form
-    :math:`G^{+}` (numerics_untangling.md ruling 26, issue #617), so
-    ``RieszLowerOperator(V*)`` : :math:`V^* \to V^{**} = V` applies
-    :math:`G^{+}`, and ``lower_{V*}(lower_V(x))`` is :math:`x` on the
-    metric's range. Until 2026-10-21 a dual space carried :math:`G` itself,
-    so this composition applied :math:`G^2` (`[M]` 2026-08-30:
-    ``[0.25, 4, 16]`` for ``w = [0.5, 2, 4]``) and the constructor refused
-    dual spaces.
-
-    ``apply_transpose`` is ``apply``: every shipped metric realization is
-    symmetric (a diagonal weight; a :class:`DenseMetric` admitted only
-    through its symmetry guard), so ``♭ᵀ = ♭`` under the reflexive
-    identification ``V** = V``.
-    """
-
-    _kind: ClassVar[str] = "lower"
-
-    def _opposite(self, pair: RieszPair) -> "RieszLeg[Domain]":
-        return RieszRaiseOperator(pair)
-
     @property
     def domain(self) -> "FunctionSpace":
         return self.space
@@ -1384,67 +1351,13 @@ class RieszLowerOperator(RieszLeg[Domain], Generic[Domain]):  # concept: adjoint
         return self.riesz_pair.lower(x)
 
     def apply_transpose(self, x: Domain) -> Domain:
-        # ♭ᵀ = ♭ (symmetric forms, V** = V) — see the class docstring.
+        # ♭ᵀ = ♭ (symmetric forms, V** = V): see the class docstring.
         return self.riesz_pair.lower(x)
 
     @property
     def is_adjointable(self) -> bool:
-        # The transpose is coded (``apply_transpose``: a symmetric G is its
-        # own transpose), so ``.dual()`` runs, and ``.H`` is posed on both
-        # ends (the codomain V* carries G⁺, ruling 26): the law ♭ᴴ = ♯.
-        return True
-
-
-class RieszRaiseOperator(RieszLeg[Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
-    r"""The Riesz RAISING leg :math:`\sharp : V^* \to V` — apply the
-    pseudo-inverse metric.
-
-    ``♯ f = G⁺ f``: the inverse Riesz map, Moore–Penrose everywhere by
-    the metric family's doctrine (the reciprocal on the metric's range,
-    zero on its kernel — the tangential ``|Ω·n| = 0`` trace slots).
-    It applies :meth:`~orpheus.numerics.identification.RieszPair.raise_`
-    of the pair it is a leg of; this class contributes only the arrow:
-    ``domain`` is the pair's partner, ``codomain`` the space ``V`` of the pair.
-
-    The round trip is the honest law of the pseudo-inverse, NOT the
-    identity: ``♯ ∘ ♭ = P_range(G)`` — the identity exactly when the
-    metric is strictly positive, the tangential-zeroing projector on a
-    singular trace block (`[M]` 2026-08-30: a legal 2-D
-    ``Quadrature.product(4,4)`` mesh has 32/64 tangential trace slots and
-    round-trip trace defect ``2.87``; every strictly-positive fixture
-    reads ``≤ 4.4e-16``).
-
-    The same symmetric-transpose identity and the same construction sites as
-    :class:`RieszLowerOperator` (its exact mirror — the CODOMAIN-side factor of
-    :class:`AdjointOperator`, ``raise_{d.at(W*)}``, the first one applied); on a dual space it applies :math:`G`.
-    """
-
-    _kind: ClassVar[str] = "raise"
-
-    def _opposite(self, pair: RieszPair) -> "RieszLeg[Domain]":
-        return RieszLowerOperator(pair)
-
-    @property
-    def domain(self) -> "FunctionSpace":
-        return self.riesz_pair.partner
-
-    @property
-    def codomain(self) -> "FunctionSpace":
-        return self.space
-
-    def apply(self, x: Domain) -> Domain:
-        # ♯ acts on the partner: its input is a co-vector, whose space's form IS G⁺ (the dual reads its primal's metric the other way round),
-        # so the membership check asks the leg's domain, not V (the pair's raise_ does).
-        return self.riesz_pair.raise_(x)
-
-    def apply_transpose(self, x: Domain) -> Domain:
-        # ♯ᵀ = ♯ (symmetric pseudo-inverse of a symmetric form).
-        return self.riesz_pair.raise_(x)
-
-    @property
-    def is_adjointable(self) -> bool:
-        # As for ♭ (:class:`RieszLowerOperator`): the transpose is coded,
-        # and ``.H`` is posed on both ends (ruling 26): ♯ᴴ = ♭.
+        # The transpose is coded (``apply_transpose``: a symmetric G is its own transpose), so ``.dual()`` runs, and ``.H`` is posed on both ends (the codomain V* carries G⁺,
+        # ruling 26).
         return True
 
 
@@ -1568,7 +1481,7 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
        \circ \underbrace{\flat_W}_{W \to W^*}
 
     and relative to an identification ``d`` it is
-    ``RieszLowerOperator(d.at(inner.domain.dual())) ∘ _DualOperator(inner) ∘ RieszRaiseOperator(d.at(inner.codomain.dual()))``
+    ``RieszLeg(d.at(inner.domain.dual())) ∘ _DualOperator(inner) ∘ RieszLeg(d.at(d.adjoint_end(inner.codomain)))``
     (the leg at the inner's codomain end acts first; for ``WHOLE`` the whole form ``G_V^+ A^T G_W``). The metric arithmetic
     lives in the legs (single-sourced through the space's
     :class:`~orpheus.numerics.metric.HilbertMetric`); this class holds
@@ -1596,16 +1509,16 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
             raise refusal
         self.inner = cast("SupportsAdjoint[Domain, Codomain]", inner)
         self.relative_to: Final = relative_to
-        # The three factors, built HERE: the two ends' Riesz legs of the DUAL spaces under ``relative_to`` and the metric-free middle. A None end (metric-free
-        # exemption) gets the neutral element.
+        # The three factors, built HERE: the two Riesz legs under ``relative_to`` and the metric-free middle. The first factor applied raises into ``adjoint_end(inner_codomain)``,
+        # so it is the leg at that end; the last one lowers at the dual of the inner's domain. A None end (metric-free exemption) gets the neutral element.
         inner_domain = getattr(inner, "domain", None)
         inner_codomain = getattr(inner, "codomain", None)
-        self._codomain_leg: "RieszRaiseOperator | IdentityOperator" = (
-            RieszRaiseOperator(relative_to.at(inner_codomain.dual())) if inner_codomain is not None else IdentityOperator()
+        self._codomain_leg: "RieszLeg | IdentityOperator" = (
+            RieszLeg(relative_to.at(relative_to.adjoint_end(inner_codomain))) if inner_codomain is not None else IdentityOperator()
         )
         self._dual: "_DualOperator[Domain, Codomain]" = _DualOperator(self.inner)
-        self._domain_leg: "RieszLowerOperator | IdentityOperator" = (
-            RieszLowerOperator(relative_to.at(inner_domain.dual())) if inner_domain is not None else IdentityOperator()
+        self._domain_leg: "RieszLeg | IdentityOperator" = (
+            RieszLeg(relative_to.at(inner_domain.dual())) if inner_domain is not None else IdentityOperator()
         )
 
     def _algebra_key(self) -> Hashable:
@@ -2460,7 +2373,7 @@ class PointwiseOperator(LinearOperator[Domain, Domain]):  # concept: multiplier 
     endomorphic and acts on many spaces, yet permuting does NOT commute with a
     general diagonal metric, so its adjoint genuinely needs the spaces: it is
     correctly NOT a member. Bound multipliers (``MultiplicationOperator``,
-    :class:`RieszRaiseOperator`) are pointwise in ACTION but defined by a
+    :class:`RieszLeg`) are pointwise in ACTION but defined by a
     space's data: they stay bound classes.
     """
 

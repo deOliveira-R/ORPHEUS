@@ -71,8 +71,7 @@ from orpheus.numerics.elementary_operators import DiagonalOperator, outer
 from orpheus.numerics.operator import LinearOperator, MissingAdjoint, posed
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import FunctionSpace
-from orpheus.numerics.operator import RieszLowerOperator
-from orpheus.numerics.operator import RieszRaiseOperator
+from orpheus.numerics.operator import RieszLeg
 from orpheus.numerics.factor import Kind, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import TensorSpace
@@ -180,12 +179,12 @@ _W = TensorSpace.declared("W_honesty", (4,), Variance(Kind.FUNCTION, VarianceCha
 
 
 def _riesz_lower_primal() -> Posed:
-    return Posed(RieszLowerOperator(_V), np.array([1.0, -2.0, 0.5]))
+    return Posed(RieszLeg(_V), np.array([1.0, -2.0, 0.5]))
 
 
 def _riesz_raise_primal() -> Posed:
     # ♯ : V* → V, so its sample is a co-vector (a bare array on V*).
-    return Posed(RieszRaiseOperator(_V), np.array([0.3, 1.0, -1.5]))
+    return Posed(RieszLeg(_V.dual()), np.array([0.3, 1.0, -1.5]))
 
 
 def _rank_one() -> Posed:
@@ -240,7 +239,7 @@ def _frame_face(rule: Callable[[], Quadrature], L: int, face: str) -> Callable[[
 def _riesz_lower_dual() -> Posed:
     r"""``♭ᵀ``: the dual arrow of the lowering leg; posed since S6a (its
     ``.H`` opens, test_dual_metric H1)."""
-    return Posed(RieszLowerOperator(_V).dual(), np.array([1.0, -2.0, 0.5]))
+    return Posed(RieszLeg(_V).dual(), np.array([1.0, -2.0, 0.5]))
 
 
 #: The registry: row id → builder. One row per operator the gate judges.
