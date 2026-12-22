@@ -382,7 +382,7 @@ class TestProductionViewsAnchoredToPrimitive:
         mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(5), roles=(0, 0))
         quad = Quadrature.gauss_legendre(4)
         cell_idx, direction_idx = 2, quad.n_ordinates - 1     # most-positive ordinate
-        st = slab_streaming_terms(mesh, quad, cell_idx, direction_idx)
+        st = slab_streaming_terms(mesh.edges_along(0), quad, cell_idx, direction_idx)
         visit = CellVisit(
             cell_idx=cell_idx, streaming_terms=st, face_area_downstream=1.0,
         )

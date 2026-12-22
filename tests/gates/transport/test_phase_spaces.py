@@ -48,13 +48,12 @@ pytestmark = pytest.mark.foundation
 _CURVED = ("sphere", "hollow_sphere", "cylinder", "hollow_cylinder")
 
 
-def _hand_volumes(name: str, mesh) -> np.ndarray:
-    """Cell volumes from the cell edges and the chart, never from ``mesh.volumes``."""
+def _hand_volumes(name: str) -> np.ndarray:
+    """Cell volumes from the declared cell edges and the chart, never from the mesh."""
     if name == "cart2d":
-        dx = np.diff(mesh.mesh.edges_along(0))
-        dy = np.diff(mesh.mesh.edges_along(1))
-        return np.outer(dx, dy)
-    e = np.asarray(mesh.mesh.edges_along(0), float)
+        ex, ey = cases.DECLARED_EDGES[name]
+        return np.outer(np.diff(ex), np.diff(ey))
+    e, = cases.DECLARED_EDGES[name]
     if "sphere" in name:
         return 4.0 * math.pi / 3.0 * np.diff(e ** 3)
     if "cylinder" in name:
@@ -143,7 +142,7 @@ def test_the_angular_bulk_metric_is_the_ordinate_weight_times_the_cell_volume(ge
     mesh, quadrature = cases.GEOMETRIES[geometry](), cases.QUADRATURES[geometry]()
     diag = angular_bulk_space(mesh, quadrature).metric_diagonal()
     w = np.asarray(quadrature.weights, float)
-    V = _hand_volumes(geometry, mesh)
+    V = _hand_volumes(geometry)
     expected = w.reshape((-1,) + (1,) * (1 + V.ndim)) * np.ones((1, mesh.ng) + (1,) * V.ndim) * V[None, None]
     np.testing.assert_allclose(np.asarray(diag).reshape(expected.shape), expected, rtol=8 * np.finfo(float).eps, atol=0)
 

@@ -157,7 +157,7 @@ def _err052_fixture():
     )
     return (
         materials, mesh_refl, mesh_vac,
-        _np.diff(mesh_refl.edges_along(0)), _np.asarray(mix.SigP),
+        _np.diff(_np.linspace(0.0, 2.0, 21)), _np.asarray(mix.SigP),
     )
 
 

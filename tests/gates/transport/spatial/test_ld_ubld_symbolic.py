@@ -139,7 +139,7 @@ class TestOracleId1Reduction:
         mesh = meshes.homogeneous_slab(1.0, CellsByCount.uniform_width(5), roles=(0, 0))
         quad = Quadrature.gauss_legendre(4)
         cell_idx, direction_idx = 2, quad.n_ordinates - 1     # most-positive ordinate
-        st = slab_streaming_terms(mesh, quad, cell_idx, direction_idx)
+        st = slab_streaming_terms(mesh.edges_along(0), quad, cell_idx, direction_idx)
         _require(
             st.abs_mu is not None and st.volume is not None,
             "slab StreamingTerms must populate abs_mu and volume",

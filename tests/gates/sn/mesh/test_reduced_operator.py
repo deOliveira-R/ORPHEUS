@@ -963,14 +963,15 @@ def test_the_slab_streaming_terms_are_the_neutral_hand_terms() -> None:
     from tests._harness import meshes
     from tests.gates.transport._phase_space_cases import slab_streaming_terms
 
-    mesh = meshes.homogeneous_slab(1.0, CellEdges(np.array([0.0, 0.1, 0.35, 0.45, 0.8, 1.0])), roles=(0, 0))
+    edges = np.array([0.0, 0.1, 0.35, 0.45, 0.8, 1.0])
+    mesh = meshes.homogeneous_slab(1.0, CellEdges(edges), roles=(0, 0))
     quad = Quadrature.gauss_legendre(4)
     op = slab_streaming(mesh, quad)
     rows = 0
-    for cell in range(len(mesh.edges_along(0)) - 1):
+    for cell in range(len(edges) - 1):
         for ordinate in range(quad.n_ordinates):
             produced = op.streaming_terms(cell, ordinate)
-            if produced != slab_streaming_terms(mesh, quad, cell, ordinate):
+            if produced != slab_streaming_terms(edges, quad, cell, ordinate):
                 pytest.fail(f"cell {cell}, ordinate {ordinate}: {produced} is not the neutral hand terms")
             rows += 1
     if rows != 5 * quad.n_ordinates:

@@ -86,11 +86,11 @@ def scalar_full_field_space(mesh: MaterialMesh) -> DirectSumSpace:
     return DirectSumSpace.of_pairs(((BULK, mesh.bulk_space), (TRACE, scalar_trace_space(mesh))))
 
 
-def slab_streaming_terms(mesh: StructuredMesh, quadrature: Quadrature, cell: int, ordinate: int) -> StreamingTerms:
+def slab_streaming_terms(edges: np.ndarray, quadrature: Quadrature, cell: int, ordinate: int) -> StreamingTerms:
     """One slab cell's streaming terms for one ordinate, by hand: the curvature-neutral faces (area 1 on both sides),
     the cell's width as its volume, ``|mu|`` of the ordinate. The SN slab operator feeds the same terms
     (``tests/gates/sn/mesh/test_reduced_operator.py::test_the_slab_streaming_terms_are_the_neutral_hand_terms``)."""
-    edges = np.asarray(mesh.edges_along(0), dtype=float)
+    edges = np.asarray(edges, dtype=float)
     return StreamingTerms(
         face_area_inner=1.0, face_area_outer=1.0, volume=float(edges[cell + 1] - edges[cell]),
         abs_mu=abs(float(quadrature.mu_x[ordinate])),
@@ -167,6 +167,13 @@ def cart2d(nx: int = 3, ny: int = 2, ng: int = 2) -> MaterialMesh:
     """A non-square (``nx != ny``) mirror-bounded rectangle: a transposed face shape is visible."""
     mesh = meshes.box(np.linspace(0.0, 1.0, nx + 1), np.linspace(0.0, 1.0, ny + 1), role=MirrorDeck())
     return MaterialMesh(mesh, placeholder_materials(ng=ng))
+
+
+#: The cell edges each geometry above declares at its default arguments, one array per axis: the input the hand volumes of ``test_phase_spaces`` are computed from.
+DECLARED_EDGES: Mapping[str, tuple[np.ndarray, ...]] = {
+    "slab": (np.linspace(0.0, 1.0, 5),), "sphere": (np.linspace(0.0, 1.0, 5),), "hollow_sphere": (np.linspace(0.5, 1.0, 5),),
+    "cylinder": (np.linspace(0.0, 1.0, 5),), "hollow_cylinder": (np.linspace(0.5, 1.0, 5),), "cart2d": (np.linspace(0.0, 1.0, 4), np.linspace(0.0, 1.0, 3)),
+}
 
 
 def carried_mesh(material_mesh: MaterialMesh) -> StructuredMesh:

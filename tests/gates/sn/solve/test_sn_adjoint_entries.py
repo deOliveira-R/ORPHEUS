@@ -467,6 +467,10 @@ def _rung_mixture(material: int, *, transposed: bool = False):
     )
 
 
+#: The declared cell edges of :func:`_het_vacuum_slab` (2, 4 and 2 equal cells on [0, 1, 3, 4]): the input the hand volumes of the rung's references are computed from.
+_RUNG_EDGES = np.linspace(0.0, 4.0, 9)
+
+
 def _rung_slab(*, transposed: bool = False):
     r"""The heterogeneous vacuum slab of :func:`_het_vacuum_slab` (A | B | A,
     8 cells) carrying the anisotropic mixtures."""
@@ -545,7 +549,7 @@ def _response_pair(quad, order: int):
         mats, mesh, quad, sigma_d,
         scattering_order=order, inner_tol=_RUNG_INNER_TOL, max_inner=5000, boundary_conditions=conditions_for(mesh, _CONDITIONS),
     )
-    V = np.diff(np.asarray(mesh.edges_along(0)))
+    V = np.diff(_RUNG_EDGES)
     forward = float(np.sum(V * sigma_d * np.asarray(fwd.scalar_flux.values)))
     adjoint = float(np.sum(V * q_iso * np.asarray(adj.scalar_flux.values))) / W
     return forward, adjoint
@@ -575,7 +579,7 @@ def _dense_scattering(quad, order: int, *, transposed: bool = False):
         ).values).ravel())
         source = AngularSourceSink(values=unit, space=problem.angular_bulk_space)
         adjoint.append(np.asarray(bulk_apply(S.H, source).values).ravel())
-    V = np.diff(np.asarray(mesh.edges_along(0)))
+    V = np.diff(_RUNG_EDGES)
     G = np.einsum("n,g,c->ngc", np.asarray(quad.weights), np.ones(2), V).ravel()
     return np.array(forward).T, np.array(adjoint).T, G
 
@@ -584,7 +588,7 @@ def _relative(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.linalg.norm(a - b) / np.linalg.norm(b))
 
 
-def _install_mixed_convention(monkeypatch, quad, mesh) -> None:
+def _install_mixed_convention(monkeypatch, quad) -> None:
     r"""ERR-039's class, in process: S.H := M* Λᵀ M — the analysis face
     daggered on its own and the reconstruction's adjoint taken as W·M (the
     square assumed). Installed as the Euclidean transpose G·(M* Λᵀ M)·G⁻¹,
@@ -592,7 +596,7 @@ def _install_mixed_convention(monkeypatch, quad, mesh) -> None:
     equals the correct (1/W)·R Λᵀ M wherever the square closes."""
     from orpheus.transport.operators.transfer import TransferOperator
 
-    V = np.diff(np.asarray(mesh.edges_along(0)))
+    V = np.diff(_RUNG_EDGES)
     G = np.asarray(quad.weights)[:, None, None] * V[None, None, :]
 
     def mixed(self, bulk):
@@ -726,8 +730,7 @@ class TestAdjointAtAnUnderResolvedOrder:
         blind to this defect, so the under-resolved rows are its only
         catcher. `[M]` 2026-10-18: rel 4.7e-4 at L = 3, 7.4e-16 at L = 2."""
         quad = _ls4()
-        _, mesh = _rung_slab()
-        _install_mixed_convention(monkeypatch, quad, mesh)
+        _install_mixed_convention(monkeypatch, quad)
         f3, a3 = _response_pair(quad, 3)
         f2, a2 = _response_pair(quad, 2)
         require(

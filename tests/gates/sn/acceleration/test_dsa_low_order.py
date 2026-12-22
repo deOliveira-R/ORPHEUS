@@ -66,10 +66,14 @@ _ROLE = {"vacuum": 0, "partial": 1, "reflective": MirrorDeck()}
 pytestmark = pytest.mark.foundation
 
 
+#: The declared cell edges of that mesh: the input the mesher is given and the widths of the reference builder are computed from.
+_EDGES = np.array([0.0, 0.5, 1.5, 3.0, 5.0])
+
+
 def _four_cell_mesh(left, right):
     """The non-uniform 4-cell slab: materials 0 | 1 | 0 on [0, 0.5, 3, 5],
     the middle region split at 1.5."""
-    return meshes.mesh_of(Domain.slab((0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=left, right=right), (CellEdges(np.array([0.0, 0.5])), CellEdges(np.array([0.5, 1.5, 3.0])), CellEdges(np.array([3.0, 5.0]))))
+    return meshes.mesh_of(Domain.slab((0.0, 0.5, 3.0, 5.0), (0, 1, 0), left=left, right=right), (CellEdges(_EDGES[:2]), CellEdges(_EDGES[1:4]), CellEdges(_EDGES[3:])))
 
 
 def _four_cell_problem(left, right, conditions=None) -> SNProblem:
@@ -94,7 +98,7 @@ def _reference_inputs(problem: SNProblem):
     """The reference builder's per-group inputs, gathered the same way
     the production build gathers them (data path shared; the FORMULAS
     are what the tie discriminates)."""
-    h = np.diff(np.asarray(problem.mesh.edges_along(0), float))
+    h = np.diff(_EDGES)
     xs = problem.mat_xs
     sigma_t = np.asarray(CrossSectionField.total_of(xs).values, float)
     ng = sigma_t.shape[0]
