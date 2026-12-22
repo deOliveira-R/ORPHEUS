@@ -659,7 +659,7 @@ specific space checks it: each adjoint entry poses its flux on the Problem's
 state space, and the outcome and the Solution refuse a state of another space.
 On both arms the adjoint takes a typed member of its own domain and refuses
 one of the dual's, so a typed member tells them apart at the operator's own
-door. A bare array does not, and a composite member is admitted by its block
+door (a zero and an identity take anything, and refuse neither). A bare array does not, and a composite member is admitted by its block
 labels and not by its space (#664, #666); neither does the state-on-domain
 law read the strategy's own pair, which is W4's. The product law
 :math:`(AB)^{d}=B^{d}A^{d}` holds on a regular metric; on a singular one it
@@ -693,8 +693,8 @@ two axis marginals (their shortcut, for the whole identification only), and
 A leg is its class and its pair, so legs are keyed and ``♭.adjoint(d).adjoint(d)``
 equals ``♭``. ``A.H`` is ``A.adjoint(WHOLE)``,
 ``DualPairing(left, on).adjoint(A)`` is ``A.adjoint(LabelIdentification(on))``
-(with an empty ``on`` the legs are the identity and it is the dual arrow by
-value), and ``AdjointOperator(A, d)`` is built through the same predicate, so the three doors
+(with an empty ``on`` the legs are the identity and, on an operator with both
+ends declared, it is the dual arrow by value), and ``AdjointOperator(A, d)`` is built through the same predicate, so the three doors
 agree on every operator: on the A0 population of 520 structural instances
 the doors build on 480, read ``Unbound`` on 30 and ``MissingAdjoint`` on 10,
 with 0 of 520 disagreements (`[M]`, ``test_g3a_the_three_doors_agree_over_the_population``).
@@ -725,8 +725,11 @@ zero's adjoint and by the placing of an adjoint's inner. One parse,
 (``LabelIdentification``, ``factor_labels_in``, ``riesz(on=)``,
 ``DualPairing``): a bare string is one label, never its characters. The empty
 set is the neutral identification: it lowers and raises nothing, so the adjoint
-relative to it is the dual arrow by value, and ``DualPairing`` with no labels
-reads it.
+of an operator with both ends declared, relative to it, is the dual arrow by
+value, and ``DualPairing`` with no labels reads it. An identification is read
+at the ends, so an operator with an undeclared end is refused ``Unbound``
+relative to every identification, the empty one included; its dual arrow is
+``A.dual()``.
 
 **Why not distribute the adjoint.** The two literal distributions,
 

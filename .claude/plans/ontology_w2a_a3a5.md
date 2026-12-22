@@ -2,7 +2,7 @@
 
 Draft 3 (the final amend round), 2026-12-21. This file replaces sections 6H, 6.3 and 6.4 of `.claude/plans/ontology_w2a_spec.md` and amends its section 2.3. It is written from the prototype worktree `.claude/worktrees/w2-adjoint-proto`, tip `70764724a` (design (c)), measured against the A2 tip `f4970cfb2`, under rulings SQ23, SQ24, SQ42, SQ50, SQ51, SQ54 to SQ59 (`scratch/ontology/w2/spec/rulings_spec.md`). Draft 3 folds SQ58 and SQ59 and the checker's "Round 2" into the text and ends with two hand-off lists, one per unit; draft 2 answered the structural check `a3a5_review/structure/check.md` and the elegance review `a3a5_review/elegance/review_elegance.md`; the table "Review findings and where each is answered" at the end maps each finding to its paragraph. Every measurement a changed claim rests on was re-run in this round, on the design as now written; a reading taken from a reviewer's log names that log.
 
-**Amends 3 and 4, 2026-12-22 (SQ65 to SQ70).** Sections 2.3 and 6.3 state the built design. `[REFUTED 2026-12-22]` the refusal of an operator lying across an identification (SQ51 (1); section 6.3, "The across fold"). SA-5 is posed at the consumers (the outcome's state-on-domain law and the Solution's state-on-Problem law), tagged `ELEGANCE-DEBT[guard] #664`. A line from section 6.4 on that carries the tag records the design before SQ67.
+**Amends 3 and 4, 2026-12-22 (SQ65 to SQ70).** Sections 2.3 and 6.3 state the built design. `[REFUTED 2026-12-22]` the refusal of an operator lying across an identification (SQ51 (1); section 6.3, "The across fold"). SA-5 is posed at the consumers (the outcome's state-on-domain law and the Solution's state-on-Problem law), tagged `ELEGANCE-DEBT[guard] #664`. A refuted candidate that carries the tag records the design before SQ67.
 
 **Where the evidence lives.** Every probe named below is in `scratch/ontology/w2/spec/a3a5_probes/`, with three exceptions: `p_sets_redraft.py` is in `scratch/ontology/w2/spec/`, `m5_O.log` is `scratch/ontology/w2/spec/inst/m5_O.log`, and a log marked `[M review]` is in the reviewer's directory it names. `blast.py` was copied into the probes directory in this round (`blast_{proto,base}.log`). Each probe prints `orpheus.__file__` first, and each was run under `python -O` and plain Python. The two logs agree after the header line unless a row says otherwise. Each probe ran against one of five trees:
 
@@ -110,7 +110,7 @@ The hypothesis of drafts 1 to 8 was prototyped twice:
 Design (c) was ruled (SQ55, "I accept the better reading of the adjoint"), and SQ56 split it into two units. The four MUSTs of the second elegance read are answered as follows:
 
 - **N-M1:** the formula uses the identifications of the dual ends (2.3).
-- **N-M2:** the across verdict is a synthesised attribute through sums and words, so `(2♭).H` builds (G3b). [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+- **N-M2:** the across verdict is a synthesised attribute through sums and words, so `(2♭).H` builds (G3b).
 - **N-M3:** `AdjointOperator(inner, relative_to: Identification)` with the key `("adjoint", d, key(inner))` (G3o).
 - **N-M4:** the label arm's kernel is the kernel on `S` (2.3).
 
@@ -172,7 +172,7 @@ The prototype's two reviews and the attack review are the source of the laws abo
   - Every `relative_to` and `identification` parameter has the default `WHOLE`, never `None`. This covers the 5 signatures in `operator.py` and the two overrides in `axis_marginal.py`, whose `relative_to: Any = None` and function-scope import go away.
   - `[M]` `blast.py` (`blast_{proto,base}.log`; the structure check re-read it with `p3_ast.py`): `def adjoint` occurs 10 times in the prototype over `orpheus/`, `tests/` and `tools/`. 7 take `relative_to`. `[M]` `p_amend_{O,plain}.log` (this round, AST, planted control +1): 7 parameters named `relative_to` or `duality` in `orpheus/numerics/` have a `None` default or an `Any` annotation, 5 in `operator.py` and 2 in `axis_marginal.py`. `DualPairing.adjoint(op)` is a different verb. `DensePencil.adjoint(self)` (derivations) and `EndPattern.adjoint(self)` (the A0 harness) are nullary and are not operators. No test file overrides `adjoint` on an operator.
 - **D8, the pairing.** `DualPairing(left, on).adjoint(op)` is `op.adjoint(self.identification)`, and `DualPairing.identification` is `LabelIdentification(self.on)`; with `on` empty that is the neutral identification, so the adjoint is the dual (SQ69.4).
-- **D9, the form actions.** `FunctionSpace.apply_form_on(x, labels)` and `apply_inverse_form_on(y, labels)` keep the prototype's argument order (the carrier first, the label set second, `space.py:382`, `:387`, the order of `apply_metric(x)` with one more argument): they act on the leading coordinates of the slots in `labels` (concrete, in `space.py`). `DirectSumSpace` acts summand by summand (`_act_held`, `direct_sum.py:297`, `:301`), and SA-6 needs this. `kernel_basis_on(labels)` is A5's.
+- **D9, the form action.** `FunctionSpace.apply_form_on(x, labels)` keeps the prototype's argument order (the carrier first, the label set second, `space.py:382`, `:387`, the order of `apply_metric(x)` with one more argument): they act on the leading coordinates of the slots in `labels` (concrete, in `space.py`). `DirectSumSpace` acts summand by summand (`_act_held`, `direct_sum.py:297`, `:301`), and SA-6 needs this. `kernel_basis_on(labels)` is A5's.
 - **D10, the one distributed adjoint (SQ42).** A sum whose terms are all canonical maps distributes: `(Σ c_i I).H = Σ c_i I.H`, read modulo the kernel (SQ50). `[M]` `p_g3a.py` on proto: of 80 composite inners whose `.H` builds, 78 give an `AdjointOperator` and 2 give an `OperatorSum` of `IdentityOperator`. The two are `diffusion.mesh.bc[Face(axis=0, sign=1)]` and `scalar_multiple`. They are gated by G3q.
   - **A syntactic choice of representative (elegance C1, accepted as ruled).** The class of the inner (all canonical, or mixed) chooses between two value paths, so the representative on a kernel coordinate depends on whether a non-canonical term is present. `[M]` `p_amend_{O,plain}.log` (this round), on `W = (4, 0, 1, 2)` with `x = (1, 2, 3, 4)`: `(2.5I + 3I).H` is an `OperatorSum` and reads `[5.5, 11, 16.5, 22]`, so `5.5·x_k = 11` on the kernel coordinate; `(2.5I + B).H` is an `AdjointOperator` and reads 0 there. The two are equal modulo the kernel, which SQ50 rules. The collapse trigger is a quotient type on singular metrics (W3); it is recorded beside the `W2b-tensor-law` boundary as `SCOPE-BOUNDARY[guard] quotient (W3)` at D10's branch.
 
@@ -297,7 +297,7 @@ The status column says where the red was read: "this round" is a run of this dra
   - `orpheus/numerics/identification.py` (new: `Identification` with its two arms, and `RieszPair`).
   - `orpheus/numerics/operator.py`: `RieszLeg` and the two legs, `AdjointOperator`, `adjoint_refusal`, `posed`, and the parameter `relative_to` on `LinearOperator.adjoint`, `OperatorSum.adjoint` and the other overrides (D5, D7); no mixin is ported.
   - `orpheus/numerics/pairing.py` (`DualPairing.identification`, `DualPairing.adjoint`; the prototype's `Duality` family leaves this file).
-  - `orpheus/numerics/space.py` and `orpheus/numerics/direct_sum.py` (`apply_form_on`, `apply_inverse_form_on`, `_act_held`).
+  - `orpheus/numerics/space.py` and `orpheus/numerics/direct_sum.py` (`apply_form_on`, `_act_held`).
   - `orpheus/numerics/axis_marginal.py` (the two `adjoint(relative_to = WHOLE)`).
   - `orpheus/numerics/__init__.py` if it exports.
 - **Tests.**
@@ -321,7 +321,7 @@ The status column says where the red was read: "this round" is a run of this dra
   These are ledger and prose files, edited under section 9's per-unit ledger rule. Section 9 admits the U9 file `test_concept_table.py`: SQ14 and SQ27 make its two pinned lines (36, `EXPECTED_CONCEPTS`, and 190, `len(heads)`) ledger content that a unit moving a head edits on its own line, and no other line (`ontology_w2a_spec.md` 2.x rows SQ14, SQ27 and section 9's A2 row, which edited the same two lines). A3 edits those two lines only. `test_concept_table_page.py` is not in U9 or U10 (A1 edited it, section 9).
 - **Reconciled with the prototype.** `git diff --name-only f4970cfb2..70764724a` lists 11 files. A3 takes 9 of them: all except `test_dual_metric.py` and `w1/test_closed_on_two_arms.py`, which are A5's. Three of the 9 carry hunks of both units, split by symbol:
   A5 takes `Descent`, `_descends` and its probe (`_CANNOT_PROBE`, `_apply_to`, `_coordinates`, collapsed into `_probe`), `NotDescending` and `_descent_refusal`, `InverseWrapMixin.descends_by_law`, the refusal of `.inverse()` where descent is not proven, and the condition on the involution.
-  - `space.py` and `direct_sum.py`: A3 takes `apply_form_on`, `apply_inverse_form_on` and `_act_held`; A5 takes `kernel_basis_on`.
+  - `space.py` and `direct_sum.py`: A3 takes `apply_form_on` and `_act_held`; A5 takes `kernel_basis_on`.
   - The prototype's `pairing.py` hunk (the `Duality` family) moves to `identification.py` in A3. A3's partial `test_shortcut_prediction.py` carries the 27 markers. Every other file above is a specification addition with its gate named: `identification.py` (D1, D2), `test_one_adjoint.py`, the concept files (G3l), the done-when files (G3j, G3k), the gate lists, the docs, `tests/_harness/operator_ends.py` (G3k) and `tests/gates/test_concept_table_page.py` (G3l).
 
 ### What A3 leaves for A5
@@ -415,7 +415,7 @@ The undecided record is a function, `undecided_atoms(population) -> Counter[clas
   - On the label arm: a planted adjoint relative to `LabelIdentification(on)` over a leaking operator, exact test against law. This is `[R]` until it runs (open item O5).
 - **G4f, named exceptions (elegance M3).** A `ZeroDivisionError` raised by an atom's apply propagates out of `.H`; a `TypeError` yields `UNDECIDED`. Teeth: mutation M5-5 (`[M review]` `elegance/mut_M5-5_*`: `ZeroDivisionError` admitted). History: tip `b5e972f93` used `except Exception` `[M report_c]`.
 - **G4g, DW-A10, re-worded to the `.H.H` reading (SQ58).**
-  - *Asserts.* `A_leak.H` is refused `NotDescending`, with a message containing "kernel condition"; and the row prints the count of production objects whose `.H.H` is no longer the object `A` (G4r) and the count of values that moved. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+  - *Asserts.* `A_leak.H` is refused `NotDescending`, with a message containing "kernel condition"; and the row prints the count of production objects whose `.H.H` is no longer the object `A` (G4r) and the count of values that moved.
   - *Readings.* `[M]` `donewhen_proto.log`: "the #705 control: A.H of a leaking operator is refused (refused NotDescending)". The `.H.H` count is `[R]` until A5 runs G4r.
   - *First red.* A3 and A2: it builds, `A.H.H is A` True, leak 0.70 (`donewhen_base.log`).
 - **G4h, DW-A9 re-posed.**
@@ -505,7 +505,7 @@ The instrument is `tools/ontology/w2_donewhen.py`, run against each tree. Its lo
 | row | today (A2 `f4970cfb2`) `[M]` | after A3 | after A5 |
 |---|---|---|---|
 | DW-A6 | text row, OWNED: "SA-6 and NM-3: the strict xfail rows that the one adjoint flips" | measured: SA-6 3 of 3 and NM-3 1 of 1 pass, with the markers gone | unchanged |
-| DW-A7 | "classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists", the same on both trees, so it cannot turn | re-posed (G3k): 850 leg instances (425 per leg class) stamped and admitted; a planted unstamped across operator refused `AcrossPairing` | unchanged [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds] `[REFUTED 2026-12-22, SQ67: the planted operator is now one with no transpose, refused MissingAdjoint]` |
+| DW-A7 | "classes RieszLowerOperator, RieszRaiseOperator; the adjoint builds on every one of them, no refusal exists", the same on both trees, so it cannot turn | re-posed (G3k): 850 leg instances (425 per leg class) stamped and admitted; a planted operator with no transpose refused `MissingAdjoint` | unchanged |
 | DW-A8 | text row: "test_dual_metric.py under the unified refusal predicate" | measured: 84 of 84 | 84 of 84 with the A5 fixture |
 | DW-A9 | "inexact S1, S4, S21, S22, S23; S9, S10 ... excluded" | unchanged (descent absent) `[M]` `donewhen_nodesc.log` | re-posed (G4h): S1, S4, S21, S22, S23 refused `NotDescending`; the rest exact; S9, S10 excluded |
 | DW-A10 | "A.H of a leaking operator builds, A.H.H is A: True, ... leak 0.70" | unchanged | re-worded (SQ58): "refused NotDescending" `[M]` `donewhen_proto.log`, plus the count of production `.H.H` that are no longer `A` and of values that moved (G4r) `[R]` |
@@ -564,12 +564,12 @@ Each entry has the form "refuted FOR <question>; the fact it establishes is <fac
 - The census, witness, solve-count and undecided numbers agree with report_c. All were re-run in both interpreters, except the M2 and M3 tips, which are quoted as history.
 - Differs from report_c: its "27 refusal rows" are 24 refusal rows and 3 activation-count rows (e2) `[M]` `port_base_*.log`.
 - SA-5 is 25 collected (24 strict xfail, 1 skipped), as the plan says; draft 1's "24, the plan's 25 is stale" is withdrawn `[M]` this round.
-- DW-A7's population is 850 (425 per leg class), not draft 1's "425 leg instances" `[M]` `p_amend_*`. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+- DW-A7's population is 850 (425 per leg class), not draft 1's "425 leg instances" `[M]` `p_amend_*`.
 - M5-6 refuses 11 production `.H`, not `report.md`'s 14 `[M]` `p_mut_census_M5-6_*`.
 - M5-9 reddens all 27 port rows, not only `e2` `[M]` `mut_M5-9_port_*`.
 - G3a: the value gate is an independent numpy oracle with the derived bound `max(n,m)·eps·|G_V^+||M^T||G_W||x|` (SQ59) and a pinned population of 213 rows; draft 1's 64 eps clause and draft 2's result-scaled bound are withdrawn. 2 of 80 composite inners distribute by SQ42 (D10).
 - G3p: 49 leg constructions, 2 in `orpheus/` and 47 in 11 test files; draft 1's one-site allowance is withdrawn.
-- The dual's stamp: 0 of 300 rows red when deleted; draft 1's M3-9 reds were carried from an earlier design. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+- The dual's stamp: 0 of 300 rows red when deleted; draft 1's M3-9 reds were carried from an earlier design.
 - `gate4[cyl_degenerate]` is green on the A2 tree (19 of 19) and red only on `tree_ad96`; SQ58 records the correction of SQ57.
 - The undecided pin is 32 after A5 (T1 decided in the unit), against 41 at the prototype.
 - The head pin moves 68 → 69, against the plan's stale "67 to 68". The gate lists move `generators` 19 → 20, `space_algebra` 170 → 172, `N_PATHS` 200 → 203.
@@ -578,7 +578,7 @@ Each entry has the form "refuted FOR <question>; the fact it establishes is <fac
   - 167 of 425 adjoints span two spaces;
   - 0 of 75 population inverses have a kernel, and 0 of 41 undecided objects are invertible;
   - the unequal-dimension rows (248 of 248 exact; 148 decidable by dimension with 0 solves);
-  - DW-A7 cannot turn as written; [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+  - DW-A7 cannot turn as written;
   - DW-A9's empty reading cannot distinguish exact from refused;
   - the quotient inverse of an adjoint has no applying object today, so it is refused (O9, SQ58);
   - G3a's derived bound reads 0.493 at most over 213 rows, and M3-12 reddens both its pin (140 of 213) and 133 of 140 values;
@@ -594,9 +594,9 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 | finding | verdict | where answered |
 |---|---|---|
 | structure M1 (G3p red as scoped) | accepted, re-measured | G3p (two rows); D3; Debts; refuted candidate 23 |
-| structure M2 (M3-9 reddens nothing; the dual's stamp unread) | accepted, re-measured | D4; G3f; A3 mutations (M3-9 re-aimed, run); refuted candidate 20 [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds] |
+| structure M2 (M3-9 reddens nothing; the dual's stamp unread) | accepted, re-measured | D4; G3f; A3 mutations (M3-9 re-aimed, run); refuted candidate 20 |
 | structure S1 (SA-5 is 25 = 24 + 1) | accepted, re-measured | G3i; Numbers |
-| structure S2 (850, not 425) | accepted, re-measured | G3k; DW-A7; Numbers [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds] |
+| structure S2 (850, not 425) | accepted, re-measured | G3k; DW-A7; Numbers |
 | structure S3 (G3a's in-process clause is X4) | accepted | G3a, "What the value holds"; refuted candidate 22 |
 | structure S4 (narrow "no production input" to the unequal case; cite `gate4`) | accepted, re-measured; SQ58 corrects SQ57 | G4b (19 of 19 green at A2, red at `tree_ad96`); G4c; O3 |
 | structure S5 (evidence paths) | accepted | "Where the evidence lives"; D7; `blast.py` copied in |
@@ -615,13 +615,13 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 | elegance A3-M1 (G3a compares two spellings; 64 eps) | partly | G3a: type gate, independent numpy oracle, cross-tree acceptance in "As built"; the `_DualOperator(inner)` sentence (2.3); L7 floats. Declined: remedy (3), keeping an in-process `_DualOperator` row as a declared structural check, because it is `apply`'s own body (343 of 343) and asserts nothing the oracle does not |
 | elegance A3-M2 (G3p red as written) | accepted, re-measured | G3p |
 | elegance A3-M2's SHOULD to the maintainer (SQ24's trigger names 1 of 47) | answered by SQ57 | D3; Debts |
-| elegance A3-M3 (the dual's stamp has no reader; `RieszLeg`) | accepted, re-measured | D3 (`RieszLeg`), D4, G3f, M3-9 re-aimed (8 existing rows and G3b red) [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds] |
+| elegance A3-M3 (the dual's stamp has no reader; `RieszLeg`) | accepted, re-measured | D3 (`RieszLeg`), D4, G3f, M3-9 re-aimed (8 existing rows and G3b red) |
 | elegance A5-M1 (an UNDECIDED atom changes a value through L5) | accepted (SQ58 O9: refused by name) | L5; 6.4 Outcome; G4p; M5-12; Debts (`quotient-inverse`) |
 | elegance "Prior reviews" (A5-M1 is new; the S4 swap miss 6.41e-2 is the same mechanism) | accepted | L5 (both 6.41e-2 and 6.010e-2) |
 | elegance A3-S1 (`on = all labels`: one fact, not two) | accepted | 2.3; G3m; refuted candidate 14 |
 | elegance A3-S2 (the head's name already has a meaning; `RieszPair` one constructor; "holds the two legs") | accepted | Names; 2.3 (Riesz pair); D1, D2 (`at`) |
 | elegance A3-S3 (places a builder must guess) | accepted | D5 (`OperatorSum.adjoint` is D10's law, SQ59); D1 (`kernel_basis` absent in A3); 6.4 mathematics (64 eps relative to the gain); Files (`tools/ontology/w2_adjoint_census.py`); evidence paths; G3i |
-| elegance A3-S4 (the across-refusal debt `R11`) | accepted | Debts and tags added [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds] |
+| elegance A3-S4 (the across-refusal debt `R11`) | accepted | Debts and tags added |
 | elegance A5-S1 (close O7; the population of "0 of 75"; the planted case to the maintainer) | accepted (SQ57 ruled the planted case) | G4b; G4c; O3; O7 |
 | elegance A5-S2 (L6 decides `LEAKS` by dimension) | accepted | L6; descent table (inverse row); G4c; M5-13 |
 | elegance A5-S3 (the two tries belong to the boundary) | accepted | "One boundary site"; G4q; Debts (6.4) |
@@ -641,7 +641,7 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 | guess 1, G3e | closed | G3e |
 | guess 2, G3a's population | closed | G3a (213) |
 | guess 3, O4 | closed (SQ59 (b)) | D5; O4 |
-| guess 4, G3k's harness edit | closed | G3k (`across_pairing.refused_by`); A3 Files [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds] |
+| guess 4, G3k's harness edit | closed | G3k (`across_pairing.refused_by`); A3 Files |
 | guess 5, section 9 and `test_concept_table.py` | closed | Files, "The sets" (SQ14, SQ27: lines 36 and 190) |
 | guess 6, the argument order of `apply_form_on` | closed | D1, D9 (`(x, labels)`, the prototype's order) |
 | SQ58 O9, O10, the `gate4` correction | folded | L3, L5, "The verdict", D5, 6.4 Outcome, G4b, G4g, G4i, G4j, G4p, G4r, M5-12, M5-14, Files, Debts, DW-A10, refuted 21, O9, O10, Numbers |
@@ -654,13 +654,13 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 **Files touched.**
 
 - Production (7): `orpheus/numerics/identification.py` (new: `Identification`, `WholeIdentification`, `LabelIdentification`, `WHOLE`, `RieszPair`; D1, D2), `orpheus/numerics/operator.py` (D3 to D6, D10; the A3 hunks listed under Files, "Reconciled"), `orpheus/numerics/pairing.py` (D8), `orpheus/numerics/space.py` and `orpheus/numerics/direct_sum.py` (D9: `apply_form_on(x, labels)`, `apply_inverse_form_on(y, labels)`, `_act_held`), `orpheus/numerics/axis_marginal.py` (D7), `orpheus/numerics/__init__.py` (exports).
-- Tests and tools (16): `tests/gates/numerics/test_one_adjoint.py` (new), `tests/gates/tools/test_one_adjoint_census.py` (new), `tests/gates/numerics/test_shortcut_prediction.py` (new, the 92-row port), `tests/gates/sn/test_true_ends_step_a.py` (3 SA-6 markers), `tests/gates/numerics/test_true_ends_member_seam.py` (NM-3 marker), `tests/gates/cross_method/w1/test_riesz_legs_under_the_refusal.py` (2 AST rows), `tests/gates/numerics/test_concept_order.py`, `tests/gates/test_concept_table.py` (lines 36 and 190 only), `tests/gates/test_concept_table_page.py` (line 272), `tests/_harness/operator_ends.py` (`across_pairing`), `tests/gates/tools/test_w2_donewhen.py`, `tools/ontology/w2_donewhen.py`, `tools/ontology/w2_adjoint_census.py` (new), `tools/ci/gate_lists/space_algebra.txt`, `tools/ci/gate_lists/generators.txt`, `tests/gates/tools/test_gate_lists.py`. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+- Tests and tools (16): `tests/gates/numerics/test_one_adjoint.py` (new), `tests/gates/tools/test_one_adjoint_census.py` (new), `tests/gates/numerics/test_shortcut_prediction.py` (new, the 92-row port), `tests/gates/sn/test_true_ends_step_a.py` (3 SA-6 markers), `tests/gates/numerics/test_true_ends_member_seam.py` (NM-3 marker), `tests/gates/cross_method/w1/test_riesz_legs_under_the_refusal.py` (2 AST rows), `tests/gates/numerics/test_concept_order.py`, `tests/gates/test_concept_table.py` (lines 36 and 190 only), `tests/gates/test_concept_table_page.py` (line 272), `tests/_harness/operator_ends.py` (`across_pairing`), `tests/gates/tools/test_w2_donewhen.py`, `tools/ontology/w2_donewhen.py`, `tools/ontology/w2_adjoint_census.py` (new), `tools/ci/gate_lists/space_algebra.txt`, `tools/ci/gate_lists/generators.txt`, `tests/gates/tools/test_gate_lists.py`.
 - Docs and ledgers: `docs/theory/foundations/operator_adjoint.rst`, `docs/theory/foundations/spaces.rst` (U9 prose merge; the 15 uses of "identification" re-worded, Names), `docs/architecture/concept_table.toml`, `concept_debt.toml`, `concept_seed.toml` and `concept_table.rst` (regenerated). Each new class carries its concept declaration comment.
 
 **Gates, in the order to write them, each red before the code (the first red named in its paragraph).**
 
 1. G3l (the ledger: order, table, page walk, gate lists) — red on the moved pins.
-2. G3e (the one door; its A5 arm as a strict xfail) — red: `AcrossPairing` does not exist. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+2. G3e (the one door; its A5 arm as a strict xfail) — red: the predicate does not exist.
 3. G3f (the leg stamp, `RieszLeg`) — red: import.
 4. G3b (depth-2 composites over a leg) — red: import.
 5. G3o (relative-to in the key) — red: import.
@@ -671,7 +671,7 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 10. G3g (SA-6 ×3 and NM-3: markers off) — red: the strict xfails at A2.
 11. G3i (the port with its 27 strict xfails; the step-A xfails left) — red: the port's file is absent at A2.
 12. G3a (the type gate and the value gate, in `test_one_adjoint_census.py`) — red: the type gate at `tree_9766` design, the value gate under M3-12.
-13. G3k (DW-A7 re-posed, `across_pairing.refused_by`) — red: the planted operator builds at A2. [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+13. G3k (DW-A7 re-posed, `across_pairing.refused_by`) — red: the planted operator builds at A2.
 14. G3j (the record line) and G3h (`test_dual_metric.py` 84 of 84, unchanged file) — G3j red on the A3 tree itself.
 
 **Rows left strict xfail.** The port's 27 (`d1` 15, `d2` 2, `e2` 3, `g2` 6, `p1` 1; reason "A5: descent"); G0f's 5 leaking rows; G3e's A5 arm (1); and, not A5's, SA-5 24 (plus 1 skipped), SA-7 2, SA-8 1, SA-8b 1, NM-2 2.
@@ -684,13 +684,13 @@ Verdicts: **accepted** (the text changed as the finding asks), **accepted, re-me
 - `test_w2_donewhen.py::test_the_record_lines_are_the_recorded_counts`: `REC-depth` 408 → 450; `REC-refused` `H MissingAdjoint 40` → `H MissingAdjoint 10, H Unbound 30`; `REC-class` `RieszLowerOperator` 110 → 120 and `RieszRaiseOperator` 120 → 110 off the square.
 - New pins: G3a type gate (78 `AdjointOperator`, 2 `OperatorSum`, the drop breakdown of 365); G3a value gate (213 rows and its drop breakdown); G3p (2 in `orpheus/`, ratchet 47).
 
-**Done-when rows.** DW-A6 (SA-6 3 of 3, NM-3 1 of 1), DW-A7 (850 admitted, the planted operator refused `AcrossPairing`), DW-A8 (84 of 84), DW-A11 (65 of 92, 27 strict xfail). [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+**Done-when rows.** DW-A6 (SA-6 3 of 3, NM-3 1 of 1), DW-A7 (850 admitted, the planted transpose-less operator refused `MissingAdjoint`), DW-A8 (84 of 84), DW-A11 (65 of 92, 27 strict xfail).
 
 **Checks before returning.**
 
 - Every file above under `python -O -m pytest` and plain, one pytest session at a time.
 - The acceptance census: `tools/ontology/w2_adjoint_census.py` on the A3 tip and on `git archive f4970cfb2`: 365 of 365 bitwise, exactly the 30 type moves; recorded in "As built".
-- The mutations M3-1 to M3-12, each red on its named gate (the A3 mutations table). [REFUTED 2026-12-22, SQ67: the across refusal is retired, Amend 3; `.H` builds]
+- The mutations of the A3 mutations table, each red on its named gate.
 - The regression files: `test_dual_metric.py`, `test_riesz_legs.py`, `test_canonical_maps.py`, `test_linear_combination.py`, `tests/gates/sn/operators/test_inverse_adjoint_coherence.py` (19 of 19), `tests/gates/tools/test_operator_ends.py`, `tests/gates/test_layer_imports.py`, and the U9 and U10 files of the plan's section 9 rows. A red there that the unit did not cause is `NEEDS:`.
 - pyright (`npx pyright`) on the touched files; `sphinx-build -W`; Nexus `dead_references` after the renames.
 

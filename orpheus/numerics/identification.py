@@ -99,7 +99,8 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
 
     ``on`` is PARSED here by :func:`~orpheus.numerics.space.label_set`, the one parse of a label collection: any iterable of labels is frozen to a ``frozenset`` (so a set, a list or a generator
     names the same identification and the value hashes) and a bare string is ONE label (never its characters). The EMPTY set is the neutral identification: it lowers and raises nothing, so the
-    adjoint relative to it is the dual (``A.dual()``), a value of the one law. Whether the labels name slots of a given space is the question of :meth:`meets`."""
+    adjoint of an operator with both ends declared, relative to it, is the dual (``A.dual()``), a value of the one law (with an undeclared end it is refused ``Unbound``: an identification is
+    read at the ends). Whether the labels name slots of a given space is the question of :meth:`meets`."""
 
     on: frozenset[str]
 
