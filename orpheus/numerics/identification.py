@@ -20,13 +20,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Final, Optional
 
-from orpheus.numerics.space import FunctionSpace
+from orpheus.numerics.space import FunctionSpace, label_set
 
 
 class NotIdentifiable(TypeError):  # concept: identification | role: annex | kind: record
     r"""The refusal of an identification at a space it does not apply to: a label the space does not hold, or a slot of the label set that carries no form.
 
-    The identification's own vocabulary: :meth:`Identification.at`, the one constructor of a Riesz pair, raises it, so no leg exists at such a space. The adjoint's refusal that wraps it,
+    The identification's own vocabulary: :meth:`Identification.at`, the one constructor of a Riesz pair, raises it, so no leg exists at such a space. Its subclass at the adjoint's doors,
     :class:`~orpheus.numerics.operator.UnmetIdentification`, is also a ``MissingAdjoint``."""
 
 
@@ -44,9 +44,10 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         r"""The action of the lowering leg of ``space``: its forms applied to ``x``."""
 
-    @abstractmethod
     def raise_(self, space: FunctionSpace, x: Any) -> Any:
-        r"""The action of the raising leg of ``space``: ``partner(space) -> space``, the pseudo-inverse forms."""
+        r"""The action of the raising leg of ``space``, ``partner(space) -> space``: the lowering action of the partner (:math:`V^{**}` is :math:`V`, and the partner carries the pseudo-inverse forms),
+        so the membership check asks the space the input lives in. One body for every arm."""
+        return self.lower(self.partner(space), x)
 
     def at(self, space: FunctionSpace) -> "RieszPair":
         r"""This identification evaluated at ``space``: the one constructor of a :class:`RieszPair`.
@@ -88,10 +89,6 @@ class WholeIdentification(Identification):  # concept: identification | role: ar
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         return space.apply_metric(x)
 
-    def raise_(self, space: FunctionSpace, x: Any) -> Any:
-        # the form of the dual is the pseudo-inverse form, and the membership check asks the leg's domain (the partner)
-        return space.dual().apply_metric(x)
-
     def __repr__(self) -> str:
         return "WHOLE"
 
@@ -100,17 +97,14 @@ class WholeIdentification(Identification):  # concept: identification | role: ar
 class LabelIdentification(Identification):  # concept: identification | role: arm | kind: element
     r"""Every space with its Riesz image on the slots ``on``: the forms of those slots only, the others untouched (the transport pairing, ``DualPairing(left, on)``).
 
-    ``on`` is PARSED here: any iterable of labels is frozen to a ``frozenset`` (so a set, a list or a generator names the same identification and the value hashes), a bare string is ONE
-    label (never its characters) and the EMPTY set is refused, a misuse check under ``if __debug__:`` (SQ60.6): the adjoint relative to no identification is the dual (``A.dual()``), which has its one spelling. Whether the labels name slots of a given space is the question of :meth:`meets`."""
+    ``on`` is PARSED here by :func:`~orpheus.numerics.space.label_set`, the one parse of a label collection: any iterable of labels is frozen to a ``frozenset`` (so a set, a list or a generator
+    names the same identification and the value hashes) and a bare string is ONE label (never its characters). The EMPTY set is the neutral identification: it lowers and raises nothing, so the
+    adjoint relative to it is the dual (``A.dual()``), a value of the one law. Whether the labels name slots of a given space is the question of :meth:`meets`."""
 
     on: frozenset[str]
 
     def __init__(self, on: Iterable[str]) -> None:
-        labels = frozenset((on,)) if isinstance(on, str) else frozenset(on)
-        if __debug__:
-            if not labels:
-                raise ValueError("LabelIdentification: the label set is empty; the adjoint relative to no identification is the dual (A.dual()), not an identification")
-        object.__setattr__(self, "on", labels)
+        object.__setattr__(self, "on", label_set(on))
 
     def meets(self, space: FunctionSpace) -> Optional[str]:
         r"""A label arm applies where every label of ``on`` names a slot of the space and the slot carries a form: the space's own parse of the labels, read as a value
@@ -122,9 +116,6 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
 
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         return space.apply_form_on(x, self.on)
-
-    def raise_(self, space: FunctionSpace, x: Any) -> Any:
-        return space.apply_inverse_form_on(x, self.on)
 
 
 @dataclass(frozen=True)

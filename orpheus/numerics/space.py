@@ -297,6 +297,12 @@ class CarrierSpec:  # concept: space | role: component | kind: set
 _DEFAULT_CARRIER = CarrierSpec()
 
 
+def label_set(on: Any) -> frozenset[str]:
+    r"""The one parse of a label collection: a bare string is ONE label (never its characters), any other iterable of labels is frozen. Whether a space holds them is
+    :meth:`FunctionSpace.factor_labels_in`."""
+    return frozenset((on,)) if isinstance(on, str) else frozenset(on)
+
+
 @dataclass(frozen=True, eq=False, repr=False)
 class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component | kind: space
     r"""The common type of the spaces of discrete fields: an abstract class with exactly two arms, a :class:`TensorSpace` over factors and a
@@ -436,10 +442,8 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         return None
 
     def factor_labels_in(self, on: Any) -> frozenset[str]:
-        r"""``on`` parsed as a collection of factor labels this space holds, returned as a ``frozenset``; a ``str`` is refused (it would read as its characters) and so is a label the space does not hold."""
-        if isinstance(on, str):
-            raise TypeError(f"factor labels are given as a collection, not the string {on!r}")
-        labels = frozenset(on)
+        r"""``on`` parsed (:func:`label_set`) as factor labels this space holds, returned as a ``frozenset``; a label the space does not hold is refused."""
+        labels = label_set(on)
         refusal = self.factor_labels_refusal(labels)
         if refusal is not None:
             raise KeyError(refusal)
