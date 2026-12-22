@@ -100,17 +100,14 @@ class WholeIdentification(Identification):  # concept: identification | role: ar
 class LabelIdentification(Identification):  # concept: identification | role: arm | kind: element
     r"""Every space with its Riesz image on the slots ``on``: the forms of those slots only, the others untouched (the transport pairing, ``DualPairing(left, on)``).
 
-    ``on`` is PARSED here: any iterable of labels is frozen to a ``frozenset`` (so a set, a list or a generator names the same identification and the value hashes), a bare string is refused
-    (it would read as its characters) and the EMPTY set is refused, both as misuse checks under ``if __debug__:`` (SQ60.6): the adjoint relative to no identification is the dual (``A.dual()``), which has its one spelling, and an identification
-    with ``partner(V) == V`` would make every endomorphism lie across it. Whether the labels name slots of a given space is the question of :meth:`meets`."""
+    ``on`` is PARSED here: any iterable of labels is frozen to a ``frozenset`` (so a set, a list or a generator names the same identification and the value hashes), a bare string is ONE
+    label (never its characters) and the EMPTY set is refused, a misuse check under ``if __debug__:`` (SQ60.6): the adjoint relative to no identification is the dual (``A.dual()``), which has its one spelling. Whether the labels name slots of a given space is the question of :meth:`meets`."""
 
     on: frozenset[str]
 
     def __init__(self, on: Iterable[str]) -> None:
-        labels = frozenset(on)
+        labels = frozenset((on,)) if isinstance(on, str) else frozenset(on)
         if __debug__:
-            if isinstance(on, str):
-                raise TypeError(f"LabelIdentification: the labels are given as a collection, not the string {on!r}")
             if not labels:
                 raise ValueError("LabelIdentification: the label set is empty; the adjoint relative to no identification is the dual (A.dual()), not an identification")
         object.__setattr__(self, "on", labels)

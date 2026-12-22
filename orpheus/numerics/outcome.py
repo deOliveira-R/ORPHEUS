@@ -112,6 +112,13 @@ def _require_state_on_domain(outcome: str, state: Any, domain: Any) -> None:
 
     **ELEGANCE-DEBT[guard] #664** — this check retires when the carrier is typed end to end: the outcome is then built from the solve's own typed
     member of ``posing.domain``, and a state of another space cannot be spelled.
+
+    It is also the alarm that tells the Hilbert adjoint of a ``V -> V*`` loss (whose question is posed on ``V*``) from the dual arrow (posed on ``V``) at a consumer, since ``.H`` refuses neither.
+
+    SCOPE-BOUNDARY[W4] — machinery: typed members of the data side on every composite carrier, so that the two adjoints are separated by their member and not only by the question's domain.
+    Measured (qa, ``scratch/ontology/w2/build/A3/review/qa/detour/measure.md``): on the whole identification a typed member separates them on 13 of 13 operators; under a label arm on 0 of 13 (the
+    adjoint refuses a typed member of its own domain); a bare array never separates them. ruling: SQ67 (2), ``scratch/ontology/w2/spec/rulings_spec.md``.
+    revisit: W4 re-spells the 15 adjoint sites against this gate (``tests/gates/sn/test_true_ends_step_a.py``, SA-5), red first.
     """
     space = getattr(state, "space", None)
     if space != domain:

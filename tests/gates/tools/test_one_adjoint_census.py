@@ -199,7 +199,7 @@ def _outcome(thunk) -> str:
 def test_g3a_the_label_arm_refuses_at_an_own_end_only_over_the_population() -> None:
     """SQ64.1, N1. Under the transport pairing's own label ``LabelIdentification({"angular"})`` over the structural instances with an angular-labelled end (174 of 520): no read leaks a
     ``KeyError`` or a ``ValueError``; an instance whose own ends the identification meets is never refused ``UnmetIdentification`` (it builds, or it is refused for a reason that names
-    the part: ``Unbound``, not adjointable, or the atom that lies across); an instance with an own end it does not meet is refused ``UnmetIdentification`` unless an earlier arm
+    the part: ``Unbound`` or not adjointable); an instance with an own end it does not meet is refused ``UnmetIdentification`` unless an earlier arm
     refuses it. Before the repair 25 of the 174 (all ``OperatorProduct``) were refused ``UnmetIdentification`` at an interior atom with both own ends met.
     Controls: the population holds instances of each class of read (built, refused at an own end), so the counts are not over an empty class."""
     L = LabelIdentification(frozenset({"angular"}))
