@@ -248,8 +248,8 @@ def _moved_ends_posing(sol, how: str):
 @pytest.mark.parametrize("entry", _ENTRIES)
 def test_sa5_the_outcome_refuses_a_flux_of_another_space_after_the_ends_move(entry: str) -> None:
     """SA-5c (SQ67.2). With the loss ``V -> V*``, a ``.H``-spelled adjoint question is posed on ``V*`` (``!= V``) and the outcome refuses the ``V``-typed state (state-on-domain);
-    the ``.dual()`` spelling is posed on ``V`` and admits it. This is the alarm that replaces the retired ``.H`` refusal: W4 re-spells the 15 sites against it, red first.
-    The label arm and bare arrays do not separate the two adjoints (tagged ``SCOPE-BOUNDARY[W4]`` at ``_require_state_on_domain``). Teeth: the consumer's space check dropped."""
+    the ``.dual()`` spelling is posed on ``V`` and admits it. This is the alarm that replaces the retired ``.H`` refusal: W4 re-spells the adjoint sites against it, red first.
+    A bare array, a composite member admitted by label and the strategy's own pair are not read by it (tagged ``ELEGANCE-DEBT[guard] #664`` at ``_require_state_on_domain``). Teeth: the consumer's space check dropped."""
     sol = _adjoint_solution(entry)
     V = sol.problem.system.space
     keeps_H = _moved_ends_posing(sol, ".H")

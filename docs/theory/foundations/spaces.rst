@@ -8832,7 +8832,7 @@ words:
 
 **The parse of the label set.** ``node_tested`` is normalised through the space algebra's one parse of a label collection,
 :meth:`FunctionSpace.factor_labels_in <orpheus.numerics.space.FunctionSpace.factor_labels_in>`, applied on the trial. A ``set``, a ``list`` or a ``tuple`` of labels builds a pair
-equal to the one built from the ``frozenset``; a ``str`` is refused with a ``TypeError`` (a string reads as its characters, so a one-letter label would otherwise pass), and a
+equal to the one built from the ``frozenset``; a ``str`` is ONE label, never its characters (:func:`~orpheus.numerics.space.label_set`, the one parse every entry reads), and a
 label the trial does not hold is a ``KeyError`` (``unknown factor labels [...]``). The parse is not an invariant of the pair and the pair has no ``raise`` of its own for it.
 
 **What the pair adds nothing in front of.** A node-tested label on a formless slot is ``riesz``'s refusal (``riesz is not defined: the slots ['energy'] have no form to change the

@@ -161,7 +161,7 @@ The #705 work in progress is `7615c845` on `fix/predicted-shortcuts`.
    - The R10 input doors convert at the edge, and the LD fission fix lands here.
    - Gates: the chart law, LD-F, and the acceptance baseline.
 4. **A4: operator ends.** The atoms become V → V\*, the inverses V\* → V, `FlattenedOperator` uses members, and compositions refuse a mismatch. Gates: SA-1 to SA-4, NM-2.
-5. **A5: the adjoint.** `pairing.adjoint`, the consumer space checks of SQ67.2 (the `.H` refusal is retired, `[REFUTED 2026-12-22]`), the 16 cross-side sites, the gauge, the Rayleigh estimator, and `PredictedKernel.H`. Gates: SA-5 to SA-8, NM-3.
+5. **A5: the adjoint.** `pairing.adjoint`, the consumer space checks of SQ67.2 (the `.H` refusal is retired, `[REFUTED 2026-12-22]`), the 16 cross-side sites (uncounted by a command; qa reads 13 `.H` reads, recounted when W4 is specified), the gauge, the Rayleigh estimator, and `PredictedKernel.H`. Gates: SA-5 to SA-8, NM-3.
 6. **A6: diffusion ends and k.** Gates: DF-1, DF-2.
 
 **Open:** where the pairing is obtained from (`_true_ends.pairing_of`).

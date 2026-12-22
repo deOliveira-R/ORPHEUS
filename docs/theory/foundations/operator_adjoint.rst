@@ -657,9 +657,11 @@ is what a reader of :math:`A` as a bilinear form wants; the two are told apart
 by their ends, so composition and sum refuse the wrong one. A consumer of a
 specific space checks it: each adjoint entry poses its flux on the Problem's
 state space, and the outcome and the Solution refuse a state of another space.
-Under a label arm, and for bare arrays, the two maps are not told apart (a
-label arm's adjoint refuses a typed member of its own domain; that is the
-carrier's question, not yet built). The product law
+On both arms the adjoint takes a typed member of its own domain and refuses
+one of the dual's, so a typed member tells them apart at the operator's own
+door. A bare array does not, and a composite member is admitted by its block
+labels and not by its space (#664, #666); neither does the state-on-domain
+law read the strategy's own pair, which is W4's. The product law
 :math:`(AB)^{d}=B^{d}A^{d}` holds on a regular metric; on a singular one it
 needs :math:`A` to descend through the middle kernel, a separate question.
 
@@ -672,30 +674,32 @@ needs :math:`A` to descend through the middle kernel, a separate question.
    whole inner, and ``RieszLowerOperator(d.at(inner.domain.dual()))``; the dual
    arrow's action is the inner's ``apply_transpose``, which on a combination is
    the left fold of the terms' transposes and on a word the reversed chain of
-   the factors'. The refusal is one fold, ``adjoint_refusal``, read by
+   the factors'. The refusal is one predicate, ``adjoint_refusal``, read by
    exactly three functions: ``posed``, the one public door
    ``LinearOperator.adjoint(d)`` and the constructor.
 
 **The door and the value rules.** ``LinearOperator.adjoint(d)`` is the only
-public door: it reads the fold, raises what the fold names, and then calls
-the class's value rule ``_adjoint(d)``. The classes override ``_adjoint`` and
-never ``adjoint``, so an override cannot bypass a refusal: ``AdjointOperator``
-(the involution when ``d`` is its own identification, else the generic
-wrapper), ``OperatorSum`` (the distribution of the D10 rule, when every term
-is a canonical map), ``CanonicalMap`` and ``ZeroMorphism`` (a canonical map
-commutes with every metric, so the adjoint is the same map at the ends the
-identification names), the two axis marginals (their shortcut, for the
-whole identification only), and ``RieszLeg`` (relative to its own
-identification the adjoint of ``♭`` is the partner leg ``♯`` of the same pair
-and back, where the ends coincide; a label arm falls to the generic wrapper). ``A.H`` is ``A.adjoint(WHOLE)``,
+public door: it reads the predicate, raises what it names, and then calls the
+class's value rule ``_adjoint(d)``. The classes override ``_adjoint``; the only
+other ``adjoint`` definitions are typed faces that are exactly the door's call,
+so an override cannot bypass a refusal: ``AdjointOperator`` (the involution when
+``d`` is its own identification, else the generic wrapper), ``OperatorSum`` (the
+distribution of the D10 rule, when every term is a canonical map),
+``CanonicalMap`` and ``ZeroMorphism`` (a canonical map commutes with every
+metric, so the adjoint is the same map at the ends the identification names), the
+two axis marginals (their shortcut, for the whole identification only), and
+``RieszLeg``: relative to its own identification ``d``, the adjoint of ``♭`` at
+``V`` is ``♯`` at ``d.adjoint_end(V)`` and conversely, with no test on the ends.
+A leg is its class and its pair, so legs are keyed and ``♭.adjoint(d).adjoint(d)``
+equals ``♭``. ``A.H`` is ``A.adjoint(WHOLE)``,
 ``DualPairing(left, on).adjoint(A)`` is ``A.adjoint(LabelIdentification(on))``
-(with an empty ``on`` it is the dual arrow), and
-``AdjointOperator(A, d)`` is built through the same fold, so the three doors
+(with an empty ``on`` the legs are the identity and it is the dual arrow by
+value), and ``AdjointOperator(A, d)`` is built through the same predicate, so the three doors
 agree on every operator: on the A0 population of 520 structural instances
 the doors build on 480, read ``Unbound`` on 30 and ``MissingAdjoint`` on 10,
 with 0 of 520 disagreements (`[M]`, ``test_g3a_the_three_doors_agree_over_the_population``).
 
-**What the fold reads, in order.** (1) The operator has no adjoint kind: a
+**What the predicate reads, in order.** (1) The operator has no adjoint kind: a
 ``MissingAdjoint``. (2) An end is unbound: ``Unbound``. (3) The
 identification does not meet an end of the operator ITSELF, an
 unknown label or a formless slot: ``UnmetIdentification`` (a
@@ -705,25 +709,24 @@ value; the value ``lower . A^T . raise`` reads only the operator's own ends, so
 a middle space of a word without the label is legal. There is no fourth arm:
 an operator whose codomain is the partner of its domain is not refused.
 ``Identification.at(V)``, the one constructor of a Riesz pair, itself refuses
-such a space with ``NotIdentifiable``, so the fold never meets a ``KeyError``
+such a space with ``NotIdentifiable``, so the predicate never meets a ``KeyError``
 or a ``ValueError``.
 
-Where the refusals sit with respect to ``python -O`` (SQ60.6, SQ64.4): the
-misuse check of ``LabelIdentification``'s parse (an empty label set) is under
-``if __debug__:``; a bare string is one label, never its characters, in both
-interpreters. The refusals of an identification at a space
-(``meets``, ``at``, the fold's arms) are NOT: they decide which adjoints exist,
-so they are the semantics and not a check on a caller, and the value of
-``meets`` is the same in both interpreters. The parse of labels by a space
-(``factor_labels_in``, ``formed_labels_in``) stays unconditional for the same
-reason; ``DualPairing.identification`` on a pairing with no labels raises
-``ValueError`` in both. The end of an adjoint is
-named once, ``Identification.adjoint_end(E) = d.at(E.dual()).partner``, by
+Where the refusals sit with respect to ``python -O`` (SQ64.4): the refusals
+of an identification at a space (``meets``, ``at``, the predicate's arms) are
+semantics and not a check on a caller, so none is under ``if __debug__:``: they
+decide which adjoints exist, and ``meets`` answers the same in both interpreters.
+The parse of a label set by a space (``factor_labels_in``, ``formed_labels_in``)
+stays unconditional for the same reason. The end of an adjoint is named once,
+``Identification.adjoint_end(E) = d.at(E.dual()).partner``, by
 ``AdjointOperator.domain`` and ``codomain``, by the canonical map's and the
-zero's adjoint and by the placing of an adjoint's inner. A
-``LabelIdentification`` parses its argument: any iterable of labels is frozen
-(a bare string is one label), and an empty set is refused at construction (the empty identification is the
-dual arrow, and ``DualPairing`` says so itself).
+zero's adjoint and by the placing of an adjoint's inner. One parse,
+:func:`~orpheus.numerics.space.label_set`, reads a label set at every entry
+(``LabelIdentification``, ``factor_labels_in``, ``riesz(on=)``,
+``DualPairing``): a bare string is one label, never its characters. The empty
+set is the neutral identification: it lowers and raises nothing, so the adjoint
+relative to it is the dual arrow by value, and ``DualPairing`` with no labels
+reads it.
 
 **Why not distribute the adjoint.** The two literal distributions,
 
