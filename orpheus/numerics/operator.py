@@ -1319,7 +1319,7 @@ class RieszLeg(_KeyedEquality, LinearOperator[Domain, Domain], Generic[Domain]):
     when the metric is strictly positive (`[M]` 2026-08-30: a legal 2-D ``Quadrature.product(4,4)`` mesh has 32/64 tangential trace slots and round-trip trace defect ``2.87``;
     every strictly-positive fixture reads ``≤ 4.4e-16``).
 
-    Constructed by the tests and tools that spell a leg, by :class:`AdjointOperator`, whose factors at the two ends these are (``lower_{d.at(W*)}`` raised into ``d.partner`` first,
+    Constructed by the tests and tools that spell a leg, by :class:`AdjointOperator`, whose factors at the two ends these are (``lower_{d.at(d.adjoint_end(W))}`` first, which maps into the dual of the inner's codomain,
     ``lower_{d.at(V*)}`` last), and by the leg's own law (:meth:`_adjoint`).
 
     ELEGANCE-DEBT[ends] #330 (W2b, SQ24): a leg is also minted from a bare space, ``RieszLeg(space)``, which mints ``WHOLE.at(space)``; the route retires when the
@@ -1509,8 +1509,8 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
             raise refusal
         self.inner = cast("SupportsAdjoint[Domain, Codomain]", inner)
         self.relative_to: Final = relative_to
-        # The three factors, built HERE: the two Riesz legs under ``relative_to`` and the metric-free middle. The first factor applied raises into ``adjoint_end(inner_codomain)``,
-        # so it is the leg at that end; the last one lowers at the dual of the inner's domain. A None end (metric-free exemption) gets the neutral element.
+        # The three factors, built HERE: the two Riesz legs under ``relative_to`` and the metric-free middle. The first factor applied is the lowering leg at ``adjoint_end(inner_codomain)``, which maps into the dual of
+        # the inner's codomain; the last one is the lowering leg at the dual of the inner's domain. A None end (metric-free exemption) gets the neutral element.
         inner_domain = getattr(inner, "domain", None)
         inner_codomain = getattr(inner, "codomain", None)
         self._codomain_leg: "RieszLeg | IdentityOperator" = (
