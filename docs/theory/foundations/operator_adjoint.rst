@@ -630,8 +630,8 @@ relative to and its inner (:ref:`composition-algebra`).
 bare :math:`\sharp \circ \mathsf T \circ \flat` above is the case of the whole
 identification, ``WHOLE``, whose partner of a space is its dual. In general an
 :class:`~orpheus.numerics.identification.Identification` :math:`d` names, for
-every space, the partner :math:`d(V)` and the two form actions between the
-space and its partner (``lower`` and ``raise_``); its value at one space is a
+every space, the partner :math:`d(V)` and the form action ``lower`` from the
+space to its partner; its value at one space is a
 :class:`~orpheus.numerics.identification.RieszPair`. The adjoint relative to
 :math:`d` of an operator :math:`A : V \to W` is
 
@@ -640,7 +640,8 @@ space and its partner (``lower`` and ``raise_``); its value at one space is a
    A^{d} \;=\; \operatorname{lower}_{d(V^{*})} \circ A^{\mathsf T} \circ
    \operatorname{raise}_{d(W^{*})} \;:\; d(W^{*}) \to d(V^{*}),
 
-two Riesz pairs of :math:`d`, one at each end. For ``WHOLE`` this is
+two Riesz pairs of :math:`d`, one at each end; :math:`\operatorname{raise}`
+is not a second action but ``lower`` of the pair at the partner. For ``WHOLE`` this is
 :math:`G_V^{+} A^{\mathsf T} G_W`, bit for bit the formula of
 :eq:`composite-adjoint-at-the-ends`. ``DualPairing(left, on).adjoint(A)`` is
 ``A.adjoint(LabelIdentification(on))``: the transport pairing's adjoint is the
@@ -670,8 +671,8 @@ needs :math:`A` to descend through the middle kernel, a separate question.
 
    **Implemented by** the class, relative to an identification ``d``
    (default ``WHOLE``): its three legs, built at construction, are
-   ``RieszRaiseOperator(d.at(inner.codomain.dual()))``, the dual arrow of the
-   whole inner, and ``RieszLowerOperator(d.at(inner.domain.dual()))``; the dual
+   ``RieszLeg(d.at(d.adjoint_end(inner.codomain)))``, the dual arrow of the
+   whole inner, and ``RieszLeg(d.at(inner.domain.dual()))``; the dual
    arrow's action is the inner's ``apply_transpose``, which on a combination is
    the left fold of the terms' transposes and on a word the reversed chain of
    the factors'. The refusal is one predicate, ``adjoint_refusal``, read by

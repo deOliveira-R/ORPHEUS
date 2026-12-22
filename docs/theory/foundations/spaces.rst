@@ -3440,8 +3440,7 @@ spells each as its own verb rather than one verb with a flag.
   array must have exactly :math:`V`'s shape. A batch has no inner
   product.
 - **An action** (``apply_metric``, ``apply_inverse_metric``, and through
-  them :class:`~orpheus.numerics.operator.RieszLowerOperator`,
-  :class:`~orpheus.numerics.operator.RieszRaiseOperator` and ``.H``) acts
+  them :class:`~orpheus.numerics.operator.RieszLeg` and ``.H``) acts
   on :math:`V`'s axes, and asks
   :meth:`~orpheus.numerics.space.FunctionSpace.leading_coordinates_of`: a
   raw array's leading shape must equal :math:`V`'s, and its trailing axes
@@ -3457,8 +3456,8 @@ spells each as its own verb rather than one verb with a flag.
   action is compared exactly: a field is a member of one space, and
   carries no batch. Each leg asks its own domain. The lowering leg
   :math:`\flat_V : V \to V^{*}` asks :math:`V`, through
-  ``V.apply_metric``. The raising leg :math:`\sharp_V : V^{*} \to V`
-  asks :math:`V^{*}`, through ``V.dual().apply_metric``, whose metric is
+  ``V.apply_metric``. The raising leg :math:`\sharp_V : V^{*} \to V`, the
+  same class built at the partner :math:`V^{*}`, asks :math:`V^{*}`, through ``V.dual().apply_metric``, whose metric is
   :math:`G^{+}` (:ref:`spaces-dual-space`): it admits a
   :class:`~orpheus.numerics.space.Covector` and refuses a typed member of
   :math:`V`. The arithmetic is the same as ``V.apply_inverse_metric`` on
@@ -3816,9 +3815,9 @@ ORPHEUS adopts those names. Lee's :math:`\sharp` is the inverse of
 extends it to a singular one through the pseudo-inverse, which is
 ORPHEUS's choice and not Lee's:
 
-.. (V&V scope note) Definitional: it STATES what the two leg classes
-   apply (RieszLowerOperator.apply delegates to V.apply_metric,
-   RieszRaiseOperator.apply to V.dual().apply_metric, whose metric is G+),
+.. (V&V scope note) Definitional: it STATES what the leg applies at V and
+   at V* (RieszLeg.apply delegates to V.apply_metric at V and to
+   V.dual().apply_metric at V*, whose metric is G+),
    plus
    the arrow bookkeeping. Not a solver claim: no flux, no eigenvalue, no
    discretization error. Wired, L0, to the test a mutation of the
@@ -3840,21 +3839,17 @@ ORPHEUS's choice and not Lee's:
    \sharp_V : V^{*} \to V, \quad \sharp_V\,f = G^{+} f ,
 
 .. implements:: spaces-riesz-lower-raise
-   :by: orpheus.numerics.operator.RieszLowerOperator.apply
+   :by: orpheus.numerics.operator.RieszLeg.apply
 
-   **Implemented by** the lowering leg, whose ``apply`` is
-   ``space.apply_metric(x)``: the leg contributes the ARROW (``domain`` the
-   primal :math:`V`, ``codomain`` ``V.dual()``) and borrows the arithmetic
-   from the space, so the metric keeps one home.
-
-.. implements:: spaces-riesz-lower-raise
-   :by: orpheus.numerics.operator.RieszRaiseOperator.apply
-
-   **Implemented by** the raising leg, whose ``apply`` is
-   ``space.dual().apply_metric(f)``: the metric of :math:`V^{*}` is the
-   primal's with its two faces swapped, so this is the Moore–Penrose
-   pseudo-inverse of :ref:`spaces-metric-moore-penrose` on every metric
-   realization, the same arithmetic as ``space.apply_inverse_metric(f)``.
+   **Implemented by** the one leg class, whose ``apply`` is its pair's
+   ``lower``, on the whole identification ``space.apply_metric(x)``: the leg
+   contributes the ARROW (``domain`` the pair's space, ``codomain`` the
+   partner) and borrows the arithmetic from the space, so the metric keeps
+   one home. ``RieszLeg(V)`` is :math:`\flat_V`. ``RieszLeg(V.dual())`` is
+   :math:`\sharp_V`: it applies ``V.dual().apply_metric(f)``, and the metric
+   of :math:`V^{*}` is the primal's with its two faces swapped, so this is the
+   Moore–Penrose pseudo-inverse of :ref:`spaces-metric-moore-penrose` on every
+   metric realization, the same arithmetic as ``V.apply_inverse_metric(f)``.
    The spelling makes the leg ask its own domain :math:`V^{*}` whether
    ``f`` is a member: a :class:`~orpheus.numerics.space.Covector` is
    admitted and a typed member of :math:`V` refused
@@ -3889,12 +3884,12 @@ Three facts about the dual end are load-bearing:
   :math:`G^{+}` and the raising leg :math:`\sharp_{V^{*}}` applies
   :math:`G`, so the double lowering is the identity on the metric's range:
   for :math:`w = [0.5, 2, 4]` and :math:`x = \mathbf 1`,
-  ``RieszLowerOperator(V.dual()).apply(RieszLowerOperator(V).apply(x))``
+  ``RieszLeg(V.dual()).apply(RieszLeg(V).apply(x))``
   returns :math:`x` exactly (`[M]` 2026-10-21, the archivist's probe on
   the S6 worktree; gate G-H4, ``test_the_legs_admit_a_dual_space``, and
   ``test_dual_metric.py`` L1 and L2).
-- **Each leg is its own transpose, and the adjoint of the lowering leg is
-  the raising leg.** Every shipped metric realization is symmetric (a
+- **Each leg is its own transpose, and the adjoint of a leg is the leg of
+  the dual pair.** Every shipped metric realization is symmetric (a
   diagonal weight, or a :class:`~orpheus.numerics.metric.DenseMetric`
   admitted only through its symmetry guard, or a
   :class:`~orpheus.numerics.metric.FactoredMetric` built from such
@@ -3908,9 +3903,9 @@ Three facts about the dual end are load-bearing:
   :math:`W = V^{*}` in :eq:`spaces-adjoint-riesz-composition`,
   :math:`\flat_V^{*} = \sharp_V \circ \flat_V^{\mathsf T} \circ
   \flat_{V^{*}} = G^{+}\,G\,G^{+} = G^{+}` (the second Penrose
-  condition), which is what ``RieszRaiseOperator(V)`` applies (`[M]` 2026-10-21: on the weights
-  above ``RieszLowerOperator(V).H.apply(y)`` equals
-  ``RieszRaiseOperator(V).apply(y)`` to the printed digits; gate
+  condition), which is what ``RieszLeg(V.dual())`` applies (`[M]` 2026-10-21: on the weights
+  above ``RieszLeg(V).H.apply(y)`` equals
+  ``RieszLeg(V.dual()).apply(y)`` to the printed digits; gate
   ``test_dual_metric.py`` L3, by reciprocity).
 
 The round trip, and the Moore–Penrose choice on the kernel
@@ -3927,8 +3922,8 @@ legs then does not return the identity. From the third and fourth Penrose condit
 .. (vv-status rationale) An identity of the pseudo-inverse, not a solver
    claim: G⁺G is the orthogonal projector onto range(G) for any symmetric
    G (Penrose conditions 1, 2 and 4). Implemented by
-   the composition of the two legs (RieszRaiseOperator after
-   RieszLowerOperator), which forms exactly
+   the composition of the two legs (RieszLeg(V.dual()) after
+   RieszLeg(V)), which forms exactly
    apply_inverse_metric(apply_metric(x)) (S6b, ruling 74; the space's
    ``project_live`` method is retired, its oracle lives in
    tests/gates/numerics/_space_oracles.py). Its measurement is
@@ -3947,21 +3942,16 @@ legs then does not return the identity. From the third and fourth Penrose condit
    \sharp_V \circ \flat_V \;=\; G^{+} G \;=\; P_{\operatorname{range}(G)} ,
 
 .. implements:: spaces-riesz-round-trip
-   :by: orpheus.numerics.operator.RieszLowerOperator.apply
+   :by: orpheus.numerics.operator.RieszLeg.apply
 
-   **Implemented by** the lowering leg, the first factor of the composition below.
-
-.. implements:: spaces-riesz-round-trip
-   :by: orpheus.numerics.operator.RieszRaiseOperator.apply
-
-   **Implemented by** the raising leg applied after the lowering leg,
-   ``(RieszRaiseOperator(V) @ RieszLowerOperator(V)).apply(x)``: the
-   round trip of the two legs' arithmetic,
-   ``apply_inverse_metric(apply_metric(x))``, read through the space so a
-   composite applies it block by block (:ref:`spaces-quotient`). The composite adjoint uses
-   the legs in the other order around an operator (below). The identity
-   is what makes the legs *honest* on a singular metric, and it is
-   measured by G-H1.
+   **Implemented by** the leg applied twice,
+   ``(RieszLeg(V.dual()) @ RieszLeg(V)).apply(x)``: the leg at :math:`V`
+   first and the leg at :math:`V^{*}` after it, the round trip of the two
+   arithmetics, ``apply_inverse_metric(apply_metric(x))``, read through the
+   space so a composite applies it block by block (:ref:`spaces-quotient`).
+   The composite adjoint uses the legs in the other order around an operator
+   (below). The identity is what makes the legs *honest* on a singular
+   metric, and it is measured by G-H1.
 
 the orthogonal projector onto the range of :math:`G`. It is the identity
 exactly when :math:`G` is strictly positive. On a diagonal metric with
@@ -4208,15 +4198,15 @@ the operator algebra needs from them, for four reasons:
    exempt (`#625 <https://github.com/deOliveira-R/ORPHEUS/issues/625>`_). This is why
    the adjoint requires a **bound operator** (:ref:`bound-operator`).
 
-**Where it is realised.** The two legs are operators built from a space,
-``RieszLowerOperator(space)`` and ``RieszRaiseOperator(space)``
-(:class:`~orpheus.numerics.operator.RieszLowerOperator`,
-:class:`~orpheus.numerics.operator.RieszRaiseOperator`), and
-:meth:`LinearOperator.dual <orpheus.numerics.operator.LinearOperator.dual>`
-mints the dual arrow. :class:`~orpheus.numerics.operator.AdjointOperator`,
-reached as ``A.H``, builds the three factors from the operator's two
-ends, ``RieszRaiseOperator(A.domain) ∘ A.dual() ∘
-RieszLowerOperator(A.codomain)``, and composes them. The space carries no
+**Where it is realised.** The leg is one operator class,
+:class:`~orpheus.numerics.operator.RieszLeg`, built from a Riesz pair or,
+on the whole identification, from a space: ``RieszLeg(space)`` lowers and
+``RieszLeg(space.dual())`` raises. :meth:`LinearOperator.dual
+<orpheus.numerics.operator.LinearOperator.dual>` mints the dual arrow.
+:class:`~orpheus.numerics.operator.AdjointOperator`, reached as ``A.H``,
+builds the three factors from the operator's two ends,
+``RieszLeg(A.domain.dual()) ∘ A.dual() ∘ RieszLeg(A.codomain)``, and
+composes them. The space carries no
 leg property: the ``FunctionSpace.riesz_lower`` and
 ``FunctionSpace.riesz_raise`` properties, which no production code read
 (`[M]` 2026-09-22, an AST census of ``orpheus/``), retired in S1 of the
@@ -4426,7 +4416,7 @@ non-degenerate metric is iff they agree. This is the Riesz map of
 :ref:`spaces-riesz-legs` (:eq:`spaces-riesz-lower-raise`) read as a
 constructor: ``V.flat(w)`` is ``Covector(values=V.apply_metric(w),
 space=V.dual())``, the same arithmetic as
-:class:`~orpheus.numerics.operator.RieszLowerOperator`, and the density
+:class:`~orpheus.numerics.operator.RieszLeg`, and the density
 is itself asked to be a member of :math:`V` (typed, compared by content;
 or a bare array of the exact shape, on every run). A co-vector's
 ``evaluate(x)`` is ``float(np.sum(c * V.coordinates_of(x)))``: the dual's
@@ -9390,9 +9380,9 @@ average, and they pair with weight one (:ref:`spaces-formless-identification`). 
 The energy slot's form, and the Riesz legs
 ------------------------------------------
 
-``RieszLowerOperator(WHOLE.at(V))`` has codomain ``V.dual()`` and applies the whole identification's ``lower``, which is ``apply_metric``, which on a formless slot maps a measure to a function with weight one. That counting form is legitimate where the
+``RieszLeg(WHOLE.at(V))`` has codomain ``V.dual()`` and applies the whole identification's ``lower``, which is ``apply_metric``, which on a formless slot maps a measure to a function with weight one. That counting form is legitimate where the
 two legs meet, in the adjoint :math:`\sharp \circ \operatorname{dual} \circ \flat`, because the formless parts of the two legs are each other's inverse: the adjoint along a formless slot is
-the coordinate transpose (the Banach dual map). The four arithmetic lines of the legs call the pair's ``lower`` and ``raise_``, which on the whole arm are ``space.apply_metric`` and ``space.dual().apply_metric`` (the dual space's metric is the pseudo-inverse form, so ``WholeIdentification.raise_`` does not call ``apply_inverse_metric``), and ``apply_metric`` is itself ``apply_form_on`` over the formed labels (one body with the label arm's),
+the coordinate transpose (the Banach dual map). The two arithmetic lines of the leg call the pair's ``lower``, which on the whole arm is ``space.apply_metric``; a raising leg is the leg at the dual space, whose metric is the pseudo-inverse form, so ``apply_inverse_metric`` is not called, and ``apply_metric`` is itself ``apply_form_on`` over the formed labels (one body with the label arm's),
 so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGANCE-DEBT`` tag is written, because the counting form is a law and not a debt (the counting-measure identification of :ref:`spaces-counting-measure-theorem`).
 
 .. math::
@@ -9587,7 +9577,7 @@ Each refusal carries its structural reason; the placements of the raise are in :
 * **``Field.l2`` as the home of the completion's norm, with a second spelling on the sum's member classes.** Refused: a sum's member is not a ``Member`` and carries no ``l2``, so the composition would be spelled on
   each class and at each consumer.
 * **A class** ``e_V`` **for the map into the completion.** Refused: the map is the identity on stored coordinates, one realisation with an identity morphism, and ``coordinates_of`` is the door that performs it.
-* **``flat_on(formed)`` in the Riesz legs.** Refused: the legs act through the pair's ``lower`` and ``raise_``, whose whole arm is ``apply_metric``, which is itself ``apply_form_on`` over the formed labels.
+* **``flat_on(formed)`` in the Riesz legs.** Refused: the legs act through the pair's ``lower``, whose whole arm is ``apply_metric``, which is itself ``apply_form_on`` over the formed labels.
 * **An** ``ELEGANCE-DEBT[energy-absent]`` **tag.** Refused: no such tag exists in the tree (0 of 3173 tracked files outside the specification), and the window is two refusals with a permanent partial verb beside
   them, with the counting form a law.
 * **``DualPairing(V, formed)`` at the reaction rate, and a re-mint of the cross section on the function space.** Refused for "the pairing of the cross section with the flux": the partner of that pairing is the
@@ -10704,12 +10694,10 @@ taken.
        Expressible is not known
        (:ref:`spaces-metric-not-on-the-axis`).
    * - The Riesz legs (♭ / ♯)
-     - **Landed after this table was written.** The legs are operators
-       built from a space, ``RieszLowerOperator(space)`` (♭, applies
-       :math:`G`) and ``RieszRaiseOperator(space)`` (♯, applies
-       :math:`G^{+}`), the classes
-       :class:`~orpheus.numerics.operator.RieszLowerOperator` and
-       :class:`~orpheus.numerics.operator.RieszRaiseOperator`, and
+     - **Landed after this table was written.** The leg is one operator,
+       :class:`~orpheus.numerics.operator.RieszLeg`: ``RieszLeg(space)`` (♭,
+       applies :math:`G`) and ``RieszLeg(space.dual())`` (♯, applies
+       :math:`G^{+}`), and
        :class:`~orpheus.numerics.operator.AdjointOperator` IS
        :math:`A^{*} = \sharp_{A.\mathrm{domain}}\circ A.\mathrm{dual}()
        \circ \flat_{A.\mathrm{codomain}}` — P7's metric family is

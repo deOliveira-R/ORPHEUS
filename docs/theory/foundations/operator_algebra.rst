@@ -2527,10 +2527,10 @@ the algebra's own (``_algebra_key`` in :mod:`orpheus.numerics.operator`):
   every call (``A.H is A.H`` is ``False``), yet ``A.H == A.H`` is ``True``
   and ``A.H + A.H`` collects to ``2·A.H``. Memoising the wrappers was the
   rejected alternative: it would make equality depend on a cache;
-* a **Riesz leg** (:class:`~orpheus.numerics.operator.RieszLowerOperator`,
-  :class:`~orpheus.numerics.operator.RieszRaiseOperator`) is keyed by its
-  kind and its Riesz pair, so two legs minted apart from one pair are equal and
-  collect;
+* a **Riesz leg** (:class:`~orpheus.numerics.operator.RieszLeg`) is keyed by
+  its Riesz pair, so two legs minted apart from one pair are equal and
+  collect, and the leg that raises into :math:`V` is the lowering leg at the
+  partner of :math:`V`;
 * a combination is keyed by its structure (the frozen set of
   ``(key, coefficient)`` pairs and its ends), and a word by the tuple of
   its factors' keys.
