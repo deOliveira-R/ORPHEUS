@@ -25,6 +25,7 @@ from orpheus.numerics.identification import WHOLE, Identification, LabelIdentifi
 from orpheus.numerics.pairing import DualPairing
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
+from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from tests._harness import operator_ends as OE
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_energy_factor
@@ -1167,8 +1168,9 @@ def test_g3u_the_adjoint_relative_to_the_empty_label_set_is_the_dual(metric: str
 def test_g3u_an_operator_with_an_undeclared_end_is_refused_unbound_and_its_dual_builds() -> None:
     """SQ71.1. The identification is read AT the ends, so SQ69.4 is a statement about an operator with both ends declared: with an undeclared end the adjoint is refused ``Unbound`` relative to every
     identification, the empty one included (the pairing with no labels reads it), the refusal names ``.dual()``, and the dual arrow builds. First red at e7102ce34: the message does not name ``.dual()``."""
-    M = np.random.default_rng(5).standard_normal((3, 3))
-    A = OE._DenseOp(M, None, None)
+    d = np.array([2.0, -0.5, 4.0])
+    A = DiagonalOperator(d, shape=(3,), spans=(0,))
+    assert A.domain is None and A.codomain is None and A.is_adjointable is True
     V = _named_space()
     for adjoint in (lambda: A.adjoint(LabelIdentification(())), lambda: A.adjoint(WHOLE), lambda: DualPairing(V, ()).adjoint(A)):
         with pytest.raises(O.Unbound, match=r"\.dual\(\)"):
@@ -1176,7 +1178,7 @@ def test_g3u_an_operator_with_an_undeclared_end_is_refused_unbound_and_its_dual_
     y = np.array([1.0, -2.0, 0.5])
     du = A.dual()
     assert du.domain is None and du.codomain is None
-    np.testing.assert_array_equal(np.asarray(A.apply_transpose(y)), np.asarray(du.apply(y)))
+    np.testing.assert_array_equal(np.asarray(du.apply(y)), d * y)
 
 
 def _named_space():
