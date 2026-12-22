@@ -684,12 +684,12 @@ never ``adjoint``, so an override cannot bypass a refusal: ``AdjointOperator``
 wrapper), ``OperatorSum`` (the distribution of the D10 rule, when every term
 is a canonical map), ``CanonicalMap`` and ``ZeroMorphism`` (a canonical map
 commutes with every metric, so the adjoint is the same map at the ends the
-identification names), and the two axis marginals (their shortcut, for the
-whole identification only). ``A.H`` is ``A.adjoint(WHOLE)``,
+identification names), the two axis marginals (their shortcut, for the
+whole identification only), and ``RieszLeg`` (relative to its own
+identification the adjoint of ``♭`` is the partner leg ``♯`` of the same pair
+and back, where the ends coincide; a label arm falls to the generic wrapper). ``A.H`` is ``A.adjoint(WHOLE)``,
 ``DualPairing(left, on).adjoint(A)`` is ``A.adjoint(LabelIdentification(on))``
-(with an empty ``on`` it is the dual arrow), ``RieszLeg`` (relative to its own
-identification, ``♭^d`` is the partner leg ``♯`` of the same pair and back,
-where the ends coincide; a label arm falls to the generic wrapper), and
+(with an empty ``on`` it is the dual arrow), and
 ``AdjointOperator(A, d)`` is built through the same fold, so the three doors
 agree on every operator: on the A0 population of 520 structural instances
 the doors build on 480, read ``Unbound`` on 30 and ``MissingAdjoint`` on 10,
@@ -708,7 +708,7 @@ an operator whose codomain is the partner of its domain is not refused.
 such a space with ``NotIdentifiable``, so the fold never meets a ``KeyError``
 or a ``ValueError``.
 
-Where the refusals sit with respect to ``python -O`` (SQ60.6, SQ64.4): the two
+Where the refusals sit with respect to ``python -O`` (SQ60.6, SQ64.4): the
 misuse check of ``LabelIdentification``'s parse (an empty label set) is under
 ``if __debug__:``; a bare string is one label, never its characters, in both
 interpreters. The refusals of an identification at a space

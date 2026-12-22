@@ -1614,7 +1614,7 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
     def __init__(self, inner: "LinearOperator[Domain, Codomain]", relative_to: Identification = WHOLE) -> None:
         # The constructor reads ONE fold, :func:`adjoint_refusal` (the same one :func:`posed` and the door ``op.adjoint(d)`` read), so the direct constructor builds exactly
         # what ``.H`` builds: a non-adjointable operator, an unbound end (the S4 amendment, user ruling 2026-08-22: a bare Euclidean transpose wearing the Hilbert adjoint's
-        # name was the catalogued R2 hazard), an identification that does not apply are refused here, eagerly.
+        # name was the catalogued R2 hazard) and an identification that does not apply are all refused here, eagerly.
         refusal = adjoint_refusal(inner, relative_to)
         if refusal is not None:
             raise refusal
