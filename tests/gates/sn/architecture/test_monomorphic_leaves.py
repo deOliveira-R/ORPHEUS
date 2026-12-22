@@ -471,7 +471,6 @@ def _wrong_carrier(kind: str, problem: SNProblem) -> object:
 
 def _reciprocity_residual(
     op: "LinearOperator", problem: SNProblem, x: TimedFullField, y: TimedFullField,
-    *, adjoint: "LinearOperator | None" = None,
 ) -> "tuple[float, float]":
     r"""``(relative defect, |⟨Ax,y⟩_G|)`` for the G-adjoint identity.
 
@@ -483,12 +482,9 @@ def _reciprocity_residual(
     independent** of the production metric under test. Evaluating with the
     production metric would be a false green by construction: a wrong
     internal metric ``G'`` satisfies its own reciprocity trivially.
-
-    ``adjoint`` is the built arrow to read, ``op.H`` by default. A caller that has mutated one built ``.H`` passes it, since every ``op.H`` builds a new one.
     """
-    adjoint = op.H if adjoint is None else adjoint
     lhs = g_inner(op.apply(x), y, problem)
-    rhs = g_inner(x, adjoint.apply(y), problem)
+    rhs = g_inner(x, op.H.apply(y), problem)
     scale = max(abs(lhs), abs(rhs), 1e-300)
     return abs(lhs - rhs) / scale, abs(lhs)
 
@@ -894,11 +890,23 @@ def test_reciprocity_metric_is_load_bearing(geometry, monkeypatch):
 
 
 #: The two Riesz legs of a built adjoint, by POSITION: ``lower`` is the leg at the inner's domain end (the last factor applied, :math:`G_V^{+}`) and ``raise`` the one at its
-#: codomain end (the first applied, :math:`G_W`).
+#: codomain end (the first applied, :math:`G_W`). The id of a node names the position.
 _RIESZ_LEGS = {
-    "lower": "_domain_leg",
-    "raise": "_codomain_leg",
+    "domain_leg": "_domain_leg",
+    "codomain_leg": "_codomain_leg",
 }
+
+
+def _with_one_leg_dropped(position: str):
+    """``AdjointOperator.__init__`` that replaces the leg at ``position`` by the identity after the real body has built the three factors.
+    ``op.H`` mints a new adjoint on every call, so a mutation of one built object would not reach the arrow the residual reads."""
+    real = _operator_module.AdjointOperator.__init__
+
+    def init(self, *args, **kwargs):
+        real(self, *args, **kwargs)
+        setattr(self, position, _operator_module.IdentityOperator())
+
+    return init
 
 
 @pytest.mark.parametrize("leg", list(_RIESZ_LEGS), ids=list(_RIESZ_LEGS))
@@ -922,9 +930,9 @@ def test_each_riesz_leg_is_individually_load_bearing(
 
     The control leg is inside the test (same ERR-067-closure rationale as
     the paired battery): the unmutated residual must be under contract
-    first. The mutation replaces ONE leg of one built ``.H`` by the identity,
-    selected by its POSITION (``_domain_leg`` or ``_codomain_leg``), and the
-    residual is read on that same arrow
+    first. The mutation replaces ONE leg of every ``.H`` built under the test
+    by the identity, selected by its POSITION (``_domain_leg`` or
+    ``_codomain_leg``), by wrapping ``AdjointOperator.__init__``
     (:func:`tests.gates.numerics.test_riesz_legs.
     test_the_adjoint_composite_routes_through_the_legs` pins that the
     composite actually ROUTES through the legs — without that,
@@ -950,15 +958,14 @@ def test_each_riesz_leg_is_individually_load_bearing(
             f"against a broken baseline (the ERR-067 closure trap)."
         )
 
-    adjoint = op.H
-    if not isinstance(adjoint, _operator_module.AdjointOperator):
-        pytest.fail(f"{leaf}.H on {geometry} is a {type(adjoint).__name__}, which has no Riesz legs to drop")
-    monkeypatch.setattr(adjoint, _RIESZ_LEGS[leg], _operator_module.IdentityOperator())
-    residual, _ = _reciprocity_residual(op, problem, x, y, adjoint=adjoint)
+    monkeypatch.setattr(_operator_module.AdjointOperator, "__init__", _with_one_leg_dropped(_RIESZ_LEGS[leg]))
+    if not isinstance(op.H, _operator_module.AdjointOperator):
+        pytest.fail(f"{leaf}.H on {geometry} is a {type(op.H).__name__}, which has no Riesz legs to drop")
+    residual, _ = _reciprocity_residual(op, problem, x, y)
     if residual < _MUTATION_FLOOR:
         pytest.fail(
-            f"M-10{'a' if leg == 'lower' else 'b'} is SILENT for {leaf} on "
-            f"{geometry}: dropping the {leg} leg moved reciprocity only "
+            f"M-10{'a' if leg == 'domain_leg' else 'b'} is SILENT for {leaf} on "
+            f"{geometry}: dropping the {leg} moved reciprocity only "
             f"{residual:.3e} (floor {_MUTATION_FLOOR:.0e}) — a single-leg "
             f"drop is not a similarity, so EVERY leaf must red; a silent "
             f"row means the adjoint is not routing through the legs."
