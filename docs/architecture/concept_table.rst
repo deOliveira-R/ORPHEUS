@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 714
+     - 713
    * - concepts
      - 92
    * - classes by role: ``head``
@@ -115,7 +115,7 @@ Summary
    * - classes by role: ``twin``
      - 61
    * - classes by role: ``annex``
-     - 142
+     - 141
    * - classes by kind: ``set``
      - 91
    * - classes by kind: ``measure``
@@ -127,7 +127,7 @@ Summary
    * - classes by kind: ``morphism``
      - 200
    * - classes by kind: ``record``
-     - 165
+     - 164
    * - classes by kind: ``apparatus``
      - 23
    * - concepts with head status ``class``
@@ -290,7 +290,7 @@ The concepts
      - W2
      - O23
      - ``AdjointOperator`` (``orpheus/numerics/operator.py``)
-     - head 1, part 3, interface 1, annex 4
+     - head 1, part 3, interface 1, annex 3
      - - :ref:`spaces-riesz-legs <spaces-riesz-legs>`
        - :eq:`spaces-riesz-lower-raise`
        - :eq:`spaces-riesz-round-trip`
@@ -1483,7 +1483,6 @@ adjoint
 
 .. rubric:: annex
 
-- ``AcrossPairing`` (``orpheus/numerics/operator.py``) ``record``
 - ``MissingAdjoint`` (``orpheus/numerics/operator.py``) ``record``
 - ``Unbound`` (``orpheus/numerics/operator.py``) ``record``
 - ``UnmetIdentification`` (``orpheus/numerics/operator.py``) ``record``

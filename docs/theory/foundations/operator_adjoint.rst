@@ -644,9 +644,24 @@ two Riesz pairs of :math:`d`, one at each end. For ``WHOLE`` this is
 :math:`G_V^{+} A^{\mathsf T} G_W`, bit for bit the formula of
 :eq:`composite-adjoint-at-the-ends`. ``DualPairing(left, on).adjoint(A)`` is
 ``A.adjoint(LabelIdentification(on))``: the transport pairing's adjoint is the
-same class under another key, and an atom whose codomain is the partner of its
-domain under :math:`d` and which is no leg of :math:`d` is refused
-(``AcrossPairing``), because its adjoint is the pairing's.
+same class under another key.
+
+**An operator across the pairing has an adjoint like any other.** When the
+codomain of ``A`` is the partner of its domain (:math:`A : V \to V^{*}`, a
+form), the formula reads each end's own Riesz pair and returns
+:math:`A^{d} : d(W^{*}) \to d(V^{*}) = V^{*} \to V`, which satisfies the
+defining identity :math:`\langle A\psi,\varphi\rangle_W =
+\langle\psi,A^{d}\varphi\rangle_V` with each end's own pairing. It is a
+different map from the dual arrow :math:`A^{\mathsf T} : W^{*} \to V^{*}`, which
+is what a reader of :math:`A` as a bilinear form wants; the two are told apart
+by their ends, so composition and sum refuse the wrong one. A consumer of a
+specific space checks it: each adjoint entry poses its flux on the Problem's
+state space, and the outcome and the Solution refuse a state of another space.
+Under a label arm, and for bare arrays, the two maps are not told apart (a
+label arm's adjoint refuses a typed member of its own domain; that is the
+carrier's question, not yet built). The product law
+:math:`(AB)^{d}=B^{d}A^{d}` holds on a regular metric; on a singular one it
+needs :math:`A` to descend through the middle kernel, a separate question.
 
 .. implements:: composite-adjoint-at-the-ends
    :by: orpheus.numerics.operator.AdjointOperator
@@ -672,7 +687,9 @@ commutes with every metric, so the adjoint is the same map at the ends the
 identification names), and the two axis marginals (their shortcut, for the
 whole identification only). ``A.H`` is ``A.adjoint(WHOLE)``,
 ``DualPairing(left, on).adjoint(A)`` is ``A.adjoint(LabelIdentification(on))``
-(with an empty ``on`` it is the dual arrow), and
+(with an empty ``on`` it is the dual arrow), ``RieszLeg`` (relative to its own
+identification, ``♭^d`` is the partner leg ``♯`` of the same pair and back,
+where the ends coincide; a label arm falls to the generic wrapper), and
 ``AdjointOperator(A, d)`` is built through the same fold, so the three doors
 agree on every operator: on the A0 population of 520 structural instances
 the doors build on 480, read ``Unbound`` on 30 and ``MissingAdjoint`` on 10,
@@ -685,19 +702,16 @@ unknown label or a formless slot: ``UnmetIdentification`` (a
 ``NotIdentifiable`` and a ``MissingAdjoint``), read through
 ``Identification.meets``, which is the space's own parse of the labels as a
 value; the value ``lower . A^T . raise`` reads only the operator's own ends, so
-a middle space of a word without the label is legal. (4) An atom lies across
-the pairing: ``AcrossPairing``, judged over the atoms of sums, words, duals and
-adjoints relative to the same identification, never over an atom whose
-adjoint is metric free (a canonical map, a zero, a metric-free word of them),
-never over a leg of the same identification and never over an atom with an end
-the identification does not meet (it has no partner there to be related to).
+a middle space of a word without the label is legal. There is no fourth arm:
+an operator whose codomain is the partner of its domain is not refused.
 ``Identification.at(V)``, the one constructor of a Riesz pair, itself refuses
 such a space with ``NotIdentifiable``, so the fold never meets a ``KeyError``
 or a ``ValueError``.
 
 Where the refusals sit with respect to ``python -O`` (SQ60.6, SQ64.4): the two
-misuse checks of ``LabelIdentification``'s parse (a bare string, an empty label
-set) are under ``if __debug__:``. The refusals of an identification at a space
+misuse check of ``LabelIdentification``'s parse (an empty label set) is under
+``if __debug__:``; a bare string is one label, never its characters, in both
+interpreters. The refusals of an identification at a space
 (``meets``, ``at``, the fold's arms) are NOT: they decide which adjoints exist,
 so they are the semantics and not a check on a caller, and the value of
 ``meets`` is the same in both interpreters. The parse of labels by a space
@@ -707,8 +721,8 @@ reason; ``DualPairing.identification`` on a pairing with no labels raises
 named once, ``Identification.adjoint_end(E) = d.at(E.dual()).partner``, by
 ``AdjointOperator.domain`` and ``codomain``, by the canonical map's and the
 zero's adjoint and by the placing of an adjoint's inner. A
-``LabelIdentification`` parses its argument: any iterable of labels is frozen,
-and an empty set is refused at construction (the empty identification is the
+``LabelIdentification`` parses its argument: any iterable of labels is frozen
+(a bare string is one label), and an empty set is refused at construction (the empty identification is the
 dual arrow, and ``DualPairing`` says so itself).
 
 **Why not distribute the adjoint.** The two literal distributions,

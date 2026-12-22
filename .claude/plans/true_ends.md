@@ -51,7 +51,7 @@ Census: `scratch/true_ends/census/report.md` (`[M]` 2026-11-10, 11 920 passed, 2
 
 - **R11, the transport pairing is a first-class object that owns the adjoint** (2026-11-12) [AMENDED by N09's opening, ON09-U2 and R12: deferred, no `.adjoint` is built, SA-6 stays xfail]. `DualPairing(left, on)` with the partner derived (N09 R12) is G_A ⊗ canonical.
   - `pairing(ψ†, q)` evaluates it, and `pairing.adjoint(A)` is the A† with ⟨ψ†, Aψ⟩ = ⟨A†ψ†, ψ⟩.
-  - `.dual()` stays the metric-free arrow, and `.H` refuses on V → V\*.
+  - `.dual()` stays the metric-free arrow. `[REFUTED 2026-12-22, SQ67]` `.H` does not refuse on V → V\*: it builds, and the consumers check the space of the flux.
   - The gauge, the Rayleigh estimator and the gate oracle call it.
   - Where the pairing is obtained from is not yet ruled.
 - **R12, the adjoint gauge is ⟨F†ψ†, 1⟩ = 1 via the pairing** (2026-11-12). The importance moves by one declared global factor; k† does not move.
@@ -161,7 +161,7 @@ The #705 work in progress is `7615c845` on `fix/predicted-shortcuts`.
    - The R10 input doors convert at the edge, and the LD fission fix lands here.
    - Gates: the chart law, LD-F, and the acceptance baseline.
 4. **A4: operator ends.** The atoms become V → V\*, the inverses V\* → V, `FlattenedOperator` uses members, and compositions refuse a mismatch. Gates: SA-1 to SA-4, NM-2.
-5. **A5: the adjoint.** `pairing.adjoint`, the `.H` refusal, the 16 cross-side sites, the gauge, the Rayleigh estimator, and `PredictedKernel.H`. Gates: SA-5 to SA-8, NM-3.
+5. **A5: the adjoint.** `pairing.adjoint`, the consumer space checks of SQ67.2 (the `.H` refusal is retired, `[REFUTED 2026-12-22]`), the 16 cross-side sites, the gauge, the Rayleigh estimator, and `PredictedKernel.H`. Gates: SA-5 to SA-8, NM-3.
 6. **A6: diffusion ends and k.** Gates: DF-1, DF-2.
 
 **Open:** where the pairing is obtained from (`_true_ends.pairing_of`).
