@@ -573,6 +573,11 @@ class DiffusionBoundaryOperator(LinearOperator["FullField", "FullField"]):  # co
         self.face_laws: "Mapping[Face, LinearOperator]" = dict(mesh.bc)
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The per-face realized laws."""
+        return tuple(self.face_laws.values())
+
+    @property
     def domain(self) -> "Optional[FunctionSpace]":
         # The composite carrier (NOT the bare trace) — matching the
         # L/C/S siblings for the OperatorSum composition guard (the

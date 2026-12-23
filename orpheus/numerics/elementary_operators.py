@@ -748,6 +748,11 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
         return self.solve(b_vec)
 
     @property
+    def is_injective(self) -> bool:
+        """No coefficient entry is zero: the field kills no vector."""
+        return self.is_invertible
+
+    @property
     def is_invertible(self) -> bool:
         # Invertible iff every coefficient entry is non-zero (D^{-1} = 1/c).
         return bool(np.all(self.coefficient != 0.0))

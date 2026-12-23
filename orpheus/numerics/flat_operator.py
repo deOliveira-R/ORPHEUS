@@ -122,6 +122,11 @@ class FlattenedOperator(LinearOperator):  # concept: ends | role: arm | kind: mo
         self.n_flat: int = int(np.asarray(template.to_flat()).size)
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The operator this is the flat-chart form of."""
+        return (self.inner,)
+
+    @property
     def domain(self) -> "Optional[FunctionSpace]":
         # The inner operator's space identity IS flat-compatible: a
         # composite DirectSumSpace's ``shape`` is the direct-sum flat

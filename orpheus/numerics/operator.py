@@ -506,8 +506,32 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         as singular (``min|f| = 0``). Composites derive it recursively from
         their operands; the default is ``False`` — an operator is
         invertible only by explicit override.
+
+        On an end whose metric has a kernel the predicate reads invertibility on the quotient by that kernel
+        (:attr:`is_injective` is the statement about the space itself).
         """
         return False
+
+    @property
+    def is_injective(self) -> bool:
+        r"""Whether this operator kills no vector of its domain, proven by the operator's own structure: ``False`` unless a class says so.
+
+        Read where a metric has a kernel, where :attr:`is_invertible` speaks of the quotient and cannot answer it.
+        """
+        return False
+
+    @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The operators this one holds as its parts; ``()`` on a leaf.
+
+        The ONE walk over parts: every structural fold reads it (the placement's, the metric-free adjoint's, the promise to a tolerance), so a class that holds an operator states it here.
+        """
+        return ()
+
+    @property
+    def promises_to_tolerance(self) -> bool:
+        r"""Whether this operator, or one of its parts, computes its action only to a stated tolerance, so that no exact test of the action can be read."""
+        return any(part.promises_to_tolerance for part in self.operands)
 
     @property
     def is_adjointable(self) -> bool:
@@ -1396,6 +1420,11 @@ class _DualOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[Do
         return ("dual", _algebra_key(self.inner))
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The operator this is the dual of."""
+        return (self.inner,)
+
+    @property
     def domain(self) -> Optional["FunctionSpace"]:
         c = getattr(self.inner, "codomain", None)
         return c.dual() if c is not None else None
@@ -1529,6 +1558,11 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
     @property
     def is_metric_free_adjoint(self) -> bool:
         return bool(getattr(self.inner, "is_metric_free_adjoint", False))
+
+    @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The operator this is the adjoint of."""
+        return (self.inner,)
 
     @property
     def domain(self) -> Optional["FunctionSpace"]:
@@ -1862,6 +1896,11 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
         return self._terms
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The operators of the terms, in order."""
+        return tuple(w for _, w in self.terms)
+
+    @property
     def domain(self) -> Optional["FunctionSpace"]:
         return self._domain
 
@@ -1934,7 +1973,7 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
     @property
     def is_metric_free_adjoint(self) -> bool:
         # A combination of metric-free operators is metric-free (derived).
-        return all(part.is_metric_free_adjoint for part in _parts(self))
+        return all(part.is_metric_free_adjoint for part in self.operands)
 
     def _adjoint(self, relative_to: Identification) -> "LinearOperator[Codomain, Domain]":
         r"""The value rule of :math:`A^d`; on a combination whose adjoint is metric-free (:attr:`is_metric_free_adjoint`, the one question the predicate asks too), the combination of their adjoints.
@@ -2162,6 +2201,11 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
         return self._factors
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The factors of the word, left to right."""
+        return self.factors
+
+    @property
     def domain(self) -> Optional["FunctionSpace"]:
         for factor in reversed(self._factors):
             if not contributes_no_ends(factor):
@@ -2260,7 +2304,7 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
     @property
     def is_metric_free_adjoint(self) -> bool:
         # A word of metric-free operators is metric-free (derived).
-        return all(part.is_metric_free_adjoint for part in _parts(self))
+        return all(part.is_metric_free_adjoint for part in self.operands)
 
     def dual(self) -> "LinearOperator[Codomain, Domain]":
         r"""Return :math:`(A_1 \cdots A_n)^{\mathsf T} = A_n^{\mathsf T} \cdots A_1^{\mathsf T}`, exact (ruling 53)."""
@@ -2308,6 +2352,11 @@ class FusedAtom(LinearOperator[Domain, Codomain]):  # concept: algorithm | role:
         self.expanded
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The word this atom is the fused form of."""
+        return (self.expanded,)
+
+    @property
     def domain(self) -> Optional["FunctionSpace"]:
         return self.expanded.domain
 
@@ -2326,7 +2375,7 @@ class FusedAtom(LinearOperator[Domain, Codomain]):  # concept: algorithm | role:
 
     @property
     def is_metric_free_adjoint(self) -> bool:
-        return all(part.is_metric_free_adjoint for part in _parts(self))
+        return all(part.is_metric_free_adjoint for part in self.operands)
 
     @final
     @property
@@ -2606,41 +2655,22 @@ class ZeroOperator(CanonicalMap[Domain, Codomain]):  # concept: canonical-map | 
 # ── Placement: the canonical maps a sum or a product hold ──────────────
 
 
-def _parts(op: object) -> "tuple[Any, ...]":
-    r"""The operands a node of the algebra is built of; ``()`` for a leaf.
-
-    The ONE definition of a node's parts, read by every structural fold of this
-    module (:func:`_unplaced_leaves`, :func:`_holds_unplaced`, :func:`_placed`
-    and the :attr:`~LinearOperator.is_metric_free_adjoint` of the sum, the
-    word, the fused atom and the tensor product): a sum has its terms, a word
-    its factors, the dual, the adjoint and the inverse their inner operator, a
-    fused atom its expansion and a tensor product its factors. A composite
-    absent here is absent from every fold, so none can drift from another.
-    """
-    if isinstance(op, OperatorSum):
-        return tuple(w for _, w in op.terms)
-    if isinstance(op, OperatorProduct):
-        return op.factors
-    if isinstance(op, (_DualOperator, AdjointOperator, InverseOperator)):
-        return (op.inner,)
-    if isinstance(op, FusedAtom):
-        return (op.expanded,)
-    if isinstance(op, TensorProductOperator):
-        return tuple(op.ops)
-    return ()
+def states_an_end(op: object) -> bool:
+    r"""Whether ``op`` answers a space of its own for its domain or its codomain, so that it is placed by its own statement and not by a neighbour."""
+    return getattr(op, "domain", None) is not None or getattr(op, "codomain", None) is not None
 
 
 def _unplaced_leaves(op: object) -> "Optional[tuple[CanonicalMap, ...]]":
     r"""The unplaced canonical maps ``op`` is built of, or ``None`` where some leaf is placed or is no canonical map.
 
-    ONE walk over :func:`_parts`, so no wrapper lets an operator that awaits
-    its ends pass for one that has them. A sum that carries ends of its own
-    holds no unplaced term.
+    ONE walk over :attr:`~LinearOperator.operands`, so no wrapper lets an operator that awaits
+    its ends pass for one that has them. A node that states an end of its own is not unplaced,
+    whatever it holds: a holder states its ends and places the identity inside it itself.
     """
     if isinstance(op, CanonicalMap):
         return (op,) if op._placement is None else None
-    parts = _parts(op)
-    if not parts or (isinstance(op, OperatorSum) and (op.domain is not None or op.codomain is not None)):
+    parts = getattr(op, "operands", ())
+    if not parts or states_an_end(op):
         return None
     leaves: "tuple[CanonicalMap, ...]" = ()
     for part in parts:
@@ -2649,13 +2679,6 @@ def _unplaced_leaves(op: object) -> "Optional[tuple[CanonicalMap, ...]]":
             return None
         leaves += found
     return leaves
-
-
-def _holds_unplaced(op: object) -> bool:
-    r"""Whether some unplaced canonical map stands anywhere in ``op``, beside placed leaves or not."""
-    if isinstance(op, CanonicalMap):
-        return op._placement is None
-    return any(_holds_unplaced(part) for part in _parts(op))
 
 
 def unplaced(op: object) -> bool:
@@ -2693,10 +2716,16 @@ def _placed(
     :func:`_placed_factors`, a factor that is itself partly placed (``0 A``,
     whose codomain nothing yet determines) included; the dual of a word placed
     on :math:`(D, C)` is the dual of the word placed on
-    :math:`(C^{*}, D^{*})`, and the adjoint and the inverse the same with the
-    swapped pair and the spaces themselves. A word made of identities alone
+    :math:`(C^{*}, D^{*})`, the adjoint the same with the swapped pair and the
+    spaces themselves, and every wrapper of an inverse (:class:`InverseWrapMixin`)
+    places its forward on the swapped pair. A word made of identities alone
     maps a space to itself, so it is refused on two unequal spaces: by the
     predicate of this function for a word, by ``admits`` for a leaf.
+
+    A node with no law of placement is returned as it is where it has no
+    operands, or states an end of its own (:func:`states_an_end`); a node with
+    operands, no end and no law raises: a new family of the algebra owes one.
+    A node none of whose operands changed is returned itself, not rebuilt.
 
     SCOPE-BOUNDARY[guard] machinery: the ends of a tensor product and of a fused atom's
     expansion. ruling: SQ44 and SQ52, the orchestrator, 2026-12-20. revisit: when W2b gives the
@@ -2706,26 +2735,29 @@ def _placed(
     if isinstance(word, CanonicalMap):
         ends = None if word._placement is not None else word._determined_on(domain, codomain)
         return word if ends is None else word.placed_on(*ends)
-    if not _holds_unplaced(word):
-        return word
     if domain is not None and codomain is not None and domain != codomain and passes_ends(word):
         raise IncompatibleOperatorComposition(
             f"{type(word).__name__} awaits its ends and holds identities alone, which map a space to itself; "
             f"it cannot be placed on the pair domain {domain!r}, codomain {codomain!r}."
         )
     if isinstance(word, OperatorSum):
-        return linear_combination((c, _placed(w, domain, codomain)) for c, w in word.terms)
+        terms = tuple((c, _placed(w, domain, codomain)) for c, w in word.terms)
+        return word if all(new is old for (_, new), (_, old) in zip(terms, word.terms)) else linear_combination(terms)
     if isinstance(word, OperatorProduct):
-        return composition(*_placed_factors(word.factors, domain, codomain))
+        factors = _placed_factors(word.factors, domain, codomain)
+        return word if all(new is old for new, old in zip(factors, word.factors)) else composition(*factors)
     if isinstance(word, _DualOperator):
         dual_ends = (None if codomain is None else codomain.dual(), None if domain is None else domain.dual())
-        return _placed(word.inner, *dual_ends).dual()
-    if isinstance(word, (AdjointOperator, InverseOperator)):
-        if isinstance(word, AdjointOperator):
-            # the inner's ends are the adjoint's own ends mapped back through the identification: the end map is an involution on the ends it reaches
-            ends = tuple(None if end is None else word.relative_to.adjoint_end(end) for end in (codomain, domain))
-            return _placed(cast("LinearOperator", word.inner), *ends).adjoint(word.relative_to)
-        return cast("Any", _placed(cast("LinearOperator", word.inner), codomain, domain)).inverse()
+        inner = _placed(word.inner, *dual_ends)
+        return word if inner is word.inner else inner.dual()
+    if isinstance(word, AdjointOperator):
+        # the inner's ends are the adjoint's own ends mapped back through the identification: the end map is an involution on the ends it reaches
+        ends = tuple(None if end is None else word.relative_to.adjoint_end(end) for end in (codomain, domain))
+        inner = _placed(cast("LinearOperator", word.inner), *ends)
+        return word if inner is word.inner else inner.adjoint(word.relative_to)
+    if isinstance(word, InverseWrapMixin):
+        inner = _placed(cast("LinearOperator", word.inner), codomain, domain)
+        return word if inner is word.inner else cast("Any", inner).inverse()
     if isinstance(word, (FusedAtom, TensorProductOperator)):
         if unplaced(word) and (domain is not None or codomain is not None):
             raise IncompatibleOperatorComposition(
@@ -2733,7 +2765,9 @@ def _placed(
                 f"codomain {codomain!r}: placing inside a tensor product or a fused atom is not built (W2b)."
             )
         return word
-    raise TypeError(f"_placed: no placement law for {type(word).__name__}; the node set of _parts names it.")
+    if not word.operands or states_an_end(word):
+        return word
+    raise TypeError(f"_placed: no placement law for {type(word).__name__}, which has operands and states no end of its own.")
 
 
 def _placed_factors(
@@ -2987,6 +3021,11 @@ class InverseWrapMixin(Generic[_ForwardT], metaclass=ABCMeta):  # concept: inver
         self.inner = inner
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The forward this wraps."""
+        return (self.inner,)
+
+    @property
     def domain(self) -> Optional["FunctionSpace"]:
         # An inverse maps the forward's CODOMAIN back to its DOMAIN.
         return self.inner.codomain
@@ -3224,6 +3263,11 @@ class TensorProductOperator(LinearOperator):  # concept: otensor | role: head | 
         _agreed_space(self.ops, "codomain", "TensorProductOperator")
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The tensor factors, one per slot."""
+        return tuple(self.ops)
+
+    @property
     def domain(self) -> Optional["FunctionSpace"]:
         r"""The space the factors agree on — see :func:`_agreed_space`.
 
@@ -3318,4 +3362,4 @@ class TensorProductOperator(LinearOperator):  # concept: otensor | role: head | 
     @property
     def is_metric_free_adjoint(self) -> bool:
         # A tensor product of metric-free operators is metric-free (derived).
-        return all(part.is_metric_free_adjoint for part in _parts(self))
+        return all(part.is_metric_free_adjoint for part in self.operands)

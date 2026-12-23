@@ -477,6 +477,11 @@ class GreenOperator(InverseWrapMixin[LinearOperator], LinearOperator):  # concep
         defect = self.inner.apply(psi) - q
         return _l2_norm(defect) / max(_l2_norm(q), 1e-30)
 
+    @property
+    def promises_to_tolerance(self) -> bool:
+        r"""True: :meth:`apply` returns the solution only to :attr:`tol`, so an exact test of the action reads the tolerance."""
+        return True
+
     def apply(self, q: Any, /, *, initial_guess: Any | None = None) -> Any:
         r"""Return :math:`(M - N)^{-1}\,q` with TRUE relative residual
         below ``tol``, or raise :class:`ConvergenceFailure`.

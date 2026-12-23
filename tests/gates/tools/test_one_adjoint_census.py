@@ -32,6 +32,7 @@ import pytest
 from orpheus.numerics import operator as O
 from orpheus.numerics.identification import LabelIdentification
 from tests._harness import operator_ends as OE
+from tests.gates.numerics.test_one_adjoint import _holder_census, _orpheus_texts
 
 pytestmark = pytest.mark.foundation
 
@@ -220,3 +221,52 @@ def test_g3a_the_label_arm_refuses_at_an_own_end_only_over_the_population() -> N
     disagree = [(inst.path, type(inst.op).__name__) for inst in read
                 if not (O.posed(inst.op, L) is (_outcome(lambda op=inst.op: op.adjoint(L)) == "built") and _outcome(lambda op=inst.op: op.adjoint(L)) == _outcome(lambda op=inst.op: O.AdjointOperator(op, L)))]
     assert not disagree, f"{len(disagree)} of 174: the three doors disagree under the label arm: {disagree[:3]}"
+
+
+# ── W2a A5b: the placement over ``operands`` on the population ─────────
+
+
+#: The holders the annotations do not show, met at run time over the population.
+_UNSEEN_BY_ANNOTATION = ("AxisRetractionOperator", "DSACorrection", "IsotropicFission", "RadialCharacteristicEmission", "RankOneReemission", "ScaledOrdinatePermutation", "TensorProductOperator", "ZeroMap")
+
+
+#: The diffusion objects that hold an unplaced identity and state both ends.
+_HELD_IDENTITY = ("diffusion.loss", "diffusion.loss._terms[3][1]", "diffusion.pencil.lhs", "diffusion.resolvent", "diffusion.resolvent.H", "diffusion.resolvent.H._dual", "diffusion.resolvent.dual()")
+
+
+def test_g4place_the_unplaced_leaves_of_the_population_and_the_holders_of_a_mirror() -> None:
+    """Over the population ``_unplaced_leaves`` finds unplaced leaves on 40 objects (31 identities, 1 zero, 8 sums of them) and on none that states an end; each of the 7 diffusion objects that hold an
+    unplaced identity is placed on its own ends as itself. Red: with the parts walked and no placement rule, the 7 raise ``TypeError``."""
+    byid = {i.path: i.op for i in population().instances}
+    found = {p: O._unplaced_leaves(op) for p, op in byid.items() if O._unplaced_leaves(op) is not None}
+    counts = collections.Counter(type(byid[p]).__name__ for p in found)
+    assert counts == {"IdentityOperator": 31, "OperatorSum": 8, "ZeroOperator": 1}, counts
+    assert not [p for p in found if byid[p].domain is not None or byid[p].codomain is not None]
+    for path in _HELD_IDENTITY:
+        op = byid[path]
+        assert O._placed(op, op.domain, op.codomain) is op, path
+
+
+def test_g4hold_every_holder_seen_at_run_time_states_its_parts() -> None:
+    """Over the population, the classes that hold an operator in an attribute or a container are 37; the 8 the annotations do not show (the AST reader of G4hold reads neither as stating nor as closed)
+    are pinned by name."""
+    from collections.abc import Mapping
+
+    def holds(v: object, depth: int = 0) -> bool:
+        if isinstance(v, O.LinearOperator):
+            return True
+        if depth < 3 and isinstance(v, (tuple, list)):
+            return any(holds(x, depth + 1) for x in v)
+        return depth < 3 and isinstance(v, Mapping) and any(holds(x, depth + 1) for x in v.values())
+
+    holders: set[str] = set()
+    for inst in population().instances:
+        o = inst.op
+        held = dict(getattr(o, "__dict__", {}))
+        held |= {s: getattr(o, s) for c in type(o).__mro__ for s in getattr(c, "__slots__", ()) if hasattr(o, s)}
+        if any(holds(v) for v in held.values()):
+            holders.add(type(o).__name__)
+    census = _holder_census(_orpheus_texts())
+    assert len(holders) == 37, sorted(holders)
+    missed = holders - set(census["stated"]) - set(census["closed"])
+    assert sorted(missed) == sorted(_UNSEEN_BY_ANNOTATION), sorted(missed)

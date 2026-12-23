@@ -954,3 +954,16 @@ def test_Q2b_the_transport_field_multiplier_declares_no_metric_free_adjoint() ->
     value = flag.fget(None) if isinstance(flag, property) and flag.fget is not None else flag
     if value is not False:
         pytest.fail(f"MultiplicationOperator declares a metric-free adjoint ({value!r})")
+
+
+def test_g4inj_a_plain_multiplier_with_no_zero_is_injective_and_the_composite_binding_is_not() -> None:
+    """W2a A5b G4inj: a plain multiplier with no zero entry is injective; with a zero entry it is not; the composite binding, which maps the trace to zero, is not (``is_invertible`` reads True there).
+    Red: ``is_injective`` absent."""
+    sn = _cartesian_2d_mesh(nx=3, ny=2)
+    sigma = _positive_sigma(sn)
+    holed = sigma.copy()
+    holed[0, 0, 0] = 0.0
+    composite = _multiplier(sn, sigma)
+    _require(composite.is_invertible and not composite.is_injective, "the composite binding reads injective")
+    _require(_multiplier(sn, sigma, plain=True).is_injective, "a plain multiplier with no zero entry reads not injective")
+    _require(not _multiplier(sn, holed, plain=True).is_injective, "a plain multiplier with a zero entry reads injective")

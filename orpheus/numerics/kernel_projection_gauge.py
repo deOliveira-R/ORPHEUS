@@ -257,6 +257,11 @@ class KernelProjectionGauge(LinearOperator):  # concept: nullspace | role: weld 
 
     # ── the arrow ─────────────────────────────────────────────────────
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The kernel projector the gauge is built from."""
+        return (self._projector,)
+
+    @property
     def domain(self) -> Optional[FunctionSpace]:
         return self._space
 

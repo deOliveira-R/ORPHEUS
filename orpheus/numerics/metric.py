@@ -169,8 +169,10 @@ __all__ = [
 _DENSE_METRIC_SYMMETRY_RTOL: float = 1e-12
 
 
-def _exact_inverse(matrix: NDArray, kernel_dim: int) -> NDArray:
-    r"""The Moore-Penrose inverse of the symmetric ``matrix``, zeroing exactly ``kernel_dim`` singular values.
+def _exact_inverse(matrix: NDArray, kernel_dim: int) -> tuple[NDArray, float]:
+    r"""The Moore-Penrose inverse of the symmetric ``matrix``, zeroing exactly ``kernel_dim`` singular values, and the condition of the kept block.
+
+    The second value is the ratio of the largest to the smallest KEPT singular value (1 where none is kept), read off the same decomposition.
 
     One body for both faces of :class:`DenseMetric`. The hermitian singular value decomposition
     :math:`G = U \Sigma V^{\mathsf T}` is read once; the ``kernel_dim`` smallest singular values are the declared kernel and
@@ -200,7 +202,7 @@ def _exact_inverse(matrix: NDArray, kernel_dim: int) -> NDArray:
             )
     sinv = np.zeros_like(s)
     sinv[:kept] = 1.0 / s[:kept]
-    return vt.T @ (sinv[:, None] * u.T)
+    return vt.T @ (sinv[:, None] * u.T), float(s[0] / s[kept - 1]) if kept else 1.0
 
 
 def _dense_block_action(matrix: NDArray, x3: NDArray) -> NDArray:
@@ -214,14 +216,14 @@ def _dense_block_action(matrix: NDArray, x3: NDArray) -> NDArray:
     return np.einsum("kl,alb->akb", matrix, x3)
 
 
-def _inverse_on_live_block(matrix: NDArray, kernel: Declaration) -> NDArray:
-    r"""The exact-count inverse of ``matrix`` under the declared ``kernel``: on a ``Coord`` kernel the inverse of the live block,
+def _inverse_on_live_block(matrix: NDArray, kernel: Declaration) -> tuple[NDArray, float]:
+    r"""The exact-count inverse of ``matrix`` under the declared ``kernel``, with the condition of the live block: on a ``Coord`` kernel the inverse of the live block,
     embedded with exactly zero rows and columns at the named indices; else :func:`_exact_inverse` of the whole matrix."""
     if isinstance(kernel, Coord) and kernel.indices:
         live = [i for i in range(matrix.shape[0]) if i not in kernel.indices]
         out = np.zeros_like(matrix)
-        out[np.ix_(live, live)] = _exact_inverse(matrix[np.ix_(live, live)], 0)
-        return out
+        out[np.ix_(live, live)], kappa = _exact_inverse(matrix[np.ix_(live, live)], 0)
+        return out, kappa
     return _exact_inverse(matrix, kernel.dim)
 
 
@@ -570,6 +572,8 @@ class _DenseForm(ContentIdentity):  # concept: fmetric | role: part | kind: elem
     stated: NDArray
     kernel: Declaration
     inverse: NDArray = field(init=False, compare=False)
+    #: The ratio of the largest to the smallest live singular value of :attr:`stated` (1 where no direction is live).
+    kappa: float = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
         m = np.asarray(self.stated, dtype=float)
@@ -586,7 +590,9 @@ class _DenseForm(ContentIdentity):  # concept: fmetric | role: part | kind: elem
             )
         kernel = _parse_kernel(self.kernel, m.shape[0], m)
         object.__setattr__(self, "stated", _frozen_copy(m))
-        object.__setattr__(self, "inverse", _frozen_copy(_inverse_on_live_block(m, kernel)))
+        inverse, kappa = _inverse_on_live_block(m, kernel)
+        object.__setattr__(self, "inverse", _frozen_copy(inverse))
+        object.__setattr__(self, "kappa", kappa)
 
 
 @dataclass(frozen=True, eq=False)

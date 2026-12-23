@@ -607,3 +607,134 @@ def test_g2z_the_inverse_node_of_the_parts_definition_has_a_witness() -> None:
     inverse = op_mod.InverseOperator(2.0 * I)
     _require(isinstance(inverse, op_mod.InverseOperator) and unplaced(inverse), "premise: the wrapper stands over an unplaced scalar identity")
     _refused(lambda: inverse + A)
+
+
+# ── W2a A5b: the placement over ``operands`` (SQ104.1, SQ105) ──────────
+
+
+class _Holder(op_mod.LinearOperator):
+    """A planted class that holds one operator as its part and has no placement law; its ends are stated where given."""
+
+    def __init__(self, inner, ends=(None, None)) -> None:
+        self.inner = inner
+        self._ends = ends
+
+    @property
+    def operands(self):
+        return (self.inner,)
+
+    @property
+    def domain(self):
+        return self._ends[0]
+
+    @property
+    def codomain(self):
+        return self._ends[1]
+
+    def apply(self, x, /):
+        return x
+
+
+def test_g4place_a_holder_that_states_its_ends_is_kept_and_the_same_identity_in_a_sum_is_placed() -> None:
+    """``(2 I) @ A`` takes its ends from ``A`` and ``0 A`` is placed by its neighbour; a planted holder that states its ends over an unplaced identity is kept as it is, while the same identity in a sum
+    is placed. Red: with the parts walked and no rule for a stated end, the holder raises ``TypeError``."""
+    _, A, I, Z = _fixtures()
+    scaled = (2.0 * I) @ A
+    _require(scaled.domain == V and scaled.codomain == W, "(2 I) @ A takes its ends from A")
+    partly = (Z @ A) + A
+    _require(partly.domain == V and partly.codomain == W and not unplaced(partly), "the product of the unplaced zero with A takes its codomain from its neighbour")
+    holder = _Holder(I, (V, V))
+    _require(not unplaced(holder) and op_mod._placed(holder, V, V) is holder, "a holder that states its ends is kept")
+    total = holder + A.H @ A
+    _require(any(w is holder for _, w in total.terms), "the holder is not rebuilt in a sum")
+    placed = I + A.H @ A
+    _require(any(isinstance(w, IdentityOperator) and w.domain == V for _, w in placed.terms), "the identity in a sum is placed on the neighbours' space")
+
+
+def test_g4law_a_node_with_parts_no_ends_and_no_law_is_refused() -> None:
+    """``_placed`` on a planted class that states ``operands``, states no end and has no law raises ``TypeError``, alone and as a factor of a word; the same class with its ends stated is returned as
+    it is. Red: with the raise removed the planted class passes (M5-31)."""
+    B, _, I, _ = _fixtures()
+    bare = _Holder(I)
+    with pytest.raises(TypeError, match="no placement law"):
+        op_mod._placed(bare, V, V)
+    with pytest.raises(TypeError, match="no placement law"):
+        _ = bare @ B
+    stated = _Holder(I, (V, V))
+    _require(op_mod._placed(stated, V, V) is stated, "a class with stated ends is returned as it is")
+
+
+def test_g4law_a_sweep_over_an_operator_with_no_ends_composes() -> None:
+    """The five inverse wrappers derive their ends from their inner: over an operator that declares no ends they compose with a neighbour (the family's placement law)."""
+    from orpheus.sn.operators.sweep_operator import SweepOperator
+
+    class _Bare(op_mod.LinearOperator):
+        domain = None
+        codomain = None
+        is_invertible = True
+
+        def apply(self, x, /):
+            return x
+
+        def solve(self, x, /):
+            return x
+
+    B, _, _, _ = _fixtures()
+    sweep = SweepOperator(_Bare())
+    _require((B @ sweep).codomain == V and (sweep + B).domain == V, "a sweep over an operator with no ends composes")
+
+
+def _derived_end_without_a_law(texts: dict[str, str], placed_source: str) -> list[str]:
+    """The classes of ``texts`` that state ``operands`` and read one of them in ``domain`` or ``codomain``, neither themselves nor an ancestor named in an ``isinstance`` of ``_placed``."""
+    classes: dict[str, tuple[ast.ClassDef, list[str]]] = {}
+    for text in texts.values():
+        for n in ast.walk(ast.parse(text)):
+            if isinstance(n, ast.ClassDef):
+                classes[n.name] = (n, [ast.unparse(b).split("[")[0].split(".")[-1] for b in n.bases])
+
+    def mro(k):
+        out = [k]
+        for b in classes.get(k, (None, []))[1]:
+            out += [x for x in mro(b) if x not in out]
+        return out
+
+    def self_reads(f):
+        return {x.attr for x in ast.walk(f) if isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name) and x.value.id == "self"}
+
+    def expand(cls, attrs):
+        methods = {f.name: f for m in reversed(mro(cls)) if m in classes for f in classes[m][0].body if isinstance(f, ast.FunctionDef)}
+        seen = set()
+        todo = set(attrs)
+        while todo:
+            a = todo.pop()
+            seen.add(a)
+            if a in methods:
+                todo |= self_reads(methods[a]) - seen
+        return seen
+
+    placed = next(n for n in ast.walk(ast.parse(placed_source)) if isinstance(n, ast.FunctionDef) and n.name == "_placed")
+    branches = {x.id for n in ast.walk(placed) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "isinstance" for x in ast.walk(n.args[1]) if isinstance(x, ast.Name)}
+    offenders = []
+    for cls, (node, _) in classes.items():
+        own = {f.name: f for f in node.body if isinstance(f, ast.FunctionDef)}
+        if "operands" not in own:
+            continue
+        parts = self_reads(own["operands"])
+        heirs = [k for k in classes if cls in mro(k)]
+        for heir in heirs:
+            ends = [f for m in mro(heir) if m in classes for f in classes[m][0].body if isinstance(f, ast.FunctionDef) and f.name in ("domain", "codomain")][:2]
+            derived = any(expand(heir, self_reads(f)) & expand(heir, parts) for f in ends)
+            if derived and not branches & set(mro(heir)):
+                offenders.append(heir)
+    return sorted(set(offenders))
+
+
+def test_g4law_every_class_that_derives_an_end_from_its_parts_has_a_placement_law() -> None:
+    """By AST over ``orpheus/``: every class that states ``operands`` and reads one of them in ``domain`` or ``codomain`` is named, itself or by an ancestor, in a branch of ``_placed``, except
+    ``FlattenedOperator`` (``operator.py`` cannot import it). Control: a planted class with a derived end and no branch is reported. Red: a branch that names ``InverseOperator`` alone (M5-32)."""
+    texts = {str(p.relative_to(ROOT / "orpheus")): p.read_text() for p in sorted((ROOT / "orpheus").rglob("*.py"))}
+    placed = texts["numerics/operator.py"]
+    offenders = _derived_end_without_a_law(texts, placed)
+    _require(offenders == ["FlattenedOperator"], f"classes that derive an end with no placement law: {offenders}")
+    planted = texts | {"q.py": "class Q(LinearOperator):\n    @property\n    def operands(self):\n        return (self.inner,)\n\n    @property\n    def domain(self):\n        return self.inner.domain\n"}
+    _require(_derived_end_without_a_law(planted, placed) == ["FlattenedOperator", "Q"], "the walk does not report a planted derived end")

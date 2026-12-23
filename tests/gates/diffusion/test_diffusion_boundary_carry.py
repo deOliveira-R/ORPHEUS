@@ -142,3 +142,28 @@ def test_a_mixed_wall_solves_as_the_sum_of_scalars() -> None:
     for single in (0.3, 0.5):
         assert abs(k_of(W.white(single)) - target) > 1e-3, f"white({single}) is not distinguishable from white(0.8): the row cannot see a dropped chain"
     assert k_of(W.specular(0.3) + W.white(0.5)) == k_of(W.white(0.5) + W.specular(0.3))
+
+
+@pytest.mark.foundation
+def test_g4mirror_a_diffusion_boundary_with_a_mirror_on_both_walls_states_its_ends() -> None:
+    r"""W2a A5b G4mirror: a ``DiffusionBoundaryOperator`` whose walls are both mirrors (an identity, or a scaled identity) holds only unplaced identities as face laws, and states both ends. It is not
+    ``passes_ends`` and not ``contributes_no_ends``, and a word that begins or ends with it has its stated ends. Control: the face law itself is ``passes_ends``; a mirror on one wall reads the same.
+
+    Red input: the unplaced-leaves clause "a node that states an end is not unplaced" kept for the sum alone, with the holder's ``operands`` walked (M5-30).
+    """
+    from orpheus.diffusion.operators import DiffusionBoundaryOperator
+    from orpheus.numerics.operator import IdentityOperator, composition, contributes_no_ends, passes_ends
+
+    wc = H.bc().WallCondition
+    roles, _ = H.roles_and_conditions("slab", None)
+    built = []
+    for conditions in ({0: wc.specular(1.0)}, {0: wc.specular(0.5)}):
+        built.append(DiffusionBoundaryOperator(H.diffusion_mesh(H.chart_mesh("slab", **roles), conditions)))
+    built.append(DiffusionBoundaryOperator(H.diffusion_mesh(H.chart_mesh("slab", left=0, right=1), {0: wc.specular(1.0), 1: wc.vacuum()})))
+    for boundary in built:
+        space = boundary.domain
+        assert space is not None
+        assert not passes_ends(boundary) and not contributes_no_ends(boundary), boundary
+        for word in (composition(boundary, IdentityOperator()), composition(IdentityOperator(), boundary)):
+            assert word.domain == space and word.codomain == space, (word, word.domain)
+    assert passes_ends(next(iter(built[1].face_laws.values()))), "control: the face law itself passes ends"

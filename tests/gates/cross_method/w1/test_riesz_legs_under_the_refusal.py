@@ -28,6 +28,7 @@ import warnings
 import numpy as np
 import pytest
 
+from tests._harness.one_leg import leg_constructions
 from tests.gates.cross_method.w1 import _n11_fixtures as fx
 from tests.gates.numerics.w1 import _source_probe as sp
 
@@ -130,20 +131,7 @@ _LEGS = ("RieszLeg",)
 
 
 def _constructions(texts: dict[str, str]) -> list[tuple[str, str, str | None]]:
-    out = []
-    for name, text in texts.items():
-        def walk(node, cls):
-            for child in ast.iter_child_nodes(node):
-                k = child.name if isinstance(child, ast.ClassDef) else cls
-                if isinstance(child, ast.Call):
-                    f = child.func
-                    nm = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
-                    if nm in _LEGS:
-                        out.append((name, nm, cls))
-                walk(child, k)
-
-        walk(ast.parse(text), None)
-    return out
+    return [(name, leg, cls) for name, text in texts.items() for leg, cls, _, _ in leg_constructions(text) if leg in _LEGS]
 
 
 @pytest.mark.verifies("spaces-adjoint-formless-slot")

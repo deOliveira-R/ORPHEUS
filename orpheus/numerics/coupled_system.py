@@ -610,6 +610,11 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
         return len(self._blocks[0])
 
     @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The present blocks of the grid, row by row."""
+        return tuple(self._present_blocks())
+
+    @property
     def domain(self) -> DirectSumSpace:
         return self._domain
 

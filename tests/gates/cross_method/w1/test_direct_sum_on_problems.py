@@ -569,7 +569,7 @@ def replace_helpers(source: str) -> list[tuple[str, int]]:
 
 def test_the_sum_acts_through_its_summands() -> None:
     """G05l, the ``ast`` arms over ``numerics/direct_sum.py``. In class ``DirectSumSpace``: no call of ``.apply``, ``.apply_inverse``, ``._walk`` or ``.apply_block`` (G04l reads class ``TensorSpace`` only, so the
-    sum's delegation is read here), and each metric verb (``apply_metric``, ``apply_inverse_metric``, ``inner_product``, ``metric_diagonal``, ``rank``, ``kernel_basis``, ``negative``) reads the same
+    sum's delegation is read here), and each metric verb (``apply_metric``, ``apply_inverse_metric``, ``inner_product``, ``metric_diagonal``, ``rank``, ``kernel_basis_on``, ``negative``) reads the same
     member of a summand. The sum reads and rebuilds its typed element through ``blocks`` and ``with_blocks`` and, for a leaf block, through ONE helper that calls ``dataclasses.replace(block, values=...)``
     (ON05-16): no read of ``interior``, ``boundary`` or ``systems`` of a carrier, no call of ``_recombine``, no ``replace(`` with a ``systems`` keyword and no ``replace(`` outside that helper (scoped to the
     space's own access). The predicates are controlled by planted sources (the old accesses ``_rebuild`` of ``FullFieldSpace`` and ``_member_wise`` of ``CoupledSpace`` are the base tip's reads, retired
@@ -583,7 +583,7 @@ def test_the_sum_acts_through_its_summands() -> None:
     for name, fn in methods.items():
         calls = forbidden_calls(fn, frozenset({"apply", "apply_inverse", "_walk", "apply_block", "_recombine"}))
         _require(not calls, f"DirectSumSpace.{name} calls a retired or forbidden verb at lines {calls}")
-    for verb in ("apply_metric", "apply_inverse_metric", "inner_product", "metric_diagonal", "rank", "kernel_basis", "negative"):
+    for verb in ("apply_metric", "apply_inverse_metric", "inner_product", "metric_diagonal", "rank", "kernel_basis_on", "negative"):
         _require((verb if verb != "inner_product" else "_pair") in methods, f"DirectSumSpace defines no {verb} (the pairing's body, _pair, for inner_product)")  # the verb itself is the base's
         body = methods["_pair"] if verb == "inner_product" else methods[verb]  # the pairing's loop is its private body, behind the door
         reads = {n.attr for n in ast.walk(body) if isinstance(n, ast.Attribute)}

@@ -527,9 +527,9 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
         r"""The sum of the summands' ranks."""
         return int(sum(s.rank for _, s in self.summands))
 
-    def kernel_basis(self) -> NDArray:
-        r"""The summands' kernel bases, block diagonally, in the flat chart's label order."""
-        return np.asarray(scipy_linalg.block_diag(*(s.kernel_basis() for _, s in self.summands)))
+    def kernel_basis_on(self, on: Any) -> NDArray:
+        r"""The summands' kernel bases of the slots each holds, block diagonally, in the flat chart's label order."""
+        return np.asarray(scipy_linalg.block_diag(*(s.kernel_basis_on(held) for (_, s), held in zip(self.summands, self._held(on), strict=True))))
 
     @property
     def negative(self) -> int:

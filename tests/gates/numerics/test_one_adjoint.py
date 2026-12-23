@@ -15,20 +15,23 @@ from __future__ import annotations
 
 import ast
 import pathlib
+import re
 
 import numpy as np
 import pytest
 
 from orpheus.numerics import operator as O
+from orpheus.numerics.declaration import Coord, Spanned
 from orpheus.numerics.factor import Factor
 from orpheus.numerics.identification import WHOLE, Identification, LabelIdentification, RieszPair, WholeIdentification
 from orpheus.numerics.pairing import DualPairing
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.elementary_operators import DiagonalOperator
+from orpheus.numerics.metric import _DenseForm
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from tests._harness import operator_ends as OE
-from tests._harness.one_leg import RIESZ_LEGS, with_one_leg_dropped
+from tests._harness.one_leg import RIESZ_LEGS, leg_constructions, with_one_leg_dropped
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_energy_factor
 from tests.gates.numerics.test_true_ends_member_seam import _CrossSide
 from tests.gates.numerics.test_true_ends_member_seam import _space as nm3_space
@@ -230,7 +233,8 @@ def _g3e_census(text: str) -> dict[str, object]:
         "bad_defaults": bad_defaults,
         "fold_instantiates": sorted({n.func.id for n in ast.walk(fns["adjoint_refusal"]) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id[0].isupper()}) if "adjoint_refusal" in fns else [],
         "retired_names": sorted(({"_lies_across", "_judged", "_across_offender"} & defs) | ({"AcrossPairing"} & classes)),
-        "unmet_reads_own_ends_only": "adjoint_refusal" in fns and "_ends" in (read := {n.id for n in ast.walk(fns["adjoint_refusal"]) if isinstance(n, ast.Name)}) and not {"_parts", "_judged"} & read,
+        "unmet_reads_own_ends_only": "adjoint_refusal" in fns and "_ends" in {n.id for n in ast.walk(fns["adjoint_refusal"]) if isinstance(n, ast.Name)}
+        and not {"operands", "_judged"} & {n.attr if isinstance(n, ast.Attribute) else n.id for n in ast.walk(fns["adjoint_refusal"]) if isinstance(n, (ast.Attribute, ast.Name))},
         "refusal": ast.unparse(fns["adjoint_refusal"]) if "adjoint_refusal" in fns else "",
         "posed": ast.unparse(fns["posed"]) if "posed" in fns else "",
         "init": ast.unparse(fns["AdjointOperator.__init__"]) if "AdjointOperator.__init__" in fns else "",
@@ -341,6 +345,13 @@ def _retired_spellings(identification_text: str, texts: list[str]) -> tuple[int,
                 kinds += sum(getattr(t, "id", None) == "_kind" for t in targets)
                 opposites += isinstance(st, ast.FunctionDef) and st.name == "_opposite"
     return raises, kinds, opposites
+
+
+def test_g3e_the_reader_of_the_door_sees_a_fold_that_reads_the_parts() -> None:
+    """Control (X1): a planted ``adjoint_refusal`` that reads ``op.operands`` reads ``unmet_reads_own_ends_only`` False; the tree reads True."""
+    text = sp.read("numerics/operator.py")
+    planted = text + "\n\ndef adjoint_refusal(op, identification=WHOLE):\n    ends = _ends(op)\n    return [p for p in op.operands]\n"
+    assert _g3e_census(text)["unmet_reads_own_ends_only"] and not _g3e_census(planted)["unmet_reads_own_ends_only"]
 
 
 def test_g3e_no_leg_is_told_from_another_by_a_direction() -> None:
@@ -619,30 +630,8 @@ def test_g3o_the_identification_is_part_of_the_key_and_the_involution_is_relativ
 # ── G3p: where the legs are built ───────────────────────────────────────────────────────────────────────────────────────
 
 
-_LEGS = ("RieszLeg",)
-RATCHET = 47  # space-form leg constructions in tests/ and tools/ (SQ24's debt); retires in W2b at 0
-
-
-def _leg_constructions(text: str, name: str) -> list[tuple[str, str | None, str]]:
-    """``(leg, enclosing class, argument source)`` of every construction of a leg in ``text``."""
-    out: list[tuple[str, str | None, str]] = []
-
-    def walk(node: ast.AST, cls: str | None) -> None:
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, ast.Call):
-                f = child.func
-                nm = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", None)
-                if nm in _LEGS:
-                    out.append((nm, cls, ast.unparse(child.args[0]) if child.args else ""))
-            walk(child, child.name if isinstance(child, ast.ClassDef) else cls)
-
-    walk(ast.parse(text), None)
-    return out
-
-
-def _stamp_form(arg: str) -> bool:
-    node = ast.parse(arg, mode="eval").body
-    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "at"
+RATCHET = 48  # space-form leg constructions in tests/ and tools/ (SQ24's debt); retires in W2b at 0. 47 -> 48 once: the one reader (``tests/_harness/one_leg.py``) resolves a name assigned from
+# RieszLeg, so it also counts ``space_route(V)`` of G3f; a correction of the reader and not a new construction.
 
 
 def test_g3p_legs_are_built_only_inside_the_adjoint_and_from_a_pair() -> None:
@@ -650,26 +639,28 @@ def test_g3p_legs_are_built_only_inside_the_adjoint_and_from_a_pair() -> None:
     of its own pair, SQ89), and 0 constructions in ``orpheus/`` pass a space. Control: a call planted in another class counts +1. Teeth: M3-11 (a leg built in ``pairing.py``)."""
     rows = []
     for p in sorted((ROOT / "orpheus").rglob("*.py")):
-        rows += [(str(p.relative_to(ROOT)), *r) for r in _leg_constructions(p.read_text(), p.name)]
-    leg, = _LEGS
+        rows += [(str(p.relative_to(ROOT)), *r) for r in leg_constructions(p.read_text())]
+    leg = "RieszLeg"
     assert sorted((r[1], r[2]) for r in rows) == sorted([(leg, "AdjointOperator"), (leg, "AdjointOperator"), (leg, "RieszLeg")]), rows
     assert all(r[0] == "orpheus/numerics/operator.py" for r in rows), rows
-    assert all(_stamp_form(r[3]) if r[2] == "AdjointOperator" else r[3] == "self.riesz_pair.dual()" for r in rows), f"a leg in orpheus/ is built from a space: {rows}"
-    planted = _leg_constructions("class Q:\n    def f(self, v):\n        return RieszLeg(v)\n", "planted")
-    assert len(planted) == 1 and not _stamp_form(planted[0][2]), "control: the planted space-form call is not counted"
+    assert all(r[4] if r[2] == "AdjointOperator" else r[3] == "self.riesz_pair.dual()" for r in rows), f"a leg in orpheus/ is built from a space: {rows}"
+    planted = leg_constructions("class Q:\n    def f(self, v):\n        return RieszLeg(v)\n")
+    assert len(planted) == 1 and not planted[0][3], "control: the planted space-form call is not counted"
+    aliased = leg_constructions("from orpheus.numerics.operator import RieszLeg as L\nroute = O.RieszLeg\nL(v)\nroute(w)\nroute(WHOLE.at(v))\n")
+    assert [r[3] for r in aliased] == [False, False, True], f"control: the planted aliases are not counted: {aliased}"
 
 
 def test_g3p_the_space_form_constructions_of_tests_and_tools_only_fall() -> None:
-    """G3p, the ratchet over ``tests/`` and ``tools/``: the count of space-form leg constructions may only fall; it is 47 today (SQ24's blocker population). New code writes
+    """G3p, the ratchet over ``tests/`` and ``tools/``: the count of space-form leg constructions may only fall; it is 48 today (SQ24's blocker population). New code writes
     the stamp form (``RieszLeg(WHOLE.at(V))``). The pinned literal retires in W2b at 0."""
     count = 0
     for top in ("tests", "tools"):
         for p in sorted((ROOT / top).rglob("*.py")):
             try:
-                rows = _leg_constructions(p.read_text(), p.name)
+                rows = leg_constructions(p.read_text())
             except SyntaxError:
                 continue
-            count += sum(not _stamp_form(r[2]) for r in rows)
+            count += sum(not r[3] for r in rows)
     assert count <= RATCHET, f"{count} space-form leg constructions in tests/ and tools/ (the ratchet is {RATCHET})"
     assert count == RATCHET, f"the ratchet fell to {count}: lower RATCHET"
 
@@ -1394,3 +1385,147 @@ def test_g3w_a_label_leg_relative_to_the_whole_identification_is_the_generic_val
     gV, gP = np.kron(_SINGULAR, _WB), np.kron(_SINGULAR, _pinv_vec(np.asarray(_WB, float)))
     assert isinstance(h, O.AdjointOperator) and h.domain == leg.codomain.dual().dual() and h.codomain == T
     np.testing.assert_allclose(_matrix(h), np.diag(_pinv_vec(gV)) @ M.T @ np.diag(gP), rtol=0.0, atol=64 * EPS)
+
+
+# ── W2a A5b stage 1: the facts the descent verdict is read from ────────
+
+
+def _descent_space(wa: list[float], wb: list[float]) -> TensorSpace:
+    return TensorSpace.of_axes(*(Factor(OE._axis(label, w), OE._DV, OE._subquotient(w)) for label, w in (("a", wa), ("b", wb))))
+
+
+def _form_on_matrix(V: FunctionSpace, on: frozenset[str]) -> np.ndarray:
+    n = V.n_coordinates
+    return np.stack([np.asarray(V.apply_form_on(np.eye(n)[i].reshape(V.shape), on), float).ravel() for i in range(n)], 1)
+
+
+def test_g4n_the_kernel_of_the_named_slots_is_the_kernel_of_the_form_applied_on_them() -> None:
+    """``V.kernel_basis_on(on)`` on both arms: orthonormal columns, as many as ``n - rank`` of the matrix of ``apply_form_on(., on)``, each annihilated by it; ``kernel_basis()`` equals it on every label.
+    Positive: a singular slot has columns; negative: a definite slot has none. Red: the member absent."""
+    T = _descent_space([1.0, 1.0, 0.0], [1.0, 2.0])
+    E = _descent_space([1.0, 1.0], [0.0, 3.0])
+    S = DirectSumSpace.of_pairs((("x", T), ("y", E)))
+    seen = {}
+    for name, V in (("T", T), ("E", E), ("S", S)):
+        for on in (frozenset({"a"}), frozenset({"b"}), frozenset({"a", "b"}), frozenset()):
+            K, F = V.kernel_basis_on(on), _form_on_matrix(V, on)
+            seen[name, "".join(sorted(on))] = K.shape[1]
+            assert K.shape == (V.n_coordinates, V.n_coordinates - np.linalg.matrix_rank(F)), (name, on, K.shape)
+            assert np.allclose(K.T @ K, np.eye(K.shape[1])) and np.abs(F @ K).max(initial=0.0) == 0.0, (name, on)
+        np.testing.assert_array_equal(V.kernel_basis(), V.kernel_basis_on(V.factor_labels()))
+    assert seen["T", "a"] == 2 and seen["T", "b"] == 0 and seen["S", "b"] == 2, seen
+
+
+def test_g4n_an_identification_reads_the_kernel_of_the_slots_it_lowers() -> None:
+    """``d.kernel_basis(V)``: the whole arm ``V.kernel_basis()``, a label arm ``V.kernel_basis_on(on)``, and no column at a space the identification does not meet."""
+    V = _descent_space([1.0, 1.0, 0.0], [1.0, 2.0])
+    np.testing.assert_array_equal(WHOLE.kernel_basis(V), V.kernel_basis())
+    np.testing.assert_array_equal(LabelIdentification({"a"}).kernel_basis(V), V.kernel_basis_on({"a"}))
+    assert LabelIdentification({"a"}).kernel_basis(V).shape == (6, 2) and LabelIdentification({"b"}).kernel_basis(V).shape == (6, 0)
+    unmet = LabelIdentification({"elsewhere"})
+    assert unmet.meets(V) is not None and unmet.kernel_basis(V).shape == (6, 0)
+
+
+class _KillsOne(OE._DenseOp):
+    """A dense operator that claims to be invertible and kills the last coordinate."""
+
+
+def test_g4inj_injectivity_is_proven_by_the_operator_and_not_read_from_is_invertible() -> None:
+    """``is_injective`` is True on a diagonal with no zero entry, False on a diagonal with a zero and on the base: an atom that claims ``is_invertible`` and kills a vector reads False.
+    Red: the member absent; an ``is_injective`` answered from ``is_invertible`` reads True on the planted atom."""
+    V = _descent_space([1.0, 1.0, 0.0], [1.0, 2.0])
+    assert DiagonalOperator(np.array([1.0, 2.0, 3.0]), shape=(3,), spans=(0,)).is_injective
+    assert not DiagonalOperator(np.array([1.0, 0.0, 3.0]), shape=(3,), spans=(0,)).is_injective
+    killing = _KillsOne(np.diag([1.0, 1.0, 1.0, 1.0, 1.0, 0.0]), V, V)
+    assert killing.is_invertible and not killing.is_injective
+
+
+def test_g4y_the_dense_form_holds_the_condition_of_its_live_block() -> None:
+    """``_DenseForm.kappa`` is the ratio of the largest to the smallest live singular value: planted ``(4, 2, 0.5)`` with a named or a spanned kernel reads 8.
+    Red: ``kappa`` absent."""
+    Q = np.linalg.qr(np.random.default_rng(7).standard_normal((4, 4)))[0]
+    spanned = _DenseForm(Q @ np.diag([4.0, 2.0, 0.5, 0.0]) @ Q.T, Spanned(4, ("g4y",), 1))
+    named = _DenseForm(np.diag([4.0, 2.0, 0.5, 0.0]), Coord(4, (3,)))
+    assert np.isclose(spanned.kappa, 8.0, rtol=1e-12) and named.kappa == 8.0
+
+
+_OPERANDS_TYPED = frozenset({"InverseWrapMixin", "_InvertibleForward", "_WrappedForward", "_ForwardT", "SupportsSourceEvaluation", "SupportsInverse", "SupportsAdjoint", "SupportsTransposeSolve"})
+
+
+def _holder_census(texts: dict[str, str]) -> dict[str, list[str]]:
+    """The operator classes of ``texts`` that hold an operator (an operator-typed constructor parameter, class-level field or ``self`` annotation, own or inherited), split: ``stated`` (the class or an
+    ancestor below ``LinearOperator`` states ``operands``), ``closed`` (no class that states ``operands`` can be assigned to any of the declared types), ``open`` (neither: a forgotten holder)."""
+    classes: dict[str, tuple[ast.ClassDef, list[str]]] = {}
+    for text in texts.values():
+        for n in ast.walk(ast.parse(text)):
+            if isinstance(n, ast.ClassDef):
+                classes[n.name] = (n, [ast.unparse(b).split("[")[0].split(".")[-1] for b in n.bases])
+
+    def mro(k: str) -> list[str]:
+        out = [k]
+        for b in classes.get(k, (None, []))[1]:
+            out += [x for x in mro(b) if x not in out]
+        return out
+
+    ops = {"LinearOperator"}
+    while new := {k for k, (_, bases) in classes.items() if set(bases) & ops} - ops:
+        ops |= new
+
+    def states(k: str) -> bool:
+        return any(isinstance(f, ast.FunctionDef) and f.name == "operands" for m in mro(k) if m in classes and m != "LinearOperator" for f in classes[m][0].body)
+
+    stating = {k for k in ops | {"InverseWrapMixin"} if states(k)}
+    admitted = {x for k in stating for x in mro(k)} - {"Generic", "Protocol", "object", "ContentIdentity"}
+    admitted |= _OPERANDS_TYPED
+    typed = ops | _OPERANDS_TYPED | {"InverseWrapMixin"}
+
+    def names(t: str) -> set[str]:
+        return set(re.findall(r"[A-Za-z_]\w*", t))
+
+    def fields(node: ast.ClassDef) -> dict[str, str]:
+        out = {}
+        for x in node.body:
+            if isinstance(x, ast.AnnAssign) and isinstance(x.target, ast.Name) and "ClassVar" not in ast.unparse(x.annotation):
+                out[x.target.id] = ast.unparse(x.annotation)
+        for f in (f for f in node.body if isinstance(f, ast.FunctionDef)):
+            if f.name == "__init__":
+                out |= {f"({a.arg})": ast.unparse(a.annotation) for a in f.args.posonlyargs + f.args.args + f.args.kwonlyargs if a.annotation}
+            out |= {x.target.attr: ast.unparse(x.annotation) for x in ast.walk(f)
+                    if isinstance(x, ast.AnnAssign) and isinstance(x.target, ast.Attribute) and isinstance(x.target.value, ast.Name) and x.target.value.id == "self"}
+        return out
+
+    census: dict[str, list[str]] = {"stated": [], "closed": [], "open": []}
+    for k in sorted(ops - {"LinearOperator"}):
+        held: dict[str, str] = {}
+        for m in (m for m in mro(k) if m in classes and m != "LinearOperator"):
+            for name, t in fields(classes[m][0]).items():
+                if names(t) & typed:
+                    held.setdefault(name, t)
+        if held:
+            census["stated" if states(k) else "open" if any(names(t) & admitted for t in held.values()) else "closed"].append(k)
+    return census
+
+
+#: The holders whose declared types no class that states ``operands`` can be assigned to.
+_CLOSED_HOLDERS = ["AngularLift", "AxisPullbackOperator", "AxisSectionOperator", "BulkAnalysisOperator", "FissionMomentOperator", "FissionOperator", "MultiplicationOperator", "N2NOperator",
+                   "RadialCharacteristicBoundaryOperator", "RealizedSum", "SNMaskedBoundaryOperator", "ScatteringOperator", "TransferOperator"]
+
+
+def _orpheus_texts() -> dict[str, str]:
+    return {str(p.relative_to(sp.ORPHEUS)): p.read_text() for p in sorted(sp.ORPHEUS.rglob("*.py"))}
+
+
+def test_g4hold_no_holder_of_an_operator_is_forgotten() -> None:
+    """Every class of ``orpheus/`` that holds an operator states ``operands``, or declares a type to which no class that states it can be assigned (pinned by name); ``_parts`` is gone and
+    ``promises_to_tolerance`` is defined by the base and ``GreenOperator`` alone. Control: a planted holder with no ``operands`` is reported.
+    Red: ``operands`` absent; with the member on the base alone the stated holders are reported."""
+    census = _holder_census(_orpheus_texts())
+    assert "CoupledOperator" in census["stated"] and census["open"] == [], census["open"]
+    assert census["closed"] == sorted(_CLOSED_HOLDERS), census["closed"]
+    assert len(census["stated"]) == 17, census["stated"]
+    planted = _holder_census({"q.py": "class LinearOperator:\n    @property\n    def operands(self):\n        return ()\n\nclass Holder(LinearOperator):\n    def __init__(self, inner: LinearOperator):\n        self.inner = inner\n\nclass Sum(LinearOperator):\n    @property\n    def operands(self):\n        return ()\n"})
+    assert planted["open"] == ["Holder"], planted
+    texts = _orpheus_texts()
+    defined = sorted(c.name for text in texts.values() for c in ast.walk(ast.parse(text)) if isinstance(c, ast.ClassDef) for n in c.body if isinstance(n, ast.FunctionDef) and n.name == "promises_to_tolerance")
+    assert defined == ["GreenOperator", "LinearOperator"], defined
+    assert not [n for n in ast.walk(ast.parse(texts["numerics/operator.py"])) if isinstance(n, ast.FunctionDef) and n.name == "_parts"], "_parts is left"

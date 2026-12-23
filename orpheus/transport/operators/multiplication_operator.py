@@ -282,6 +282,11 @@ class MultiplicationOperator(BoundOperator):  # concept: multiplier | role: weld
         )
 
     @property
+    def is_injective(self) -> bool:
+        r"""Whether the multiplier kills no vector: the PLAIN binding's engine is injective. The composite binding maps the trace to zero, so it is not, however its coefficient reads."""
+        return self._interior is None and self.engine.is_injective
+
+    @property
     def is_invertible(self) -> bool:
         # M[f] is invertible iff every coefficient entry is nonzero (the
         # spectrum law min|f| > 0). DELEGATE to the broadcast engine (a

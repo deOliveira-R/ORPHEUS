@@ -365,6 +365,11 @@ class BulkLift(CompositeBound):  # concept: restrict | role: arm | kind: morphis
 
     inner: "LinearOperator"
 
+    @property
+    def operands(self) -> "tuple[LinearOperator, ...]":
+        r"""The interior operator this lifts."""
+        return (self.inner,)
+
     def __post_init__(self) -> None:
         owner = type(self).__name__
         dom, cod = self._domain_interior, self._codomain_interior

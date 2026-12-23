@@ -679,11 +679,15 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         quotient, so its laws hold modulo the kernel. A direct sum adds its summands' ranks."""
 
     @abstractmethod
+    def kernel_basis_on(self, on: Any) -> NDArray:
+        r"""An orthonormal basis of the kernel of the form :meth:`apply_form_on` applies on the slots ``on``, ``(n, k)`` columns in the flat C-order chart; a slot outside ``on`` carries no
+        form, so it has no kernel direction. A direct sum answers block-wise over the slots each summand holds."""
+
     def kernel_basis(self) -> NDArray:
         r"""An orthonormal basis of :math:`\ker G`, the ``(n, n − rank)`` columns
         in the flat C-order chart (:meth:`HilbertMetric.kernel_basis`; none on a
-        Euclidean space). A direct sum answers block-wise, in its flat
-        chart's block order, as it answers :attr:`rank`."""
+        Euclidean space): :meth:`kernel_basis_on` on every label."""
+        return self.kernel_basis_on(self.factor_labels())
 
     @abstractmethod
     def member(self, coordinates: NDArray) -> Carrier:
@@ -1103,9 +1107,9 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""The dimension of :math:`V / \ker G`: the rank of the whole metric over :attr:`shape`."""
         return self._whole_metric.rank(self.shape)
 
-    def kernel_basis(self) -> NDArray:
-        r"""An orthonormal basis of :math:`\ker G`, the ``(n, n − rank)`` columns in the flat C-order chart."""
-        return self._whole_metric.kernel_basis(self.shape)
+    def kernel_basis_on(self, on: Any) -> NDArray:
+        r"""The kernel of the Kronecker product of the forms of the slots ``on``, the others weight one."""
+        return self._metric_on(self.factor_labels_in(on)).kernel_basis(self.shape)
 
     def factor_labels(self) -> frozenset[str]:
         r"""The labels of the slots, as a set."""

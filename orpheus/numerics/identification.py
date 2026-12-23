@@ -20,6 +20,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Final, Optional
 
+import numpy as np
+from numpy.typing import NDArray
+
 from orpheus.numerics.space import FunctionSpace, label_set
 
 
@@ -61,6 +64,10 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
         return self.at(space.dual()).partner
 
     @abstractmethod
+    def kernel_basis(self, space: FunctionSpace) -> NDArray:
+        r"""An orthonormal basis of the kernel of this identification's forms at ``space``; no column where it does not :meth:`meet <meets>` the space."""
+
+    @abstractmethod
     def meets(self, space: FunctionSpace) -> Optional[str]:
         r"""Why this identification does not apply at ``space`` (the reason, in words), or ``None`` where it does: the one predicate of "the identification meets the space".
 
@@ -80,6 +87,9 @@ class WholeIdentification(Identification):  # concept: identification | role: ar
 
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         return space.apply_metric(x)
+
+    def kernel_basis(self, space: FunctionSpace) -> NDArray:
+        return space.kernel_basis()
 
     def __repr__(self) -> str:
         return "WHOLE"
@@ -109,6 +119,11 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
 
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         return space.apply_form_on(x, self.on)
+
+    def kernel_basis(self, space: FunctionSpace) -> NDArray:
+        if self.meets(space) is not None:
+            return np.zeros((space.n_coordinates, 0))
+        return space.kernel_basis_on(self.on)
 
 
 @dataclass(frozen=True)
