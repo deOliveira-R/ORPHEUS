@@ -507,6 +507,21 @@ def test_the_dual_of_a_built_adjoint_admits_the_members_of_its_own_domain(d: Ide
         k.apply(h.codomain.member(rng.standard_normal(h.codomain.shape)))
 
 
+def test_a_pair_refuses_an_unmet_identification_at_construction_as_its_constructor_does() -> None:
+    """SQ103.3. A pair is a met identification: ``RieszPair(V, d)`` refuses a ``d`` that does not meet ``V`` (a label the space does not hold; a formless slot) with the type and the text of
+    ``d.at(V)``, and builds the met one as ``d.at(V)`` does, so no leg stands on an unmet pair. First red at cde1fdd7b: the direct construction builds, and the leg on it fails later with a ``KeyError``."""
+    V = _two_formed()
+    E = TensorSpace.of_axes(hand_energy_factor(2), Factor(OE._axis("b", [2.0, 3.0]), OE._DV, OE._subquotient([2.0, 3.0])))
+    for space, d in ((V, LabelIdentification({"zz"})), (E, LabelIdentification(frozenset(E.labels)))):
+        refusals = []
+        for construct in (lambda: d.at(space), lambda: RieszPair(space, d)):
+            with pytest.raises(O.NotIdentifiable) as refused:
+                construct()
+            refusals.append((type(refused.value), str(refused.value)))
+        assert refusals[0] == refusals[1] and refusals[0][0] is O.NotIdentifiable, refusals
+    assert RieszPair(V, LabelIdentification({"a"})) == LabelIdentification({"a"}).at(V)
+
+
 def test_the_raising_legs_codomain_is_the_partner_of_the_partner() -> None:
     """The carrier. On a label arm the codomain of the raising leg at ``V`` equals ``V`` and is not the object ``V``; on the whole identification it is the object ``V``. First red at 8f37b4bcf:
     ``RieszLeg`` is abstract (``TypeError``)."""

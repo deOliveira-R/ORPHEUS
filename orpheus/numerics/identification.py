@@ -26,7 +26,7 @@ from orpheus.numerics.space import FunctionSpace, label_set
 class NotIdentifiable(TypeError):  # concept: identification | role: annex | kind: record
     r"""The refusal of an identification at a space it does not apply to: a label the space does not hold, or a slot of the label set that carries no form.
 
-    The identification's own vocabulary: :meth:`Identification.at`, the one constructor of a Riesz pair, raises it, so no leg exists at such a space. Its subclass at the adjoint's doors,
+    The identification's own vocabulary: the construction of a Riesz pair raises it, directly or through :meth:`Identification.at`, so no leg exists at such a space. Its subclass at the adjoint's doors,
     :class:`~orpheus.numerics.operator.UnmetIdentification`, is also a ``MissingAdjoint``."""
 
 
@@ -45,15 +45,12 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
         r"""The action of the lowering leg of ``space``: its forms applied to ``x``."""
 
     def at(self, space: FunctionSpace) -> "RieszPair":
-        r"""This identification evaluated at ``space``: the one constructor of a :class:`RieszPair`.
+        r"""This identification evaluated at ``space``: ``RieszPair(space, self)``.
 
         Raises
         ------
         NotIdentifiable
-            Where the identification does not meet ``space`` (:meth:`meets`): a pair at such a space would have no partner, so it is not spellable."""
-        reason = self.meets(space)
-        if reason is not None:
-            raise NotIdentifiable(f"the identification {self!r} does not apply at {space!r}: {reason}")
+            Where the identification does not meet ``space`` (:meth:`meets`): the pair refuses itself at construction, so a pair with no partner is not spellable."""
         return RieszPair(space, self)
 
     def adjoint_end(self, space: FunctionSpace) -> FunctionSpace:
@@ -118,7 +115,7 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
 class RieszPair:  # concept: identification | role: component | kind: element
     r"""The identification ``identification`` evaluated at ``space``: the partner and the form action at one space, the stamp a Riesz leg carries.
 
-    Made only by :meth:`Identification.at`. A pair and a :class:`~orpheus.numerics.operator.RieszLeg` are in bijection, and the pair is the value this module can name: ``identification.py``
+    A pair is a MET identification: its construction refuses (:class:`NotIdentifiable`) an identification that does not apply at the space (:meth:`Identification.meets`). A pair and a :class:`~orpheus.numerics.operator.RieszLeg` are in bijection, and the pair is the value this module can name: ``identification.py``
     does not know operators (SQ89), so the leg is built from a pair in ``operator.py`` and the pair exists here.
 
     The law (I3): under the same identification, the adjoint of a leg is the leg of the pair of the dual space, :meth:`dual`, and the transpose of a leg is the leg of the pair of
@@ -126,6 +123,11 @@ class RieszPair:  # concept: identification | role: component | kind: element
 
     space: FunctionSpace
     identification: Identification
+
+    def __post_init__(self) -> None:
+        reason = self.identification.meets(self.space)
+        if reason is not None:
+            raise NotIdentifiable(f"the identification {self.identification!r} does not apply at {self.space!r}: {reason}")
 
     @property
     def partner(self) -> FunctionSpace:

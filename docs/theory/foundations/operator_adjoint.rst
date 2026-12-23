@@ -711,7 +711,7 @@ unknown label or a formless slot: ``UnmetIdentification`` (a
 value; the value ``lower . A^T . lower`` reads only the operator's own ends, so
 a middle space of a word without the label is legal. There is no fourth arm:
 an operator whose codomain is the partner of its domain is not refused.
-``Identification.at(V)``, the one constructor of a Riesz pair, itself refuses
+A Riesz pair's construction (``Identification.at(V)``, or ``RieszPair(V, d)``) refuses
 such a space with ``NotIdentifiable``, so the predicate never meets a ``KeyError``
 or a ``ValueError``.
 
