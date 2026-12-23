@@ -3888,16 +3888,22 @@ Three facts about the dual end are load-bearing:
   returns :math:`x` exactly (`[M]` 2026-10-21, the archivist's probe on
   the S6 worktree; gate G-H4, ``test_the_legs_admit_a_dual_space``, and
   ``test_dual_metric.py`` L1 and L2).
-- **Each leg is its own transpose, and the adjoint of a leg is the leg of
-  the dual pair.** Every shipped metric realization is symmetric (a
-  diagonal weight, or a :class:`~orpheus.numerics.metric.DenseMetric`
-  admitted only through its symmetry guard, or a
+- **A leg's transpose has the leg's matrix at the dual ends, and the
+  adjoint of a leg is the leg of the dual pair.** Every shipped metric
+  realization is symmetric (a diagonal weight, or a
+  :class:`~orpheus.numerics.metric.DenseMetric` admitted only through its
+  symmetry guard, or a
   :class:`~orpheus.numerics.metric.FactoredMetric` built from such
-  factors), so :math:`\flat^{\mathsf T} = \flat` and
-  :math:`\sharp^{\mathsf T} = \sharp` under the reflexive identification
-  :math:`V^{**} = V`, and both legs report
+  factors), so the matrices of :math:`\flat^{\mathsf T}` and
+  :math:`\flat` are equal, and both legs report
   :attr:`~orpheus.numerics.operator.LinearOperator.is_adjointable`, so
-  their ``.dual()`` runs. Both ends of a leg are declared spaces, so its
+  their ``.dual()`` runs. The ends are those of a transpose,
+  :math:`\flat^{\mathsf T} : \mathrm{partner}(V)^{*} \to V^{*}`, so the
+  transpose lowers at :math:`\mathrm{partner}(V)^{*}`
+  (:meth:`~orpheus.numerics.identification.RieszPair.transpose`). That
+  space is :math:`V` on the whole identification (:math:`V^{**} = V`) and
+  another space on a label arm, where ``apply_transpose`` refuses a member
+  of :math:`V`. Both ends of a leg are declared spaces, so its
   adjoint is :func:`~orpheus.numerics.operator.posed`, and the Hilbert
   adjoint is the law :math:`\flat_V^{*} = \sharp_V`. With
   :math:`W = V^{*}` in :eq:`spaces-adjoint-riesz-composition`,

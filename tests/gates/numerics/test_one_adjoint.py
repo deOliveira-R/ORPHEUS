@@ -449,6 +449,63 @@ def test_the_law_of_a_leg_is_the_leg_at_the_dual_pair(d: Identification) -> None
     assert isinstance(O.RieszLeg(d.at(T)).adjoint(other), O.AdjointOperator), "a leg is a leg of its own identification only"
 
 
+_TRANSPOSE_ARMS = [WHOLE, LabelIdentification({"a"}), LabelIdentification({"a", "b"}), LabelIdentification(())]
+
+
+@pytest.mark.parametrize("verb", ["apply", "apply_transpose", "dual_apply"])
+@pytest.mark.parametrize("d", _TRANSPOSE_ARMS, ids=["WHOLE", "L{a}", "L{a,b}", "L{}"])
+def test_a_leg_admits_the_members_of_the_ends_of_its_verb_and_refuses_an_alien_one(d: Identification, verb: str) -> None:
+    """SQ103.1. ``apply`` of the leg at ``V`` takes a member of ``V``; its transpose ``f^T : partner(V)* -> V*``, spelled ``apply_transpose`` or ``dual().apply``, takes a member of ``partner(V)*``.
+    Each admits its own member, with the leg's coordinates, and refuses (``ValueError``) a member of another space: ``V*`` for ``apply``; for the transpose ``V*`` on the whole arm (where
+    ``partner(V)*`` is ``V``) and ``V`` on a label arm. At the legs of ``V`` and of its
+    partner. First red at cde1fdd7b: a label arm's transpose is lowered at ``V``, so it refuses its own member and admits the alien one."""
+    T = _two_formed()
+    rng = np.random.default_rng(5)
+    for V in (T, d.partner(T)):
+        leg = O.RieszLeg(d.at(V))
+        if verb == "apply":
+            own, alien, call = V, V.dual(), leg.apply
+        else:
+            own, alien = d.partner(V).dual(), (V.dual() if d is WHOLE else V)
+            call = leg.apply_transpose if verb == "apply_transpose" else leg.dual().apply
+            assert leg.dual().domain == own and leg.dual().codomain == V.dual(), "the dual's ends"
+        values = rng.standard_normal(own.shape)
+        got = np.asarray(call(own.member(values)), float)
+        want = np.asarray(leg.apply(values), float)
+        assert float(np.abs(got - want).max()) <= 64 * EPS * float(np.abs(want).max() + 1.0), f"{verb} at {d!r}"
+        with pytest.raises(ValueError):
+            call(alien.member(rng.standard_normal(alien.shape)))
+
+
+@pytest.mark.parametrize("d", _TRANSPOSE_ARMS, ids=["WHOLE", "L{a}", "L{a,b}", "L{}"])
+def test_the_pair_of_the_transpose_has_the_ends_of_the_legs_dual(d: Identification) -> None:
+    """SQ103.1. :meth:`~orpheus.numerics.identification.RieszPair.transpose` is the pair whose leg is the transpose of the pair's leg: the leg of ``p.transpose()`` has the ends of ``RieszLeg(p).dual()``, at the
+    pair of a space and at the pair of its partner. First red at cde1fdd7b: a pair has no ``transpose``."""
+    T = _two_formed()
+    for V in (T, d.partner(T)):
+        leg = O.RieszLeg(d.at(V))
+        across = O.RieszLeg(d.at(d.partner(V).dual()))
+        assert d.at(V).transpose() == across.riesz_pair, "the pair of the transpose is not the pair at the partner's dual"
+        assert (across.domain, across.codomain) == (leg.dual().domain, leg.dual().codomain), "the pair of the transpose does not have the ends of the leg's dual"
+
+
+@pytest.mark.parametrize("d", _TRANSPOSE_ARMS, ids=["WHOLE", "L{a}", "L{a,b}", "L{}"])
+def test_the_dual_of_a_built_adjoint_admits_the_members_of_its_own_domain(d: Identification) -> None:
+    """SQ103.1. ``A.adjoint(d).dual()`` of a rectangular ``A : V -> U`` applies to a member of its own domain and refuses a member of the adjoint's codomain. First red at cde1fdd7b: on a
+    label arm it refuses its own member (the last leg's transpose is lowered at the wrong space)."""
+    V = _two_formed()
+    wa, wb = [1.0, 2.0, 5.0], [3.0, 0.5]
+    U = TensorSpace.of_axes(Factor(OE._axis("a", wa), OE._DV, OE._subquotient(wa)), Factor(OE._axis("b", wb), OE._DV, OE._subquotient(wb)))
+    rng = np.random.default_rng(6)
+    A = OE._DenseOp(rng.standard_normal((U.n_coordinates, V.n_coordinates)), V, U)
+    h = A.adjoint(d)
+    k = h.dual()
+    k.apply(k.domain.member(rng.standard_normal(k.domain.shape)))
+    assert h.codomain != k.domain
+    with pytest.raises(ValueError):
+        k.apply(h.codomain.member(rng.standard_normal(h.codomain.shape)))
+
+
 def test_the_raising_legs_codomain_is_the_partner_of_the_partner() -> None:
     """The carrier. On a label arm the codomain of the raising leg at ``V`` equals ``V`` and is not the object ``V``; on the whole identification it is the object ``V``. First red at 8f37b4bcf:
     ``RieszLeg`` is abstract (``TypeError``)."""

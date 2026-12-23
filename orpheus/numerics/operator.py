@@ -1308,8 +1308,9 @@ class RieszLeg(_KeyedEquality, LinearOperator[Domain, Domain], Generic[Domain]):
     are equal when their pairs are. ``apply`` is the pair's :meth:`~orpheus.numerics.identification.RieszPair.lower`, which is the identification's action at the space
     (:meth:`~orpheus.numerics.space.FunctionSpace.apply_metric` on the whole arm, :meth:`~orpheus.numerics.space.FunctionSpace.apply_form_on` on a label arm), so the metric
     ARITHMETIC stays single-sourced in the space's resolved :class:`~orpheus.numerics.metric.HilbertMetric` (or its per-axis path) and this class contributes only the ARROW.
-    ``apply_transpose`` is ``apply``: every shipped metric realization is symmetric (a diagonal weight; a :class:`DenseMetric` admitted only through its symmetry guard), so
-    :math:`\flat^{\mathsf T} = \flat` under the reflexive identification ``V** = V``.
+    ``apply_transpose`` is the action of the leg of :meth:`~orpheus.numerics.identification.RieszPair.transpose`, at ``partner(V)*``: every shipped metric realization is symmetric (a
+    diagonal weight; a :class:`DenseMetric` admitted only through its symmetry guard), so the matrix of :math:`\flat^{\mathsf T} : \mathrm{partner}(V)^* \to V^*` is the matrix of
+    :math:`\flat`, and the two differ in their ends alone (the same ends on the whole identification, where ``partner(V)*`` is ``V``).
 
     **One class, both directions.** The leg that raises into ``V`` is the leg that lowers at the partner of ``V``: ``RieszLeg(d.at(d.partner(V)))``, from ``partner(V)`` to
     ``partner(partner(V))``, which is ``V`` (on the whole identification the object ``V``, on a label arm a space equal to it). On a dual space the leg is the inverse map: a dual
@@ -1351,12 +1352,12 @@ class RieszLeg(_KeyedEquality, LinearOperator[Domain, Domain], Generic[Domain]):
         return self.riesz_pair.lower(x)
 
     def apply_transpose(self, x: Domain) -> Domain:
-        # ♭ᵀ = ♭ (symmetric forms, V** = V): see the class docstring.
-        return self.riesz_pair.lower(x)
+        # ♭ᵀ has ♭'s matrix (symmetric forms) and starts at partner(V)*: see the class docstring.
+        return self.riesz_pair.transpose().lower(x)
 
     @property
     def is_adjointable(self) -> bool:
-        # The transpose is coded (``apply_transpose``: a symmetric G is its own transpose), so ``.dual()`` runs, and ``.H`` is posed on both ends (the codomain V* carries G⁺,
+        # The transpose is coded (``apply_transpose``: a symmetric G has the transpose's matrix), so ``.dual()`` runs, and ``.H`` is posed on both ends (the codomain V* carries G⁺,
         # ruling 26).
         return True
 

@@ -121,8 +121,8 @@ class RieszPair:  # concept: identification | role: component | kind: element
     Made only by :meth:`Identification.at`. A pair and a :class:`~orpheus.numerics.operator.RieszLeg` are in bijection, and the pair is the value this module can name: ``identification.py``
     does not know operators (SQ89), so the leg is built from a pair in ``operator.py`` and the pair exists here.
 
-    The law (I3): the pair of the dual space under the same identification, :meth:`dual`, is what the adjoint of a leg and the
-    transpose of a leg are the legs of."""
+    The law (I3): under the same identification, the adjoint of a leg is the leg of the pair of the dual space, :meth:`dual`, and the transpose of a leg is the leg of the pair of
+    the partner's dual, :meth:`transpose`. The two spaces are one (``V**`` is ``V``) only for ``V = partner(V)*``, which the whole identification's ``V*`` is not."""
 
     space: FunctionSpace
     identification: Identification
@@ -136,8 +136,13 @@ class RieszPair:  # concept: identification | role: component | kind: element
         return self.identification.lower(self.space, x)
 
     def dual(self) -> "RieszPair":
-        r"""The pair of the dual space under the same identification (I3)."""
+        r"""The pair of the dual space under the same identification (I3): the pair of the leg's adjoint."""
         return self.identification.at(self.space.dual())
+
+    def transpose(self) -> "RieszPair":
+        r"""The pair of the partner's dual under the same identification (I3): the pair of the leg's transpose :math:`f^{\mathsf T} : \mathrm{partner}(V)^* \to V^*`. On the whole
+        identification ``partner(V)*`` is ``V``, so it is this pair's value; on a label arm it is another space."""
+        return self.identification.at(self.partner.dual())
 
 
 #: The identification of the Hilbert adjoint ``.H``: a value, not a default ``None``.
