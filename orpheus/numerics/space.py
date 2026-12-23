@@ -669,13 +669,13 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         return int(np.prod(self.shape))
 
     @property
+    @abstractmethod
     def has_zero(self) -> bool:
-        r"""Whether :meth:`member` mints an element of this space. A space that is not a sum always does; a sum does where its builder installed the mint."""
-        return True
+        r"""Whether :meth:`member` mints an element of this space."""
 
+    @abstractmethod
     def tensor_summands(self) -> "Iterator[tuple[NDArray, TensorSpace]]":
-        r"""The summands of this space that are not sums, each with the flat-chart indices it holds. A space that is not a sum is its one summand; the sum, the other arm, overrides."""
-        yield np.arange(self.n_coordinates), cast("TensorSpace", self)
+        r"""The summands of this space that are not sums, each with the flat-chart indices it holds."""
 
     @property
     @abstractmethod
@@ -1120,6 +1120,15 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     def rank(self) -> int:
         r"""The dimension of :math:`V / \ker G`: the rank of the whole metric over :attr:`shape`."""
         return self._whole_metric.rank(self.shape)
+
+    @property
+    def has_zero(self) -> bool:
+        r"""True: a tensor space always mints its member."""
+        return True
+
+    def tensor_summands(self) -> "Iterator[tuple[NDArray, TensorSpace]]":
+        r"""This space, the one summand, with all its flat indices."""
+        yield np.arange(self.n_coordinates), self
 
     def kernel_basis_on(self, on: Any) -> NDArray:
         r"""The kernel of the Kronecker product of the forms of the slots ``on``, the others weight one."""

@@ -167,16 +167,18 @@ def test_a_third_arm_and_a_subclass_of_an_arm_are_refused(base_name: str) -> Non
         type("Stranger", (base,), {})
 
 
-#: The 27 abstract members of the base (the 26 of N11 and ``riesz_refusal``, which W2a's unit A3 amend 2 declares so that both arms answer "does a label identification apply here" as a value; the 21 of N09, then ``sharp_on``, ``completed``, ``_make_euclidean`` (the arm's build of the memoised ``euclidean``), ``counting`` and ``functions``, which N11 declares so that both arms answer them (the sum arm is complete). The 21: the 20 of spec 6.8 less ``inner_product``, which the base spells once as ``_pair(_admit(x), _admit(y))``, and plus the two steps of the pairing that ``inner_product`` and ``norm`` share, ``_admit`` and ``_pair``; spec 6.8: 11 both arms define, 5 whose tensor body moves to ``TensorSpace``, ``riesz`` and ``factor_labels``; ``integral``, which #774 made each arm's: the product, respectively the concatenation, of the covectors of integration; and ``flat_on``, which N09 declares so that the pairing and the sum's own body can call it on a value typed ``FunctionSpace``).
+#: The 29 abstract members of the base (``has_zero`` and ``tensor_summands`` of SQ106; the 26 of N11 and ``riesz_refusal``, which W2a's unit A3 amend 2 declares so that both arms answer "does a label identification apply here" as a value; the 21 of N09, then ``sharp_on``, ``completed``, ``_make_euclidean`` (the arm's build of the memoised ``euclidean``), ``counting`` and ``functions``, which N11 declares so that both arms answer them (the sum arm is complete). The 21: the 20 of spec 6.8 less ``inner_product``, which the base spells once as ``_pair(_admit(x), _admit(y))``, and plus the two steps of the pairing that ``inner_product`` and ``norm`` share, ``_admit`` and ``_pair``; spec 6.8: 11 both arms define, 5 whose tensor body moves to ``TensorSpace``, ``riesz`` and ``factor_labels``; ``integral``, which #774 made each arm's: the product, respectively the concatenation, of the covectors of integration; and ``flat_on``, which N09 declares so that the pairing and the sum's own body can call it on a value typed ``FunctionSpace``).
 ABSTRACT_MEMBERS = frozenset({
     "name", "shape", "identity_key", "has_coordinate_cone", "axis_index_of_coordinates", "unit", "apply_metric", "apply_inverse_metric",
     "member", "dual", "_make_dual", "negative", "metric_diagonal", "rank", "kernel_basis_on", "riesz", "factor_labels", "integral", "flat_on",
     "_admit", "_pair", "sharp_on", "completed", "_make_euclidean", "counting", "functions", "riesz_refusal",
+    # SQ106: the two questions the descent test asks a space, stated by each arm so that no reader asks which arm it holds.
+    "has_zero", "tensor_summands",
 })
 
 
 def test_the_base_is_abstract() -> None:
-    """The base is abstract with exactly the 27 members (the 21 of N09 and the five of N11; 6.8's 18 less ``inner_product``, ``integral``, ``flat_on`` and the two steps of the pairing), read from the class and not by constructing it (the one construction call is the refusal row of G04x)."""
+    """The base is abstract with exactly the 29 members (the 21 of N09, the five of N11 and the two of SQ106; 6.8's 18 less ``inner_product``, ``integral``, ``flat_on`` and the two steps of the pairing), read from the class and not by constructing it (the one construction call is the refusal row of G04x)."""
     import inspect
 
     from orpheus.numerics.space import FunctionSpace
