@@ -148,11 +148,16 @@ from orpheus.numerics.operator import (
     MatrixTooLarge,
     MissingAdjoint,
     NotInvertible,
+    DescentVerdict,
+    SupportsInverse,
+    _all_proven,
+    _proof,
     adjointable,
     transpose_invertible,
 )
 from orpheus.numerics.coproduct_layout import CoproductLayout
 from orpheus.numerics.direct_sum import DirectSumSpace, composite_mint
+from orpheus.numerics.identification import Identification
 from orpheus.numerics.space import CarrierSpec, FunctionSpace
 
 if TYPE_CHECKING:
@@ -595,6 +600,20 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
         self._codomain = codomain
 
     # ── Structure ──────────────────────────────────────────────────────
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""An equivalence over the blocks, the grid's kernel being the sum of its summands' kernels.
+
+        Every block proven to descend: the grid does. A block proven to leak: the grid does. Otherwise, or where a block declares no end, no statement. A codomain summand with no kernel requires its blocks to
+        annihilate their domain's kernel, which is what each block's own proof says.
+        """
+        blocks = self._present_blocks()
+        if any(end is None for block in blocks for end in (block.domain, block.codomain)):
+            return None
+        verdicts = [_proof(block, identification) for block in blocks]
+        if all(verdict is DescentVerdict.DESCENDS for verdict in verdicts):
+            return DescentVerdict.DESCENDS
+        return DescentVerdict.LEAKS if DescentVerdict.LEAKS in verdicts else None
 
     @property
     def blocks(self) -> tuple[tuple[Optional[LinearOperator], ...], ...]:
@@ -1117,6 +1136,16 @@ class CoupledSubstitutionOperator(
             )
         super().__init__(inner)
 
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""The substitution composes the diagonal blocks' inverses with the coupling blocks: it descends where every one of those is proven to."""
+        grid = self.inner.blocks
+        parts: "list[LinearOperator]" = []
+        for i, row in enumerate(grid):
+            for j, block in enumerate(row):
+                if block is not None:
+                    parts.append(cast("SupportsInverse", block).inverse() if i == j else block)
+        return _all_proven(parts, identification)
+
     def apply(
         self,
         rhs: "CoupledField",
@@ -1223,6 +1252,9 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
                 dual_member=None if derived_dual is None else composite_mint(derived_dual),
             ),
         )
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return DescentVerdict.DESCENDS  # one identity block of the grid, every other summand dropped
 
     @property
     def domain(self) -> DirectSumSpace:

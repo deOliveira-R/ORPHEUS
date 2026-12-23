@@ -38,7 +38,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from functools import cached_property
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Iterator, Sequence
 from typing import Any, Callable, Generic, Optional, TypeAlias, TypeGuard, TypeIs, TypeVar, cast, final
 
 import numpy as np
@@ -311,6 +311,14 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
     def slice_of(self, label: LabelT) -> slice:
         r"""The slice of the flat chart that holds summand ``label``."""
         return self.layout.slice_of(label)
+
+    def tensor_summands(self) -> "Iterator[tuple[NDArray, TensorSpace]]":
+        r"""Each summand's own :meth:`~orpheus.numerics.space.FunctionSpace.tensor_summands`, its indices placed through the layout; a nested sum is walked to its leaves."""
+        index = np.arange(self.n_coordinates)
+        for label, summand in self.summands:
+            held = index[self.layout.slice_of(label)]
+            for inner, leaf in summand.tensor_summands():
+                yield held[inner], leaf
 
     def axis_index_of_coordinates(self, label: str) -> NDArray:
         r"""The index along the axis ``label`` of every flat coordinate: each summand's answer, placed through the layout (the sum has no axes of its own)."""

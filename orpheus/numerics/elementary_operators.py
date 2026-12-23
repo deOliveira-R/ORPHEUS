@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Optional, TypeVar, cast, overload
 import numpy as np
 
 from orpheus.numerics.operator import (
+    DescentVerdict,
     Domain,
     InverseOperator,
     LinearOperator,
@@ -45,9 +46,11 @@ from orpheus.numerics.operator import (
     PointwiseOperator,
     StoredEndsOperator,
     TensorProductOperator,
+    _injective_leak,
     adjointable,
 )
 from orpheus.numerics.coordinate_space import coordinates
+from orpheus.numerics.identification import Identification
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from orpheus.numerics.vector import Vector
 
@@ -698,6 +701,10 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
         self.broadcast_axes = tuple(k for k in range(len(domain)) if k not in placed_on)
         #: The coefficient expanded on :attr:`broadcast_axes`, once (a view).
         self.placed_coefficient = np.expand_dims(coeff, self.broadcast_axes)
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""An injective diagonal between a larger kernel and a smaller one leaks; otherwise no statement."""
+        return _injective_leak(self, identification)
 
     @property
     def domain(self) -> Optional[FunctionSpace]:

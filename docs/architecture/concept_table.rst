@@ -97,7 +97,7 @@ Summary
    * - quantity
      - count
    * - classes
-     - 711
+     - 712
    * - concepts
      - 92
    * - classes by role: ``head``
@@ -109,7 +109,7 @@ Summary
    * - classes by role: ``part``
      - 128
    * - classes by role: ``component``
-     - 77
+     - 78
    * - classes by role: ``interface``
      - 32
    * - classes by role: ``twin``
@@ -117,7 +117,7 @@ Summary
    * - classes by role: ``annex``
      - 141
    * - classes by kind: ``set``
-     - 91
+     - 92
    * - classes by kind: ``measure``
      - 14
    * - classes by kind: ``space``
@@ -290,7 +290,7 @@ The concepts
      - W2
      - O23
      - ``AdjointOperator`` (``orpheus/numerics/operator.py``)
-     - head 1, part 1, interface 1, annex 3
+     - head 1, part 1, component 1, interface 1, annex 3
      - - :ref:`spaces-riesz-legs <spaces-riesz-legs>`
        - :eq:`spaces-riesz-lower-raise`
        - :eq:`spaces-riesz-round-trip`
@@ -1474,6 +1474,10 @@ adjoint
 .. rubric:: part
 
 - ``RieszLeg`` (``orpheus/numerics/operator.py``) ``morphism.operator``
+
+.. rubric:: component
+
+- ``DescentVerdict`` (``orpheus/numerics/operator.py``) ``set``
 
 .. rubric:: interface
 

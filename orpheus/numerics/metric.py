@@ -137,6 +137,8 @@ from enum import Enum, unique
 from functools import cached_property
 from typing import Any, Self, TypeIs, cast
 
+import math
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -346,6 +348,14 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
         """
         n, zero, minus = self.kernel.n, self.kernel.dim, self.negative
         return (n - zero - minus, zero, minus)
+
+    @property
+    def kappa(self) -> float:
+        r"""The condition of the form's live block, over its dense factors: the ratio of the largest to the smallest live singular value, 1 where no factor is dense.
+
+        A diagonal factor counts 1 whatever its weights: it applies and inverts slot by slot, so it amplifies no rounding across slots. Read by the descent test's bound.
+        """
+        return 1.0
 
     def dual(self) -> "HilbertMetric":
         r"""Return the metric of :math:`V^*`: this one with its two faces swapped.
@@ -669,6 +679,10 @@ class DenseMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: a
         _require_square(g)
         return (g + g.T) / 2.0
 
+    @property
+    def kappa(self) -> float:
+        return self.form.kappa
+
     def flipped(self) -> Self:
         r"""The same stated matrix read as the other face: the chart change of a dense form.
 
@@ -835,6 +849,11 @@ class FactoredMetric(HilbertMetric):  # concept: fmetric | role: arm | kind: mor
         return (pos, total - pos - neg, neg)
 
     @property
+    def kappa(self) -> float:
+        r"""The product of the blocks' conditions (a blank block counts 1)."""
+        return math.prod(entry.kappa for _, entry in self.entries if not _is_blank(entry))
+
+    @property
     def negative(self) -> int:
         r"""The number of negative directions of the product, read off :attr:`signature`."""
         return self.signature[2]
@@ -975,6 +994,10 @@ class DualMetric(HilbertMetric, ContentIdentity):  # concept: fmetric | role: ar
     @property
     def negative(self) -> int:
         return self.primal.negative
+
+    @property
+    def kappa(self) -> float:
+        return self.primal.kappa  # G⁺ and G share their live condition
 
     def dual(self) -> HilbertMetric:
         return self.primal  # (G⁺)⁺ = G, the involution by object identity

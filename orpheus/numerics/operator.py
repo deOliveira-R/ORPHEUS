@@ -67,9 +67,12 @@ surface is METHOD ABSENCE, not an advertising flag. See
 
 from __future__ import annotations
 
+import math
+import weakref
 from abc import ABCMeta, abstractmethod, update_abstractmethods
-from collections.abc import Hashable, Iterable
+from collections.abc import Callable, Hashable, Iterable, Iterator
 from dataclasses import dataclass, field
+from enum import Enum
 from functools import cached_property
 from typing import (
     final,
@@ -88,6 +91,7 @@ from typing import (
 )
 
 import numpy as np
+from numpy.typing import NDArray
 
 from orpheus.numerics.identification import WHOLE, Identification, NotIdentifiable, RieszPair
 from orpheus.numerics.space import Covector, FunctionSpace
@@ -151,6 +155,8 @@ __all__ = [
     "FusedAtom",
     "AdjointOperator",
     "adjoint_refusal",
+    "DescentVerdict",
+    "descent_verdict",
     "NotIdentifiable",
     "UnmetIdentification",
     "Unbound",
@@ -519,6 +525,22 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         Read where a metric has a kernel, where :attr:`is_invertible` speaks of the quotient and cannot answer it.
         """
         return False
+
+    def descends_by_law(self, identification: Identification) -> "Optional[DescentVerdict]":
+        r"""What this operator's own structure proves about its descent relative to ``identification``, or ``None`` where no law speaks.
+
+        ``A : V → W`` descends iff ``P_W A (I − P_V) = 0`` (:class:`DescentVerdict`). A class that can prove the answer from its own structure overrides this; a composite law reads its
+        parts through :func:`_proof` alone, so a law composes over laws and never over a measurement. ``None`` here, and :func:`descent_verdict` decides by application.
+        """
+        return None
+
+    def dual_descends_by_law(self, identification: Identification) -> "Optional[DescentVerdict]":
+        r"""The law of this operator's DUAL, ``identification`` read on the dual's own ends, or ``None``.
+
+        A second fact beside :meth:`descends_by_law`: the operator descends iff its columns on the domain's kernel land in the codomain's, the dual iff the operator's rows on the codomain's kernel vanish off
+        the domain's, and neither gives the other.
+        """
+        return None
 
     @property
     def operands(self) -> "tuple[LinearOperator, ...]":
@@ -1316,6 +1338,214 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
 
 
 # ───────────────────────────────────────────────────────────────────────
+# Descent to the quotient by the form's kernel
+# ───────────────────────────────────────────────────────────────────────
+
+
+class DescentVerdict(Enum):  # concept: adjoint | role: component | kind: set
+    r"""Whether an operator descends to the quotient by the form's kernel, relative to an identification: the answer of :func:`descent_verdict`.
+
+    ``A : V → W`` descends iff :math:`P_W A (I - P_V) = 0`, where :math:`P` projects off the kernel of the form: a direction the domain's form cannot see is sent to one the codomain's cannot see either. It is the
+    condition under which the Riesz formula is the adjoint of ``A`` on the whole of ``W``. A verdict is a proof, or a measurement above its floor, or it is :attr:`UNDECIDED`.
+    """
+
+    DESCENDS = "descends"
+    LEAKS = "leaks"
+    UNDECIDED = "undecided"
+
+
+#: The algebra's own refusals: each subclasses an exception a probe catches, and each propagates from every application.
+_ALGEBRA_REFUSALS = (MissingAdjoint, NotInvertible, NotIdentifiable, IncompatibleOperatorComposition, MatrixTooLarge)
+#: What an operator raises on an input form it does not take.
+_UNREADABLE = (TypeError, ValueError, AttributeError, RuntimeError)
+_PROBE_SEED = 705
+#: The descent bound in units of the machine epsilon, per unit of gain and of form condition.
+_PROBE_ULPS = 64.0
+
+#: Verdicts of :func:`descent_verdict`, keyed by operator identity and identification; an entry dies with its operator. No law reads it.
+_DESCENT_MEMO: "dict[tuple[int, Identification], DescentVerdict]" = {}
+
+
+def descent_verdict(op: "LinearOperator", identification: Identification) -> DescentVerdict:
+    r"""Whether ``op`` descends to the quotient by the form's kernel relative to ``identification``.
+
+    Four steps, the first that answers: the domain's form has no kernel; the operator's own law (:meth:`LinearOperator.descends_by_law`); an operator holding a promise to a tolerance and no law is
+    :attr:`~DescentVerdict.UNDECIDED`, since the exact test would read the tolerance as a leak; the exact test on the operator as a whole (:func:`_probe`). The verdict is held for the operator OBJECT: two operators
+    that compare equal are judged each on its own.
+    """
+    key = (id(op), identification)
+    known = _DESCENT_MEMO.get(key)
+    if known is not None:
+        return known
+    verdict = _proof(op, identification)
+    if verdict is None:
+        if op.promises_to_tolerance:
+            verdict = DescentVerdict.UNDECIDED
+        else:
+            space = cast(FunctionSpace, op.domain)  # an operator with an undeclared end is judged by its law, being metric-free, or never reaches the fold
+            verdict = _probe(op, space, identification.kernel_basis(space), identification)
+    _DESCENT_MEMO[key] = verdict
+    weakref.finalize(op, _DESCENT_MEMO.pop, key, None)
+    return verdict
+
+
+def _proof(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+    r"""The verdict of ``op`` that is a PROOF: an empty kernel of its domain, or its own law; ``None`` otherwise. The only thing a law reads of a part.
+
+    A part with an undeclared end proves nothing unless it is metric-free.
+    """
+    V, W = _ends(op)
+    if (V is None or W is None) and not op.is_metric_free_adjoint:
+        return None
+    if V is not None and identification.kernel_basis(V).shape[1] == 0:
+        return DescentVerdict.DESCENDS
+    return op.descends_by_law(identification)
+
+
+def _all_proven(parts: "Iterable[LinearOperator]", identification: Identification) -> Optional[DescentVerdict]:
+    r""":attr:`~DescentVerdict.DESCENDS` where every part is proven to descend, else ``None``: the law of a composition of parts, which says nothing about a leak."""
+    if all(_proof(part, identification) is DescentVerdict.DESCENDS for part in parts):
+        return DescentVerdict.DESCENDS
+    return None
+
+
+def _kernel_dimensions(op: "LinearOperator", identification: Identification) -> Optional[tuple[int, int]]:
+    r"""The kernel dimensions of the forms of ``op``'s domain and codomain, or ``None`` where an end is undeclared."""
+    V, W = _ends(op)
+    if V is None or W is None:
+        return None
+    return identification.kernel_basis(V).shape[1], identification.kernel_basis(W).shape[1]
+
+
+def _injective_leak(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+    r"""An injective operator with more kernel in its domain than in its codomain leaks: it cannot fit the one into the other. ``None`` otherwise."""
+    dimensions = _kernel_dimensions(op, identification)
+    if op.is_injective and dimensions is not None and dimensions[0] > dimensions[1]:
+        return DescentVerdict.LEAKS
+    return None
+
+
+def _inverse_of_injective(forward: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+    r"""The verdict of :math:`A^{-1}` read on an injective ``A : V → W``, :math:`N_V, N_W` the two kernels.
+
+    More kernel in :math:`W` than in :math:`V`: the inverse leaks. Equal dimensions: if :math:`A^{-1} N_W \subset N_V`, injectivity and the equal dimensions make it equal :math:`N_V`, so :math:`A N_V = N_W`; the
+    converse is the same argument. So the inverse's verdict is the forward's, where the forward's is a proof. Fewer in :math:`W`: no statement.
+    """
+    dimensions = _kernel_dimensions(forward, identification)
+    if dimensions is None:
+        return None
+    in_V, in_W = dimensions
+    if in_W > in_V:
+        return DescentVerdict.LEAKS
+    if in_W == in_V:
+        return _proof(forward, identification)
+    return None
+
+
+def _input_forms(space: FunctionSpace) -> "Iterator[Callable[[NDArray], object]]":
+    r"""The forms an operator on ``space`` may take coordinates in: the typed member where the space mints one, then the bare array."""
+    if space.has_zero:
+        yield space.member
+    yield lambda x: x.reshape(space.shape)
+
+
+def _image(op: "LinearOperator", form: "Callable[[NDArray], object]", codomain: FunctionSpace, x: NDArray) -> NDArray:
+    return np.asarray(codomain.coordinates_of(op.apply(form(x))), dtype=float).ravel()
+
+
+def _first_image(op: "LinearOperator", domain: FunctionSpace, codomain: FunctionSpace) -> "Optional[tuple[Callable[[NDArray], object], NDArray]]":
+    r"""``op`` applied to the seeded Gaussian in the first input form it takes: the form, and the gain :math:`|(Ax)_i|_\infty / |x|_\infty` of each codomain summand. ``None`` where it takes no form."""
+    x = np.random.default_rng(_PROBE_SEED).standard_normal(domain.n_coordinates)
+    for form in _input_forms(domain):
+        try:
+            y = _image(op, form, codomain, x)
+        except _ALGEBRA_REFUSALS:
+            raise
+        except _UNREADABLE:
+            continue
+        return form, np.array([np.abs(y[part]).max(initial=0.0) for part, _ in codomain.tensor_summands()]) / np.abs(x).max()
+    return None
+
+
+def _gains(op: "LinearOperator", domain: FunctionSpace, codomain: FunctionSpace) -> Optional[NDArray]:
+    r"""The gain of ``op`` into each codomain summand, read from its leaf parts: a sum's is :math:`\sum_m |c_m| g(w_m)`, a word's :math:`g_i(A_1)\prod_{m>1}\max_l g_l(A_m)`.
+
+    A composite's own image is small where its parts cancel, and the rounding it carries is the parts'. A factor that declares no end takes the one its neighbour declares.
+    """
+    if isinstance(op, OperatorSum):
+        total: Optional[NDArray] = None
+        for coefficient, word in op.terms:
+            gain = _gains(word, word.domain or domain, word.codomain or codomain)
+            if gain is None:
+                return None
+            total = abs(coefficient) * gain if total is None else total + abs(coefficient) * gain
+        return total
+    if isinstance(op, OperatorProduct):
+        inward, factor_gains = domain, []
+        for position, factor in reversed(list(enumerate(op.factors))):
+            source = factor.domain or inward
+            target = codomain if position == 0 else factor.codomain or op.factors[position - 1].domain or source
+            gain = _gains(factor, source, target)
+            if gain is None:
+                return None
+            factor_gains.append(gain)
+            inward = target
+        return factor_gains[-1] * math.prod(float(g.max()) for g in factor_gains[:-1])
+    read = _first_image(op, domain, codomain)
+    return None if read is None else read[1]
+
+
+def _probe(op: "LinearOperator", space: FunctionSpace, coordinates: NDArray, identification: Identification) -> DescentVerdict:
+    r"""The exact test: ``op`` applied to each column of ``coordinates``, a basis of the kernel of ``space``'s form, and the part of each image outside the codomain's kernel read against the rounding it can carry.
+
+    For a column in domain summand ``j``, rescaled to unit maximum, and each codomain summand ``i``:
+
+    .. math::
+
+       |P_{W_i} (A r)_i|_\infty \le 64\,\varepsilon\,\max(\kappa(V_j), \kappa(W_i))\, g_i(A),
+
+    :math:`\kappa` the condition of the summand's form (:attr:`~orpheus.numerics.space.TensorSpace.form_condition`) and :math:`g_i` the gain (:func:`_gains`). The bound is the floor of the test: a leak under it reads as
+    descending (a unit leak beside 1e14 inside one summand; 1e-9 between forms conditioned at 1e6 or worse), and the floor of an operator is not the floor of its inverse, which is tested on its own.
+
+    The input form is chosen once, on the gain application: an exception of any later application propagates, as do the algebra's own refusals from every one.
+
+    An operator that takes neither the typed member of its domain nor bare coordinates cannot be fed and is UNDECIDED, as is one that raises on the gain vector in every form. The door admits it, so the
+    adjoint of such a leaking operator is the adjoint of :math:`P_W A P_V`.
+
+    SCOPE-BOUNDARY[guard] an operator no input form feeds is UNDECIDED and admitted.
+    machinery: the carrier specification of a space, which makes every operator feedable
+    ruling: SQ79 and SQ98.6, ``scratch/ontology/w2/spec/rulings_spec.md``
+    revisit: W3, ``CarrierSpec``
+    """
+    codomain = op.codomain
+    assert codomain is not None
+    read = _first_image(op, space, codomain)
+    if read is None:
+        return DescentVerdict.UNDECIDED
+    form, gains = read
+    if isinstance(op, (OperatorSum, OperatorProduct)):
+        of_parts = _gains(op, space, codomain)
+        if of_parts is None:
+            return DescentVerdict.UNDECIDED
+        gains = of_parts
+    into = list(codomain.tensor_summands())
+    out_of = list(space.tensor_summands())
+    condition_in = [s.form_condition for _, s in out_of]
+    condition_out = [s.form_condition for _, s in into]
+    kernel_out = identification.kernel_basis(codomain)
+    for column in coordinates.T:
+        r = column / np.abs(column).max()
+        j = max(range(len(out_of)), key=lambda k: np.abs(r[out_of[k][0]]).max())
+        y = _image(op, form, codomain, r)
+        y = y - kernel_out @ (kernel_out.T @ y)
+        for i, (part, _) in enumerate(into):
+            bound = _PROBE_ULPS * np.finfo(float).eps * max(condition_in[j], condition_out[i]) * gains[i]
+            if not np.abs(y[part]).max(initial=0.0) <= bound:
+                return DescentVerdict.LEAKS
+    return DescentVerdict.DESCENDS
+
+
+# ───────────────────────────────────────────────────────────────────────
 # Composition primitives
 # ───────────────────────────────────────────────────────────────────────
 
@@ -1353,6 +1583,12 @@ class RieszLeg(_KeyedEquality, LinearOperator[Domain, Domain], Generic[Domain]):
 
     def __init__(self, of: "RieszPair | FunctionSpace") -> None:
         self.riesz_pair: Final = of if isinstance(of, RieszPair) else WHOLE.at(of)
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return DescentVerdict.DESCENDS  # a leg acts slot by slot, so it sends a kernel slot to a kernel slot, under every identification
+
+    def dual_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return DescentVerdict.DESCENDS  # the dual of a leg acts as the leg of the transposed pair
 
     def _algebra_key(self) -> Hashable:
         return ("riesz", self.riesz_pair)
@@ -1414,6 +1650,12 @@ class _DualOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[Do
 
     def __init__(self, inner: "SupportsAdjoint[Domain, Codomain]") -> None:
         self.inner: Final = inner
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return self.inner.dual_descends_by_law(identification)
+
+    def dual_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return self.inner.descends_by_law(identification)  # the dual of the dual is the operator
 
     def _algebra_key(self) -> Hashable:
         # A formal arrow is its kind and its inner (ruling 53's spec, Q5).
@@ -1550,6 +1792,10 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
         self._domain_leg: "RieszLeg | IdentityOperator" = (
             RieszLeg(relative_to.at(inner_domain.dual())) if inner_domain is not None else IdentityOperator()
         )
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""Relative to the identification it was taken under, the adjoint descends: its value is read on the live block of each end."""
+        return DescentVerdict.DESCENDS if identification == self.relative_to else None
 
     def _algebra_key(self) -> Hashable:
         # A formal arrow is its kind, what it is relative to, and its inner (ruling 53's spec, Q5; SQ57).
@@ -1908,6 +2154,9 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
     def codomain(self) -> Optional["FunctionSpace"]:
         return self._codomain
 
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return _all_proven(self.operands, identification)
+
     def _algebra_key(self) -> Hashable:
         return (
             "+",
@@ -2219,6 +2468,9 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
                 return getattr(factor, "codomain", None)
         return None
 
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return _all_proven(self.operands, identification)
+
     def _algebra_key(self) -> Hashable:
         return ("@",) + tuple(_algebra_key(f) for f in self._factors)
 
@@ -2350,6 +2602,9 @@ class FusedAtom(LinearOperator[Domain, Codomain]):  # concept: algorithm | role:
     def _check_expansion_agrees(self) -> None:
         """Evaluate :attr:`expanded` at construction: the expansion's agreement law refuses a mis-spaced pair here, not on the first ``.domain`` read."""
         self.expanded
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return _proof(self.expanded, identification)
 
     @property
     def operands(self) -> "tuple[LinearOperator, ...]":
@@ -2526,6 +2781,9 @@ class CanonicalMap(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept
             :meth:`admits` is False for the pair.
         """
         return type(self)((domain, codomain))
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return DescentVerdict.DESCENDS  # metric-free: it carries a kernel coordinate to the same coordinate, or to zero
 
     def _algebra_key(self) -> Hashable:
         return (type(self).__name__, self._placement)
@@ -2883,6 +3141,9 @@ class ZeroMorphism(StoredEndsOperator):  # concept: canonical-map | role: twin |
     def is_adjointable(self) -> bool:
         return True  # 0^* exists in any metric: the swapped zero map
 
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        return DescentVerdict.DESCENDS
+
     @property
     def is_metric_free_adjoint(self) -> bool:
         return True  # the adjoint of a zero is the zero of the exchanged ends, whatever the metric
@@ -3155,6 +3416,16 @@ class InverseOperator(_KeyedEquality, InverseWrapMixin[_InvertibleForward], Line
                 f"{type(inner).__name__}.is_invertible is False."
             )
         super().__init__(inner)
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""Over a word, the inverses of the factors, composed; over an injective atom, the forward's verdict read through the dimensions (:func:`_inverse_of_injective`)."""
+        inner = self.inner
+        if isinstance(inner, OperatorProduct):
+            factors = [f.inverse() for f in inner.factors if invertible(f)]
+            return _all_proven(factors, identification) if len(factors) == len(inner.factors) else None
+        if not inner.is_injective:
+            return None
+        return _inverse_of_injective(inner, identification)
 
     def _algebra_key(self) -> Hashable:
         # A formal arrow is its kind and its inner (ruling 53's spec, Q5).

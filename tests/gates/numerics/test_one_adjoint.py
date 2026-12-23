@@ -14,22 +14,28 @@ input axis is independent of the production metric. Every assertion reads alike 
 from __future__ import annotations
 
 import ast
+import gc
 import pathlib
 import re
+from dataclasses import dataclass
 
 import numpy as np
 import pytest
 
 from orpheus.numerics import operator as O
+from orpheus.numerics.axis import Axis
+from orpheus.numerics.coupled_system import CoupledField, CoupledOperator, CoupledSubstitutionOperator, SystemRestrictionOperator
 from orpheus.numerics.declaration import Coord, Spanned
-from orpheus.numerics.factor import Factor
+from orpheus.numerics.factor import Factor, Subquotient
+from orpheus.numerics.green_operator import GreenOperator
 from orpheus.numerics.identification import WHOLE, Identification, LabelIdentification, RieszPair, WholeIdentification
 from orpheus.numerics.pairing import DualPairing
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.elementary_operators import DiagonalOperator
-from orpheus.numerics.metric import _DenseForm
-from orpheus.numerics.space import FunctionSpace, TensorSpace
+from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
+from orpheus.numerics.metric import DenseMetric, MetricSide, _DenseForm
+from orpheus.numerics.space import CarrierSpec, FunctionSpace, TensorSpace
 from tests._harness import operator_ends as OE
 from tests._harness.one_leg import RIESZ_LEGS, leg_constructions, with_one_leg_dropped
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_energy_factor
@@ -1529,3 +1535,667 @@ def test_g4hold_no_holder_of_an_operator_is_forgotten() -> None:
     defined = sorted(c.name for text in texts.values() for c in ast.walk(ast.parse(text)) if isinstance(c, ast.ClassDef) for n in c.body if isinstance(n, ast.FunctionDef) and n.name == "promises_to_tolerance")
     assert defined == ["GreenOperator", "LinearOperator"], defined
     assert not [n for n in ast.walk(ast.parse(texts["numerics/operator.py"])) if isinstance(n, ast.FunctionDef) and n.name == "_parts"], "_parts is left"
+
+
+# ── W2a A5b stage 2: the descent verdict, the fold, the memo, the exact test and the numerics laws ───────────────────────
+#
+# Truth in these rows is built from the planted matrix and the planted kernels (``_truth``), never from the fold. ``_DenseOp`` states no law, so the exact test decides it;
+# ``_Lawful`` states the truth of its own matrix as its law, so a composite of lawful parts is decided by the composite's law.
+
+_DESCENDS, _LEAKS, _UNDECIDED = "descends", "leaks", "undecided"
+
+_D2 = {"WHOLE": WHOLE, "L{a}": LabelIdentification(frozenset({"a"}))}
+
+
+def _verdict(op: O.LinearOperator, d: Identification = WHOLE) -> str:
+    return O.descent_verdict(op, d).value
+
+
+def _law(op: O.LinearOperator, d: Identification = WHOLE) -> "str | None":
+    answer = op.descends_by_law(d)
+    return None if answer is None else answer.value
+
+
+def _exact(op: O.LinearOperator, d: Identification = WHOLE) -> str:
+    """The exact test alone, on the operator as a whole: no law, no memo."""
+    return O._probe(op, op.domain, d.kernel_basis(op.domain), d).value
+
+
+def _truth(M: np.ndarray, V: FunctionSpace, W: FunctionSpace, d: Identification = WHOLE, floor: float = 1e-9) -> str:
+    """``P_W M N_V`` read on the planted matrix: the part of the image of each kernel vector outside the codomain's kernel."""
+    Kv, Kw = d.kernel_basis(V), d.kernel_basis(W)
+    image = M @ Kv
+    image = image - Kw @ (Kw.T @ image)
+    return _LEAKS if image.size and float(np.abs(image).max()) > floor else _DESCENDS
+
+
+class _Lawful(OE._DenseOp):
+    """A dense operator whose law is the truth of its matrix, and which is injective where its matrix is."""
+
+    def descends_by_law(self, d):
+        return O.DescentVerdict(_truth(self.M, self.domain, self.codomain, d))
+
+    @property
+    def is_injective(self) -> bool:
+        return self.M.shape[0] >= self.M.shape[1] and np.linalg.matrix_rank(self.M) == self.M.shape[1]
+
+
+class _Refuser(OE._DenseOp):
+    """A dense operator whose ``apply`` takes neither a typed member nor coordinates, so no exact test can read it; its transpose works."""
+
+    def apply(self, x):
+        raise TypeError("takes only a carrier type of its own")
+
+
+class _Counting(OE._DenseOp):
+    """A dense operator counting its applications and its solves."""
+
+    def __init__(self, M, d, c) -> None:
+        super().__init__(M, d, c)
+        self.applications: list[object] = []
+        self.solves = 0
+
+    def apply(self, x):
+        self.applications.append(x)
+        return super().apply(x)
+
+    def solve(self, b):
+        self.solves += 1
+        return super().solve(b)
+
+
+class _NoEnds(OE._DenseOp):
+    """A dense operator that declares neither end."""
+
+    def __init__(self, M) -> None:
+        super().__init__(M, None, None)
+
+    def apply(self, x):
+        return self.M @ np.asarray(x, float).ravel()
+
+
+def _vs() -> TensorSpace:
+    return OE._space1(OE.W_SING)
+
+
+def _ex_space(weights: list[float]) -> TensorSpace:
+    return OE._space1(weights)
+
+
+def _no_probe(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*args, **kwargs):
+        raise AssertionError("the exact test ran")
+
+    monkeypatch.setattr(O, "_probe", refuse)
+
+
+def test_g4x_a_word_through_a_space_without_the_label_gets_a_verdict_and_no_exception() -> None:
+    d = _D2["L{a}"]
+    T, U = _descent_space(_SINGULAR, _WB), _u_space()
+    rng = np.random.default_rng(3)
+    Kt = d.kernel_basis(T)
+    assert Kt.shape[1] > 0 and d.kernel_basis(U).shape[1] == 0
+    mB = rng.standard_normal((U.n_coordinates, T.n_coordinates)) @ (np.eye(T.n_coordinates) - Kt @ Kt.T)
+    mCp = rng.standard_normal((T.n_coordinates, U.n_coordinates))
+    word = OE._DenseOp(mCp, U, T) @ OE._DenseOp(mB, T, U)
+    assert _truth(mCp @ mB, T, T, d) == _DESCENDS
+    assert _verdict(word, d) == _DESCENDS
+    leaky = OE._DenseOp(mCp, U, T) @ OE._DenseOp(rng.standard_normal((U.n_coordinates, T.n_coordinates)), T, U)
+    assert _verdict(leaky, WHOLE) == _LEAKS
+
+
+_ALGEBRA_REFUSALS = (O.Unbound, O.MissingAdjoint, O.NotInvertible, O.NotIdentifiable, O.IncompatibleOperatorComposition, O.MatrixTooLarge)
+
+
+class _Raising(OE._DenseOp):
+    """Applies ``until`` times, then raises ``error``."""
+
+    def __init__(self, V, error: BaseException, until: int) -> None:
+        super().__init__(OE._MA, V, V)
+        self.error, self.left = error, until
+
+    def apply(self, x):
+        y = super().apply(x)
+        if self.left == 0:
+            raise self.error
+        self.left -= 1
+        return y
+
+
+@pytest.mark.parametrize("error", [ZeroDivisionError("z"), O.Unbound("u"), AttributeError("misspelled"), TypeError("later"), ValueError("later")], ids=lambda e: type(e).__name__)
+def test_g4f_an_exception_of_a_later_application_propagates(error: BaseException) -> None:
+    op = _Raising(_vs(), error, until=1)
+    with pytest.raises(type(error), match=re.escape(str(error))):
+        O.descent_verdict(op, WHOLE)
+
+
+@pytest.mark.parametrize("refusal", _ALGEBRA_REFUSALS, ids=lambda c: c.__name__)
+def test_g4f_a_refusal_of_the_algebra_propagates_from_the_gain_application(refusal: type[BaseException]) -> None:
+    with pytest.raises(refusal):
+        O.descent_verdict(_Raising(_vs(), refusal("own"), until=0), WHOLE)
+
+
+def test_g4f_an_operator_no_form_feeds_is_undecided_and_a_readable_one_is_decided() -> None:
+    V = _vs()
+    assert _verdict(_Refuser(OE._MA, V, V)) == _UNDECIDED
+    assert _verdict(OE._DenseOp(OE._MK, V, V)) == _DESCENDS
+
+
+def _undecided_producers(text: str) -> list[str]:
+    """The functions of ``text`` that produce ``DescentVerdict.UNDECIDED`` (a read in a comparison produces nothing)."""
+    tree = ast.parse(text)
+    compared = {id(n) for c in ast.walk(tree) if isinstance(c, ast.Compare) for n in [c.left, *c.comparators]}
+    return sorted({
+        fn.name
+        for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)
+        for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr == "UNDECIDED" and id(n) not in compared
+    })
+
+
+def test_g4q_undecided_is_produced_by_the_exact_test_and_by_the_promise_rule_alone() -> None:
+    found = [name for path in (ROOT / "orpheus").rglob("*.py") for name in _undecided_producers(path.read_text())]
+    assert sorted(found) == ["_probe", "descent_verdict"]
+    planted = "def third(x):\n    return DescentVerdict.UNDECIDED\ndef reads(v):\n    return v is DescentVerdict.UNDECIDED\n"
+    assert _undecided_producers(planted) == ["third"]
+
+
+def test_g4q_the_typed_member_is_tried_first_where_the_space_mints_one() -> None:
+    V = _vs()
+    op = _Counting(OE._MK, V, V)
+    assert _verdict(op) == _DESCENDS
+    first, rest = op.applications[0], op.applications[1:]
+    assert not isinstance(first, np.ndarray) and rest and all(isinstance(x, np.ndarray) for x in rest)  # the member is refused once, coordinates thereafter
+    assert len(op.applications) <= V.kernel_basis().shape[1] + 2
+
+
+@pytest.mark.parametrize("arm", _D2)
+def test_g4e_an_adjoint_relative_to_d_descends_with_no_application(arm: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    d = _D2[arm]
+    T = _descent_space(_SINGULAR, _WB)
+    rng = np.random.default_rng(11)
+    adjoints = []
+    for _ in range(4):
+        M = rng.standard_normal((T.n_coordinates, T.n_coordinates))
+        assert _truth(M, T, T, d) == _LEAKS
+        adjoints.append(O.AdjointOperator(_Refuser(M, T, T), d))
+    assert [_exact(A, d) for A in adjoints] == [_DESCENDS] * 4  # the matrix half of T1, on the value the adjoint applies
+    _no_probe(monkeypatch)
+    assert [_verdict(A, d) for A in adjoints] == [_DESCENDS] * 4
+
+
+def test_g4e_the_dual_of_a_map_whose_transpose_leaks_is_decided_as_leaking() -> None:
+    V = _vs()
+    A = OE._DenseOp(OE._MA, V, V)
+    dual = A.dual()
+    assert _law(dual) is None and _verdict(dual) == _LEAKS
+
+
+def _descent_legs() -> list[tuple[str, O.RieszLeg, Identification]]:
+    """Every leg of the singular fixtures under each arm that meets it, with the arm the descent is judged under."""
+    out = []
+    for name, V in (("T", _descent_space(_SINGULAR, _WB)), ("Vs", _vs()), ("sum", _sum_space())):
+        for arm, d in _D2.items():
+            if d.meets(V) is not None:
+                continue
+            for end in (V, V.dual(), d.partner(V)):
+                leg = O.RieszLeg(d.at(end))
+                for judge_name, judge in _D2.items():
+                    if judge.meets(leg.domain) is None and judge.meets(leg.codomain) is None:
+                        out.append((f"{name}/{arm}/{judge_name}", leg, judge))
+    return out
+
+
+def test_g4t_every_leg_of_the_fixtures_descends_by_law_and_by_the_exact_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    legs = _descent_legs()
+    singular = [(n, leg, d) for n, leg, d in legs if d.kernel_basis(leg.domain).shape[1] > 0]
+    assert len(singular) >= 6
+    assert [n for n, leg, d in singular if _exact(leg, d) != _DESCENDS] == []
+    _no_probe(monkeypatch)
+    assert [n for n, leg, d in legs if _verdict(leg, d) != _DESCENDS or (_law(leg, d) != _DESCENDS)] == []
+
+
+def test_g4t_a_leg_whose_action_adds_a_kernel_component_reads_leaks(monkeypatch: pytest.MonkeyPatch) -> None:
+    V = _vs()
+    leg = O.RieszLeg(WHOLE.at(V))
+    lower = RieszPair.lower
+    def leaky(self, x):
+        y = np.array(leg.codomain.coordinates_of(lower(self, x)), float)
+        y[0] += leg.domain.coordinates_of(x)[2]  # the kernel coordinate of the input, sent to a live slot
+        return y
+
+    monkeypatch.setattr(RieszPair, "lower", leaky)
+    assert _exact(leg) == _LEAKS
+
+
+@pytest.mark.parametrize("arm", _D2)
+def test_g4dl_the_dual_of_a_leg_descends_by_the_law_and_by_the_exact_test(arm: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    d = _D2[arm]
+    V = _descent_space(_SINGULAR, _WB)
+    leg = O.RieszLeg(d.at(V))
+    dual = leg.dual()
+    judges = [j for j in _D2.values() if j.meets(dual.domain) is None and j.meets(dual.codomain) is None]
+    assert [_exact(dual, j) for j in judges] == [_DESCENDS] * len(judges) and any(j.kernel_basis(dual.domain).shape[1] for j in judges)
+    _no_probe(monkeypatch)
+    assert [_law(dual, j) for j in judges] == [_DESCENDS] * len(judges)
+    assert all(leg.dual().dual_descends_by_law(j) == leg.descends_by_law(j) for j in judges)
+
+
+@pytest.mark.parametrize("cls", [OE._DenseOp, _Lawful])
+def test_g4dl_a_map_that_descends_and_whose_dual_leaks_gets_no_law_for_its_dual(cls: type[OE._DenseOp]) -> None:
+    V = _vs()
+    M = np.array([[1.0, 0.4, 0.0], [0.3, 1.2, 0.0], [0.5, 0.7, 1.0]])  # kernel column zero, kernel row not
+    A = cls(M, V, V)
+    assert _truth(M, V, V) == _DESCENDS
+    assert _law(A.dual()) is None and _verdict(A.dual()) == _LEAKS
+    assert A.dual().dual_descends_by_law(WHOLE) == A.descends_by_law(WHOLE)
+
+
+# ── G5n: law equals exact test, class by class ──────────────────────────────────────────────────────────────────────────
+
+
+def _pair(cls=_Lawful):
+    """``(descending, leaking)`` lawful operators on the singular space, invertible, condition number below 1e3."""
+    V = _vs()
+    return cls(OE._MKI, V, V), cls(OE._MA, V, V)
+
+
+class _Fused(O.FusedAtom):
+    def __init__(self, word) -> None:
+        self._word = word
+
+    def expansion(self):
+        return self._word
+
+    def apply(self, x):
+        return self.expanded.apply(x)
+
+
+@dataclass
+class _Sys:
+    """One system of a coupled field: its coordinates on the singular space, with the ravellable protocol."""
+
+    values: np.ndarray
+
+    @property
+    def space(self):
+        return _vs()
+
+    def to_flat(self) -> np.ndarray:
+        return self.values
+
+    @classmethod
+    def from_flat(cls, flat, template):
+        return cls(np.asarray(flat, float).reshape(template.values.shape))
+
+    def copy(self):
+        return _Sys(self.values.copy())
+
+    def __add__(self, other):
+        return _Sys(self.values + other.values)
+
+    def __sub__(self, other):
+        return _Sys(self.values - other.values)
+
+    def __array__(self, dtype=None, copy=None):
+        return np.asarray(self.values, dtype=dtype)
+
+
+class _Block(_Lawful):
+    """A lawful dense block of a coupled grid: it reads and returns a system."""
+
+    def apply(self, x):
+        return _Sys(super().apply(x))
+
+    def solve(self, b):
+        return _Sys(super().solve(b))
+
+
+class _LawlessBlock(_Block):
+    def descends_by_law(self, d):
+        return None
+
+
+def _two_systems() -> DirectSumSpace:
+    V = _vs()
+
+    def mint(*, values, space):
+        return CoupledField(systems=tuple(_Sys(np.asarray(values[space.slice_of(label)], float)) for label in space.summand_labels), summand_labels=space.summand_labels)
+
+    return DirectSumSpace.of(one=V, two=V).with_carrier(CarrierSpec(mint, mint))
+
+
+def _grid(blocks):
+    S = _two_systems()
+    return CoupledOperator(blocks, domain=S, codomain=S)
+
+
+def _blocks(cls=_Block):
+    V = _vs()
+    return cls(OE._MKI, V, V), cls(OE._MA, V, V)
+
+
+def _numerics_law_cases() -> "list[tuple[str, O.LinearOperator]]":
+    V = _vs()
+    ok, leak = _pair()
+    plain_ok, plain_leak = OE._DenseOp(OE._MKI, V, V), OE._DenseOp(OE._MA, V, V)
+    S = _two_systems()
+    bok, bleak = _blocks()
+    blawless, _ = _blocks(_LawlessBlock)
+    return [
+        ("identity", O.IdentityOperator((V, V))),
+        ("zero", O.ZeroMorphism(domain=V, codomain=V)),
+        ("leg", O.RieszLeg(WHOLE.at(V))),
+        ("adjoint", O.AdjointOperator(_Refuser(OE._MA, V, V))),
+        ("dual of a leg", O.RieszLeg(WHOLE.at(V)).dual()),
+        ("sum", ok + _Lawful(OE._MK, V, V)),
+        ("sum with a leaking part", ok + leak),
+        ("sum with a part with no law", ok + plain_ok),
+        ("word", ok @ _Lawful(OE._MK, V, V)),
+        ("word with a leaking part", ok @ leak),
+        ("fused", _Fused(ok @ ok)),
+        ("fused over a leak", _Fused(leak @ ok)),
+        ("grid", _grid([[bok, None], [bok, bok]])),
+        ("grid with a leaking block", _grid([[bok, None], [bleak, bok]])),
+        ("grid with a block with no law", _grid([[bok, None], [blawless, bok]])),
+        ("restriction", SystemRestrictionOperator(S, label="one")),
+        ("substitution", CoupledSubstitutionOperator(_grid([[bok, None], [bok, bok]]))),
+        ("substitution with a leaking coupling", CoupledSubstitutionOperator(_grid([[bok, None], [bleak, bok]]))),
+        ("inverse of a word", O.InverseOperator(ok @ ok)),
+        ("inverse of a word with a leaking factor", O.InverseOperator(leak @ ok)),
+        ("inverse of an atom", O.InverseOperator(ok)),
+        ("inverse of a leaking atom", O.InverseOperator(leak)),
+        ("inverse of an atom with no law", O.InverseOperator(plain_ok)),
+        ("LU inverse", MatrixInverseOperator(ok)),
+        ("LU inverse of a leaking forward", MatrixInverseOperator(leak)),
+        ("LU inverse of a forward with no law", MatrixInverseOperator(plain_ok)),
+        ("dense with no law", plain_leak),
+    ]
+
+
+#: The cases whose law answers ``None``: each is the falsifier of its law, and the exact test decides it.
+_NO_LAW = {
+    "sum with a leaking part", "sum with a part with no law", "word with a leaking part", "fused over a leak", "grid with a block with no law",
+    "substitution with a leaking coupling", "inverse of a word with a leaking factor", "inverse of an atom with no law", "LU inverse of a forward with no law",
+    "dense with no law",
+}
+
+
+def test_g5n_each_numerics_law_equals_the_exact_test_and_answers_none_on_its_falsifier() -> None:
+    cases = _numerics_law_cases()
+    answered = {name: _law(op) for name, op in cases}
+    assert {name for name, v in answered.items() if v is None} == _NO_LAW
+    disagreeing = {name: (answered[name], _exact(op)) for name, op in cases if answered[name] is not None and answered[name] != _exact(op)}
+    assert disagreeing == {}
+    assert sum(v == _LEAKS for v in answered.values()) >= 3 and sum(v == _DESCENDS for v in answered.values()) >= 10
+    assert all(_verdict(op) == _exact(op) for name, op in cases if name in _NO_LAW)
+
+
+def test_g5n_a_grid_holding_a_block_with_an_end_none_gets_no_law() -> None:
+    bok, _ = _blocks()
+    assert _law(_grid([[bok, None], [_NoEnds(OE._MK), bok]])) is None
+
+
+# ── G4c: the inverse of an atom ─────────────────────────────────────────────────────────────────────────────────────────
+
+
+class _Placed(DiagonalOperator):
+    """A diagonal placed between two spaces."""
+
+    def __init__(self, values, domain, codomain) -> None:
+        super().__init__(np.asarray(values, float), shape=(len(values),), spans=(0,), space=domain)
+        self._to = codomain
+
+    @property
+    def codomain(self):
+        return self._to
+
+
+def _unequal(k_V_weights, k_W_weights, cls=_Counting, seed=5):
+    V, W = _ex_space(k_V_weights), _ex_space(k_W_weights)
+    M = np.random.default_rng(seed).standard_normal((V.n_coordinates, V.n_coordinates)) + 3.0 * np.eye(V.n_coordinates)
+    return cls(M, V, W), M, V, W
+
+
+@pytest.mark.parametrize("wrap", [MatrixInverseOperator, O.InverseOperator], ids=["lu", "solve"])
+def test_g4c_a_codomain_kernel_larger_than_the_domains_leaks_with_no_solve(wrap, monkeypatch: pytest.MonkeyPatch) -> None:
+    forward, *_ = _unequal([1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 0.0, 0.0], cls=_Lawful)
+    inverse = wrap(forward)
+    _no_probe(monkeypatch)
+    assert _verdict(inverse) == _LEAKS
+
+
+def test_g4c_a_diagonal_between_unequal_kernels_reads_by_dimension() -> None:
+    V, W = _ex_space([1.0, 1.0, 1.0, 0.0]), _ex_space([1.0, 1.0, 0.0, 0.0])
+    op = _Placed([1.0, 2.0, 3.0, 4.0], V, W)
+    assert _law(O.InverseOperator(op)) == _LEAKS
+    assert _law(_Placed([1.0, 2.0, 3.0, 4.0], W, V)) == _LEAKS  # the atom itself: more kernel in than out
+    assert _law(op) is None and _law(_Placed([1.0, 0.0, 3.0, 4.0], W, V)) is None
+
+
+@pytest.mark.parametrize("wrap", [MatrixInverseOperator, O.InverseOperator], ids=["lu", "solve"])
+def test_g4c_equal_kernel_dimensions_read_the_forwards_proof_or_its_own_exact_test(wrap) -> None:
+    ok, leak = _pair()
+    assert _law(wrap(ok)) == _DESCENDS
+    assert _law(wrap(leak)) == _LEAKS and _exact(wrap(leak)) == _LEAKS
+    for M in (OE._MKI, OE._MA):
+        plain = OE._DenseOp(M, _vs(), _vs())
+        assert _law(wrap(plain)) is None
+        assert _verdict(wrap(plain)) == _truth(np.linalg.inv(M), _vs(), _vs())
+
+
+@pytest.mark.parametrize("wrap", [MatrixInverseOperator, O.InverseOperator], ids=["lu", "solve"])
+def test_g4c_a_codomain_kernel_smaller_than_the_domains_takes_the_exact_test(wrap) -> None:
+    forward, M, V, W = _unequal([1.0, 1.0, 0.0, 0.0], [1.0, 1.0, 1.0, 0.0], cls=_Lawful)
+    assert _law(wrap(forward)) is None
+    assert _verdict(wrap(forward)) == _truth(np.linalg.inv(M), W, V)
+
+
+def test_g4c_a_forward_that_claims_invertible_and_is_not_injective_gets_no_law() -> None:
+    V, W = _ex_space([1.0, 1.0, 1.0, 0.0]), _ex_space([1.0, 1.0, 0.0, 0.0])
+    claims = OE._DenseOp(np.eye(4), V, W)
+    assert claims.is_invertible and not claims.is_injective
+    assert _law(O.InverseOperator(claims)) is None
+
+
+# ── G4k: composites are judged whole ────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_g4k_a_leaking_part_does_not_decide_its_composite() -> None:
+    V = _vs()
+    leak = _Lawful(OE._MA, V, V)
+    absorbs = _Lawful(OE._MK, V, V)
+    word = leak @ absorbs
+    assert _truth(OE._MA @ OE._MK, V, V) == _DESCENDS and _verdict(word) == _DESCENDS
+    difference = leak - _Lawful(OE._MA.copy(), V, V)
+    assert _verdict(difference) == _DESCENDS
+    other = leak - _Lawful(OE._MB, V, V)
+    assert _verdict(other) == _truth(OE._MA - OE._MB, V, V) == _LEAKS
+
+
+def _dense_form_space(G: np.ndarray, kernel: np.ndarray, label: str = "V") -> TensorSpace:
+    n = len(G)
+    spanned = Spanned(n, ("g4", float(kernel[0, 0])), kernel.shape[1])
+    form = DenseMetric.of(DenseMetric.symmetrised(G), kernel=spanned, side=MetricSide.METRIC)
+    return TensorSpace.of_axes(Factor(Axis.on_finite_set(label, (n,), form), OE._DV, Subquotient(Coord(n, tuple(range(n))), spanned)))
+
+
+def _ones_space() -> TensorSpace:
+    k = np.ones((3, 1)) / np.sqrt(3.0)
+    P = np.eye(3) - k @ k.T
+    return _dense_form_space(P @ np.diag([1.0, 2.0, 3.0]) @ P, k)
+
+
+def _undeclared(leak: bool) -> "dict[str, tuple[O.LinearOperator, str]]":
+    """The three composites with a part of undeclared end, and their truth."""
+    V = _vs()
+    inner = _NoEnds(OE._MA if leak else OE._MK)
+    mk, mki = _Lawful(OE._MK, V, V), _Lawful(OE._MKI, V, V)
+    E = _ones_space()
+    identity = _Lawful(np.eye(3), E, E)
+    diagonal = DiagonalOperator(np.array([1.0, 2.0, 4.0] if leak else [2.0, 2.0, 2.0]), shape=(3,), spans=(0,))
+    return {"MK + U": mk + inner, "MKI U MKI": mki @ inner @ mki, "diagonal @ B": diagonal @ identity}
+
+
+@pytest.mark.parametrize("name", ["MK + U", "MKI U MKI", "diagonal @ B"])
+def test_g4k_a_composite_holding_a_part_of_undeclared_end_is_read_on_the_whole(name: str) -> None:
+    assert _verdict(_undeclared(leak=True)[name]) == _LEAKS
+    assert _verdict(_undeclared(leak=False)[name]) == _DESCENDS
+
+
+# ── G4g2: the promise rule ──────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _promising() -> "dict[str, O.LinearOperator]":
+    V = _vs()
+    M, N = _Lawful(OE._MKI, V, V), _Lawful(0.1 * OE._MK, V, V)
+    G = GreenOperator(M, N)
+    D = _Lawful(OE._MK, V, V)
+    bok, _ = _blocks()
+    return {"G": G, "2 G": 2.0 * G, "D @ G": D @ G, "D + G": D + G, "G dual": G.dual(), "grid with G": _grid([[G, None], [None, bok]])}
+
+
+def test_g4g2_an_operator_holding_a_promise_is_undecided_and_is_not_probed(monkeypatch: pytest.MonkeyPatch) -> None:
+    held = _promising()
+    _no_probe(monkeypatch)
+    assert {name: _verdict(op) for name, op in held.items()} == {name: _UNDECIDED for name in held}
+
+
+def test_g4g2_the_same_system_solved_exactly_is_decided_and_a_leaker_with_no_tolerance_leaks() -> None:
+    V = _vs()
+    system = OE._DenseOp(OE._MKI, V, V) - OE._DenseOp(0.1 * OE._MK, V, V)
+    assert _verdict(MatrixInverseOperator(system)) == _DESCENDS
+    assert _verdict(OE._DenseOp(OE._MA, V, V)) == _LEAKS
+    definite = GreenOperator(_Lawful(np.eye(3), _ex_space(OE.W_FULL), _ex_space(OE.W_FULL)), _Lawful(0.1 * np.eye(3), _ex_space(OE.W_FULL), _ex_space(OE.W_FULL)))
+    assert _verdict(definite) == _DESCENDS  # no kernel: proven by step 1, whatever it promises
+
+
+# ── G4l, G4m: duals have no door; a uniform scale moves no verdict ──────────────────────────────────────────────────────
+
+
+def test_g4l_the_dual_of_a_leaking_operator_builds_and_is_an_involution() -> None:
+    V = _vs()
+    leak = OE._DenseOp(OE._MA, V, V)
+    assert _verdict(leak) == _LEAKS
+    assert leak.dual().dual() is leak
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-6, 1e-12, 1e-200, 1e12])
+def test_g4m_a_uniform_scale_moves_no_verdict(scale: float) -> None:
+    V = _vs()
+    assert _verdict(OE._DenseOp(scale * OE._MA, V, V)) == _LEAKS
+    assert _verdict(OE._DenseOp(scale * OE._MK, V, V)) == _DESCENDS
+
+
+# ── G4y: the floor and kappa ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _conditioned(seed: int, condition: float) -> "tuple[TensorSpace, np.ndarray, np.ndarray]":
+    """An 8-coordinate dense form of rank 6 whose live singular values span ``condition``; the space, its kernel columns, the live projector."""
+    r = np.random.default_rng(seed)
+    q = np.linalg.qr(r.standard_normal((8, 8)))[0]
+    K = q[:, :2]
+    G = q[:, 2:] @ np.diag(np.geomspace(1.0, 1.0 / condition, 6)) @ q[:, 2:].T
+    return _dense_form_space(G, K), K, np.eye(8) - K @ K.T
+
+
+def _conditioned_maps(cv: float, cw: float, leak: float, count: int = 12):
+    for t in range(count):
+        r = np.random.default_rng(1000 + t)
+        V, KV, PV = _conditioned(t, cv)
+        W, KW, PW = _conditioned(500 + t, cw)
+        M = PW @ r.standard_normal((8, 8)) @ PV + KW @ r.standard_normal((2, 2)) @ KV.T
+        if leak:
+            a = PW @ r.standard_normal(8)
+            M = M + leak * np.outer(a / np.abs(a).max(), KV[:, 0] / np.abs(KV[:, 0]).max())
+        yield OE._DenseOp(M, V, W)
+
+
+@pytest.mark.parametrize(("cv", "cw"), [(1e6, 1e6), (1e6, 1.0), (1.0, 1e6)])
+def test_g4y_a_descending_map_between_ill_conditioned_forms_is_read_as_descending(cv: float, cw: float) -> None:
+    assert [_verdict(op) for op in _conditioned_maps(cv, cw, 0.0)] == [_DESCENDS] * 12
+    assert [_verdict(op) for op in _conditioned_maps(cv, cw, 1e-3)] == [_LEAKS] * 12
+
+
+def test_g4y_a_leak_just_above_the_bound_leaks_and_one_below_it_is_the_floor() -> None:
+    V = _vs()
+
+    def leaking(size: float) -> str:
+        M = np.array(OE._MK)
+        M[0, 2] = size
+        return _verdict(OE._DenseOp(M, V, V))
+
+    gain = float(np.abs(OE._MK).sum(axis=1).max())
+    assert leaking(1e3 * 64 * EPS * gain) == _LEAKS
+    assert leaking(1e-2 * 64 * EPS) == _DESCENDS  # below the floor: unresolvable by application, and named as such
+
+
+def test_g4y_a_unit_leak_in_one_summand_beside_a_large_block_in_another_leaks() -> None:
+    big, small = _ex_space([1.0, 2.0]), _ex_space([1.0, 3.0, 0.0])
+    S = DirectSumSpace.of(big=big, small=small)
+    r = np.random.default_rng(0)
+
+    def grid(leak: float) -> str:
+        M = np.zeros((5, 5))
+        M[:2, :2] = 1e14 * r.standard_normal((2, 2))
+        M[2:, 2:] = r.standard_normal((3, 3))
+        M[2:4, 4] = 0.0
+        M[2, 4] = leak
+        return _verdict(OE._DenseOp(M, S, S))
+
+    assert grid(1.0) == _LEAKS and grid(0.0) == _DESCENDS
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e14])
+def test_g4y_the_inverse_of_a_tested_forward_takes_its_own_exact_test(scale: float) -> None:
+    V = _vs()
+    M = OE._DenseOp(np.array([[1.0, 0.0, 1.0], [0.0, scale, 0.0], [0.0, 0.0, 1.0]]), V, V)
+    assert _verdict(M) == (_LEAKS if scale == 1.0 else _DESCENDS)  # beside 1e14 a unit leak is below the forward's floor
+    inverse = MatrixInverseOperator(M)
+    assert _law(inverse) is None and _verdict(inverse) == _LEAKS
+
+
+# ── G4v(ii), G4memo ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+class _BothForms(OE._DenseOp):
+    """Reads a typed member of its domain and bare coordinates alike."""
+
+    def apply(self, x):
+        values = x if isinstance(x, np.ndarray) else self.domain.coordinates_of(x)
+        return super().apply(values)
+
+
+@pytest.mark.parametrize(("M", "truth"), [(OE._MA, _LEAKS), (OE._MK, _DESCENDS)])
+def test_g4v_both_input_forms_give_one_verdict(M: np.ndarray, truth: str) -> None:
+    V = _vs()
+    assert _verdict(_BothForms(M, V, V)) == truth and _verdict(OE._DenseOp(M, V, V)) == truth
+
+
+class _ByValue(_Counting):
+    """Two of these on one space compare equal whatever their matrices."""
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _ByValue) and other.domain == self.domain
+
+    def __hash__(self) -> int:
+        return hash(("by value", self.domain))
+
+
+def test_g4memo_two_operators_that_compare_equal_are_judged_each_on_its_own() -> None:
+    V = _vs()
+    leak, ok = _ByValue(OE._MA, V, V), _ByValue(OE._MK, V, V)
+    assert leak == ok
+    assert _verdict(leak) == _LEAKS and _verdict(ok) == _DESCENDS
+    read = len(ok.applications)
+    assert read > 0 and _verdict(ok) == _DESCENDS and len(ok.applications) == read
+
+
+def test_g4memo_an_entry_dies_with_its_operator() -> None:
+    V = _vs()
+    op = OE._DenseOp(OE._MA, V, V)
+    key = (id(op), WHOLE)
+    _verdict(op)
+    assert key in O._DESCENT_MEMO
+    del op
+    gc.collect()
+    assert key not in O._DESCENT_MEMO

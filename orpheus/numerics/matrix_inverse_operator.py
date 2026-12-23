@@ -81,18 +81,21 @@ from __future__ import annotations
 
 import warnings
 from functools import cached_property
-from typing import Any, cast
+from typing import Any, Optional, cast
 
 import numpy as np
 from numpy.linalg import LinAlgError
 from scipy.linalg import LinAlgWarning, lapack, lu_factor, lu_solve
 
 from orpheus.numerics.assembled_operator import dense
+from orpheus.numerics.identification import Identification
 from orpheus.numerics.space import act_on_flat_coordinates, admit_matrix
 from orpheus.numerics.operator import (
     InverseWrapMixin,
     LinearOperator,
     MatrixTooLarge,
+    DescentVerdict,
+    _inverse_of_injective,
     _resolve_basis_shape,
 )
 
@@ -187,6 +190,10 @@ class MatrixInverseOperator(InverseWrapMixin["LinearOperator"], LinearOperator):
                 f"into the M-direct residual bound.)"
             )
         super().__init__(inner)
+
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""The forward's verdict read through the dimensions: this inverse exists only of an injective forward, its construction refusing a zero pivot."""
+        return _inverse_of_injective(self.inner, identification)
 
     @cached_property
     def reciprocal_condition(self) -> float:

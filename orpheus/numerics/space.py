@@ -71,7 +71,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from functools import cached_property
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeAlias, TypeVar, cast, final
+from typing import TYPE_CHECKING, Any, Callable, Generic, Iterator, Optional, TypeAlias, TypeVar, cast, final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -669,6 +669,15 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         return int(np.prod(self.shape))
 
     @property
+    def has_zero(self) -> bool:
+        r"""Whether :meth:`member` mints an element of this space. A space that is not a sum always does; a sum does where its builder installed the mint."""
+        return True
+
+    def tensor_summands(self) -> "Iterator[tuple[NDArray, TensorSpace]]":
+        r"""The summands of this space that are not sums, each with the flat-chart indices it holds. A space that is not a sum is its one summand; the sum, the other arm, overrides."""
+        yield np.arange(self.n_coordinates), cast("TensorSpace", self)
+
+    @property
     @abstractmethod
     def rank(self) -> int:
         r"""The dimension of :math:`V / \ker G`, on which this space's inner
@@ -1054,6 +1063,11 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     @cached_property
     def _metrics(self) -> dict[frozenset[str], FactoredMetric]:
         return {}
+
+    @property
+    def form_condition(self) -> float:
+        r"""The condition of the form over the formed slots, the product over the dense factors (:attr:`~orpheus.numerics.metric.HilbertMetric.kappa`)."""
+        return self._metric_on(self.formed_labels).kappa
 
     def _metric_on(self, labels: frozenset[str]) -> FactoredMetric:
         r"""The Kronecker product of the forms of the slots in ``labels``, in slot order; the other slots carry no form (``NoForm``)."""
