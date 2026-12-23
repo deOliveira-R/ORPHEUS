@@ -303,6 +303,7 @@ def test_the_docs_carry_the_recorded_counts_and_the_verdict_counts():
     assert f"has {r['objects']} objects, {r['structural']} structural and {r['derived']} reached through a derived form" in flat
     census = H.riesz_census(_population())
     assert f"{census['legs_on_broken']} of the {census['legs']} Riesz-leg objects" in flat and len(census["broken"]) == 6 and census["hubs"] == 8
+    assert f"({r['per_class']['IdentityOperator']} identity objects stand on" in flat
     readings = H.class_readings(_population())
     assert f"{sum(1 for r in readings.values() if r[1])} classes have objects off the square ({sum(r[1] for r in readings.values())}" in flat.replace("Twenty-six", "26")
     assert f"{sum(H.hubless_counts(_population()).values())} objects of {len(H.hubless_counts(_population()))} classes are built outside every hub" in flat

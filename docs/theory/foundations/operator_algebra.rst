@@ -11172,7 +11172,7 @@ The population
 The population is a walk. It starts from the seeds, follows every attribute of an ``orpheus`` object and every container, and
 collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 62 of the 79 operator classes define no
 equality, and the identity of the object is also the guard against a cycle, so what is counted are objects and not distinct
-operators (38 identity objects stand on a few pairs of ends, ``None`` and ``None`` for the unplaced ones). It then asks each object found for its adjoint, its inverse and its
+operators (34 identity objects stand on a few pairs of ends, ``None`` and ``None`` for the unplaced ones). It then asks each object found for its adjoint, its inverse and its
 dual, and walks the answers (one pass; the walk reports it if its node cap is hit, and reports the walks stopped at its depth
 cap of 14, and the number of derived forms the operators refuse, by reason). The classes are the mechanical walk of the
 subclasses of ``LinearOperator`` under ``orpheus/``: 79 classes, 65 of them concrete, 29 of those defined in ``numerics/``. The
