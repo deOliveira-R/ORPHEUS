@@ -45,7 +45,7 @@ jobs:
           key: gendf-tapes-${{ hashFiles('orpheus/data/micro_xs/*.GXS') }}
       - name: On a miss, fetch the tapes from LFS once, for every shard
         if: steps.tapes.outputs.cache-hit != 'true'
-        run: git lfs pull --include="orpheus/data/micro_xs/*.GXS"
+        run: git -c lfs.fetchexclude= lfs pull --include="orpheus/data/micro_xs/*.GXS"  # .lfsconfig excludes every object from an ordinary clone; this pull is the one that wants them
       - name: Deal the gate files into shards
         id: deal
         run: echo "matrix=$(python tools/test_durations.py shard --shards ${{ inputs.shards }})" >> "$GITHUB_OUTPUT"

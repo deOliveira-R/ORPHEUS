@@ -61,7 +61,7 @@ jobs:
           key: micro-xs-h5-${{ hashFiles('orpheus/data/micro_xs/*.GXS', 'orpheus/data/micro_xs/gendf.py', 'orpheus/data/micro_xs/hdf5_io.py', 'orpheus/data/micro_xs/isotope.py', 'orpheus/data/micro_xs/convert_gxs_to_hdf5.py') }}
       - name: On a store miss, fetch the tapes from LFS; the build then materialises the store
         if: steps.store.outputs.cache-hit != 'true'
-        run: git lfs pull --include="orpheus/data/micro_xs/*.GXS"
+        run: git -c lfs.fetchexclude= lfs pull --include="orpheus/data/micro_xs/*.GXS"  # .lfsconfig excludes every object from an ordinary clone; this pull is the one that wants them
       - name: "pyright as the #226 ratchet over orpheus/: tests/gates/test_pyright_ratchet.py against the committed baseline"
         run: |
           npm install -g pyright@1.1.410
