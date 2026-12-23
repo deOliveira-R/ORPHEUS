@@ -316,3 +316,13 @@ Line 5 defines the markers.
 ## Ruling after the final check
 
 SQ102.2 governs over any line above that gives `promises_to_tolerance` an override per holder: it has one definition through the operator's own walk over its operands where that walk exists, and for a holder the walk does not reach a gate lands (an AST census of the classes with operator-typed fields against the classes the definition covers, with a planted holder as its red).
+
+## Carried from unit A5a's reviews (2026-12-23; `scratch/ontology/w2/build/A5a/elegance/review.md`)
+
+These are part of A5b's build; each is done in the stage that first touches its file.
+
+1. **The dual of a leg has a law.** `leg.dual()` is a `_DualOperator` (never a leg: returning a leg would break `A.dual().dual() is A` on label arms) and is a leg in value, so `_DualOperator` reads its inner operator's law: the dual of a leg descends under every identification, as the leg does (SQ89). 0 duals in the census hold a leg today, so the gate builds one.
+2. **The ratchet of bare-space leg constructions reads 47 and the population is at least 48:** `test_one_adjoint.py` spells one more through a local name, `space_route`. The reader counts it (by the constructor's resolved name, not its spelling), or the ratchet's docstring names the exemption.
+3. **One census of leg constructions.** `_leg_constructions` (numerics) and `_constructions` (cross_method) are two censuses of one fact with one assertion, edited in lockstep in A5a: one function, imported by both.
+4. The anchor `test_one_adjoint.py:333` (the G3e descent row) has moved: every `file:line` in this specification is re-found by symbol on A5a's merged tree before stage 1, and a line that is not found is a stop.
+5. After A5a the leg's transpose starts at `partner(V).dual()` (`RieszPair.transpose()`), an unmet pair refuses at construction with `NotIdentifiable`, `RieszLeg` is final and holds its pair alone, and the direction census is retired: where this specification assumes otherwise, A5a's merged tree governs.
