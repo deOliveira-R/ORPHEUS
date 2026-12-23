@@ -567,9 +567,6 @@ def run(root: pathlib.Path, rows: tuple[Any, ...] | None = None, population: Any
     lines.append(f"CENSUS-riesz-duals | flux.dual() is not the response space on {len(census['broken'])} of {census['hubs']} hubs "
                  f"({', '.join(census['broken'])}); {census['legs_on_broken']} of {census['legs']} Riesz-leg objects stand on them "
                  "| MEASURED")
-    direction = H.riesz_direction(population)
-    lines.append(f"CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: {direction['judged']} of {direction['legs']} Riesz-leg objects are judged by "
-                 f"their law, and {direction['both_ways']} of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED")
     lines += H.render_record(H.measure_record(ctx.population))
     lines += [f"CONTROL FAILED {row_id}" for row_id in lost]
     return lines, _core().exit_code(lost, red)

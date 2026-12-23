@@ -2527,10 +2527,10 @@ the algebra's own (``_algebra_key`` in :mod:`orpheus.numerics.operator`):
   every call (``A.H is A.H`` is ``False``), yet ``A.H == A.H`` is ``True``
   and ``A.H + A.H`` collects to ``2·A.H``. Memoising the wrappers was the
   rejected alternative: it would make equality depend on a cache;
-* a **Riesz leg** (:class:`~orpheus.numerics.operator.RieszLowerOperator`,
-  :class:`~orpheus.numerics.operator.RieszRaiseOperator`) is keyed by its
-  kind and its Riesz pair, so two legs minted apart from one pair are equal and
-  collect;
+* a **Riesz leg** (:class:`~orpheus.numerics.operator.RieszLeg`) is keyed by
+  its Riesz pair, so two legs minted apart from one pair are equal and
+  collect, and the leg that raises into :math:`V` is the lowering leg at the
+  partner of :math:`V`;
 * a combination is keyed by its structure (the frozen set of
   ``(key, coefficient)`` pairs and its ends), and a word by the tuple of
   its factors' keys.
@@ -11148,7 +11148,7 @@ The end pattern of a class is a typed value with five forms. ``Arrow`` is declar
 hub (flux, source, importance, response); ``Same`` keeps the role; ``Partner`` is a Riesz leg; ``Free`` is any two ends (the
 identity, the zero, a scalar read ``Free``: there is no scalar form); ``Outside`` is a role off the square, a head space of a
 frame, a moment or a window. A wrapper has no row of its own pattern; it has a law. For :math:`A: V \to W` the inverse of
-:math:`A` goes :math:`W \to V`, its adjoint ``.H`` (the composite of the Riesz leg up, the dual and the Riesz leg down) goes
+:math:`A` goes :math:`W \to V`, its adjoint ``.H`` (the composite of a Riesz leg, the dual and a second Riesz leg) goes
 :math:`W \to V` as well, the ends swapping and nothing being dualised, and its dual goes :math:`W^{*} \to V^{*}`, each dual
 end read from the spaces' own ``dual()`` and never from a table of the hub. A product chains its factors and refuses a middle
 that does not match; a sum reads as its first ``Arrow`` term and, with none, as its first term.
@@ -11162,22 +11162,21 @@ them. *wrong variance*: the ends are spaces of the hub but not the ones the patt
 ends*, *undecided* and *unplaced* as above, the last read only for a class under the canonical-map head
 (:class:`~orpheus.numerics.operator.CanonicalMap`). *FITS*. The verdict is read per axis label, kind and chart, not per space: the hub's table says which roles carry each
 (kind, chart) on each label, and an end reads the roles consistent with all its leaves. A Riesz leg that fails its own law reads *wrong variance*. A Riesz leg is judged by its own law,
-``codomain == domain.dual()`` for the lowering leg and ``domain == codomain.dual()`` for the raising one, and not by the table. The dual is an
-involution and no space says which of a space and its dual is the primal one, so the two statements are one relation and a leg bound the wrong
-way round also reads FITS: the direction of a leg is a limit of the instrument, printed as a census row (``CENSUS-riesz-direction``) as input to
-the question of kinds of wave W3. A ``Free`` pattern reads FITS vacuously: any two ends fit it.
+``codomain == domain.dual()``, and not by the table. The dual is an
+involution and no space says which of a space and its dual is the primal one, so the leg that raises into a space satisfies the same relation and a leg bound the wrong
+way round also reads FITS: the direction of a leg is a limit of the instrument. A ``Free`` pattern reads FITS vacuously: any two ends fit it.
 
 The population
 --------------
 
 The population is a walk. It starts from the seeds, follows every attribute of an ``orpheus`` object and every container, and
-collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 64 of the 80 operator classes define no
+collects each :class:`~orpheus.numerics.operator.LinearOperator` once, by ``id()``: 62 of the 79 operator classes define no
 equality, and the identity of the object is also the guard against a cycle, so what is counted are objects and not distinct
-operators (38 identity objects stand on a few pairs of ends, ``None`` and ``None`` for the unplaced ones). It then asks each object found for its adjoint, its inverse and its
+operators (34 identity objects stand on a few pairs of ends, ``None`` and ``None`` for the unplaced ones). It then asks each object found for its adjoint, its inverse and its
 dual, and walks the answers (one pass; the walk reports it if its node cap is hit, and reports the walks stopped at its depth
 cap of 14, and the number of derived forms the operators refuse, by reason). The classes are the mechanical walk of the
-subclasses of ``LinearOperator`` under ``orpheus/``: 80 classes, 66 of them concrete, 30 of those defined in ``numerics/``. The
-walk reaches 66 of the 66 concrete classes.
+subclasses of ``LinearOperator`` under ``orpheus/``: 79 classes, 65 of them concrete, 29 of those defined in ``numerics/``. The
+walk reaches 65 of the 65 concrete classes.
 
 A seed carries the hub whose spaces it is built on, and that is a fact the gates assert for the seeds the harness builds from spaces: every
 object such a seed holds has its ends among the end spaces the hub's own fixture builds (the assertion cannot fail for a seed the fixture
@@ -11186,7 +11185,7 @@ builds, which defines those end spaces). The seeds are the problems of the W1 fi
 production path builds. The realized-sum seed is made of the slab fixture's own boundary operators and the two ``direct_`` seeds (a transfer
 and an isotropic transfer) are built on the slab's spaces, so all three are keyed to the slab hub. A seed that
 belongs to no hub is keyed to none: its objects are counted beside their class and set no verdict, and a class reads *undecided* only when it
-has no object on a hub. 38 objects of 12 classes are built outside every hub; two classes are judged only through such seeds
+has no object on a hub. 38 objects of 11 classes are built outside every hub; two classes are judged only through such seeds
 (``CrossGramInverse`` and ``PointwiseOperator``). The restriction seed is the outflow restriction of a face of the box hub, on the hub's own bulk and trace spaces. The hubs that a mesh rewrite will add
 (the box with a mixed wall, the slab with both faces reflective, the diffusion slab with albedo-one walls) are not seeded until the mesh
 rewrite lands; the opening of the wave measured their object counts on 2026-12-19 in a walk outside the tracked tree, and that figure is not
@@ -11210,9 +11209,9 @@ The readings today
 
 A class reads as a pair: the worst verdict over its objects on the square that stand on a hub, and ``k of N`` objects off the square; it
 reads *off-square* alone only when every one of its hub-keyed objects is off. Objects built outside every hub are counted beside the class and
-do not set its verdict. On the ``orpheus/`` tree after unit A2, of the 66 concrete classes, 16 read FITS, 23 wrong variance, 4 wrong space,
-14 off-square, 5 no ends and 2 undecided (and 2 unplaced); of the 30 defined in ``numerics/``, 9 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 4 no
-ends and 2 undecided (and 2 unplaced). Twenty-seven classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
+do not set its verdict. On the ``orpheus/`` tree after unit A5a, of the 65 concrete classes, 15 read FITS, 23 wrong variance, 4 wrong space,
+14 off-square, 5 no ends and 2 undecided (and 2 unplaced); of the 29 defined in ``numerics/``, 8 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 4 no
+ends and 2 undecided (and 2 unplaced). Twenty-six classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
 square lacks: a Legendre or harmonic moment axis (the frame, harmonic, Legendre and window classes, whose role is off the square by
 definition, and the moment-space objects of the fission, scattering, N2N, Riesz-leg, adjoint and dual classes) or a ``cells`` and ``corner``
 index (the coupled, Green, matrix-inverse and radial-characteristic classes and the objects of the operator sum, product, adjoint, inverse

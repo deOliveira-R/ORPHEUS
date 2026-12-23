@@ -35,8 +35,8 @@ G0A = ME + "test_the_planted_controls_are_found"
 #: Measured: the rows of the shortcut table that leak on the singular space, read on the codomain-side live block.
 LEAKING_ROWS = frozenset({("S1", "singular"), ("S4", "singular"), ("S21", "singular"), ("S22", "singular"), ("S23", "singular")})
 #: The classes the walk reaches only through a derived form (``.H``, ``.inverse()``, ``.dual()``): hard, and the teeth of a walker that skips ``.H``.
-DERIVED_ONLY = frozenset({"AdjointOperator", "RieszLowerOperator", "RieszRaiseOperator", "InverseOperator", "_DualOperator"})
-ONLY_THROUGH_H = frozenset({"AdjointOperator", "RieszLowerOperator", "RieszRaiseOperator"})
+DERIVED_ONLY = frozenset({"AdjointOperator", "RieszLeg", "InverseOperator", "_DualOperator"})
+ONLY_THROUGH_H = frozenset({"AdjointOperator", "RieszLeg"})
 
 
 @functools.cache
@@ -455,7 +455,7 @@ def test_an_object_with_no_hub_is_counted_beside_its_class_and_sets_no_verdict()
     alone = H.Population(both.instances[1:], 1, False, (), population().hubs, seeds)
     assert H.class_readings(alone) == {"MultiplicationOperator": (H.Verdict.UNDECIDED, 0, 1)}
     readings = H.class_readings(population())
-    assert readings["RieszLowerOperator"][0] is H.Verdict.FITS and readings["FrameAnalysis"][0] is H.Verdict.OFF_SQUARE
+    assert readings["RieszLeg"][0] is H.Verdict.FITS and readings["FrameAnalysis"][0] is H.Verdict.OFF_SQUARE
 
 
 def test_the_sum_and_the_product_have_planted_atoms_that_read_what_their_laws_say(monkeypatch):
@@ -505,15 +505,12 @@ def test_the_dual_of_a_role_is_read_from_the_spaces_own_dual():
 
 def test_the_direction_of_a_riesz_leg_is_a_stated_limit_of_the_instrument():
     """A0-R15: the dual is an involution and no space says which of ``V`` and ``V.dual()`` is the primal one, so a leg bound the wrong way round
-    reads FITS on every hub and the direction is not judged; when the spaces mark a side this row flips and the law becomes directed. The census
-    counts the legs that are judged and read FITS both ways."""
+    reads FITS on every hub and the direction is not judged; when the spaces mark a side this row flips and the law becomes directed."""
     for hub in population().hubs.values():
         f = hub.spaces["flux"]
         assert f.dual().dual() is f
-        assert H.verdict(H._synth("RieszRaiseOperator", f, f.dual()), hub)[0] is H.Verdict.FITS
-        assert H.verdict(H._synth("RieszLowerOperator", f.dual(), f), hub)[0] is H.Verdict.FITS
-    got = H.riesz_direction(population())
-    assert got["judged"] == got["both_ways"] and 0 < got["judged"] < got["legs"]
+        assert H.verdict(H._synth("RieszLeg", f, f.dual()), hub)[0] is H.Verdict.FITS
+        assert H.verdict(H._synth("RieszLeg", f.dual(), f), hub)[0] is H.Verdict.FITS
 
 
 def test_every_row_of_the_ledger_names_the_class_it_is_read_against():

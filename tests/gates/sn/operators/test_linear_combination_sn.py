@@ -160,7 +160,7 @@ def test_c37_the_adjoint_pencil_member_keeps_todays_bits():
     word-adjoint distribution moved it by 1.8e-19 relative (bit probe under the
     prototype); ruling 53's precise form keeps it. Green today. Mutation:
     WORD_ADJ_NAIVE."""
-    from orpheus.numerics.operator import RieszLowerOperator, RieszRaiseOperator
+    from orpheus.numerics.operator import RieszLeg
     from tests.gates.sn.operators.test_psi_half_coupling import _fissile_sphere
 
     from orpheus.numerics.operator import adjointable
@@ -174,8 +174,8 @@ def test_c37_the_adjoint_pencil_member_keeps_todays_bits():
     n = np.asarray(zero.to_flat()).size
     for seed in range(16):  # the moved bits are draw-dependent (anti-#31): sweep
         y = type(zero).from_flat(_rng(seed).random(n), zero)
-        rhs_adjoint_y = RieszRaiseOperator(rhs.domain).apply(
-            rhs.apply_transpose(RieszLowerOperator(rhs.codomain).apply(y))
+        rhs_adjoint_y = RieszLeg(rhs.domain.dual()).apply(
+            rhs.apply_transpose(RieszLeg(rhs.codomain).apply(y))
         )
         expected = pencil.lhs.H.apply(y) + (-2.5) * rhs_adjoint_y
         np.testing.assert_array_equal(

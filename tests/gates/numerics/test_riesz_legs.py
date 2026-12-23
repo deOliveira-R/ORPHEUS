@@ -6,8 +6,8 @@ named composition
 .. math::
 
    A^{*} \;=\; \sharp_V \circ A^{\mathsf T} \circ \flat_W
-   \qquad (\text{``RieszRaiseOperator(domain)} \circ \text{A.dual()} \circ
-   \text{RieszLowerOperator(codomain)''})
+   \qquad (\text{``RieszLeg(domain.dual())} \circ \text{A.dual()} \circ
+   \text{RieszLeg(codomain)''})
 
 with the legs delegating to the space's single-sourced metric verbs. This
 module is the legs' DIRECT witness set (the composition's end-to-end
@@ -28,9 +28,9 @@ witnesses predate it: ``test_factored_adjoint_identity``,
   :math:`\langle \flat x, y\rangle_{\mathrm{Euclid}} = \langle x,
   y\rangle_G`, RHS hand-spelled from the raw weight array. **First RED**:
   a leg that drops the weights reads O(1).
-* **G-H3** — the composite USES the legs (vv Mode 11): counters
-  monkeypatched over the leg classes' ``apply`` must move under one
-  ``A.H.apply``. Without it, a composite silently calling ``apply_metric``
+* **G-H3** — the composite USES the legs (vv Mode 11): a recorder
+  monkeypatched over the leg class's ``apply`` must see each of the two legs
+  once under one ``A.H.apply``. Without it, a composite silently calling ``apply_metric``
   directly is indistinguishable from one routing through the legs.
 * **G-H4** — arrow bookkeeping and the dagger laws as object identities:
   ``A.H.H is A``, ``A.dual().dual() is A``, the dual arrow's ends are the
@@ -59,8 +59,7 @@ import pytest
 from orpheus.numerics.operator import (
     LinearOperator,
     MissingAdjoint,
-    RieszLowerOperator,
-    RieszRaiseOperator,
+    RieszLeg,
     AdjointOperator,
 )
 from orpheus.numerics.quadrature import Quadrature
@@ -150,7 +149,7 @@ def test_round_trip_is_identity_on_a_strictly_positive_metric():
             "identity) holds ONLY for a strictly positive metric"
         )
     x = np.array([0.2, 1.1, -0.4])
-    rt = RieszRaiseOperator(V).apply(RieszLowerOperator(V).apply(x))
+    rt = RieszLeg(V.dual()).apply(RieszLeg(V).apply(x))
     np.testing.assert_array_equal(rt, x)
 
 
@@ -162,7 +161,7 @@ def test_round_trip_is_the_range_projector_on_a_singular_metric():
     four geometries carry 0 tangential slots)."""
     Vs = _vs()
     x = np.array([1.0, 2.0, 3.0, 4.0])
-    rt = RieszRaiseOperator(Vs).apply(RieszLowerOperator(Vs).apply(x))
+    rt = RieszLeg(Vs.dual()).apply(RieszLeg(Vs).apply(x))
     expected = np.where(_W_SINGULAR != 0.0, x, 0.0)
     assert np.all(np.isfinite(rt)), (
         f"round trip produced non-finite values {rt} — ♯ is 1/G, not the "
@@ -182,7 +181,7 @@ def test_lowering_realizes_the_metric_pairing():
     V = _v()
     x = np.array([0.7, -1.2, 0.9])
     y = np.array([2.0, 0.3, -0.8])
-    lhs = float(np.sum(RieszLowerOperator(V).apply(x) * y))
+    lhs = float(np.sum(RieszLeg(V).apply(x) * y))
     rhs = float(np.sum((_W_POSITIVE * x) * y))
     assert lhs == rhs, f"Riesz pairing broken: {lhs} != {rhs}"
 
@@ -191,28 +190,24 @@ def test_lowering_realizes_the_metric_pairing():
 
 
 def test_the_adjoint_composite_routes_through_the_legs(monkeypatch):
-    """Counters over the leg classes' ``apply`` must MOVE under one
+    """A recorder over the leg class's ``apply`` must see each of the two legs of ``A.H`` once, in the order of the composition, under one
     ``A.H.apply`` — else a composite silently bypassing the legs (calling
     ``apply_metric`` directly) is indistinguishable from the real one, and
     the per-leg mutation battery upstream is mutating dead seams."""
-    calls = {"lower": 0, "raise": 0}
-    lower_apply = RieszLowerOperator.apply
-    raise_apply = RieszRaiseOperator.apply
+    seen: list[RieszLeg] = []
+    real_apply = RieszLeg.apply
 
-    def counting_lower(self, x):
-        calls["lower"] += 1
-        return lower_apply(self, x)
+    def recording(self, x):
+        seen.append(self)
+        return real_apply(self, x)
 
-    def counting_raise(self, x):
-        calls["raise"] += 1
-        return raise_apply(self, x)
-
-    monkeypatch.setattr(RieszLowerOperator, "apply", counting_lower)
-    monkeypatch.setattr(RieszRaiseOperator, "apply", counting_raise)
+    monkeypatch.setattr(RieszLeg, "apply", recording)
     A = _Rect()
-    A.H.apply(np.array([1.0, -1.0]))
-    assert calls["lower"] == 1 and calls["raise"] == 1, (
-        f"A.H.apply did not route through the legs (counters {calls}) — "
+    H = A.H
+    assert isinstance(H, AdjointOperator)  # type-narrowing only (-O strips)
+    H.apply(np.array([1.0, -1.0]))
+    assert len(seen) == 2 and seen[0] is H._codomain_leg and seen[1] is H._domain_leg, (
+        f"A.H.apply did not route through its two legs (recorded {seen}) — "
         f"the composition is bypassing its own factors"
     )
 
@@ -263,13 +258,13 @@ def test_the_legs_admit_a_dual_space():
     legs refused a dual space (``TypeError: PRIMAL space only``)."""
     V = _v()
     dual = V.dual()
-    low_d, high_d = RieszLowerOperator(dual), RieszRaiseOperator(dual)
+    low_d, high_d = RieszLeg(dual), RieszLeg(dual.dual())
     assert low_d.domain == dual and low_d.codomain == V
     assert high_d.domain == V and high_d.codomain == dual
     x = np.ones(3)
-    np.testing.assert_array_equal(low_d.apply(RieszLowerOperator(V).apply(x)), x)
+    np.testing.assert_array_equal(low_d.apply(RieszLeg(V).apply(x)), x)
     # positive leg (vv #11): the primal constructs both, ends correct.
-    low, high = RieszLowerOperator(V), RieszRaiseOperator(V)
+    low, high = RieszLeg(V), RieszLeg(V.dual())
     assert low.domain == V and low.codomain == V.dual()
     assert high.codomain == V and high.domain == V.dual()
 
@@ -350,7 +345,7 @@ def test_the_raising_leg_is_self_adjoint_on_a_trace_space(name):
     """A real diagonal weight is its own transpose: ``apply_transpose(f)`` is bit-equal to ``apply(f)`` and
     ``<apply(f), g> = <f, apply(g)>`` over ``V*`` under the canonical (Euclidean) pairing."""
     space = _trace_space(_QUADRATURES[name])
-    operator = RieszRaiseOperator(space)
+    operator = RieszLeg(space.dual())
     rng = np.random.default_rng(0)
     shape = np.asarray(space.metric_diagonal()).shape
     f, g = rng.standard_normal(shape), rng.standard_normal(shape)
@@ -369,7 +364,7 @@ def test_the_raising_leg_has_no_solve_and_is_spelled_by_ABSENCE():
     (``TraceRestrictionOperator``), never a raising stub — so misuse is
     a static error rather than a runtime one.
     """
-    operator = RieszRaiseOperator(_trace_space(_QUADRATURES["product(4,4)"]))
+    operator = RieszLeg(_trace_space(_QUADRATURES["product(4,4)"]).dual())
     assert operator.is_invertible is False
     assert not hasattr(operator, "inverse")
 
@@ -388,7 +383,7 @@ def test_the_raising_leg_masks_the_trace_metrics_null_space():
     assert null_rows.any(), "fixture no longer has a degenerate metric"
 
     ones = np.ones(weights.shape)
-    out = RieszRaiseOperator(degenerate).apply(ones).ravel()
+    out = RieszLeg(degenerate.dual()).apply(ones).ravel()
     assert np.all(out[null_rows] == 0.0)
     assert np.all(np.isfinite(out)), "a masked row must not divide by zero"
 
@@ -409,5 +404,5 @@ def test_the_raising_leg_inverts_the_trace_metric_off_the_null_space(name):
     weights = np.asarray(space.metric_diagonal())
     live = np.abs(weights.ravel()) > 0.0
     x = np.ones(weights.shape)
-    round_trip = space.apply_metric(RieszRaiseOperator(space).apply(x))
+    round_trip = space.apply_metric(RieszLeg(space.dual()).apply(x))
     np.testing.assert_allclose(round_trip.ravel()[live], x.ravel()[live])

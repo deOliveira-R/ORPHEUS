@@ -6,10 +6,10 @@ whole arm, ``WHOLE``, whose partner is ``V.dual()`` and whose legs apply the for
 partner by an element of the kind group, so they are two arms and not one class with an optional label set (W1's law L10).
 
 A *Riesz pair* ``RieszPair(space, identification)`` is the identification evaluated at one space, made by ``identification.at(space)``: the stamp a Riesz leg carries.
-It names the two actions ``lower`` (``space -> partner``) and ``raise_`` (``partner -> space``) and mints no operator; the legs are built from it in ``operator.py``,
-the module that knows operators.
+It names the action ``lower`` (``space -> partner``) and mints no operator; the legs are built from it in ``operator.py``, the module that knows operators. The action back,
+``partner -> space``, is ``lower`` of the pair at the partner, so no second action is named.
 
-An adjoint relative to an identification ``d`` is ``A^d = lower_{d.at(V*)} . A^T . raise_{d.at(W*)}``: two Riesz pairs of ``d``, one at each end, so what an adjoint is
+An adjoint relative to an identification ``d`` is ``A^d = lower_{d.at(V*)} . A^T . lower_{d.at(d.adjoint_end(W))}``: two Riesz pairs of ``d``, one at each end, so what an adjoint is
 relative to is the space-free identification and not a space-bound pair (``docs/theory/foundations/operator_adjoint.rst``, ``operator-adjoint-composites``).
 """
 
@@ -26,7 +26,7 @@ from orpheus.numerics.space import FunctionSpace, label_set
 class NotIdentifiable(TypeError):  # concept: identification | role: annex | kind: record
     r"""The refusal of an identification at a space it does not apply to: a label the space does not hold, or a slot of the label set that carries no form.
 
-    The identification's own vocabulary: :meth:`Identification.at`, the one constructor of a Riesz pair, raises it, so no leg exists at such a space. Its subclass at the adjoint's doors,
+    The identification's own vocabulary: the construction of a Riesz pair raises it, directly or through :meth:`Identification.at`, so no leg exists at such a space. Its subclass at the adjoint's doors,
     :class:`~orpheus.numerics.operator.UnmetIdentification`, is also a ``MissingAdjoint``."""
 
 
@@ -44,21 +44,13 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         r"""The action of the lowering leg of ``space``: its forms applied to ``x``."""
 
-    def raise_(self, space: FunctionSpace, x: Any) -> Any:
-        r"""The action of the raising leg of ``space``, ``partner(space) -> space``: the lowering action of the partner (:math:`V^{**}` is :math:`V`, and the partner carries the pseudo-inverse forms),
-        so the membership check asks the space the input lives in. One body for every arm."""
-        return self.lower(self.partner(space), x)
-
     def at(self, space: FunctionSpace) -> "RieszPair":
-        r"""This identification evaluated at ``space``: the one constructor of a :class:`RieszPair`.
+        r"""This identification evaluated at ``space``: ``RieszPair(space, self)``.
 
         Raises
         ------
         NotIdentifiable
-            Where the identification does not meet ``space`` (:meth:`meets`): a pair at such a space would have no partner, so it is not spellable."""
-        reason = self.meets(space)
-        if reason is not None:
-            raise NotIdentifiable(f"the identification {self!r} does not apply at {space!r}: {reason}")
+            Where the identification does not meet ``space`` (:meth:`meets`): the pair refuses itself at construction, so a pair with no partner is not spellable."""
         return RieszPair(space, self)
 
     def adjoint_end(self, space: FunctionSpace) -> FunctionSpace:
@@ -121,13 +113,21 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
 
 @dataclass(frozen=True)
 class RieszPair:  # concept: identification | role: component | kind: element
-    r"""The identification ``identification`` evaluated at ``space``: the partner and the two form actions at one space, the stamp a Riesz leg carries.
+    r"""The identification ``identification`` evaluated at ``space``: the partner and the form action at one space, the stamp a Riesz leg carries.
 
-    Made only by :meth:`Identification.at`. The law (I3): the pair of the dual space under the same identification, :meth:`dual`, is what the adjoint of a leg and the
-    transpose of a leg are the legs of."""
+    A pair is a MET identification: its construction refuses (:class:`NotIdentifiable`) an identification that does not apply at the space (:meth:`Identification.meets`). A pair and a :class:`~orpheus.numerics.operator.RieszLeg` are in bijection, and the pair is the value this module can name: ``identification.py``
+    does not know operators (SQ89), so the leg is built from a pair in ``operator.py`` and the pair exists here.
+
+    The law (I3): under the same identification, the adjoint of a leg is the leg of the pair of the dual space, :meth:`dual`, and the transpose of a leg is the leg of the pair of
+    the partner's dual, :meth:`transpose`. The two spaces are one exactly where the partner of ``V`` is ``V`` itself (the empty label set); under the whole identification, whose partner is ``V*``, they differ."""
 
     space: FunctionSpace
     identification: Identification
+
+    def __post_init__(self) -> None:
+        reason = self.identification.meets(self.space)
+        if reason is not None:
+            raise NotIdentifiable(f"the identification {self.identification!r} does not apply at {self.space!r}: {reason}")
 
     @property
     def partner(self) -> FunctionSpace:
@@ -137,13 +137,14 @@ class RieszPair:  # concept: identification | role: component | kind: element
         r"""The lowering action at this pair's space, ``space -> partner``: its identification's forms applied to ``x``."""
         return self.identification.lower(self.space, x)
 
-    def raise_(self, x: Any) -> Any:
-        r"""The raising action at this pair's space, ``partner -> space``: its identification's pseudo-inverse forms applied to ``x``."""
-        return self.identification.raise_(self.space, x)
-
     def dual(self) -> "RieszPair":
-        r"""The pair of the dual space under the same identification (I3)."""
+        r"""The pair of the dual space under the same identification (I3): the pair of the leg's adjoint."""
         return self.identification.at(self.space.dual())
+
+    def transpose(self) -> "RieszPair":
+        r"""The pair of the partner's dual under the same identification (I3): the pair of the leg's transpose :math:`f^{\mathsf T} : \mathrm{partner}(V)^* \to V^*`. On the whole
+        identification ``partner(V)*`` is ``V``, so it is this pair's value; on a label arm it is another space."""
+        return self.identification.at(self.partner.dual())
 
 
 #: The identification of the Hilbert adjoint ``.H``: a value, not a default ``None``.

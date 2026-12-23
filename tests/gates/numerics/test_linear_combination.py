@@ -608,7 +608,7 @@ def test_c21_sum_dual_distributes_and_its_adjoint_is_taken_at_the_ends():
     0.5B.H`` holds here (bound, non-degenerate) and is gated in value only.
     First red today: ``S.dual()`` and ``S.H`` are not comparable across builds.
     Mutations: DUAL_UNDISTRIBUTED, ARROW_ID, LEGS_EUCLIDEAN, ADJ_NAIVE (bits)."""
-    from orpheus.numerics.operator import RieszLowerOperator, RieszRaiseOperator
+    from orpheus.numerics.operator import RieszLeg
 
     A = _mat(5, 4, 31, V2, V3)
     B = _mat(5, 4, 32, V2, V3)
@@ -617,8 +617,8 @@ def test_c21_sum_dual_distributes_and_its_adjoint_is_taken_at_the_ends():
     assert S.H == (2.0 * A - 0.5 * B).H
     assert S.H.domain == V3 and S.H.codomain == V2
     y = _rng(33).standard_normal(5)
-    z = RieszLowerOperator(V3).apply(y)
-    expected = RieszRaiseOperator(V2).apply(2.0 * A.apply_transpose(z) + (-0.5) * B.apply_transpose(z))
+    z = RieszLeg(V3).apply(y)
+    expected = RieszLeg(V2.dual()).apply(2.0 * A.apply_transpose(z) + (-0.5) * B.apply_transpose(z))
     np.testing.assert_array_equal(S.H.apply(y), expected)
     theorem = (2.0 * A.H - 0.5 * B.H).apply(y)
     np.testing.assert_allclose(S.H.apply(y), theorem, rtol=64 * np.finfo(float).eps, atol=0.0)
@@ -631,13 +631,13 @@ def test_c22_word_dual_reverses_and_its_adjoint_is_taken_at_the_ends(chain):
     the theorem ``(AB).H = B.H A.H`` holds on this non-degenerate middle and is
     gated in value only (c36 is the degenerate middle). First red today.
     Mutations: WORD_ADJ_UNREVERSED, ARROW_ID, LEGS_EUCLIDEAN, WORD_ADJ_NAIVE (bits)."""
-    from orpheus.numerics.operator import RieszLowerOperator, RieszRaiseOperator
+    from orpheus.numerics.operator import RieszLeg
 
     A, B, _ = chain
     assert (A @ B).dual() == B.dual() @ A.dual()
     assert (A @ B).H == (A @ B).H
     y = _rng(34).standard_normal(5)
-    expected = RieszRaiseOperator(V1).apply(B.apply_transpose(A.apply_transpose(RieszLowerOperator(V3).apply(y))))
+    expected = RieszLeg(V1.dual()).apply(B.apply_transpose(A.apply_transpose(RieszLeg(V3).apply(y))))
     np.testing.assert_array_equal((A @ B).H.apply(y), expected)
     np.testing.assert_allclose((A @ B).H.apply(y), (B.H @ A.H).apply(y), rtol=64 * np.finfo(float).eps, atol=0.0)
 

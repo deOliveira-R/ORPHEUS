@@ -35,13 +35,13 @@ SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
 #: The printed table after A3: DW-A1 to A5 and DW-A12 MET, the owned rows OWNED (A6, A7, A8 and A11 measured by A3).
 PINNED_ROWS = (
-    'DW-A1 | 66 of 66 concrete classes reached, not reached: none; all 66: off-square 14, wrong space 4, wrong variance 23, no ends 5, undecided 2, unplaced 2, FITS 16; numerics/ 30: off-square 4, wrong space 4, wrong variance 5, no ends 4, undecided 2, unplaced 2, FITS 9; on-square verdicts, off-square alone when no object is on the square; 27 classes have objects off the square (960 objects); 38 objects of 12 classes are built outside every hub and set no verdict | MET',
+    'DW-A1 | 65 of 65 concrete classes reached, not reached: none; all 65: off-square 14, wrong space 4, wrong variance 23, no ends 5, undecided 2, unplaced 2, FITS 15; numerics/ 29: off-square 4, wrong space 4, wrong variance 5, no ends 4, undecided 2, unplaced 2, FITS 8; on-square verdicts, off-square alone when no object is on the square; 26 classes have objects off the square (960 objects); 38 objects of 11 classes are built outside every hub and set no verdict | MET',
     'DW-A2 | 3 of 5 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator | MET',
     'DW-A3 | hand-assigning 3: CoupledOperator, OperatorSum, SystemRestrictionOperator; subclasses of StoredEndsOperator in numerics/ 5: CrossGramInverse, PermutationOperator, SparseAssembledOperator, TraceRestrictionOperator, ZeroMorphism | MET',
     'DW-A4 | I + A: refused (IncompatibleOperatorComposition); Ab + I: refused (IncompatibleOperatorComposition); 0 + A: built, applies; I + B: built, applies | MET',
     'DW-A5 | ConstantMultiplier: 0 class definition, 0 isinstance readers (orpheus/, tests/, tools/) | MET',
     'DW-A6 | SA-6 and NM-3: 0 of 4 test functions carry an xfail marker (the one adjoint flips them; the markers are removed) | OWNED',
-    'DW-A7 | 850 across-pairing objects (codomain == domain.dual()) of the classes RieszLowerOperator, RieszRaiseOperator, each a Riesz leg; the adjoint builds on 850 and is refused on 0 | OWNED',
+    'DW-A7 | 850 across-pairing objects (codomain == domain.dual()) of the classes RieszLeg, each a Riesz leg; the adjoint builds on 850 and is refused on 0 | OWNED',
     'DW-A8 | test_dual_metric.py under the unified refusal predicate: 32 test functions, 0 xfail markers | OWNED',
     'DW-A9 | shortcut table, codomain-side live block, singular space: inexact S1, S4, S21, S22, S23; S9, S10 (the stored pullback pair) recorded and excluded | OWNED',
     'DW-A10 | the #705 control: A.H of a leaking operator builds, A.H.H is A: True, the codomain-side leak |P A (I - P)| of A is 0.70 (absolute, read from the matrix) | OWNED',
@@ -49,7 +49,6 @@ PINNED_ROWS = (
     'DW-A12 | 2 classes under CanonicalMap: IdentityOperator, ZeroOperator | MET',
 )
 #: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).
-PINNED_DIRECTION = 'CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: 612 of 850 Riesz-leg objects are judged by their law, and 612 of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED'
 PINNED_CENSUS = 'CENSUS-riesz-duals | flux.dual() is not the response space on 6 of 8 hubs (sn_box, sn_box_p1, sn_cylinder, sn_slab, sn_slab_anisotropic, sn_sphere); 808 of 842 Riesz-leg objects stand on them | MEASURED'
 
 
@@ -83,7 +82,7 @@ def test_the_printed_table_is_the_pinned_literal():
     assert code in (0, 1), (code, lines[-5:])
     assert not [l for l in lines if l.startswith("CONTROL FAILED")], lines
     assert [l for l in lines if l.startswith("DW-")] == list(PINNED_ROWS)
-    assert [l for l in lines if l.startswith("CENSUS-")] == [PINNED_CENSUS, PINNED_DIRECTION]
+    assert [l for l in lines if l.startswith("CENSUS-")] == [PINNED_CENSUS]
 
 
 def test_the_script_reads_the_tree_it_was_given():
@@ -304,8 +303,9 @@ def test_the_docs_carry_the_recorded_counts_and_the_verdict_counts():
     assert f"has {r['objects']} objects, {r['structural']} structural and {r['derived']} reached through a derived form" in flat
     census = H.riesz_census(_population())
     assert f"{census['legs_on_broken']} of the {census['legs']} Riesz-leg objects" in flat and len(census["broken"]) == 6 and census["hubs"] == 8
+    assert f"({r['per_class']['IdentityOperator']} identity objects stand on" in flat
     readings = H.class_readings(_population())
-    assert f"{sum(1 for r in readings.values() if r[1])} classes have objects off the square ({sum(r[1] for r in readings.values())}" in flat.replace("Twenty-seven", "27")
+    assert f"{sum(1 for r in readings.values() if r[1])} classes have objects off the square ({sum(r[1] for r in readings.values())}" in flat.replace("Twenty-six", "26")
     assert f"{sum(H.hubless_counts(_population()).values())} objects of {len(H.hubless_counts(_population()))} classes are built outside every hub" in flat
     counts = H.ledger_counts()
     assert (f"{counts['FITS']} read FITS, {counts['wrong variance']} wrong variance, {counts['wrong space']} wrong space, "

@@ -1,6 +1,6 @@
 r"""G11b (N11a, spec 7.12; rulings R8, R30, R35, R37): the Riesz legs are not edited, and keep acting on a space with a formless slot once the refusal is in force.
 
-After this unit a tensor space's ``apply_metric`` is ``flat_on(x, formed_labels)`` and ``apply_inverse_metric`` is ``sharp_on(x, formed_labels)``; ``RieszLowerOperator`` and ``RieszRaiseOperator`` keep calling ``apply_metric`` (the lower leg on the space,
+After this unit a tensor space's ``apply_metric`` is ``flat_on(x, formed_labels)`` and ``apply_inverse_metric`` is ``sharp_on(x, formed_labels)``; ``RieszLeg`` keeps calling ``apply_metric`` (the lowering leg on the space,
 the raise leg on its dual). A sum's ``apply_metric`` keeps today's body (``_act`` over each summand's verb, with its typed door).
 
 Fixtures (``_n11_fixtures``): the 6 spaces SN bulk, one SN trace leaf (``xmin``), diffusion bulk, the 0-D space, ``sn.full_field_space`` and ``dm.full_field_space``; 5 seeded POSITIVE arrays each; the hand diagonal of every space is written from
@@ -10,7 +10,7 @@ the fixture's own quadrature weights, cell volumes, face cosine form and area. `
 Rows: (i) lower leg equals the hand product of the formed factors' diagonals within ``2 k eps`` and the raise leg the hand masked reciprocal product within the same bound; (ii) a tensor space's ``apply_metric`` is bytewise ``flat_on(x, formed_labels)``
 and ``apply_inverse_metric`` bytewise ``sharp_on(x, formed_labels)``, and by ``ast`` the tensor bodies read ``formed_labels`` while the sum's call ``_act`` and name none of ``flat_on``, ``sharp_on``, ``formed_labels`` (positive control: ``formed_labels``
 appended to a copy of the sum's body reads red; the tensor bodies are found reading it); (iii) ``.H`` of the fission operator acts and returns a typed ``FullField`` with the ends exchanged; (iv) ``ast``: the legs call ``apply_metric`` and name neither
-``flat_on`` nor ``sharp_on``; (v) each leg is constructed once in ``orpheus/``, inside ``AdjointOperator`` (positive control: both class definitions found; a call appended in another class of a copy of ``operator.py`` reads 3 and red);
+``flat_on`` nor ``sharp_on``; (v) the leg is constructed 3 times in ``orpheus/``, twice inside ``AdjointOperator`` and once in ``RieszLeg``'s own law (positive control: the class definition is found; a call appended in another class of a copy of ``operator.py`` is counted);
 (vi) ``op.H.apply(y)`` equals ``(A.T @ (g_cod * y)) / g_dom`` within ``2 (n + k) eps`` times ``(|A.T| @ |g_cod * y|) / g_dom`` on 5 seeded ``y``, with ``A`` dense from the unit vectors and not symmetric.
 Mutation aim (2) of 7.12: the discriminating rows of (i) are the SN and diffusion bulks, whose spatial weights differ from 1, and the 0-D row cannot read it (its spatial weight is 1); the gate asserts both facts.
 
@@ -40,15 +40,15 @@ TENSORS = ("sn.bulk", "sn.trace", "dm.bulk", "hp")
 @pytest.mark.verifies("spaces-formless-refusal")
 @pytest.mark.parametrize("name", SIX)
 def test_the_legs_are_the_hand_products(name: str) -> None:
-    from orpheus.numerics.operator import RieszLowerOperator, RieszRaiseOperator
+    from orpheus.numerics.operator import RieszLeg
 
     V = fx.space(name)
     diag, k = fx.hand(name)
     for x in fx.draws(V):
-        ok, worst = fx.within(RieszLowerOperator(V).apply(x), diag * np.asarray(x).reshape(-1), 2 * k * fx.EPS)
+        ok, worst = fx.within(RieszLeg(V).apply(x), diag * np.asarray(x).reshape(-1), 2 * k * fx.EPS)
         assert ok, f"{name}: the lower leg is beyond 2 k eps of the hand product (worst ratio {worst:.3g})"
         recip = np.where(diag != 0, 1.0 / np.where(diag != 0, diag, 1.0), 0.0)
-        ok, worst = fx.within(RieszRaiseOperator(V).apply(x), recip * np.asarray(x).reshape(-1), 2 * k * fx.EPS)
+        ok, worst = fx.within(RieszLeg(V.dual()).apply(x), recip * np.asarray(x).reshape(-1), 2 * k * fx.EPS)
         assert ok, f"{name}: the raise leg is beyond 2 k eps of the hand masked reciprocal product (worst ratio {worst:.3g})"
 
 
@@ -111,22 +111,22 @@ def test_the_typed_door_of_the_flux_sum_adjoint() -> None:
 
 def test_the_legs_act_through_the_pair_and_the_whole_arm_calls_apply_metric() -> None:
     tree = sp.parse(sp.read("numerics/operator.py"))
-    # RE-POSED by W2a A3: a leg acts through its identification's ``lower`` / ``raise_``; the WHOLE arm's two verbs call ``apply_metric``; neither layer names ``flat_on`` or ``sharp_on``.
-    for cls, verb in (("RieszLowerOperator", "lower"), ("RieszRaiseOperator", "raise_")):
-        c = sp.klass(tree, cls)
-        for fn in (sp.method(c, m) for m in ("apply", "apply_transpose")):
-            assert verb in sp.called_names(fn), f"{cls}.{fn.name} does not call the identification's {verb}"
-            assert not ({"flat_on", "sharp_on", "apply_metric"} & sp.names_in(fn)), f"{cls}.{fn.name} acts on the space directly"
+    # RE-POSED by W2a A5a: the one leg acts through its pair's ``lower``; the WHOLE arm's ``lower`` calls ``apply_metric``; neither layer names ``flat_on`` or ``sharp_on``.
+    c = sp.klass(tree, "RieszLeg")
+    for fn in (sp.method(c, m) for m in ("apply", "apply_transpose")):
+        assert "lower" in sp.called_names(fn), f"RieszLeg.{fn.name} does not call the pair's lower"
+        assert not ({"flat_on", "sharp_on", "apply_metric"} & sp.names_in(fn)), f"RieszLeg.{fn.name} acts on the space directly"
     identification = sp.parse(sp.read("numerics/identification.py"))
     fn = sp.method(sp.klass(identification, "WholeIdentification"), "lower")
     assert "apply_metric" in sp.called_names(fn), "WholeIdentification.lower does not call apply_metric"
     assert not ({"flat_on", "sharp_on"} & sp.names_in(fn)), "WholeIdentification.lower names flat_on or sharp_on"
-    # one raising body (SQ69.1): the lowering action of the partner, on the base, which no arm overrides
-    body = sp.method(sp.klass(identification, "Identification"), "raise_")
-    assert {"lower", "partner"} <= set(sp.called_names(body)), "Identification.raise_ does not lower at the partner"
+    # no second action (SQ69.1, SQ89): raising is lowering at the partner, so no identification defines ``raise_``; ``lower`` is found by the same reader
+    for cls in ("Identification", "WholeIdentification", "LabelIdentification", "RieszPair"):
+        names = {st.name for st in sp.klass(identification, cls).body if isinstance(st, ast.FunctionDef)}
+        assert "raise_" not in names and "lower" in names, f"{cls}: {sorted(names)}"
 
 
-_LEGS = ("RieszLowerOperator", "RieszRaiseOperator")
+_LEGS = ("RieszLeg",)
 
 
 def _constructions(texts: dict[str, str]) -> list[tuple[str, str, str | None]]:
@@ -147,17 +147,17 @@ def _constructions(texts: dict[str, str]) -> list[tuple[str, str, str | None]]:
 
 
 @pytest.mark.verifies("spaces-adjoint-formless-slot")
-def test_each_leg_is_constructed_by_the_adjoint_and_by_its_opposite() -> None:
+def test_each_leg_is_constructed_by_the_adjoint_and_by_its_own_law() -> None:
     root = sp.ORPHEUS
     texts = {str(p.relative_to(root)): p.read_text() for p in sorted(root.rglob("*.py"))}
     op = "numerics/operator.py"
     defs = [n.name for n in ast.walk(ast.parse(texts[op])) if isinstance(n, ast.ClassDef) and n.name in _LEGS]
-    assert sorted(defs) == sorted(_LEGS), "control: the census does not find both class definitions"
+    assert sorted(defs) == sorted(_LEGS), "control: the census does not find the class definition"
     real = _constructions(texts)
-    planted = {op: sp.with_function_appended(texts[op], "class _Planted:\n    def f(self, v):\n        return RieszLowerOperator(v)")}
+    planted = {op: sp.with_function_appended(texts[op], "class _Planted:\n    def f(self, v):\n        return RieszLeg(v)")}
     assert len(_constructions(planted)) == len(_constructions({op: texts[op]})) + 1, "control: a call appended in another class is not counted"
-    lower, raise_ = _LEGS
-    assert sorted((n, c) for _, n, c in real) == sorted([(lower, "AdjointOperator"), (raise_, "AdjointOperator"), (lower, raise_), (raise_, lower)]), f"the legs are constructed {[(n, c) for _, n, c in real]}"
+    leg, = _LEGS
+    assert sorted((n, c) for _, n, c in real) == sorted([(leg, "AdjointOperator"), (leg, "AdjointOperator"), (leg, "RieszLeg")]), f"the legs are constructed {[(n, c) for _, n, c in real]}"
 
 
 @pytest.mark.verifies("spaces-adjoint-formless-slot")

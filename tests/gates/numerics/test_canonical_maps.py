@@ -36,7 +36,7 @@ from orpheus.numerics.operator import (
     MissingAdjoint,
     OperatorProduct,
     OperatorSum,
-    RieszLowerOperator,
+    RieszLeg,
     ZeroMorphism,
     ZeroOperator,
     unplaced,
@@ -91,7 +91,7 @@ def test_g2a_the_identity_beside_a_non_endomorphism_is_refused() -> None:
 
 @pytest.mark.l0
 def test_g2b_the_identity_beside_a_map_into_the_dual_is_refused() -> None:
-    Ab = RieszLowerOperator(VM)
+    Ab = RieszLeg(VM)
     _require(Ab.codomain != Ab.domain, "premise: the lowering is not an endomorphism")
     _refused(lambda: Ab + IdentityOperator())
     _refused(lambda: IdentityOperator() + Ab)

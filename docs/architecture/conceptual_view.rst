@@ -348,11 +348,10 @@ A space resolves its metric into one object
 axis or dense on a Gram head), with the Moore–Penrose inverse on the
 kernel that the tangential trace slots occupy, and one spelling of the
 inner product (the contraction of a covector with a member is the covector's own ``evaluate``, and :class:`~orpheus.numerics.pairing.DualPairing` is the pairing with a form leg,
-:ref:`spaces-pairing`). The **Riesz legs** are first-class arrows: ♭ lowers,
-:math:`V \to V^{*}`, applying :math:`G`
-(:class:`~orpheus.numerics.operator.RieszLowerOperator`); ♯ raises,
-:math:`V^{*} \to V`, applying :math:`G^{+}`
-(:class:`~orpheus.numerics.operator.RieszRaiseOperator`); they are
+:ref:`spaces-pairing`). The **Riesz legs** are first-class arrows of one
+class, :class:`~orpheus.numerics.operator.RieszLeg`: ♭ lowers,
+:math:`V \to V^{*}`, applying :math:`G`, and ♯ raises,
+:math:`V^{*} \to V`, applying :math:`G^{+}`, as the leg of the partner; they are
 defined beside the metric object (:ref:`spaces-riesz-legs`,
 :eq:`spaces-riesz-lower-raise`), and the SN development history records
 their landing. The **adjoint** (:ref:`g-adjoint`,

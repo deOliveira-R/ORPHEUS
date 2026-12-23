@@ -45,8 +45,7 @@ from orpheus.numerics.flat_operator import FlattenedOperator
 from orpheus.numerics.green_operator import GreenOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.operator import LinearOperator, TensorProductOperator, posed
-from orpheus.numerics.operator import RieszLowerOperator
-from orpheus.numerics.operator import RieszRaiseOperator
+from orpheus.numerics.operator import RieszLeg
 from tests.gates.numerics._adjointability import NUMERICS_REGISTRY, Posed, assert_doors, flat, like, rel
 from orpheus.numerics.direct_sum import DirectSumSpace
 from tests.gates._coupled_labels import hub_labels
@@ -756,8 +755,8 @@ def test_the_registry_reaches_every_lying_class() -> None:
     build, and each class the census named is present at least once."""
     names = {type(_REGISTRY[r]().op).__name__ for r in _REGISTRY}
     required = {
-        "SweepOperator", "RankOneOperator", "RieszLowerOperator",
-        "RieszRaiseOperator", "CoupledSubstitutionOperator", "LeakageOperator",
+        "SweepOperator", "RankOneOperator", "RieszLeg",
+        "CoupledSubstitutionOperator", "LeakageOperator",
         "DiffusionBoundaryOperator", "FlattenedOperator", "InverseOperator",
         "GreenOperator", "DSACorrection", "SNMaskedBoundaryOperator",
         "BulkAnalysisOperator", "SparseAssembledOperator", "StreamingOperator",

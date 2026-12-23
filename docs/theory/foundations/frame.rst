@@ -968,11 +968,10 @@ proving *choice*.
    **Recorded debt (CS4c) — DISCHARGED.** This note stood from
    2026-08-23, first waiting for the matrix metric, which campaign 1 P7
    (2026-08-30) landed (:ref:`spaces-metric-object`), then for the legs.
-   Both halves have landed since: the legs are operators built from a
-   space, ``RieszLowerOperator(space)`` (♭, applies :math:`G`) and
-   ``RieszRaiseOperator(space)`` (♯, applies :math:`G^{+}`), the classes
-   :class:`~orpheus.numerics.operator.RieszLowerOperator` and
-   :class:`~orpheus.numerics.operator.RieszRaiseOperator`, and
+   Both halves have landed since: the leg is one operator built from a
+   space, :class:`~orpheus.numerics.operator.RieszLeg`, ``RieszLeg(space)``
+   (♭, applies :math:`G`) and ``RieszLeg(space.dual())`` (♯, applies
+   :math:`G^{+}`), and
    :class:`~orpheus.numerics.operator.AdjointOperator` IS the composition
    :math:`A^{*} = \sharp_{A.\mathrm{domain}} \circ A.\mathrm{dual}()
    \circ \flat_{A.\mathrm{codomain}}`, which a full matrix metric

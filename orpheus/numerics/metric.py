@@ -103,13 +103,12 @@ CS4c compatibility (the leg target)
 ===================================
 
 The Hilbert adjoint is the Riesz-leg composition
-``A* = RieszRaiseOperator(A.domain) ∘ A.dual() ∘ RieszLowerOperator(A.codomain)``, which
+``A* = RieszLeg(A.domain.dual()) ∘ A.dual() ∘ RieszLeg(A.codomain)``, which
 :class:`~orpheus.numerics.operator.AdjointOperator` builds at construction
 (CS4c R2, 2026-08-30). The legs wrap this family's two faces:
-:class:`~orpheus.numerics.operator.RieszLowerOperator` applies
-``apply_metric`` and
-:class:`~orpheus.numerics.operator.RieszRaiseOperator` applies
-``apply_inverse_metric``, and the space delegates both to its realization
+:class:`~orpheus.numerics.operator.RieszLeg` applies ``apply_metric`` at a
+space, and at its dual, whose metric is the inverse face, the
+pseudo-inverse metric; the space delegates both to its realization
 here. So the metric arithmetic lives here once, and the adjoint holds the
 composition, never a second spelling of it.
 
