@@ -970,16 +970,16 @@ def test_2d_octant_sweep_equivalence(case: OctantEquivalenceCase) -> None:
     # face state lives in ``inputs.boundary_flux``.
     angular_flux, scalar_flux = run_sweeps(inputs, case.n_sweeps)
 
-    snap = np.load(snapshot_file)
-    # Bare-sweep schema (Wave O #208 O.4b Phase E): the snapshot stores
-    # the four persisted boundary face views directly, in the sweep's
-    # native principled layout (no transpose / no interior-edge slicing).
-    expected_angular = np.asarray(snap["angular_flux"], dtype=np.float64)
-    expected_scalar = np.asarray(snap["scalar_flux"], dtype=np.float64)
-    expected_faces = {
-        face: np.asarray(snap[f"face_{face.name}"], dtype=np.float64)
-        for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
-    }
+    with np.load(snapshot_file) as snap:
+        # Bare-sweep schema (Wave O #208 O.4b Phase E): the snapshot stores
+        # the four persisted boundary face views directly, in the sweep's
+        # native principled layout (no transpose / no interior-edge slicing).
+        expected_angular = np.asarray(snap["angular_flux"], dtype=np.float64)
+        expected_scalar = np.asarray(snap["scalar_flux"], dtype=np.float64)
+        expected_faces = {
+            face: np.asarray(snap[f"face_{face.name}"], dtype=np.float64)
+            for face in (Face(0, -1), Face(0, +1), Face(1, -1), Face(1, +1))
+        }
 
     # Bit-identity contract — angular flux, scalar flux, AND the four
     # persisted boundary face views.  All are MUST-MATCH because (i)
