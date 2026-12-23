@@ -73,15 +73,16 @@ plumbing twin of the operator's solve body — retired into this delegation.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Optional
 
-from orpheus.numerics.operator import FusedAtom, LinearOperator
+from orpheus.numerics.operator import DescentVerdict, FusedAtom, LinearOperator
 
 from .boundary import SNMaskedBoundaryOperator
 from .streaming import StreamingCollisionOperator
 from .sweep_operator import ScheduleTriangularForward, SweepOperator
 
 if TYPE_CHECKING:
+    from orpheus.numerics.identification import Identification
     from orpheus.numerics.frame import FrameBase
     from orpheus.sn.loss_representation import LossRepresentation
     from orpheus.sn.loss_representation.sweep_schedule import (
@@ -159,6 +160,12 @@ class ScheduledInvertibleOperator(FusedAtom["FullField"], ScheduleTriangularForw
     def apply(self, psi: "FullField") -> "FullField":
         r""":math:`M\psi = (L+C)\psi - B_{\rm lower}\psi`, the sweep atom's own action minus the lower half."""
         return self.invertible.apply(psi) - self.lower.apply(psi)
+
+    def sweep_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        r"""The law of the invertible part's sweep, and of the boundary block :math:`B_{\rm lower}` the sweep reflects through."""
+        if self.invertible.sweep_descends_by_law(identification) is None or self.lower.descends_by_law(identification) is None:
+            return None
+        return DescentVerdict.DESCENDS
 
     def apply_transpose(self, phi: "FullField") -> "FullField":
         r""":math:`M^{\mathsf T}\phi = (L+C)^{\mathsf T}\phi - B_{\rm lower}^{\mathsf T}\phi`."""

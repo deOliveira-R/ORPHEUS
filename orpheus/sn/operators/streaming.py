@@ -74,18 +74,20 @@ Three geometries are supported:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Optional
 
 import numpy as np
 
 from functools import cached_property
 
 from orpheus.numerics.operator import (
+    DescentVerdict,
     FusedAtom,
     LinearOperator,
 )
 
 from orpheus.numerics.quadrature import Quadrature
+from orpheus.transport.operators.lift import reads_bulk_alone, reads_no_kernel_ordinate
 from orpheus.transport.full_field import FullField
 from orpheus.transport.operators.multiplication_operator import MultiplicationOperator
 
@@ -102,6 +104,7 @@ if TYPE_CHECKING:
     from orpheus.transport.fields.cross_section_field import CrossSectionField
     from orpheus.transport.timed_full_field import TimedFullField
     from orpheus.numerics.space import FunctionSpace
+    from orpheus.numerics.identification import Identification
     from ..problem import SNProblem
     from ..angular.closure import AngularClosureBase
     from orpheus.transport.spatial.scheme import DiscretizationSchemeBase
@@ -276,6 +279,12 @@ class StreamingOperator(LinearOperator["FullField"]):  # concept: streaming | ro
             type(self.spatial_closure).has_transpose_kernel
             and self.loss_representation.has_transpose_walk
         )
+
+    def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        r"""Where the bulk form has no kernel, :math:`L` reads the trace through its streaming coefficients alone (:meth:`~orpheus.sn.loss_representation.LossRepresentation.trace_ordinates_read`)."""
+        if reads_bulk_alone(self.domain, identification) is None:
+            return None
+        return reads_no_kernel_ordinate(self.domain, identification, self.loss_representation.trace_ordinates_read)
 
     @property
     def domain(self) -> "FunctionSpace":
@@ -653,6 +662,15 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
             psi, mesh=self.problem, context="StreamingCollisionOperator.apply",
         )
         return self.loss_representation.loss_action(self.sigma, psi)
+
+    def sweep_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        r"""The streaming operator's law, the sweep reading what that operator reads.
+
+        ``None`` where the sweep's walk and the streaming operator's are not one object, since the law is read on the operator's walk.
+        """
+        if self.loss_representation is not self.streaming.loss_representation:
+            return None
+        return self.streaming.descends_by_law(identification)
 
     def apply_transpose(self, phi: "FullField") -> "FullField":
         r"""Adjoint matvec :math:`(L+C)^{\mathsf T}\,\phi = M(\sigma)^{\mathsf T}\,\phi`.

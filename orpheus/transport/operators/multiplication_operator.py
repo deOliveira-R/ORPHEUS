@@ -124,7 +124,7 @@ References
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Callable, overload
+from typing import TYPE_CHECKING, Callable, Optional, overload
 
 import numpy as np
 
@@ -133,12 +133,15 @@ from orpheus.transport.operators.lift import (
     admit_array,
     embed_bulk_assembly,
     lift_pointwise,
+    reads_bulk_alone,
 )
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.operator import (
+    DescentVerdict,
     InverseOperator,
     LinearOperator,
     NotInvertible,
+    _injective_leak,
 )
 from orpheus.numerics.direct_sum import bulk_and_trace, is_full_field
 from orpheus.numerics.space import TensorSpace
@@ -150,6 +153,7 @@ if TYPE_CHECKING:
 
     from scipy import sparse
 
+    from orpheus.numerics.identification import Identification
     from orpheus.numerics.space import FunctionSpace, Member
     from orpheus.transport.fields.cross_section_field import CrossSectionField
 
@@ -280,6 +284,12 @@ class MultiplicationOperator(BoundOperator):  # concept: multiplier | role: weld
             self, x, lambda v: self._run(verb, v), end="domain", role=role,
             out_space=self._interior,
         )
+
+    def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        r"""Composite-bound, it reads the bulk alone; bound on one space, an injective multiplier between a larger kernel and a smaller one leaks."""
+        if self._interior is not None:
+            return reads_bulk_alone(self.domain, identification)
+        return _injective_leak(self, identification)
 
     @property
     def is_injective(self) -> bool:

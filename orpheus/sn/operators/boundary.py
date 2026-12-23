@@ -64,22 +64,25 @@ derivation and design rationale.
 from __future__ import annotations
 
 import collections
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, Optional
 
 import numpy as np
 
 from orpheus.numerics.direct_sum import BOUNDARY
 from orpheus.numerics.spaces.radial_characteristic_space import require_legs_of_levels
 from orpheus.numerics.operator import (
+    DescentVerdict,
     LinearOperator,
     MissingAdjoint,
     adjointable,
 )
+from orpheus.transport.operators.lift import reads_no_kernel_ordinate
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from orpheus.geometry.face import Face
+    from orpheus.numerics.identification import Identification
 
     from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.sn.boundary.realized_operators import RealizedBoundary
@@ -285,6 +288,15 @@ class SNBoundaryOperator(LinearOperator):  # concept: realized | role: weld | ki
             face: self.problem.bc[face]
             for face in self.problem.angular_trace.summand_labels
         }
+
+    def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        r"""Each realized law consumes the outflow ordinates of its domain face and no other, so a kernel direction off those is annihilated (the bulk among them)."""
+        consumed = frozenset(self._face_domains.values())
+
+        def read(face: "Face") -> frozenset[int]:
+            return frozenset(self.problem.method_space.half_range(face).outflow.indices) if face in consumed else frozenset()
+
+        return reads_no_kernel_ordinate(self.domain, identification, read)
 
     @property
     def _face_domains(self) -> dict[Face, Face]:
@@ -1040,6 +1052,9 @@ class SNMaskedBoundaryOperator(LinearOperator["FullField", "FullField"]):  # con
         self.rows = rows
         #: The octant-order schedule the row split was derived from.
         self.schedule = schedule
+
+    def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        return self.inner.descends_by_law(identification)  # a mask of the rows reads no ordinate the whole does not
 
     @property
     def problem(self) -> "SNProblem":

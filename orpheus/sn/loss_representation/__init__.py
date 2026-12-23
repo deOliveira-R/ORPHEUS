@@ -372,6 +372,10 @@ class LossRepresentation(Protocol):  # concept: algorithm | role: interface | ki
         """
         ...
 
+    def trace_ordinates_read(self, face: "Face") -> frozenset[int]:
+        """The ordinates of ``face``'s trace the walks read with a nonzero streaming coefficient."""
+        ...
+
     def streaming_action(self, psi: "FullField") -> "FullField":
         r"""The pure σ-free streaming action :math:`L\,\psi = \Omega\cdot\nabla\psi`.
 
@@ -685,6 +689,20 @@ class _LossRepresentation:  # concept: algorithm | role: weld | kind: element | 
         def loss_action_transpose(
             self, sigma: "np.ndarray", phi: "FullField",
         ) -> "FullField": ...
+
+    def trace_ordinates_read(self, face: "Face") -> frozenset[int]:
+        r"""The ordinates of ``face``'s trace the walks read with a nonzero streaming coefficient.
+
+        A walk takes its inflow from the whole face slot and multiplies it by the coefficient along the face's axis, :math:`|\mu_a|/\Delta_a` on Cartesian meshes and the axis cosine on the curvilinear walks, so an
+        ordinate whose coefficient is exactly 0.0 contributes nothing. Read on the coefficient and not on the half-range: a tangential slot IS read, and is annihilated only by that zero.
+        """
+        problem = self.problem
+        if problem._streaming_axes is None:
+            coefficient = problem.quad.axis_cosines(problem.orbit_space.section.direction(face.axis))
+        else:
+            coefficient = problem.streaming(face.axis)
+        values = np.asarray(coefficient)
+        return frozenset(np.flatnonzero((values.reshape(len(values), -1) != 0.0).any(axis=1)).tolist())
 
     def streaming_action(self, psi: "FullField") -> "FullField":
         r"""Pure σ-free forward streaming :math:`L\,\psi = \Omega\cdot\nabla\psi`.

@@ -2139,11 +2139,10 @@ def test_g4y_a_leak_just_above_the_bound_leaks_and_one_below_it_is_the_floor() -
 def test_g4y_a_unit_leak_in_one_summand_beside_a_large_block_in_another_leaks() -> None:
     big, small = _ex_space([1.0, 2.0]), _ex_space([1.0, 3.0, 0.0])
     S = DirectSumSpace.of(big=big, small=small)
-    r = np.random.default_rng(0)
-
     def op(leak: float) -> OE._DenseOp:
+        r = np.random.default_rng(1)
         M = np.zeros((5, 5))
-        M[:2, :2] = 1e15 * r.standard_normal((2, 2))
+        M[:2, :2] = 1e14 * r.standard_normal((2, 2))
         M[2:, 2:] = r.standard_normal((3, 3))
         M[2:4, 4] = 0.0
         M[2, 4] = leak

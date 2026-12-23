@@ -71,12 +71,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal, Optional, cast
 
 import numpy as np
 
 from orpheus.numerics.field import Field
 from orpheus.numerics.operator import (
+    DescentVerdict,
     LinearOperator,
     MissingAdjoint,
     adjointable,
@@ -92,6 +93,9 @@ if TYPE_CHECKING:
 
     from scipy import sparse
 
+    from orpheus.geometry.face import Face
+    from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.identification import Identification
     from orpheus.numerics.space import FunctionSpace, TensorSpace
 
 __all__ = [
@@ -233,6 +237,41 @@ def admit_array(
     return space.coordinates_of(x)
 
 
+def reads_bulk_alone(space: "FunctionSpace", identification: "Identification") -> "Optional[DescentVerdict]":
+    r"""The descent of a bulk action on the composite ``space``: it reads the ``bulk`` summand alone, so it descends where that summand's form has no kernel.
+
+    :func:`lift_bulk_action` extends by zero on the trace, so a kernel direction of the trace is annihilated. A kernel inside the bulk form is not judged here (``None``).
+    """
+    bulk = cast("DirectSumSpace", space).summand("bulk")
+    return DescentVerdict.DESCENDS if identification.kernel_basis(bulk).shape[1] == 0 else None
+
+
+def reads_no_kernel_ordinate(
+    space: "FunctionSpace", identification: "Identification", ordinates_read: "Callable[[Face], frozenset[int]]",
+) -> "Optional[DescentVerdict]":
+    r"""The descent of a face action on the composite ``space``: on every face of the ``trace`` summand, no ordinate a kernel vector touches is one ``ordinates_read(face)`` holds.
+
+    A kernel direction of a face is then never read, so it is annihilated; where one is read the answer is not proven (``None``).
+    """
+    trace = cast("DirectSumSpace", cast("DirectSumSpace", space).summand("trace"))
+    for face in trace.summand_labels:
+        if _kernel_ordinates(cast("TensorSpace", trace.summand(face)), identification) & ordinates_read(cast("Face", face)):
+            return None
+    return DescentVerdict.DESCENDS
+
+
+def _kernel_ordinates(face: "TensorSpace", identification: "Identification") -> frozenset[int]:
+    r"""The ordinates of ``face`` at which some kernel vector of its form is not zero."""
+    kernel = identification.kernel_basis(face)
+    if not kernel.shape[1]:
+        return frozenset()
+    factors = face.factors
+    position = next(k for k, factor in enumerate(factors) if factor.axis.label == "angular")
+    at = sum(len(factor.axis.shape) for factor in factors[:position])
+    touched = np.moveaxis(np.any(kernel != 0.0, axis=1).reshape(face.shape), at, 0)
+    return frozenset(np.flatnonzero(touched.reshape(face.shape[at], -1).any(axis=1)).tolist())
+
+
 def lift_bulk_action(
     x: FullField,
     interior_action: Callable[[BulkField], Field],
@@ -322,6 +361,9 @@ class CompositeBound(BoundOperator["FullField", "FullField"]):  # concept: ends 
     kept off :class:`~orpheus.transport.operators.bound_operator.BoundOperator`
     so a plain-bound leaf does not inherit a method that refuses on every
     instance (the elegance review's S7)."""
+
+    def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        return reads_bulk_alone(self.domain, identification)
 
     @property
     def _domain_interior(self) -> "TensorSpace":

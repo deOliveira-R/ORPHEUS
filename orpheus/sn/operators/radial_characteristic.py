@@ -122,10 +122,12 @@ from orpheus.numerics.axis_marginal import AxisSectionOperator
 from orpheus.numerics.coordinate_space import coordinates
 from orpheus.numerics.direct_sum import INTERIOR
 from orpheus.numerics.operator import (
+    DescentVerdict,
     InverseOperator,
     LinearOperator,
     NotInvertible,
 )
+from orpheus.transport.operators.lift import reads_bulk_alone
 from orpheus.numerics.spaces.radial_characteristic_space import (
     fold_moments_to_radial_characteristic,
     fold_moments_to_radial_characteristic_transpose,
@@ -148,6 +150,7 @@ if TYPE_CHECKING:
     from orpheus.numerics.quadrature.directional import Quadrature
     from orpheus.numerics.space import FunctionSpace, TensorSpace
     from orpheus.numerics.direct_sum import DirectSumSpace
+    from orpheus.numerics.identification import Identification
     from orpheus.sn.problem import SNProblem
     from orpheus.transport.fields.cross_section_field import CrossSectionField
     from orpheus.transport.full_field import FullField
@@ -1643,6 +1646,9 @@ class RadialCharacteristicEmission(LinearOperator):  # concept: natural | role: 
         # S-adjoint term). is_invertible inherits False: a rectangular
         # coupling (bulk → ray) is not square.
         return True
+
+    def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        return reads_bulk_alone(self._full_field_space, identification)  # the integral over the bulk flux: the trace is not read
 
     @property
     def domain(self) -> Optional["FunctionSpace"]:

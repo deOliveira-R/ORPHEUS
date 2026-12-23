@@ -65,10 +65,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Optional
 
-from orpheus.numerics.operator import InverseWrapMixin, LinearOperator
+from orpheus.numerics.operator import DescentVerdict, InverseWrapMixin, LinearOperator
 
 if TYPE_CHECKING:
     from orpheus.numerics.frame import FrameBase
+    from orpheus.numerics.identification import Identification
     from orpheus.numerics.space import FunctionSpace
     from orpheus.transport.full_field import FullField
     from orpheus.transport.timed_full_field import TimedFullField
@@ -111,6 +112,10 @@ class ScheduleTriangularForward(ABC):  # concept: inverse | role: component | ki
 
     @abstractmethod
     def solve(self, b: Any, /) -> Any: ...
+
+    @abstractmethod
+    def sweep_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        """``DESCENDS`` where what this forward's sweep reads descends by law, else ``None``."""
 
     @abstractmethod
     def _solve_timed_full_field(
@@ -157,6 +162,10 @@ class SweepOperator(
     (:meth:`~orpheus.numerics.coupled_system.CoupledSubstitutionOperator.apply_transpose`,
     the transposed block substitution).
     """
+
+    def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        r"""The forward's law of what its sweep reads (:meth:`ScheduleTriangularForward.sweep_descends_by_law`). No inverse property is assumed."""
+        return self.inner.sweep_descends_by_law(identification)
 
     def apply(
         self, rhs: "FullField", *, initial_guess: "FullField | None" = None,
