@@ -24,6 +24,8 @@ import pickle
 import sys
 import warnings
 import zlib
+from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
 
@@ -107,6 +109,115 @@ def compare(base_file: str, after_file: str) -> None:
     print(f"newly refused: {len(newly_refused)}; newly built: {len(newly_built)}; shape moves: {len(shape_moves)}")
     for row in newly_refused + newly_built + shape_moves:
         print("  ", row)
+
+
+def posed(instances: Iterable[Any]) -> list[Any]:
+    """The instances whose two ends are declared: the ones the fold judges."""
+    return [i for i in instances if i.op.domain is not None and i.op.codomain is not None]
+
+
+def undecided_atoms(instances: Iterable[Any], identification: Any = None) -> list[Any]:
+    """The posed instances the fold leaves ``UNDECIDED``."""
+    from orpheus.numerics import operator as O
+    from orpheus.numerics.identification import WHOLE
+
+    d = WHOLE if identification is None else identification
+    return [i for i in posed(instances) if O.descent_verdict(i.op, d) is O.DescentVerdict.UNDECIDED]
+
+
+def equal_ends(instances: Iterable[Any]) -> tuple[collections.Counter, collections.Counter]:
+    """Over the pairs of operators that compare equal, by class: the pairs read, and the pairs whose ends differ."""
+    by_class: dict[type, list] = collections.defaultdict(list)
+    seen: set[int] = set()
+    for inst in instances:
+        if id(inst.op) not in seen:
+            seen.add(id(inst.op))
+            by_class[type(inst.op)].append(inst.op)
+    read: collections.Counter = collections.Counter()
+    unequal: collections.Counter = collections.Counter()
+    for cls, ops in by_class.items():
+        for k, a in enumerate(ops):
+            for b in ops[k + 1 :]:
+                if a == b:
+                    read[cls.__name__] += 1
+                    if a.domain != b.domain or a.codomain != b.codomain:
+                        unequal[cls.__name__] += 1
+    return read, unequal
+
+
+def two_forms(instances: Iterable[Any]) -> dict[str, Any]:
+    """The exact test on every bound operator with a singular domain, once per input form: the typed member and the bare array.
+
+    Counts the objects, those both forms read, the verdicts that differ among those and the images compared and bitwise equal, on the whole arm.
+    """
+    from orpheus.numerics import operator as O
+    from orpheus.numerics.identification import WHOLE
+
+    counts = {"objects": 0, "both": 0, "differ": 0, "images": 0, "bitwise": 0}
+    seen: set[int] = set()
+    for inst in posed(instances):
+        op = inst.op
+        if id(op) in seen:
+            continue
+        seen.add(id(op))
+        kernel = WHOLE.kernel_basis(op.domain)
+        if kernel.shape[1] == 0:
+            continue
+        counts["objects"] += 1
+        readings = [_read_one_form(op, form, kernel) for form in _both_forms(op.domain)]
+        if len(readings) < 2 or any(r is None for r in readings):
+            continue
+        counts["both"] += 1
+        (v1, y1), (v2, y2) = readings
+        counts["differ"] += v1 is not v2
+        counts["images"] += len(y1)
+        counts["bitwise"] += sum(np.array_equal(a, b) for a, b in zip(y1, y2))
+    return counts
+
+
+def _both_forms(space: Any) -> list:
+    from orpheus.numerics import operator as O
+
+    return list(O._input_forms(space))
+
+
+def _read_one_form(op: Any, form: Any, kernel: np.ndarray) -> Any:
+    """The exact test's verdict and the images of the kernel columns with ``op`` fed in ``form`` alone, or ``None`` where it takes no such form."""
+    from orpheus.numerics import operator as O
+    from orpheus.numerics.identification import WHOLE
+
+    both = O._input_forms
+    O._input_forms = lambda space: iter([form])
+    try:
+        verdict = O._probe(op, op.domain, kernel, WHOLE)
+        if verdict is O.DescentVerdict.UNDECIDED:
+            return None
+        gain = np.random.default_rng(O._PROBE_SEED).standard_normal(op.domain.n_coordinates)  # the gain application, then each kernel column
+        images = [np.asarray(op.codomain.coordinates_of(op.apply(form(c))), float).ravel() for c in (gain, *(k / np.abs(k).max() for k in kernel.T))]
+    finally:
+        O._input_forms = both
+    return verdict, images
+
+
+def label_arm_mints(instances: Iterable[Any]) -> tuple[int, int]:
+    """Over the Riesz legs of the population under each label arm that meets both ends: the reads, and those whose leg's codomain mints a member differently from its domain.
+
+    The exact test takes the typed member only where the space mints one, so only such a leg could move a verdict between a decision and ``UNDECIDED``.
+    """
+    from orpheus.numerics import operator as O
+    from orpheus.numerics.identification import LabelIdentification
+
+    reads = moved = 0
+    for inst in instances:
+        leg = inst.op
+        if type(leg) is not O.RieszLeg:
+            continue
+        for label in getattr(leg.domain, "labels", ()) or ():
+            d = LabelIdentification(frozenset({label}))
+            if d.meets(leg.domain) is None and d.meets(leg.codomain) is None:
+                reads += 1
+                moved += leg.codomain.has_zero != leg.domain.has_zero
+    return reads, moved
 
 
 def main(argv: list[str]) -> int:

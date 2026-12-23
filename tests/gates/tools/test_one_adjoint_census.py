@@ -30,9 +30,9 @@ import numpy as np
 import pytest
 
 from orpheus.numerics import operator as O
-from orpheus.numerics.identification import LabelIdentification
+from orpheus.numerics.identification import WHOLE, LabelIdentification
 from tests._harness import operator_ends as OE
-from tests.gates.numerics.test_one_adjoint import _holder_census, _orpheus_texts
+from tests.gates.numerics.test_one_adjoint import _Refuser, _holder_census, _orpheus_texts
 
 pytestmark = pytest.mark.foundation
 
@@ -270,3 +270,93 @@ def test_g4hold_every_holder_seen_at_run_time_states_its_parts() -> None:
     assert len(holders) == 37, sorted(holders)
     missed = holders - set(census["stated"]) - set(census["closed"])
     assert sorted(missed) == sorted(_UNSEEN_BY_ANNOTATION), sorted(missed)
+
+
+# ─────────────────────── the undecided set, equal ends, the two forms, the legs (W2a A5b) ───────────────────────
+
+_UNDECIDED_BY_CLASS = {"HarmonicReconstructionOperator": 2, "LegendreMomentTransfer": 7, "ScatteringOperator": 1, "N2NOperator": 1, "_DualOperator": 21}
+
+
+def _singular_space():
+    return OE._space1([1.0, 2.0, 0.0])
+
+
+def _regular_space():
+    return OE._space1([1.0, 2.0, 3.0])
+
+
+def test_g4d_the_undecided_set_is_pinned_by_class() -> None:
+    from tools.ontology.w2_adjoint_census import posed, undecided_atoms
+
+    instances = population().instances
+    found = undecided_atoms(instances)
+    assert dict(collections.Counter(i.cls for i in found)) == _UNDECIDED_BY_CLASS
+    singular = {id(i.op): i.op for i in posed(instances) if WHOLE.kernel_basis(i.op.domain).shape[1]}
+    assert (len(singular), sum(O._proof(op, WHOLE) is not None for op in singular.values())) == (94, 45), "of the objects with a singular domain, the ones a law decides"
+    V = _singular_space()
+    planted = OE.Instance("_Refuser", "planted.refuser", "planted", False, None, _Refuser(OE._MA, V, V))
+    assert len(undecided_atoms([*instances, planted])) == len(found) + 1
+
+
+def test_g4eq_operators_that_compare_equal_have_equal_ends() -> None:
+    from tools.ontology.w2_adjoint_census import equal_ends
+
+    read, unequal = equal_ends(population().instances)
+    assert (sum(read.values()), len(read)) == (8075, 10)
+    assert not unequal
+    planted = [OE.Instance("_SameKey", f"planted.{k}", "planted", False, None, _SameKey(OE._MA, V, V)) for k, V in enumerate((_singular_space(), _regular_space()))]
+    assert dict(equal_ends(planted)[1]) == {"_SameKey": 1}
+
+
+def test_g4v_the_two_probe_forms_give_one_verdict_and_bitwise_equal_images() -> None:
+    from tools.ontology.w2_adjoint_census import label_arm_mints, two_forms
+
+    assert two_forms(population().instances) == {"objects": 94, "both": 35, "differ": 0, "images": 299, "bitwise": 299}  # 299 = 264 images of kernel columns and 35 gain images
+    assert label_arm_mints(population().instances) == (722, 0)
+    V = _singular_space()
+    planted = OE.Instance("_TwoBodies", "planted.two", "planted", False, None, _TwoBodies(OE._MK, V, V))
+    seen = two_forms([planted])
+    assert (seen["both"], seen["differ"]) == (1, 1) and seen["bitwise"] < seen["images"]
+
+
+def test_g4t_every_leg_of_the_population_descends_by_law_and_by_the_exact_test() -> None:
+    legs = [i.op for i in population().instances if type(i.op) is O.RieszLeg]
+    reads = singular = singular_whole = 0
+    wrong = []
+    for leg in legs:
+        for d in (WHOLE, *(LabelIdentification(frozenset({label})) for label in getattr(leg.domain, "labels", ()) or ())):
+            if d.meets(leg.domain) is not None or d.meets(leg.codomain) is not None:
+                continue
+            reads += 1
+            if O._proof(leg, d) is not O.DescentVerdict.DESCENDS:
+                wrong.append(("law", leg, d))
+            kernel = d.kernel_basis(leg.domain)
+            if kernel.shape[1] == 0:
+                continue
+            singular += 1
+            singular_whole += d is WHOLE
+            if O._probe(leg, leg.domain, kernel, d) is not O.DescentVerdict.DESCENDS:
+                wrong.append(("exact", leg, d))
+    assert (len(legs), reads, singular, singular_whole) == (850, 1572, 52, 28)
+    assert wrong == []
+
+
+class _SameKey(OE._DenseOp):
+    """Compares equal to every other of its class, whatever its ends."""
+
+    def __eq__(self, other):
+        return type(other) is type(self)
+
+    def __hash__(self):
+        return hash(type(self))
+
+
+class _TwoBodies(OE._DenseOp):
+    """Acts on a typed member as its matrix and on a bare array as that matrix plus a leak."""
+
+    def apply(self, x):
+        values = np.asarray(getattr(x, "values", x))
+        y = super().apply(values)
+        if isinstance(x, np.ndarray):
+            y = y + values.ravel()[2] * np.array([1.0, 0.0, 0.0]).reshape(y.shape)
+        return y

@@ -506,6 +506,78 @@ def _walk_ops(root: Any) -> list[Any]:
     return [op for op, _ in walker.seen.values()]
 
 
+def _seed_sn_problem(put: Callable[..., None], k: str, p: Any) -> None:
+    """The seeds of one SN problem under the key ``k``: the problem, its attributes, its splittings and Greens, the solver, the DSA correction and the bound walls."""
+    from orpheus.sn.splitting import Splitting, resolve_schedule
+
+    put(k, p, k)
+    for a in ("pencil", "system", "fission", "four_spaces", "method_space", "full_field_space", "angular_trace", "predicted_kernel"):
+        r = _attempt(f"{k}.{a}", lambda: getattr(p, a))
+        if r is not None:
+            put(f"{k}.{a}", r, k)
+    for sch in ("jacobi", "gauss_seidel"):
+        sp = _attempt(f"{k}.Splitting[{sch}]", lambda: Splitting.from_schedule(p.system, resolve_schedule(p, sch)))
+        if sp is not None:
+            put(f"{k}.split[{sch}]", sp, k)
+            g = _attempt(f"{k}.split[{sch}].green", lambda: sp.green())
+            if g is not None:
+                put(f"{k}.split[{sch}].green", g, k)
+    from orpheus.sn.solver import SNSolver
+
+    so = _attempt(f"{k}.SNSolver", lambda: SNSolver(p))
+    if so is not None:
+        put(f"{k}.solver", so, k)
+    from orpheus.sn.acceleration.dsa import DSACorrection
+
+    d = _attempt(f"{k}.DSACorrection.from_problem", lambda: DSACorrection.from_problem(p))
+    if d is not None:
+        put(f"{k}.dsa", d, k)
+    for face, rb in p.bc.items():
+        put(f"{k}.bc[{face}]", rb, k)
+        for nm in ("inner", "_derive_inner"):
+            if hasattr(type(rb), nm):
+                r = _attempt(f"{k}.bc[{face}].{nm}", lambda: (getattr(rb, nm)() if nm.startswith("_") else getattr(rb, nm)))
+                if r is not None:
+                    put(f"{k}.bc[{face}].{nm}", r, k)
+
+
+def _seed_window(put: Callable[..., None], k: str, p: Any) -> None:
+    """The windowed angular representation and sweep of a box problem."""
+    from orpheus.sn.splitting import Splitting, resolve_schedule
+
+    def window():
+        from orpheus.sn.solver import _angular_representation
+
+        sp = Splitting.from_schedule(p.system, resolve_schedule(p, "jacobi"))
+        scat = next(t for t in _walk_ops(p.system.loss) if type(t).__name__ == "ScatteringOperator")
+        rep = _angular_representation(scat, p)
+        return rep, rep.precondition(sp.green().implicit_inverse)
+
+    r = _attempt(f"{k}.windowed representation + precondition", window)
+    if r is not None:
+        put(f"{k}.window", r[0], k)
+        put(f"{k}.windowed_sweep", r[1], k)
+
+
+def _seed_cached_members(S: Mapping[str, Seed], put: Callable[..., None]) -> None:
+    """Seed the cached members (a property read, or a method of no argument) of every operator the seeds reach so far."""
+    # the cached members of the operators found so far (a property read, no argument)
+    walker = Walker()
+    for k, v in S.items():
+        walker.walk(v.obj, k)
+    for op, path in list(walker.seen.values()):
+        for nm in ("kernel", "full_transfer_kernel", "full_fission_kernel", "isotropic_energy", "on_moment_domain"):
+            if hasattr(type(op), nm):
+                r = _attempt(f"{type(op).__name__}.{nm} @ {path}", lambda: getattr(op, nm)() if nm == "on_moment_domain" else getattr(op, nm))
+                if isinstance(r, LinearOperator):
+                    put(f"{path}.{nm}", r, S[walker.root_of[id(op)]].hub)
+        if hasattr(type(op), "_moment_transfer"):
+            for skip in (True, False):
+                r = _attempt(f"{type(op).__name__}._moment_transfer({skip})", lambda: op._moment_transfer(skip_l0=skip))
+                if r is not None:
+                    put(f"{path}._moment_transfer[{skip}]", r, S[walker.root_of[id(op)]].hub)
+
+
 def seeds() -> dict[str, Seed]:
     """The population's seeds, each carrying the hub whose spaces it is built on: the fixtures of the W1 harness, the direct seeds
     (built on the slab fixture's spaces, so keyed to the slab hub) and the ``RealizedSum`` seed (the slab fixture's own boundary
@@ -529,35 +601,7 @@ def seeds() -> dict[str, Seed]:
     problems["sn_box_p1"] = _attempt("box scattering_order 1", lambda: problems["sn_box"].with_scattering_order(1))
     problems = {k: v for k, v in problems.items() if v is not None}
     for k, p in problems.items():
-        put(k, p, k)
-        for a in ("pencil", "system", "fission", "four_spaces", "method_space", "full_field_space", "angular_trace", "predicted_kernel"):
-            r = _attempt(f"{k}.{a}", lambda: getattr(p, a))
-            if r is not None:
-                put(f"{k}.{a}", r, k)
-        for sch in ("jacobi", "gauss_seidel"):
-            sp = _attempt(f"{k}.Splitting[{sch}]", lambda: Splitting.from_schedule(p.system, resolve_schedule(p, sch)))
-            if sp is not None:
-                put(f"{k}.split[{sch}]", sp, k)
-                g = _attempt(f"{k}.split[{sch}].green", lambda: sp.green())
-                if g is not None:
-                    put(f"{k}.split[{sch}].green", g, k)
-        from orpheus.sn.solver import SNSolver
-
-        so = _attempt(f"{k}.SNSolver", lambda: SNSolver(p))
-        if so is not None:
-            put(f"{k}.solver", so, k)
-        from orpheus.sn.acceleration.dsa import DSACorrection
-
-        d = _attempt(f"{k}.DSACorrection.from_problem", lambda: DSACorrection.from_problem(p))
-        if d is not None:
-            put(f"{k}.dsa", d, k)
-        for face, rb in p.bc.items():
-            put(f"{k}.bc[{face}]", rb, k)
-            for nm in ("inner", "_derive_inner"):
-                if hasattr(type(rb), nm):
-                    r = _attempt(f"{k}.bc[{face}].{nm}", lambda: (getattr(rb, nm)() if nm.startswith("_") else getattr(rb, nm)))
-                    if r is not None:
-                        put(f"{k}.bc[{face}].{nm}", r, k)
+        _seed_sn_problem(put, k, p)
     dm, ds, _ = FX.diffusion_problem(2)
     put("diffusion.mesh", dm, "diffusion")
     for a in ("loss", "leakage", "boundary", "fission", "pencil", "resolvent", "predicted_kernel", "eigen_posing"):
@@ -612,33 +656,8 @@ def seeds() -> dict[str, Seed]:
                 put(f"{k}.full_fission_kernel", f, k)
     for k in ("sn_box", "sn_box_p1"):
         if k in problems:
-            def window(p=problems[k]):
-                from orpheus.sn.solver import _angular_representation
-
-                sp = Splitting.from_schedule(p.system, resolve_schedule(p, "jacobi"))
-                scat = next(t for t in _walk_ops(p.system.loss) if type(t).__name__ == "ScatteringOperator")
-                rep = _angular_representation(scat, p)
-                return rep, rep.precondition(sp.green().implicit_inverse)
-
-            r = _attempt(f"{k}.windowed representation + precondition", window)
-            if r is not None:
-                put(f"{k}.window", r[0], k)
-                put(f"{k}.windowed_sweep", r[1], k)
-    # the cached members of the operators found so far (a property read, no argument)
-    walker = Walker()
-    for k, v in S.items():
-        walker.walk(v.obj, k)
-    for op, path in list(walker.seen.values()):
-        for nm in ("kernel", "full_transfer_kernel", "full_fission_kernel", "isotropic_energy", "on_moment_domain"):
-            if hasattr(type(op), nm):
-                r = _attempt(f"{type(op).__name__}.{nm} @ {path}", lambda: getattr(op, nm)() if nm == "on_moment_domain" else getattr(op, nm))
-                if isinstance(r, LinearOperator):
-                    put(f"{path}.{nm}", r, S[walker.root_of[id(op)]].hub)
-        if hasattr(type(op), "_moment_transfer"):
-            for skip in (True, False):
-                r = _attempt(f"{type(op).__name__}._moment_transfer({skip})", lambda: op._moment_transfer(skip_l0=skip))
-                if r is not None:
-                    put(f"{path}._moment_transfer[{skip}]", r, S[walker.root_of[id(op)]].hub)
+            _seed_window(put, k, problems[k])
+    _seed_cached_members(S, put)
     # the bases no production path builds: direct construction from the fields of a subclass instance
     from orpheus.transport.operators.isotropic_transfer import IsotropicTransfer
     from orpheus.transport.operators.transfer import TransferOperator
@@ -1627,3 +1646,19 @@ def write_record(record: Mapping[str, Any], path: str) -> list[str]:
 #: The record file beside this module: the object counts of the tip, re-recorded by the script's ``--record``.
 RECORD_FILE = pathlib.Path(__file__).with_name("operator_ends_record.json")
 RECORD: dict[str, Any] = json.loads(RECORD_FILE.read_text(encoding="utf-8"))
+
+
+def problem_objects(problem: Any, k: str) -> dict[str, Any]:
+    """The operators an SN problem reaches, keyed by the walker path the population gives the same object when ``problem`` is the seed ``k``: the population's own per-problem seeding and walker."""
+    S: dict[str, Seed] = {}
+
+    def put(key: str, obj: Any, hub: str | None, fixture: bool = True) -> None:
+        S[key] = Seed(obj, hub, fixture)
+
+    _seed_sn_problem(put, k, problem)
+    _seed_cached_members(S, put)
+    walker = Walker()
+    for key, seed in S.items():
+        walker.walk(seed.obj, key, root=key)
+    walker.derive_pass()
+    return {path: op for op, path in walker.seen.values()}

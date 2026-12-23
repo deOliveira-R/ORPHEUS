@@ -18,3 +18,4 @@ tests/gates/tools/test_w6_donewhen.py
 tests/gates/tools/test_w2_donewhen.py
 tests/gates/tools/test_operator_ends.py
 tests/gates/tools/test_one_adjoint_census.py
+tests/gates/tools/test_w2_adjoint_feeder.py
