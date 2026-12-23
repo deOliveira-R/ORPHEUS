@@ -1675,6 +1675,13 @@ def test_g4f_a_refusal_of_the_algebra_propagates_from_the_gain_application(refus
         O.descent_verdict(_Raising(_vs(), refusal("own"), until=0), WHOLE)
 
 
+@pytest.mark.parametrize("error", [ZeroDivisionError("own"), KeyError("own")], ids=["ZeroDivisionError", "KeyError"])
+def test_g4f_an_exception_outside_the_unreadable_four_propagates_from_the_gain_application(error: BaseException) -> None:
+    """Only ``TypeError``, ``ValueError``, ``AttributeError`` and ``RuntimeError`` mean the input form was not taken."""
+    with pytest.raises(type(error)):
+        O.descent_verdict(_Raising(_vs(), error, until=0), WHOLE)
+
+
 def test_g4f_an_operator_no_form_feeds_is_undecided_and_a_readable_one_is_decided() -> None:
     V = _vs()
     assert _verdict(_Refuser(OE._MA, V, V)) == _UNDECIDED
@@ -2134,15 +2141,18 @@ def test_g4y_a_unit_leak_in_one_summand_beside_a_large_block_in_another_leaks() 
     S = DirectSumSpace.of(big=big, small=small)
     r = np.random.default_rng(0)
 
-    def grid(leak: float) -> str:
+    def op(leak: float) -> OE._DenseOp:
         M = np.zeros((5, 5))
-        M[:2, :2] = 1e14 * r.standard_normal((2, 2))
+        M[:2, :2] = 1e15 * r.standard_normal((2, 2))
         M[2:, 2:] = r.standard_normal((3, 3))
         M[2:4, 4] = 0.0
         M[2, 4] = leak
-        return _verdict(OE._DenseOp(M, S, S))
+        return OE._DenseOp(M, S, S)
 
-    assert grid(1.0) == _LEAKS and grid(0.0) == _DESCENDS
+    leaking = op(1.0)
+    read = O._first_image(leaking, S, S)
+    assert read is not None and O._PROBE_ULPS * np.finfo(float).eps * read[1].max() > 1.0, "one global gain would not hide the unit leak: the row cannot tell the two bounds apart"
+    assert _verdict(leaking) == _LEAKS and _verdict(op(0.0)) == _DESCENDS
 
 
 @pytest.mark.parametrize("scale", [1.0, 1e14])
