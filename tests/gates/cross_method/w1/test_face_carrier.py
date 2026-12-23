@@ -529,7 +529,7 @@ def test_a_member_on_another_space_is_refused_and_a_composite_is_admitted() -> N
     _require(nested > 0, "no mismatched face-field block was handed down to a summand that is a sum: the exemption population is empty")
     _require(through_the_adjoint > 0, "no mismatched face-field block was handed down THROUGH the adjoint's raising leg: the exemption's reach through the adjoint is empty")
     numerics = Path(__file__).resolve().parents[4] / "orpheus" / "numerics"
-    _require("return self.riesz_pair.lower(x)" in (numerics / "operator.py").read_text() and "return space.apply_metric(x)" in (numerics / "identification.py").read_text(),
+    _require((numerics / "operator.py").read_text().count("return self.riesz_pair.lower(x)") == 1 and "return space.apply_metric(x)" in (numerics / "identification.py").read_text(),
              "the source no longer holds the adjoint's call of the dual sum (the leg lowers through its pair; the whole arm lowers by apply_metric)")
 
 

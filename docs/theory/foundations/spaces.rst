@@ -9398,8 +9398,8 @@ so pointing the legs at ``flat_on`` would spell the same call twice. No ``ELEGAN
    \qquad
    \flat_s = \sharp_s = \mathrm{id} \ \text{ on } s \text{ (weight one)} .
 
-The law is stated for the composite, not for a leg, and it has two witnesses. Each leg is constructed only inside ``AdjointOperator`` (an ``ast`` census of ``orpheus/``: 2 constructions, both inside
-``AdjointOperator``), so no leg is ever read alone; and ``.H`` of the energy-bearing 0-D isotropic scattering operator of the homogeneous problem, taken along the energy index, equals the coordinate transpose divided by the weights
+The law is stated for the composite, not for a leg, and it has two witnesses. An ``ast`` census of ``orpheus/`` finds 3 leg constructions, 2 inside
+``AdjointOperator`` and 1 in the leg's own law (``RieszLeg._adjoint``), so no production code reads a leg alone; and ``.H`` of the energy-bearing 0-D isotropic scattering operator of the homogeneous problem, taken along the energy index, equals the coordinate transpose divided by the weights
 within :math:`2 (n + k) \varepsilon` (``test_the_adjoint_along_energy_is_the_coordinate_transpose``); the ``.H`` of the ``FissionOperator`` of ``slab_dd_p1`` has the exchanged ends and returns a typed ``FullField``
 (``test_the_typed_door_of_the_flux_sum_adjoint``, both in ``tests/gates/cross_method/w1/test_riesz_legs_under_the_refusal.py``). The two legs are held to the hand product of the
 formed factors' diagonals within :math:`2 k \varepsilon` (:math:`k` the number of formed factors, the bound of two association orders of :math:`k` roundings), the weights read from the fixture's own

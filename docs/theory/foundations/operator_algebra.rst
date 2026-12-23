@@ -11209,7 +11209,7 @@ The readings today
 
 A class reads as a pair: the worst verdict over its objects on the square that stand on a hub, and ``k of N`` objects off the square; it
 reads *off-square* alone only when every one of its hub-keyed objects is off. Objects built outside every hub are counted beside the class and
-do not set its verdict. On the ``orpheus/`` tree after unit A2, of the 65 concrete classes, 15 read FITS, 23 wrong variance, 4 wrong space,
+do not set its verdict. On the ``orpheus/`` tree after unit A5a, of the 65 concrete classes, 15 read FITS, 23 wrong variance, 4 wrong space,
 14 off-square, 5 no ends and 2 undecided (and 2 unplaced); of the 29 defined in ``numerics/``, 8 read FITS, 5 wrong variance, 4 wrong space, 4 off-square, 4 no
 ends and 2 undecided (and 2 unplaced). Twenty-six classes have objects off the square (960 objects), because an end of the object carries an axis the hub's
 square lacks: a Legendre or harmonic moment axis (the frame, harmonic, Legendre and window classes, whose role is off the square by

@@ -10,7 +10,7 @@ the fixture's own quadrature weights, cell volumes, face cosine form and area. `
 Rows: (i) lower leg equals the hand product of the formed factors' diagonals within ``2 k eps`` and the raise leg the hand masked reciprocal product within the same bound; (ii) a tensor space's ``apply_metric`` is bytewise ``flat_on(x, formed_labels)``
 and ``apply_inverse_metric`` bytewise ``sharp_on(x, formed_labels)``, and by ``ast`` the tensor bodies read ``formed_labels`` while the sum's call ``_act`` and name none of ``flat_on``, ``sharp_on``, ``formed_labels`` (positive control: ``formed_labels``
 appended to a copy of the sum's body reads red; the tensor bodies are found reading it); (iii) ``.H`` of the fission operator acts and returns a typed ``FullField`` with the ends exchanged; (iv) ``ast``: the legs call ``apply_metric`` and name neither
-``flat_on`` nor ``sharp_on``; (v) each leg is constructed once in ``orpheus/``, inside ``AdjointOperator`` (positive control: both class definitions found; a call appended in another class of a copy of ``operator.py`` reads 3 and red);
+``flat_on`` nor ``sharp_on``; (v) the leg is constructed 3 times in ``orpheus/``, twice inside ``AdjointOperator`` and once in ``RieszLeg``'s own law (positive control: the class definition is found; a call appended in another class of a copy of ``operator.py`` is counted);
 (vi) ``op.H.apply(y)`` equals ``(A.T @ (g_cod * y)) / g_dom`` within ``2 (n + k) eps`` times ``(|A.T| @ |g_cod * y|) / g_dom`` on 5 seeded ``y``, with ``A`` dense from the unit vectors and not symmetric.
 Mutation aim (2) of 7.12: the discriminating rows of (i) are the SN and diffusion bulks, whose spatial weights differ from 1, and the 0-D row cannot read it (its spatial weight is 1); the gate asserts both facts.
 

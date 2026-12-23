@@ -637,11 +637,12 @@ space to its partner; its value at one space is a
 
 .. math::
 
-   A^{d} \;=\; \operatorname{lower}_{d(V^{*})} \circ A^{\mathsf T} \circ
-   \operatorname{raise}_{d(W^{*})} \;:\; d(W^{*}) \to d(V^{*}),
+   A^{d} \;=\; \operatorname{lower}_{d.\mathrm{at}(V^{*})} \circ A^{\mathsf T} \circ
+   \operatorname{lower}_{d.\mathrm{at}(d(W^{*}))} \;:\; d(W^{*}) \to d(V^{*}),
 
-two Riesz pairs of :math:`d`, one at each end; :math:`\operatorname{raise}`
-is not a second action but ``lower`` of the pair at the partner. For ``WHOLE`` this is
+two Riesz pairs of :math:`d`, one at each end, where :math:`d(X)` is the
+partner of :math:`X`: the action back into :math:`W^{*}` is ``lower`` of the pair at
+that space's partner, not a second action. For ``WHOLE`` this is
 :math:`G_V^{+} A^{\mathsf T} G_W`, bit for bit the formula of
 :eq:`composite-adjoint-at-the-ends`. ``DualPairing(left, on).adjoint(A)`` is
 ``A.adjoint(LabelIdentification(on))``: the transport pairing's adjoint is the
@@ -689,10 +690,11 @@ distribution of the D10 rule, when every term is a canonical map),
 ``CanonicalMap`` and ``ZeroMorphism`` (a canonical map commutes with every
 metric, so the adjoint is the same map at the ends the identification names), the
 two axis marginals (their shortcut, for the whole identification only), and
-``RieszLeg``: relative to its own identification ``d``, the adjoint of ``♭`` at
-``V`` is ``♯`` at ``d.adjoint_end(V)`` and conversely, with no test on the ends.
-A leg is its class and its pair, so legs are keyed and ``♭.adjoint(d).adjoint(d)``
-equals ``♭``. ``A.H`` is ``A.adjoint(WHOLE)``,
+``RieszLeg``: relative to its own identification ``d``, the adjoint of the leg of
+``d`` at ``V`` is the leg of the dual pair, ``d`` at ``V*`` (the one leg class in both
+directions, with no test on the ends).
+A leg is its pair, so legs are keyed and ``leg.adjoint(d).adjoint(d)`` equals
+``leg``. ``A.H`` is ``A.adjoint(WHOLE)``,
 ``DualPairing(left, on).adjoint(A)`` is ``A.adjoint(LabelIdentification(on))``
 (with an empty ``on`` the legs are the identity and, on an operator with both
 ends declared, it is the dual arrow by value), and ``AdjointOperator(A, d)`` is built through the same predicate, so the three doors
@@ -706,7 +708,7 @@ identification does not meet an end of the operator ITSELF, an
 unknown label or a formless slot: ``UnmetIdentification`` (a
 ``NotIdentifiable`` and a ``MissingAdjoint``), read through
 ``Identification.meets``, which is the space's own parse of the labels as a
-value; the value ``lower . A^T . raise`` reads only the operator's own ends, so
+value; the value ``lower . A^T . lower`` reads only the operator's own ends, so
 a middle space of a word without the label is legal. There is no fourth arm:
 an operator whose codomain is the partner of its domain is not refused.
 ``Identification.at(V)``, the one constructor of a Riesz pair, itself refuses

@@ -1256,7 +1256,7 @@ class UnmetIdentification(NotIdentifiable, MissingAdjoint):  # concept: adjoint 
     r"""The refusal of an adjoint relative to an identification that does not apply at one of the operator's OWN ends: a label the space does not hold, or a slot of the label set that has no form.
 
     A :class:`~orpheus.numerics.identification.NotIdentifiable` (the identification's refusal, which :meth:`~orpheus.numerics.identification.Identification.at` raises) that is also a
-    :class:`MissingAdjoint`, so the doors of the adjoint refuse it with the type they refuse every other adjoint with. The value ``lower . A^T . raise`` reads only the operator's own ends,
+    :class:`MissingAdjoint`, so the doors of the adjoint refuse it with the type they refuse every other adjoint with. The value ``lower . A^T . lower`` reads only the operator's own ends,
     so a space without the label in the middle of a word is no reason to refuse."""
 
 
@@ -1265,7 +1265,7 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
 
     Its arms, in order: (1) the operator is not adjointable (:class:`MissingAdjoint`: no coded transpose, so no dual arrow); (2) an end undeclared and the adjoint not metric-free
     (:class:`Unbound`); (3) the identification does not apply at an OWN end of the operator (:class:`UnmetIdentification`; a middle space of a word without the label is legal). An operator
-    whose codomain is its domain's partner (``V -> V*``) is no refusal: ``A^d = lower . A^T . raise`` at the operator's own ends is its adjoint like any other's, and it is told from
+    whose codomain is its domain's partner (``V -> V*``) is no refusal: ``A^d = lower . A^T . lower`` at the operator's own ends is its adjoint like any other's, and it is told from
     ``A.dual()`` by its ends. The VALUE never depends on the route of the predicate: it is one :class:`AdjointOperator` at the ends of ``op`` (a Riesz leg returns the leg
     of its dual pair). The predicate is total: it answers by a refusal, never by a ``KeyError`` or a ``ValueError``, because the identification's applicability is read as a value
     (:meth:`~orpheus.numerics.identification.Identification.meets`) and :meth:`~orpheus.numerics.identification.Identification.at` refuses an unmet space.
@@ -1284,7 +1284,7 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
             f"{type(op).__name__} is UNBOUND (domain/codomain None) — the Hilbert adjoint needs the two spaces' metrics; declare both, or take "
             f"the dual arrow .dual(), which needs no metric. (The identity and the zero, canonical maps, are metric-free; a field multiplier needs the space whose metric it meets.)"
         )
-    # only the operator's OWN ends: the value ``lower . A^T . raise`` reads only them, so a middle space of a word without the label is legal
+    # only the operator's OWN ends: the value ``lower . A^T . lower`` reads only them, so a middle space of a word without the label is legal
     for end in ends:
         if end is not None and (reason := identification.meets(end)) is not None:
             return UnmetIdentification(f"{type(op).__name__}: the identification {identification!r} does not apply at its end {end!r}: {reason}")
