@@ -149,3 +149,26 @@ None was run; the battery is new in this unit.
 4. **Prose.** The theory and architecture pages, `metric.py` and `fission.py` docstrings, strict docs build, `dead_references`.
 
 Checks before returning: the numerics gate directory, `tests/gates/tools/`, the cross-method Riesz files, the four SN files and `test_adjointability_is_honest.py`, both interpreters; pyright; `sphinx-build -W`.
+
+## As built (unit A5a, merged `f04836c18` on `refactor/ontology`, 2026-12-23)
+
+This paragraph governs wherever the sections above say otherwise.
+
+**The class.** `RieszLeg(pair)` is final and holds its pair alone: domain `pair.space`, codomain `pair.partner`, action `pair.lower`. It has no `.space` attribute (section 1 gave it one; deleted in the amend pass). The raising direction is the leg of the partner's pair, so `Identification.raise_`, `RieszPair.raise_`, `RieszLowerOperator`, `RieszRaiseOperator`, `_kind`, `_opposite`, `Partner.lowering`, the harness's `riesz_direction` and the done-when row `CENSUS-riesz-direction` are retired. The adjoint's codomain leg is spelled `relative_to.at(relative_to.adjoint_end(inner_codomain))`.
+
+**Three things the specification did not have (ruling SQ103).**
+1. *The transpose starts at the dual of the partner.* The leg's `apply_transpose` lowered at `V`, an inherited defect: on a label arm the transpose's domain is `partner(V).dual()`, not `V`. `RieszPair.transpose()` is `identification.at(partner.dual())`, and the leg's transpose is that pair's leg. Effect: a typed member of `codomain.dual()` is admitted on the 496 of 496 constructed label legs where it was refused before; no output byte changed.
+2. *A pair refuses an unmet identification at construction*, with `NotIdentifiable`, through the one function that also builds `Identification.at`'s message. `UnmetIdentification` stays in `operator.py` (the pair's module cannot import it).
+3. *The dual of a leg is a `_DualOperator`, never a leg*, and `leg.dual().dual() is leg`. Its law for descent is carried to unit A5b.
+
+**Instruments that changed.** The battery's mutation wraps `AdjointOperator.__init__`; 40 test ids were renamed from `lower`/`raise` to `domain_leg`/`codomain_leg`. A shared helper `tests/_harness/one_leg.py` holds the census of leg constructions. The theory page reads "34 identity objects", pinned in `tests/gates/tools/test_w2_donewhen.py`.
+
+**Measurements, each with the tree it read.**
+- At `cde1fdd7b` (before the amend pass), the independent review, base `8f37b4bcf` against tip: leg outputs bit-identical on 850 of 850 census legs (a one-ulp mutant: 0 of 850); `.H` outputs identical on 1230 of 1230 applied, 898 not fed; the SN composite's leaves 224 of 224; 1028 constructed legs symmetric to 1.1e-16.
+- At the final tip `c6c7da9e6`, the builder: legs 850 of 850, the adjoint census 365 of 365 bitwise; the elegance verify: own members admitted 780 of 780, `leg.dual().dual() is leg` 1060 of 1060, 0 of 1 production sites newly refuse.
+- At `c6c7da9e6`, Compute Engine, both interpreters: quick tier 23596 passed, 0 new red, 0 gone, 0 absent against `c3_not_slow.json` and `c3_not_slow_plain.json`; slow tier of numerics, transport, sn, diffusion, homogeneous and cross_method 113 passed, 0 failed, 7 skipped.
+- On the merged tree: strict Sphinx exit 0; `dead-references` 3 (the three known `_boundary_conditions_helpers.bc` names); the done-when script exit 0, DW-A7 "850 across-pairing objects of the classes RieszLeg".
+
+The merge commit's message cites the review's 850 and 1230 without saying they were read before the amend pass; the list above is the correct attribution.
+
+**Open at the merge.** #829 closes when this reaches `main`. Follow-ups are section "Carried from unit A5a's reviews" of the A5b specification.
