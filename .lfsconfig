@@ -1,0 +1,6 @@
+# The cross-section tapes (orpheus/data/micro_xs/*.GXS, 13 files, 411 MB) are this repository's Git LFS objects, and every
+# download of them, by anyone, counts against the owner's LFS bandwidth. An ordinary clone therefore leaves their pointer
+# files. To get the tapes: `git config lfs.fetchexclude ""` in the clone (a local setting wins over this file), then
+# `git lfs pull`. The workflows and the Read the Docs build pass the same override on their own pull.
+[lfs]
+	fetchexclude = *

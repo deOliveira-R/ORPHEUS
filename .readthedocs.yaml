@@ -17,12 +17,16 @@ build:
     # Docs' own (build customization, "Support Git LFS"), at a current
     # git-lfs; its tarball nests the binary one directory down.
     post_checkout:
+      # A commit marked [skip ci] builds nothing here either (exit code 183 cancels a build): each build downloads the tapes.
+      - if git log -1 --pretty=%B | grep -qiE '\[(skip ci|ci skip)\]'; then exit 183; fi
       - wget -q https://github.com/git-lfs/git-lfs/releases/download/v3.8.1/git-lfs-linux-amd64-v3.8.1.tar.gz
       - tar xzf git-lfs-linux-amd64-v3.8.1.tar.gz --strip-components=1 git-lfs-3.8.1/git-lfs
       - git config filter.lfs.process "`pwd`/git-lfs filter-process"
       - git config filter.lfs.smudge "`pwd`/git-lfs smudge -- %f"
       - git config filter.lfs.clean "`pwd`/git-lfs clean -- %f"
       - ./git-lfs install
+      # .lfsconfig excludes every object from an ordinary clone; this build is one that wants them.
+      - git config lfs.fetchexclude ""
       - ./git-lfs fetch
       - ./git-lfs checkout
 
