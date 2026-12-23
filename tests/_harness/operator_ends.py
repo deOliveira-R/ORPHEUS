@@ -981,16 +981,6 @@ def wrapper_readings(population: Population) -> dict[str, Verdict]:
     return {name: verdict(op, hub)[0] for name, op in forms.items()}
 
 
-def riesz_direction(population: Population) -> dict[str, int]:
-    """How many Riesz-leg objects are judged (hub-keyed, on the square), and on how many the lowering law and the raising law both hold. The
-    dual is an involution (``V.dual().dual() is V``) and no space says which of ``V`` and ``V.dual()`` is the primal one, so the two laws are
-    one relation and the direction of a leg is not judged: ``both_ways == judged``. A measurement for wave W3, not a verdict."""
-    legs = [i for i in population.instances if i.cls == "RieszLeg"]
-    judged = [i for i in legs if i.hub is not None and verdict(i.op, population.hubs[i.hub])[0] is not Verdict.OFF_SQUARE]
-    both = [i for i in judged if i.op.codomain == i.op.domain.dual() and i.op.domain == i.op.codomain.dual()]
-    return {"legs": len(legs), "judged": len(judged), "both_ways": len(both)}
-
-
 # ── the measurement: where the dual of a role's space is not a space of the hub ──────────────────────────────────────────
 
 

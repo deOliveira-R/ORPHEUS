@@ -505,15 +505,12 @@ def test_the_dual_of_a_role_is_read_from_the_spaces_own_dual():
 
 def test_the_direction_of_a_riesz_leg_is_a_stated_limit_of_the_instrument():
     """A0-R15: the dual is an involution and no space says which of ``V`` and ``V.dual()`` is the primal one, so a leg bound the wrong way round
-    reads FITS on every hub and the direction is not judged; when the spaces mark a side this row flips and the law becomes directed. The census
-    counts the legs that are judged and read FITS both ways."""
+    reads FITS on every hub and the direction is not judged; when the spaces mark a side this row flips and the law becomes directed."""
     for hub in population().hubs.values():
         f = hub.spaces["flux"]
         assert f.dual().dual() is f
         assert H.verdict(H._synth("RieszLeg", f, f.dual()), hub)[0] is H.Verdict.FITS
         assert H.verdict(H._synth("RieszLeg", f.dual(), f), hub)[0] is H.Verdict.FITS
-    got = H.riesz_direction(population())
-    assert got["judged"] == got["both_ways"] and 0 < got["judged"] < got["legs"]
 
 
 def test_every_row_of_the_ledger_names_the_class_it_is_read_against():

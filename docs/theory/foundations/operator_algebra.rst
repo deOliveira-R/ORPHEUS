@@ -11164,8 +11164,7 @@ ends*, *undecided* and *unplaced* as above, the last read only for a class under
 (kind, chart) on each label, and an end reads the roles consistent with all its leaves. A Riesz leg that fails its own law reads *wrong variance*. A Riesz leg is judged by its own law,
 ``codomain == domain.dual()``, and not by the table. The dual is an
 involution and no space says which of a space and its dual is the primal one, so the leg that raises into a space satisfies the same relation and a leg bound the wrong
-way round also reads FITS: the direction of a leg is a limit of the instrument, printed as a census row (``CENSUS-riesz-direction``) as input to
-the question of kinds of wave W3. A ``Free`` pattern reads FITS vacuously: any two ends fit it.
+way round also reads FITS: the direction of a leg is a limit of the instrument. A ``Free`` pattern reads FITS vacuously: any two ends fit it.
 
 The population
 --------------

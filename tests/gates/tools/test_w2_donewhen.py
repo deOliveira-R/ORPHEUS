@@ -49,7 +49,6 @@ PINNED_ROWS = (
     'DW-A12 | 2 classes under CanonicalMap: IdentityOperator, ZeroOperator | MET',
 )
 #: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).
-PINNED_DIRECTION = 'CENSUS-riesz-direction | the dual is an involution and the spaces mark no side: 612 of 850 Riesz-leg objects are judged by their law, and 612 of them read FITS bound either way round (the direction of a leg is a limit of the instrument) | MEASURED'
 PINNED_CENSUS = 'CENSUS-riesz-duals | flux.dual() is not the response space on 6 of 8 hubs (sn_box, sn_box_p1, sn_cylinder, sn_slab, sn_slab_anisotropic, sn_sphere); 808 of 842 Riesz-leg objects stand on them | MEASURED'
 
 
@@ -83,7 +82,7 @@ def test_the_printed_table_is_the_pinned_literal():
     assert code in (0, 1), (code, lines[-5:])
     assert not [l for l in lines if l.startswith("CONTROL FAILED")], lines
     assert [l for l in lines if l.startswith("DW-")] == list(PINNED_ROWS)
-    assert [l for l in lines if l.startswith("CENSUS-")] == [PINNED_CENSUS, PINNED_DIRECTION]
+    assert [l for l in lines if l.startswith("CENSUS-")] == [PINNED_CENSUS]
 
 
 def test_the_script_reads_the_tree_it_was_given():
