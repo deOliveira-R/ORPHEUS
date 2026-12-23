@@ -236,6 +236,7 @@ from tests.gates.transport._phase_space_cases import (  # the monomorphic meshes
     two_region_mesh as _two_region_mesh,
 )
 from tests.gates._coupled_labels import hub_labels
+from tests._harness.one_leg import RIESZ_LEGS, with_one_leg_dropped
 
 #: Exterior conditions of the tags this file's meshes carry (wave 2: a face's role is a deck or an int tag; the condition a tag
 #: stands for is declared at the solve, keyword ``boundary_conditions``).
@@ -889,27 +890,7 @@ def test_reciprocity_metric_is_load_bearing(geometry, monkeypatch):
         )
 
 
-#: The two Riesz legs of a built adjoint, by POSITION: ``lower`` is the leg at the inner's domain end (the last factor applied, :math:`G_V^{+}`) and ``raise`` the one at its
-#: codomain end (the first applied, :math:`G_W`). The id of a node names the position.
-_RIESZ_LEGS = {
-    "domain_leg": "_domain_leg",
-    "codomain_leg": "_codomain_leg",
-}
-
-
-def _with_one_leg_dropped(position: str):
-    """``AdjointOperator.__init__`` that replaces the leg at ``position`` by the identity after the real body has built the three factors.
-    ``op.H`` mints a new adjoint on every call, so a mutation of one built object would not reach the arrow the residual reads."""
-    real = _operator_module.AdjointOperator.__init__
-
-    def init(self, *args, **kwargs):
-        real(self, *args, **kwargs)
-        setattr(self, position, _operator_module.IdentityOperator())
-
-    return init
-
-
-@pytest.mark.parametrize("leg", list(_RIESZ_LEGS), ids=list(_RIESZ_LEGS))
+@pytest.mark.parametrize("leg", list(RIESZ_LEGS), ids=list(RIESZ_LEGS))
 @pytest.mark.parametrize("geometry", list(_GEOMETRIES), ids=list(_GEOMETRIES))
 @pytest.mark.parametrize("leaf", _LEAVES)
 @pytest.mark.catches("ERR-130")
@@ -958,7 +939,7 @@ def test_each_riesz_leg_is_individually_load_bearing(
             f"against a broken baseline (the ERR-067 closure trap)."
         )
 
-    monkeypatch.setattr(_operator_module.AdjointOperator, "__init__", _with_one_leg_dropped(_RIESZ_LEGS[leg]))
+    monkeypatch.setattr(_operator_module.AdjointOperator, "__init__", with_one_leg_dropped(RIESZ_LEGS[leg]))
     if not isinstance(op.H, _operator_module.AdjointOperator):
         pytest.fail(f"{leaf}.H on {geometry} is a {type(op.H).__name__}, which has no Riesz legs to drop")
     residual, _ = _reciprocity_residual(op, problem, x, y)

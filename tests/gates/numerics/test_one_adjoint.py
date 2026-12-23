@@ -28,6 +28,7 @@ from orpheus.numerics.direct_sum import DirectSumSpace
 from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.space import FunctionSpace, TensorSpace
 from tests._harness import operator_ends as OE
+from tests._harness.one_leg import RIESZ_LEGS, with_one_leg_dropped
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_energy_factor
 from tests.gates.numerics.test_true_ends_member_seam import _CrossSide
 from tests.gates.numerics.test_true_ends_member_seam import _space as nm3_space
@@ -524,15 +525,14 @@ def test_the_battery_reads_its_legs_by_position_because_the_two_are_one_leg_acro
     h = _CrossSide(V).H
     positions = ("_domain_leg", "_codomain_leg")
     assert [n for n in positions if getattr(h, n) == h._domain_leg] == list(positions), "a selection by pair moves one leg only: the legs differ"
+    assert sorted(RIESZ_LEGS.values()) == sorted(positions), "the battery does not select its legs by position"
     battery = ast.parse((ROOT / "tests/gates/sn/architecture/test_monomorphic_leaves.py").read_text())
-    tables = [node.value for node in ast.walk(battery) if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "_RIESZ_LEGS" for t in node.targets)]
-    assert len(tables) == 1 and sorted(ast.literal_eval(tables[0]).values()) == sorted(positions), "the battery does not select its legs by position"
-    drop, = (node for node in battery.body if isinstance(node, ast.FunctionDef) and node.name == "_with_one_leg_dropped")
-    namespace: dict[str, object] = {"_operator_module": O}
-    exec(compile(ast.Module(body=[drop], type_ignores=[]), "battery", "exec"), namespace)  # the battery's mutation itself, without importing its SN module
+    imported = {a.name for node in battery.body if isinstance(node, ast.ImportFrom) and node.module == "tests._harness.one_leg" for a in node.names}
+    assert imported == {"RIESZ_LEGS", "with_one_leg_dropped"}, "the battery does not take its mutation from the shared helper"
+    assert not {node.name for node in ast.walk(battery) if isinstance(node, ast.FunctionDef)} & {"with_one_leg_dropped", "_with_one_leg_dropped"}, "the battery defines its own mutation"
     for position, other in (positions, positions[::-1]):
         with monkeypatch.context() as patched:
-            patched.setattr(O.AdjointOperator, "__init__", namespace["_with_one_leg_dropped"](position))
+            patched.setattr(O.AdjointOperator, "__init__", with_one_leg_dropped(position))
             mutated = _CrossSide(V).H
         assert isinstance(getattr(mutated, position), O.IdentityOperator) and isinstance(getattr(mutated, other), O.RieszLeg), f"dropping {position} did not leave {other}"
 
