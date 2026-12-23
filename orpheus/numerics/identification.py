@@ -119,7 +119,7 @@ class RieszPair:  # concept: identification | role: component | kind: element
     does not know operators (SQ89), so the leg is built from a pair in ``operator.py`` and the pair exists here.
 
     The law (I3): under the same identification, the adjoint of a leg is the leg of the pair of the dual space, :meth:`dual`, and the transpose of a leg is the leg of the pair of
-    the partner's dual, :meth:`transpose`. The two spaces are one (``V**`` is ``V``) only for ``V = partner(V)*``, which the whole identification's ``V*`` is not."""
+    the partner's dual, :meth:`transpose`. The two spaces are one exactly where the partner of ``V`` is ``V`` itself (the empty label set); under the whole identification, whose partner is ``V*``, they differ."""
 
     space: FunctionSpace
     identification: Identification
