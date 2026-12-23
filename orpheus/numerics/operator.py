@@ -1301,6 +1301,7 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
 # ---------------------------------------------------------------------------
 
 
+@final
 class RieszLeg(_KeyedEquality, LinearOperator[Domain, Domain], Generic[Domain]):  # concept: adjoint | role: part | kind: morphism.operator
     r"""The Riesz leg :math:`V \to V^*` of a :class:`~orpheus.numerics.identification.RieszPair`: the form of its identification applied at its space.
 
@@ -1328,21 +1329,20 @@ class RieszLeg(_KeyedEquality, LinearOperator[Domain, Domain], Generic[Domain]):
 
     def __init__(self, of: "RieszPair | FunctionSpace") -> None:
         self.riesz_pair: Final = of if isinstance(of, RieszPair) else WHOLE.at(of)
-        self.space: Final = self.riesz_pair.space
 
     def _algebra_key(self) -> Hashable:
         return ("riesz", self.riesz_pair)
 
     def _adjoint(self, relative_to: Identification) -> "LinearOperator[Domain, Domain]":
         r"""A law of the leg: relative to the leg's OWN identification its adjoint is the leg of the dual pair, :meth:`~orpheus.numerics.identification.RieszPair.dual`
-        (:math:`\flat^d` at ``V`` is :math:`\flat^d` at ``V*``). Under another identification the adjoint is the formal arrow of the generic value rule."""
+        (the adjoint of :math:`\flat^d_V` is :math:`\flat^d_{V^*}`). Under another identification the adjoint is the formal arrow of the generic value rule."""
         if relative_to == self.riesz_pair.identification:
             return RieszLeg(self.riesz_pair.dual())
         return super()._adjoint(relative_to)
 
     @property
     def domain(self) -> "FunctionSpace":
-        return self.space
+        return self.riesz_pair.space
 
     @property
     def codomain(self) -> "FunctionSpace":
