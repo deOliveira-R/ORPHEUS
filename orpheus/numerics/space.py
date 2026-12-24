@@ -78,6 +78,7 @@ from numpy.typing import NDArray
 
 from .axis import Axis, BasisKind
 from .coproduct_layout import _index_along
+from .declaration import Declaration
 from .coordinate_space import coordinates, leading_coordinates
 from .factor import Factor, FormlessVariance, Kind, Subquotient, Variance, VarianceArms
 from .axis import VarianceChart
@@ -688,6 +689,11 @@ class FunctionSpace(ABC, Generic[Carrier]):  # concept: space | role: component 
         quotient, so its laws hold modulo the kernel. A direct sum adds its summands' ranks."""
 
     @abstractmethod
+    def kernel_on(self, on: Any) -> Declaration:
+        r"""The declared kernel of the form :meth:`apply_form_on` applies on the slots ``on``, on the flat C-order chart: the form's own (:attr:`~orpheus.numerics.metric.HilbertMetric.kernel`), so its
+        dimension and its dead coordinates are read with no basis built. A direct sum places each summand's in the chart."""
+
+    @abstractmethod
     def kernel_basis_on(self, on: Any) -> NDArray:
         r"""An orthonormal basis of the kernel of the form :meth:`apply_form_on` applies on the slots ``on``, ``(n, k)`` columns in the flat C-order chart; a slot outside ``on`` carries no
         form, so it has no kernel direction. A direct sum answers block-wise over the slots each summand holds."""
@@ -1067,7 +1073,7 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
     @property
     def form_condition(self) -> float:
         r"""The condition of the form over the formed slots, the product over the dense factors (:attr:`~orpheus.numerics.metric.HilbertMetric.kappa`)."""
-        return self._metric_on(self.formed_labels).kappa
+        return self._metric_on(frozenset(self.formed_labels)).kappa
 
     def _metric_on(self, labels: frozenset[str]) -> FactoredMetric:
         r"""The Kronecker product of the forms of the slots in ``labels``, in slot order; the other slots carry no form (``NoForm``)."""
@@ -1130,8 +1136,12 @@ class TensorSpace(FunctionSpace):  # concept: space | role: arm | kind: space
         r"""This space, the one summand, with all its flat indices."""
         yield np.arange(self.n_coordinates), self
 
-    def kernel_basis_on(self, on: Any) -> NDArray:
+    def kernel_on(self, on: Any) -> Declaration:
         r"""The kernel of the Kronecker product of the forms of the slots ``on``, the others weight one."""
+        return self._metric_on(self.factor_labels_in(on)).kernel
+
+    def kernel_basis_on(self, on: Any) -> NDArray:
+        r"""An orthonormal basis of :meth:`kernel_on`."""
         return self._metric_on(self.factor_labels_in(on)).kernel_basis(self.shape)
 
     def factor_labels(self) -> frozenset[str]:

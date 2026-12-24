@@ -20,7 +20,9 @@ import pytest
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
+from orpheus.numerics import metric
 from orpheus.numerics import operator as O
+from orpheus.numerics.declaration import Coord
 from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 from orpheus.numerics.identification import WHOLE
 from orpheus.numerics.quadrature import Quadrature
@@ -282,18 +284,21 @@ def _enlarge(problem: SNProblem, half: str, monkeypatch: pytest.MonkeyPatch) -> 
     face = trace.summand_labels[-1]
     target = trace.summand(face)
     ordinate = getattr(problem.half_range(face), half).indices[0]
-    of_slots = TensorSpace.kernel_basis_on
+    declared_on, basis_on = TensorSpace.kernel_on, TensorSpace.kernel_basis_on
 
     def enlarged(space, on):
-        kernel = of_slots(space, on)
+        kernel = declared_on(space, on)
         if space is not target:
             return kernel
-        slot = np.zeros(space.shape)
-        slot[ordinate] = 1.0
-        columns = np.column_stack([kernel, slot.ravel()])
-        return np.linalg.qr(columns)[0] if kernel.shape[1] else slot.reshape(-1, 1) / np.linalg.norm(slot)
+        slot = np.zeros(space.shape, dtype=bool)
+        slot[ordinate] = True
+        return Coord(kernel.n, tuple(sorted(set(kernel.indices) | set(np.flatnonzero(slot.ravel()).tolist()))))
 
-    monkeypatch.setattr(TensorSpace, "kernel_basis_on", enlarged)
+    def basis(space, on):
+        return np.eye(space.n_coordinates)[:, enlarged(space, on).array()] if space is target else basis_on(space, on)
+
+    monkeypatch.setattr(TensorSpace, "kernel_on", enlarged)
+    monkeypatch.setattr(TensorSpace, "kernel_basis_on", basis)
 
 
 @pytest.mark.parametrize("name", ["cylinder 3", "box reflective"])
@@ -462,3 +467,24 @@ def test_g4law_a_sweep_over_an_operator_with_no_ends_composes() -> None:
     B, _, _, _ = _fixtures()
     sweep = SweepOperator(_Bare())
     assert (B @ sweep).codomain == V and (sweep + B).domain == V, "a sweep over an operator with no ends composes"
+
+
+def test_the_verdicts_of_a_regular_400_cell_adjoint_solve_build_no_dense_basis(monkeypatch: pytest.MonkeyPatch) -> None:
+    r"""The kernel's dimension is read from the rank: every form of this slab is regular, so no verdict asks for a basis of a kernel or of a range.
+
+    Counted at the producers, ``_block_split`` of every form (it builds the dense live block). The positive control is a kernel basis asked of a form with a dense block, after the solve.
+    """
+    calls: list[str] = []
+    for form in (metric.DiagonalMetric, metric.DenseMetric, metric.FactoredMetric, metric.DualMetric):
+        real = form._block_split
+
+        def counted(self, shape, _real=real, _name=form.__name__):
+            calls.append(_name)
+            return _real(self, shape)
+
+        monkeypatch.setattr(form, "_block_split", counted)
+    mesh = Mesher(Domain.slab((0.0, 0.5, 1.5, 2.0), (0, 1, 0), left=0, right=0)).partition(CellsByCount.uniform_width(400)).mesh
+    X.solve_sn_adjoint(G._balanced_2g_mixtures(), mesh, Quadrature.gauss_legendre(n_ordinates=8), boundary_conditions=conditions_for(mesh, _VACUUM), max_outer=1)
+    assert calls == []
+    metric.FactoredMetric((((2,), metric.DiagonalMetric(np.array([1.0, 0.0]))),))._block_split((2,))
+    assert calls

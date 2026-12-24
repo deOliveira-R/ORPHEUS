@@ -75,6 +75,7 @@ from typing import TYPE_CHECKING, Literal, Optional, cast
 
 import numpy as np
 
+from orpheus.numerics.declaration import Coord
 from orpheus.numerics.field import Field
 from orpheus.numerics.operator import (
     DescentVerdict,
@@ -243,7 +244,7 @@ def reads_bulk_alone(space: "FunctionSpace", identification: "Identification") -
     :func:`lift_bulk_action` extends by zero on the trace, so a kernel direction of the trace is annihilated. A kernel inside the bulk form is not judged here (``None``).
     """
     bulk = cast("DirectSumSpace", space).summand("bulk")
-    return DescentVerdict.DESCENDS if identification.kernel_basis(bulk).shape[1] == 0 else None
+    return DescentVerdict.DESCENDS if identification.kernel(bulk).dim == 0 else None
 
 
 def reads_no_kernel_ordinate(
@@ -255,21 +256,18 @@ def reads_no_kernel_ordinate(
     """
     trace = cast("DirectSumSpace", cast("DirectSumSpace", space).summand("trace"))
     for face in trace.summand_labels:
-        if _kernel_ordinates(cast("TensorSpace", trace.summand(face)), identification) & ordinates_read(cast("Face", face)):
+        dead = _dead_ordinates(cast("TensorSpace", trace.summand(face)), identification)
+        if dead is None or dead & ordinates_read(cast("Face", face)):
             return None
     return DescentVerdict.DESCENDS
 
 
-def _kernel_ordinates(face: "TensorSpace", identification: "Identification") -> frozenset[int]:
-    r"""The ordinates of ``face`` at which some kernel vector of its form is not zero."""
-    kernel = identification.kernel_basis(face)
-    if not kernel.shape[1]:
-        return frozenset()
-    factors = face.factors
-    position = next(k for k, factor in enumerate(factors) if factor.axis.label == "angular")
-    at = sum(len(factor.axis.shape) for factor in factors[:position])
-    touched = np.moveaxis(np.any(kernel != 0.0, axis=1).reshape(face.shape), at, 0)
-    return frozenset(np.flatnonzero(touched.reshape(face.shape[at], -1).any(axis=1)).tolist())
+def _dead_ordinates(face: "TensorSpace", identification: "Identification") -> "Optional[frozenset[int]]":
+    r"""The ordinates of ``face`` that hold a coordinate its form annihilates, or ``None`` where the kernel is not a coordinate set."""
+    kernel = identification.kernel(face)
+    if not isinstance(kernel, Coord):
+        return None
+    return frozenset(face.axis_index_of_coordinates("angular")[kernel.array()].tolist())
 
 
 def lift_bulk_action(

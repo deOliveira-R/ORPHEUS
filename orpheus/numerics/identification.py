@@ -20,9 +20,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Final, Optional
 
-import numpy as np
 from numpy.typing import NDArray
 
+from orpheus.numerics.declaration import Declaration
 from orpheus.numerics.space import FunctionSpace, label_set
 
 
@@ -64,12 +64,24 @@ class Identification(metaclass=ABCMeta):  # concept: identification | role: head
         return self.at(space.dual()).partner
 
     @abstractmethod
+    def labels_held(self, space: FunctionSpace) -> frozenset[str]:
+        r"""The restriction of this identification to ``space``: the factor labels it names that ``space`` holds, the part of it that lives there.
+
+        A summand of a direct sum holds some of the sum's labels only, and the form of the sum restricted to the summand is the form of exactly those. It is what :meth:`kernel` and
+        :meth:`kernel_basis` read. :meth:`meets` is another question, whether the WHOLE identification applies at the space."""
+
+    def kernel(self, space: FunctionSpace) -> Declaration:
+        r"""The declared kernel of the forms of :meth:`labels_held` at ``space``: its dimension and its dead coordinates, with no basis built. A formless slot has none."""
+        return space.kernel_on(self.labels_held(space))
+
     def kernel_basis(self, space: FunctionSpace) -> NDArray:
-        r"""An orthonormal basis of the kernel of this identification's forms at ``space``; no column where it does not :meth:`meet <meets>` the space."""
+        r"""An orthonormal basis of :meth:`kernel`."""
+        return space.kernel_basis_on(self.labels_held(space))
 
     @abstractmethod
     def meets(self, space: FunctionSpace) -> Optional[str]:
-        r"""Why this identification does not apply at ``space`` (the reason, in words), or ``None`` where it does: the one predicate of "the identification meets the space".
+        r"""Why the WHOLE identification does not apply at ``space`` (the reason, in words), or ``None`` where it does: the one predicate of "the identification meets the space". A space that holds some
+        of the labels only is not met, although the identification restricts to it (:meth:`labels_held`).
 
         Abstract: a new arm states where it applies, and does not inherit "everywhere"."""
 
@@ -88,8 +100,8 @@ class WholeIdentification(Identification):  # concept: identification | role: ar
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         return space.apply_metric(x)
 
-    def kernel_basis(self, space: FunctionSpace) -> NDArray:
-        return space.kernel_basis()
+    def labels_held(self, space: FunctionSpace) -> frozenset[str]:
+        return space.factor_labels()
 
     def __repr__(self) -> str:
         return "WHOLE"
@@ -120,10 +132,8 @@ class LabelIdentification(Identification):  # concept: identification | role: ar
     def lower(self, space: FunctionSpace, x: Any) -> Any:
         return space.apply_form_on(x, self.on)
 
-    def kernel_basis(self, space: FunctionSpace) -> NDArray:
-        if self.meets(space) is not None:
-            return np.zeros((space.n_coordinates, 0))
-        return space.kernel_basis_on(self.on)
+    def labels_held(self, space: FunctionSpace) -> frozenset[str]:
+        return self.on & space.factor_labels()
 
 
 @dataclass(frozen=True)

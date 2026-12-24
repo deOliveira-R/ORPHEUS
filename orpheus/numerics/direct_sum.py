@@ -46,6 +46,7 @@ from numpy.typing import NDArray
 from scipy import linalg as scipy_linalg
 
 from orpheus.numerics.coproduct_layout import CoproductLayout
+from orpheus.numerics.declaration import Coord, Declaration, Spanned
 from orpheus.numerics.space import (
     CarrierSpec,
     Covector,
@@ -534,6 +535,17 @@ class DirectSumSpace(FunctionSpace, Generic[LabelT, SummandT]):  # concept: spac
     def rank(self) -> int:
         r"""The sum of the summands' ranks."""
         return int(sum(s.rank for _, s in self.summands))
+
+    def kernel_on(self, on: Any) -> Declaration:
+        r"""The summands' kernels of the slots each holds, each placed at its offset in the flat chart's label order."""
+        parts = tuple(s.kernel_on(held) for (_, s), held in zip(self.summands, self._held(on), strict=True))
+        n = sum(part.n for part in parts)
+        dim = sum(part.dim for part in parts)
+        if not all(isinstance(part, Coord) for part in parts):
+            return Coord(n, tuple(range(n))) if dim == n else Spanned(n, ("direct sum kernel", parts), dim)
+        index = np.arange(n)
+        coordinates = [index[self.slice_of(label)][cast(Coord, part).array()] for label, part in zip(self.summand_labels, parts, strict=True)]
+        return Coord(n, tuple(int(i) for i in np.concatenate(coordinates)))
 
     def kernel_basis_on(self, on: Any) -> NDArray:
         r"""The summands' kernel bases of the slots each holds, block diagonally, in the flat chart's label order."""

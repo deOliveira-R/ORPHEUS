@@ -1931,8 +1931,6 @@ def _numerics_law_cases() -> "list[tuple[str, O.LinearOperator]]":
     bok, bleak = _blocks()
     blawless, _ = _blocks(_LawlessBlock)
     return [
-        ("identity", O.IdentityOperator((V, V))),
-        ("zero", O.ZeroMorphism(domain=V, codomain=V)),
         ("leg", O.RieszLeg(WHOLE.at(V))),
         ("adjoint", O.AdjointOperator(_Refuser(OE._MA, V, V))),
         ("dual of a leg", O.RieszLeg(WHOLE.at(V)).dual()),
@@ -1977,6 +1975,14 @@ def test_g5n_each_numerics_law_equals_the_exact_test_and_answers_none_on_its_fal
     assert disagreeing == {}
     assert sum(v == _LEAKS for v in answered.values()) >= 3 and sum(v == _DESCENDS for v in answered.values()) >= 10
     assert all(_verdict(op) == _exact(op) for name, op in cases if name in _NO_LAW)
+
+
+@pytest.mark.parametrize("make", [lambda V: O.IdentityOperator((V, V)), lambda V: O.ZeroMorphism(domain=V, codomain=V)], ids=["identity", "zero"])
+def test_g5n_a_metric_free_operator_is_proven_by_the_fold_and_states_no_law(make) -> None:
+    """E4. "Metric-free implies descends" is stated once, in the proof, so the two leaf laws are gone."""
+    op = make(_vs())
+    assert _law(op) is None and O._proof(op, WHOLE).value == _DESCENDS
+    assert _exact(op) == _DESCENDS
 
 
 def test_g5n_a_grid_holding_a_block_with_an_end_none_gets_no_law() -> None:

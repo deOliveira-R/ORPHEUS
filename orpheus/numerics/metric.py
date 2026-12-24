@@ -314,8 +314,10 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
         r"""The declared kernel of the form on the flattened index set.
 
         :class:`DiagonalMetric` reads it from the exact zero weights (a :class:`~orpheus.numerics.declaration.Coord`),
-        :class:`DenseMetric` reads its stated pair's, and :class:`DualMetric` takes its primal's. A :class:`FactoredMetric` declares none
-        and its read raises ``AttributeError``.
+        :class:`DenseMetric` reads its stated pair's, :class:`DualMetric` takes its primal's, and :class:`FactoredMetric` reads its blocks'.
+
+        It is the one definition of the form's dead coordinates and of the dimension of its kernel (``kernel.dim``, read with no basis built): :meth:`kernel_basis` derives from it where it is a
+        coordinate set.
         """
 
     @property
@@ -403,7 +405,14 @@ class HilbertMetric(ABC):  # concept: fmetric | role: head | kind: morphism
         applies an operator to (#705): an operator :math:`A : V \to W` has an
         adjoint on the quotient iff :math:`P_W A k = 0` for every column
         :math:`k`.
+
+        Where the declared :attr:`kernel` is a coordinate set of these elements its basis is the unit vectors, so no dense split is built.
         """
+        kernel = self.kernel
+        if isinstance(kernel, Coord) and kernel.n == math.prod(shape):
+            dead = np.zeros(kernel.n, dtype=bool)
+            dead[kernel.array()] = True
+            return _unit_columns(dead)
         return self._block_split(shape)[1]
 
     @abstractmethod
@@ -830,11 +839,29 @@ class FactoredMetric(HilbertMetric):  # concept: fmetric | role: arm | kind: mor
                         f"{block_shape} ({size} slots)."
                     )
 
-    @property
+    @cached_property
     def kernel(self) -> Declaration:
-        r"""A tensor product declares no kernel on the flattened index set: the kernel of a Kronecker product is a coordinate
-        subspace only when every block's is, so the question has no one answer here and the read raises ``AttributeError``."""
-        raise AttributeError("a FactoredMetric declares no kernel: read the kernel of its blocks")
+        r"""The kernel of the Kronecker product on the flattened index set of the blocks, from each block's own declared kernel: no basis is built.
+
+        Its dimension is ``n - rank``. Where every block's kernel is a coordinate set of the block, so is the product's: :math:`e_i \otimes e_j` is in it iff a block annihilates its own slot, read block by
+        block, so no product of weights is formed and none can underflow. Otherwise it is a :class:`~orpheus.numerics.declaration.Spanned` of that dimension, keyed by the blocks' kernels.
+        """
+        n = math.prod(self._block_shape)
+        dim = n - self.rank(self._block_shape)
+        if dim in (0, n):
+            return Coord(n, tuple(range(dim)))
+        dead = np.zeros(1, dtype=bool)
+        for block_shape, factor in self.entries:
+            size = math.prod(block_shape)
+            block = np.zeros(size, dtype=bool)
+            if not _is_blank(factor):
+                declared = cast(HilbertMetric, factor).kernel
+                if not (isinstance(declared, Coord) and declared.n == size):
+                    key = tuple((s, None if _is_blank(f) else cast(HilbertMetric, f).kernel) for s, f in self.entries)
+                    return Spanned(n, ("factored kernel", key), dim)
+                block[declared.array()] = True
+            dead = (dead[:, None] | block[None, :]).ravel()
+        return Coord(n, tuple(int(i) for i in np.flatnonzero(dead)))
 
     @property
     def signature(self) -> tuple[int, int, int]:

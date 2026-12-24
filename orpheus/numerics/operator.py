@@ -1404,7 +1404,7 @@ def descent_verdict(op: "LinearOperator", identification: Identification) -> Des
         if op.promises_to_tolerance:
             verdict = DescentVerdict.UNDECIDED
         else:
-            space = cast(FunctionSpace, op.domain)  # an operator with an undeclared end is judged by its law, being metric-free, or never reaches the fold
+            space, _ = bound_ends(op)  # a metric-free operator is proven above, and the door refuses an unbound one that is not
             verdict = _probe(op, space, identification.kernel_basis(space), identification)
     _DESCENT_MEMO[key] = verdict
     weakref.finalize(op, _DESCENT_MEMO.pop, key, None)
@@ -1412,14 +1412,17 @@ def descent_verdict(op: "LinearOperator", identification: Identification) -> Des
 
 
 def _proof(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
-    r"""The verdict of ``op`` that is a PROOF: an empty kernel of its domain, or its own law; ``None`` otherwise. The only thing a law reads of a part.
+    r"""The verdict of ``op`` that is a PROOF: a metric-free adjoint, an empty kernel of its domain, or its own law; ``None`` otherwise. The only thing a law reads of a part.
 
-    A part with an undeclared end proves nothing unless it is metric-free.
+    A metric-free operator descends, stated here once: its adjoint is its transpose under EVERY inner product, degenerate ones included, so :math:`\langle Ax, y\rangle_W = \langle x, A^{\mathsf T}y\rangle_V`
+    with a form that does not see :math:`x` leaves no component of :math:`Ax` for the codomain's form to see. Otherwise a part with an undeclared end proves nothing.
     """
+    if op.is_metric_free_adjoint:
+        return DescentVerdict.DESCENDS
     V, W = _ends(op)
-    if (V is None or W is None) and not op.is_metric_free_adjoint:
+    if V is None or W is None:
         return None
-    if V is not None and identification.kernel_basis(V).shape[1] == 0:
+    if identification.kernel(V).dim == 0:
         return DescentVerdict.DESCENDS
     return op.descends_by_law(identification)
 
@@ -1436,7 +1439,7 @@ def _kernel_dimensions(op: "LinearOperator", identification: Identification) -> 
     V, W = _ends(op)
     if V is None or W is None:
         return None
-    return identification.kernel_basis(V).shape[1], identification.kernel_basis(W).shape[1]
+    return identification.kernel(V).dim, identification.kernel(W).dim
 
 
 def _injective_leak(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
@@ -1493,6 +1496,9 @@ def _gains(op: "LinearOperator", domain: FunctionSpace, codomain: FunctionSpace)
     r"""The gain of ``op`` into each codomain summand, read from its leaf parts: a sum's is :math:`\sum_m |c_m| g(w_m)`, a word's :math:`g_i(A_1)\prod_{m>1}\max_l g_l(A_m)`.
 
     A composite's own image is small where its parts cancel, and the rounding it carries is the parts'. A factor that declares no end takes the one its neighbour declares.
+
+    ELEGANCE-DEBT[guard] #840: the branches on a sum and on a word, here and in :func:`_probe`, stand where a member, the operator's gain into each codomain summand, would answer; they retire when that member
+    exists, its default read by one application.
     """
     if isinstance(op, OperatorSum):
         total: Optional[NDArray] = None
@@ -1539,8 +1545,7 @@ def _probe(op: "LinearOperator", space: FunctionSpace, coordinates: NDArray, ide
     ruling: SQ79 and SQ98.6, ``scratch/ontology/w2/spec/rulings_spec.md``
     revisit: W3, ``CarrierSpec``
     """
-    codomain = op.codomain
-    assert codomain is not None
+    _, codomain = bound_ends(op)
     read = _first_image(op, space, codomain)
     if read is None:
         return DescentVerdict.UNDECIDED
@@ -2804,9 +2809,6 @@ class CanonicalMap(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept
         """
         return type(self)((domain, codomain))
 
-    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        return DescentVerdict.DESCENDS  # metric-free: it carries a kernel coordinate to the same coordinate, or to zero
-
     def _algebra_key(self) -> Hashable:
         return (type(self).__name__, self._placement)
 
@@ -3162,9 +3164,6 @@ class ZeroMorphism(StoredEndsOperator):  # concept: canonical-map | role: twin |
     @property
     def is_adjointable(self) -> bool:
         return True  # 0^* exists in any metric: the swapped zero map
-
-    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        return DescentVerdict.DESCENDS
 
     @property
     def is_metric_free_adjoint(self) -> bool:
