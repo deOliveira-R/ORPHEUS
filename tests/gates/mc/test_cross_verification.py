@@ -17,8 +17,9 @@ from orpheus.mc.solver import MCParams, solve_monte_carlo, concentric_pin_cell, 
 from orpheus.cp.solver import solve_cp, CPParams
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.transport.boundary_conditions import WallCondition
+from tests._harness import meshes
 
 # L2 cross-code MC ↔ CP consistency.
 pytestmark = [
@@ -53,7 +54,7 @@ def test_mc_vs_cp_cylinder():
     # The case states the regions' outer radii, so they are the
     # breakpoints; the mesh layer takes 5 cells per region.
     geom = Domain.cylinder((0.0, *(float(r) for r in radii)), tuple(int(m) for m in mat_ids), outer=0)
-    mesh = Mesher(geom).partition(CellsByCount.uniform_volume(5)).mesh
+    mesh = meshes.mesh_of(geom, CellsByCount.uniform_volume(5))
     cp_result = solve_cp(case.materials, mesh=mesh, boundary_conditions={0: WallCondition.white()})
 
     # ── MC solve ──────────────────────────────────────────────────────
@@ -100,7 +101,7 @@ def test_mc_vs_cp_slab():
     t_fuel = 0.9
     t_mod = 0.9
     geom_cp = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=(t_fuel, t_mod), mat_ids=(2, 0), roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
-    mesh = Mesher(geom_cp).partition(CellsByCount.uniform_volume(10)).mesh
+    mesh = meshes.mesh_of(geom_cp, CellsByCount.uniform_volume(10))
     cp_result = solve_cp(materials, mesh=mesh, boundary_conditions={0: WallCondition.white()})
 
     # ── MC solve (full cell: mod|fuel|mod for periodic BCs) ──────────

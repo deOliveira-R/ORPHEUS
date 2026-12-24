@@ -15,12 +15,13 @@ import numpy as np
 import pytest
 
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.moc.geometry import MOCMesh
 from orpheus.moc.quadrature import MOCQuadrature
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates.transport._dropped_laws_helpers import _hollow, _slab
 from orpheus.geometry.face import Face
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -49,10 +50,10 @@ class TestMOC:
         geometry = Domain.cylinder(
             (0.0, 0.9, 1.1, 3.6 / np.sqrt(np.pi)), (2, 1, 0), outer=0,
         )
-        mesh = Mesher(geometry).partition((
+        mesh = meshes.mesh_of(geometry, (
             CellsByCount.uniform_volume(2), CellsByCount.uniform_volume(1),
             CellsByCount.uniform_volume(2),
-        )).mesh
+        ))
         MOCMesh(mesh, self._QUADRATURE, boundary_conditions=_SPECULAR)
 
     @pytest.mark.catches("ERR-093")

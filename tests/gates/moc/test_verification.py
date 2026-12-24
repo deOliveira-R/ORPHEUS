@@ -32,13 +32,14 @@ from scipy.sparse import csr_matrix
 
 from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.data.macro_xs.synthetic import make_mixture, get_mixture, get_xs
 from orpheus.derivations.common.eigenvalue import kinf_homogeneous
 from orpheus.moc.geometry import MOCMesh
 from orpheus.moc.quadrature import MOCQuadrature
 from orpheus.moc.core import MOCSolver
 from orpheus.moc.solver import solve_moc
+from tests._harness import meshes
 
 #: Every body below carries the tag 0 on its outer face, bound to the specular wall MoC links (rule R2: the old ``BC.reflective`` on a curved face).
 _SPECULAR = {0: WallCondition.specular(1.0)}
@@ -63,9 +64,9 @@ pytestmark = pytest.mark.verifies(
 
 def _ws_mesh(breakpoints, mat_ids):
     """A solid Wigner-Seitz cylinder, one cell per region, reflective at its outer surface."""
-    return Mesher(Domain.cylinder(
+    return meshes.mesh_of(Domain.cylinder(
         tuple(float(r) for r in breakpoints), mat_ids, outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
 
 
 def _homogeneous_ws_mesh(pitch=2.0, mat_id=0):

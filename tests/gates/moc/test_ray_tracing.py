@@ -5,7 +5,8 @@ import pytest
 
 from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.moc.geometry import (
     MOCMesh,
     Track,
@@ -16,6 +17,7 @@ from orpheus.moc.geometry import (
     _trace_single_ray,
 )
 from orpheus.moc.quadrature import MOCQuadrature
+from tests._harness import meshes
 
 #: Every body below carries the tag 0 on its outer face, bound to the specular wall MoC links (rule R2: the old ``BC.reflective`` on a curved face).
 _SPECULAR = {0: WallCondition.specular(1.0)}
@@ -42,19 +44,19 @@ pytestmark = [pytest.mark.l0, pytest.mark.verifies(
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
-def _ws_mesh(breakpoints, mat_ids) -> Mesh1D:
+def _ws_mesh(breakpoints, mat_ids) -> StructuredMesh:
     """A solid cylinder, one cell per region, reflective at its outer surface."""
-    return Mesher(Domain.cylinder(
+    return meshes.mesh_of(Domain.cylinder(
         breakpoints, mat_ids, outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
 
 
-def _homogeneous_mesh(r_outer: float = 1.0, mat_id: int = 0) -> Mesh1D:
+def _homogeneous_mesh(r_outer: float = 1.0, mat_id: int = 0) -> StructuredMesh:
     """Single-region cylindrical mesh (Wigner-Seitz)."""
     return _ws_mesh((0.0, r_outer), (mat_id,))
 
 
-def _two_region_mesh(r_fuel: float = 0.5, r_cell: float = 1.0) -> Mesh1D:
+def _two_region_mesh(r_fuel: float = 0.5, r_cell: float = 1.0) -> StructuredMesh:
     """Two-region cylindrical mesh: fuel (id=2) + coolant (id=0)."""
     return _ws_mesh((0.0, r_fuel, r_cell), (2, 0))
 
@@ -63,7 +65,7 @@ def _three_region_mesh(
     r_fuel: float = 0.4,
     r_clad: float = 0.5,
     r_cell: float = 1.0,
-) -> Mesh1D:
+) -> StructuredMesh:
     """Three-region mesh: fuel (2) + clad (1) + coolant (0)."""
     return _ws_mesh((0.0, r_fuel, r_clad, r_cell), (2, 1, 0))
 
@@ -291,7 +293,7 @@ def test_moc_mesh_has_tracks():
 
 
 def test_moc_mesh_mat_ids():
-    """Material IDs come from the Mesh1D."""
+    """Material IDs come from the structured mesh."""
     mesh = _three_region_mesh()
     quad = MOCQuadrature.create(n_azi=4, n_polar=1)
     moc = MOCMesh(mesh, quad, ray_spacing=0.1, boundary_conditions=_SPECULAR)

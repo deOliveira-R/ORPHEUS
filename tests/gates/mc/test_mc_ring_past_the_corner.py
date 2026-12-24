@@ -12,6 +12,7 @@ First red, on the tree before the refusal: both builders constructed with the ri
 from __future__ import annotations
 
 import pytest
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -21,9 +22,9 @@ _PITCH = 1.26
 
 def _cylinder_mesh(edges):
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
 
-    return Mesher(Domain.cylinder(edges, tuple(range(len(edges) - 1)), outer=0)).partition(CellsByCount.uniform_width(1)).mesh
+    return meshes.mesh_of(Domain.cylinder(edges, tuple(range(len(edges) - 1)), outer=0), CellsByCount.uniform_width(1))
 
 
 def test_a_pin_cell_ring_past_the_corner_is_refused() -> None:

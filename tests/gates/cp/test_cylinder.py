@@ -4,9 +4,10 @@ import pytest
 
 from orpheus.derivations import get
 from orpheus.geometry import Domain
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.cp.solver import solve_cp
 from orpheus.transport.boundary_conditions import WallCondition
+from tests._harness import meshes
 
 pytestmark = [pytest.mark.l1, pytest.mark.verifies(
     "collision-rate",
@@ -49,7 +50,7 @@ def test_cylinder_cp_eigenvalue(case_name):
     geometry = Domain.cylinder(
         (0.0, *gp["radii"]), gp["mat_ids"], outer=0,
     )
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
     result = solve_cp(case.materials, mesh, boundary_conditions={0: WallCondition.white()})
 
     err = abs(result.keff - case.k_inf)

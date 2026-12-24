@@ -92,8 +92,10 @@ from orpheus.derivations import get as get_case
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem, Domain
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellEdges, CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellEdges, CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from tests.gates.cp._cp_geometry import cp_body
+from tests._harness import meshes
 
 _MAT_ID = 2
 
@@ -143,7 +145,7 @@ class WhiteCell:
             return edges
         return np.array([0.0, self.radius])
 
-    def mesh1d(self) -> Mesh1D:
+    def mesh1d(self) -> StructuredMesh:
         # The outer face is the tag 0, bound to the white wall at the solve (the curvilinear cell's only face: its axis
         # or centre is not a boundary); on a slab, a mirror at the left face,
         # which CP's kernel images whatever is declared (#513).
@@ -152,7 +154,7 @@ class WhiteCell:
         )
         rule = (CellEdges(self.edges()) if self.mesh == "graded"
                 else CellsByCount.uniform_width(self.n_cells))
-        return Mesher(geometry).partition(rule).mesh
+        return meshes.mesh_of(geometry, rule)
 
     def foundation_rungs(self) -> tuple[str, ...]:
         """The CP matrix-property rungs for this coordinate (2G): the

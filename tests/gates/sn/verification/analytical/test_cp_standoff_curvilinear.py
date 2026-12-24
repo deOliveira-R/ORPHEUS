@@ -27,19 +27,6 @@ from tests.gates.sn._test_helpers import (
     curvilinear_two_region_mesh as _two_region_mesh,
 )
 
-# KEEP-SITE (step 3', R106/R108): ``solve_cp`` reads the OLD mesh member ``mesh.N`` (orpheus/cp/solver.py:1118), so the CP meshes of this file stay on the old
-# class, built here and nowhere else; they retire when the method meshes read the structured mesh and these two take the builders of ``_test_helpers``.
-def _old_homogeneous_mesh(n_cells, total_width, *, mat_id, coord, role):
-    from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
-    return Mesher(Domain.uniform_boundary(coord, (0.0, total_width), (mat_id,), role)).partition(CellsByCount.uniform_volume(n_cells)).mesh
-
-
-def _old_two_region_mesh(outers, mat_ids, n_cells, coord, role):
-    from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
-    return Mesher(Domain.uniform_boundary(coord, (0.0, *outers), mat_ids, role)).partition(tuple(CellsByCount.uniform_volume(n) for n in n_cells)).mesh
-
 # Equation-coverage list preserved verbatim from the legacy
 # legacy modules so no verifies(...) edge is lost in the split. Cylinder
 # and sphere carry DIFFERENT lists, so they are applied per-section.
@@ -88,7 +75,7 @@ def test_cross_check_with_cp_1g():
     result_sn = solve_sn({0: mix}, mesh_sn, quad,
                          max_inner=500, inner_tol=1e-10, boundary_conditions=CURVED_REFLECTIVE)
 
-    mesh_cp = _old_homogeneous_mesh(
+    mesh_cp = _homogeneous_mesh(
         1, 2.0, mat_id=0, coord=CoordSystem.CYLINDRICAL, role=0,
     )
     result_cp = solve_cp({0: mix}, mesh_cp, boundary_conditions={0: WallCondition.white()})
@@ -118,7 +105,7 @@ def test_heterogeneous_sn_vs_cp_cross_check():
     result_sn = solve_sn(materials, mesh_sn, quad,
                          max_inner=500, inner_tol=1e-10, boundary_conditions=CURVED_REFLECTIVE)
 
-    mesh_cp = _old_two_region_mesh(
+    mesh_cp = _two_region_mesh(
         outers=(0.5, 1.0), mat_ids=(2, 0), n_cells=(10, 10),
         coord=CoordSystem.CYLINDRICAL,
         role=0,  # the tag 0, bound to the white wall at the CP solve (CP supports vacuum and white only)
@@ -153,7 +140,7 @@ def test_cross_check_with_cp_1g_sphere():
     result_sn = solve_sn({0: mix}, mesh_sn, quad,
                          max_inner=500, inner_tol=1e-10, boundary_conditions=CURVED_REFLECTIVE)
 
-    mesh_cp = _old_homogeneous_mesh(
+    mesh_cp = _homogeneous_mesh(
         1, 2.0, mat_id=0, coord=CoordSystem.SPHERICAL, role=0,
     )
     result_cp = solve_cp({0: mix}, mesh_cp, boundary_conditions={0: WallCondition.white()})

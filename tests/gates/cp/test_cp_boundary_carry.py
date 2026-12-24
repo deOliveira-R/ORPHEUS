@@ -44,6 +44,7 @@ import pytest
 from tests.gates.cp import _cp_s4_helpers as CP
 from tests.gates.transport import _wave2_s4_helpers as H
 from tests.gates.transport import _carry_cases as carry
+from tests._harness import meshes
 
 _THIS = "tests/gates/cp/test_cp_boundary_carry.py"
 _FIXTURE_TEST = "tests/gates/sn/architecture/test_wave2_carry.py::test_the_fixture_is_the_head_capture"
@@ -151,13 +152,11 @@ def test_the_default_pin_cell_outer_face_is_bound_to_white() -> None:
     from orpheus.cp.solver import CPParams, solve_cp
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.transport.boundary_conditions import WallCondition
 
-    mesh = Mesher(Domain.wigner_seitz_pin_cell()).partition(
-        (CellsByCount.uniform_volume(10), CellsByCount.uniform_volume(3), CellsByCount.uniform_volume(7))
-    ).mesh
-    ids = sorted({int(i) for i in mesh.mat_ids})
+    mesh = meshes.mesh_of(Domain.wigner_seitz_pin_cell(), (CellsByCount.uniform_volume(10), CellsByCount.uniform_volume(3), CellsByCount.uniform_volume(7)))
+    ids = sorted({int(i) for i in mesh.cell_materials})
     assert len(ids) == 3, ids
     materials = {i: get_mixture(name, "2g") for i, name in zip(ids, "ABC")}
     with H.quiet():

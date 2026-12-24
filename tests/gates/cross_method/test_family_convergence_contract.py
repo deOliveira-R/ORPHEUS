@@ -40,7 +40,7 @@ from orpheus.diffusion import solver as diffusion_solver
 from orpheus.diffusion.solver import solve_diffusion_1d
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.moc import core as moc_core
 from orpheus.moc.solver import solve_moc
 from orpheus.sn import solver as sn_solver
@@ -51,6 +51,7 @@ from tests._harness.predicates import (
     assert_every_budgeted_level_names_a_reachable_knob,
     reachable_knobs,
 )
+from tests._harness import meshes
 
 pytestmark = pytest.mark.foundation
 
@@ -69,14 +70,14 @@ def _slab(right):
     case = get(_SLAB_CASE)
     gp = case.geom_params
     geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"], mat_ids=gp["mat_ids"], roles={Face(0, -1): MirrorDeck(), Face(0, 1): right})
-    return case, Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    return case, meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
 
 
 def _ws_pin():
     """Single-region Wigner-Seitz cell, as ``tests/gates/moc`` builds it."""
     r_cell = 3.6 / np.sqrt(np.pi)
     geometry = Domain.cylinder((0.0, r_cell), (0,), outer=0)
-    return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
 
 
 def _moc(**kw):

@@ -24,7 +24,8 @@ import pytest
 
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.transport.boundary_conditions import WallCondition
 
 #: Every body below carries the tag 0 on its outer face, bound to the white closure CP realizes (rule R4: the old ``BC.white``).
@@ -39,9 +40,7 @@ def _two_region_mesh(coord, *, outers=(0.5, 1.0), n_cells=(1, 1)):
     # slab a mirror at the left face, which CP's kernel images whatever is
     # declared (#513).
     geom = cp_body(coord, (0.0, *outers), (0, 1), 0)
-    return Mesher(geom).partition(
-        tuple(CellsByCount.uniform_volume(n) for n in n_cells),
-    ).mesh
+    return meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for n in n_cells))
 
 
 from orpheus.cp.solver import CPMesh, CPParams, CPSolver, solve_cp
@@ -101,6 +100,7 @@ from orpheus.derivations.common.eigenvalue import kinf_from_cp
 from orpheus.derivations.continuous.flat_source_cp.slab import _slab_cp_matrix
 from tests.gates.cp._cp_geometry import cp_body
 from tests.gates.transport._materials import mixture_with_n2n
+from tests._harness import meshes
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -134,19 +134,17 @@ def _make_mixture_with_upscatter(ng_key: str = "2g") -> Mixture:
     )
 
 
-def _slab_mesh_homogeneous(thickness: float, mat_id: int = 0) -> Mesh1D:
+def _slab_mesh_homogeneous(thickness: float, mat_id: int = 0) -> StructuredMesh:
     """Single-region, single-cell slab mesh: a mirror on the left (CP's kernel), white on the right."""
     geometry = Domain.slab(
         (0.0, thickness), (mat_id,), left=MirrorDeck(), right=0,
     )
-    return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
 
 
-def _slab_mesh_2region(t1: float, t2: float) -> Mesh1D:
+def _slab_mesh_2region(t1: float, t2: float) -> StructuredMesh:
     """Two-region slab mesh with mat_ids [0, 1], one cell each: a mirror on the left, white on the right."""
-    return Mesher(_slab_geometry((t1, t2), (0, 1))).partition(
-        CellsByCount.uniform_width(1),
-    ).mesh
+    return meshes.mesh_of(_slab_geometry((t1, t2), (0, 1)), CellsByCount.uniform_width(1))
 
 
 def _slab_geometry(thicknesses, mat_ids) -> Domain:
@@ -154,7 +152,7 @@ def _slab_geometry(thicknesses, mat_ids) -> Domain:
     return Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=thicknesses, mat_ids=mat_ids, roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
 
 
-def _case_mesh(case) -> Mesh1D:
+def _case_mesh(case) -> StructuredMesh:
     """One cell per region of a registered CP case; white at the outer surface."""
     gp = case.geom_params
     if case.geometry == "slab":
@@ -163,7 +161,7 @@ def _case_mesh(case) -> Mesh1D:
         geometry = Domain.cylinder(
             (0.0, *gp["radii"]), gp["mat_ids"], outer=0,
         )
-    return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
 
 
 def _compute_analytical_kinf_slab(
@@ -289,9 +287,7 @@ class TestDirectPinfComparison:
         P_ref = _slab_cp_matrix(sig_t_all, t_arr)
 
         # Solver P_inf (vectorised E3)
-        mesh = Mesher(_slab_geometry(t_arr, mat_ids)).partition(
-            CellsByCount.uniform_width(1),
-        ).mesh
+        mesh = meshes.mesh_of(_slab_geometry(t_arr, mat_ids), CellsByCount.uniform_width(1))
         cp_mesh = CPMesh(mesh, boundary_conditions=_WHITE)
 
         for g in range(ng):
@@ -616,15 +612,15 @@ class TestComputeGroupRates:
         # can call compute_group_*_rate and compute_keff directly.
         cp_mesh = CPMesh(mesh, CPParams(), boundary_conditions=_WHITE)
         ng = mat.ng
-        sig_t = np.tile(np.asarray(mat.SigT), (mesh.N, 1))
-        sig_p = np.tile(np.asarray(mat.SigP), (mesh.N, 1))
-        sig_a = np.tile(np.asarray(mat.absorption_xs), (mesh.N, 1))
-        chi = np.tile(np.asarray(mat.chi), (mesh.N, 1))
+        sig_t = np.tile(np.asarray(mat.SigT), (mesh.shape[0], 1))
+        sig_p = np.tile(np.asarray(mat.SigP), (mesh.shape[0], 1))
+        sig_a = np.tile(np.asarray(mat.absorption_xs), (mesh.shape[0], 1))
+        chi = np.tile(np.asarray(mat.chi), (mesh.shape[0], 1))
         xs = CellXS(sig_t=sig_t, sig_p=sig_p, sig_a=sig_a, chi=chi)
-        P_inf = np.zeros((mesh.N, mesh.N, ng))
+        P_inf = np.zeros((mesh.shape[0], mesh.shape[0], ng))
         for g in range(ng):
             P_inf[:, :, g] = cp_mesh.compute_pinf_group(sig_t[:, g])
-        solver = CPSolver(P_inf, xs, mesh.volumes, mesh.mat_ids, {0: mat},
+        solver = CPSolver(P_inf, xs, mesh.volumes, mesh.cell_materials, {0: mat},
                           mesh=mesh)
         return solver, mat, result.flux, result.keff
 
@@ -870,9 +866,7 @@ class TestManyRegions:
 
         thicknesses = np.array([0.25] * n_reg)
         mat_ids = np.array([0, 1] * (n_reg // 2))
-        mesh = Mesher(_slab_geometry(thicknesses, mat_ids)).partition(
-            CellsByCount.uniform_width(1),
-        ).mesh
+        mesh = meshes.mesh_of(_slab_geometry(thicknesses, mat_ids), CellsByCount.uniform_width(1))
 
         # Verify CP matrix properties
         cp_mesh = CPMesh(mesh, boundary_conditions=_WHITE)
@@ -908,9 +902,7 @@ class TestManyRegions:
         keffs = []
         for n_sub in [1, 2, 4]:
             # Each original region is subdivided into n_sub cells
-            mesh = Mesher(_slab_geometry((0.5, 0.5), (0, 1))).partition(
-                CellsByCount.uniform_width(n_sub),
-            ).mesh
+            mesh = meshes.mesh_of(_slab_geometry((0.5, 0.5), (0, 1)), CellsByCount.uniform_width(n_sub))
             result = solve_cp(materials, mesh, CPParams(keff_tol=1e-7, flux_tol=1e-6), boundary_conditions=_WHITE)
             keffs.append(result.keff)
 

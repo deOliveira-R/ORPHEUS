@@ -21,6 +21,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from tests._harness import meshes
 
 _THIS = "tests/gates/cross_method/test_locator_one_home.py"
 _G4C = "tests/gates/geometry/test_region_partition.py::test_g4c_the_exterior_codes_and_the_c_order_product"
@@ -56,10 +57,9 @@ class _DomainLocator:
 def _routines() -> dict[str, Any]:
     from orpheus.geometry import Domain, TranslationDeck
     from orpheus.mc.solver import MCMesh, concentric_pin_cell, default_concentric_pin_cell, default_slab_pin_cell, slab_pin_cell
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
 
-    mesh = Mesher(Domain.slab((0.0, 0.5, 1.0), (2, 0), left=TranslationDeck(), right=TranslationDeck())
-                  ).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 0.5, 1.0), (2, 0), left=TranslationDeck(), right=TranslationDeck()), CellsByCount.uniform_width(1))
     return {"slab": _DomainLocator(default_slab_pin_cell()), "concentric": _DomainLocator(default_concentric_pin_cell()), "mesh": MCMesh(mesh, pitch=2.0)}
 
 
@@ -94,26 +94,28 @@ def test_g5a_the_routines_read_the_record_bytes_for_bytes(name: str) -> None:
 @pytest.mark.rests_on(_G5A)
 def test_g5a_the_cylinder_leg_the_mesh_partition_reads_the_pin_cell() -> None:
     """G5a, the cylinder leg. ``_partition_of(mesh, 3.6)`` on the mesh of ``test_mcmesh_cylindrical_matches_concentric`` (cells 10,
-    3 and 7 by ``uniform_volume``) locates the 2000 drawn points of ``default_rng(6)`` on the cell, and ``mesh.mat_ids`` of the
-    region read there equals the ids of ``MATERIAL_ID_AT`` for the pin cell, 2000 of 2000. No cylinder ``MCMesh`` can be built
+    3 and 7 by ``uniform_volume``) locates the 2000 drawn points of ``default_rng(6)`` on the cell, and the declared cell ids of the
+    region read there equal the ids of ``MATERIAL_ID_AT`` for the pin cell, 2000 of 2000. No cylinder ``MCMesh`` can be built
     (#547 and #654 refuse every one), so the function is gated and not the mesh.
     Named red input (X1): ``_partition_of`` does not exist today.
     Reddened by: cuts ``edges[:-1]`` in place of ``edges[1:-1]`` (4 rows).
     """
     from orpheus.geometry import Domain
     from orpheus.mc.solver import _partition_of
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from orpheus.mesh.legacy_adapter import structured_of
 
-    mesh = Mesher(Domain.wigner_seitz_pin_cell(r_fuel=0.9, r_clad=1.1, pitch=3.6)).partition((
+    mesh = meshes.mesh_of(Domain.wigner_seitz_pin_cell(r_fuel=0.9, r_clad=1.1, pitch=3.6), (
         CellsByCount.uniform_volume(10), CellsByCount.uniform_volume(3), CellsByCount.uniform_volume(7),
-    )).mesh
+    ))
     _, points, ids = _record()["concentric"]
     drawn = points[:N_DRAWN]
     assert drawn.shape == (N_DRAWN, 2)
     regions = _partition_of(structured_of(mesh), 3.6).locate(drawn)
-    assert regions.shape == (N_DRAWN,) and int(regions.min()) >= 0 and int(regions.max()) < len(mesh.mat_ids)
-    assert np.asarray(mesh.mat_ids)[regions].astype(np.int64).tobytes() == ids[:N_DRAWN].tobytes()
+    #: The pin cell's declared ids (fuel 2, clad 1, coolant 0), repeated by the counts above.
+    declared = np.repeat((2, 1, 0), (10, 3, 7)).astype(np.int64)
+    assert regions.shape == (N_DRAWN,) and int(regions.min()) >= 0 and int(regions.max()) < declared.size
+    assert declared[regions].tobytes() == ids[:N_DRAWN].tobytes()
 
 
 @pytest.mark.rests_on(_G5A)

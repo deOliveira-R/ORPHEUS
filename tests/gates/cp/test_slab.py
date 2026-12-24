@@ -5,9 +5,10 @@ import pytest
 from orpheus.derivations import get
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.cp.solver import CPParams, solve_cp
 from orpheus.transport.boundary_conditions import WallCondition
+from tests._harness import meshes
 
 # Every test in this file exercises the slab CP pipeline end-to-end
 # against an analytical CPmatrix eigenvalue (see PR-2 derivations).
@@ -45,7 +46,7 @@ def test_slab_cp_eigenvalue(case_name):
     case = get(case_name)
     gp = case.geom_params
     geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=gp["thicknesses"], mat_ids=gp["mat_ids"], roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
-    mesh = Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
     result = solve_cp(case.materials, mesh,
                       params=CPParams(
                           keff_tol=1e-7, flux_tol=1e-6),

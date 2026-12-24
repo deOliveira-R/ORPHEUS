@@ -221,12 +221,12 @@ def test_solve_cp_accepts_registry_sphere_case() -> None:
 
     from orpheus.cp.solver import CPParams, solve_cp
     from orpheus.derivations.common.continuous_reference import VACUUM_EXTERIOR
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
     from tests.gates._reference_pairing import conditions_of
 
     case = UA_1_0_SP_STUB
     materials = case.materials
-    mesh = Mesher(case.to_geometry()).partition(CellsByCount.uniform_volume(32)).mesh
+    mesh = meshes.mesh_of(case.to_geometry(), CellsByCount.uniform_volume(32))
     params = CPParams(max_outer=50, keff_tol=1e-4, flux_tol=1e-3)
 
     # the registry's one tag is the vacuum wall (``VACUUM_EXTERIOR``); the test-side loop binds it for production

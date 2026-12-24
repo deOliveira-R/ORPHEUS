@@ -5,9 +5,10 @@ import pytest
 from orpheus.derivations import get
 from orpheus.geometry import CoordSystem, Domain, MirrorDeck
 from orpheus.geometry.face import Face
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.cp.solver import solve_cp, CPParams
 from orpheus.transport.boundary_conditions import WallCondition
+from tests._harness import meshes
 
 #: The outer tag of every body below is bound to the white closure CP realizes (rule R4: the old ``BC.white``).
 _WHITE = {0: WallCondition.white()}
@@ -37,7 +38,7 @@ def _make_mesh(case):
         )
     else:
         raise ValueError(f"Unknown geometry: {case.geometry}")
-    return Mesher(geometry).partition(CellsByCount.uniform_width(1)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(1))
 
 
 def _tolerance_for(case):

@@ -5,9 +5,10 @@ import pytest
 
 from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.derivations import get
 from orpheus.moc.solver import solve_moc
+from tests._harness import meshes
 
 #: Every body below carries the tag 0 on its outer face, bound to the specular wall MoC links (rule R2: the old ``BC.reflective`` on a curved face).
 _SPECULAR = {0: WallCondition.specular(1.0)}
@@ -33,9 +34,9 @@ pytestmark = pytest.mark.verifies(
 def _build_homogeneous_mesh(mix):
     """Build a single-region Wigner-Seitz mesh for homogeneous tests."""
     r_cell = 3.6 / np.sqrt(np.pi)
-    return Mesher(Domain.cylinder(
+    return meshes.mesh_of(Domain.cylinder(
         (0.0, r_cell), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
 
 
 @pytest.mark.parametrize("case_name", [

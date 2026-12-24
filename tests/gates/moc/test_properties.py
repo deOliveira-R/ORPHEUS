@@ -5,9 +5,10 @@ import pytest
 
 from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.derivations import get
 from orpheus.moc.solver import solve_moc
+from tests._harness import meshes
 
 #: Every body below carries the tag 0 on its outer face, bound to the specular wall MoC links (rule R2: the old ``BC.reflective`` on a curved face).
 _SPECULAR = {0: WallCondition.specular(1.0)}
@@ -20,9 +21,9 @@ def _homogeneous_result():
     case = get("moc_cyl1D_1eg_1rg")
     mix = next(iter(case.materials.values()))
     r_cell = 3.6 / np.sqrt(np.pi)
-    mesh = Mesher(Domain.cylinder(
+    mesh = meshes.mesh_of(Domain.cylinder(
         (0.0, r_cell), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
     return solve_moc(
         {0: mix}, mesh,
         n_azi=8, n_polar=3, ray_spacing=0.05,
@@ -76,9 +77,9 @@ def test_heterogeneous_flux_depression():
     r_fuel = 0.5
     pitch = 2.0
     ws_r = pitch / np.sqrt(np.pi)
-    mesh = Mesher(Domain.cylinder(
+    mesh = meshes.mesh_of(Domain.cylinder(
         (0.0, r_fuel, ws_r), (2, 0), outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
 
     result = solve_moc(
         {2: fuel, 0: cool}, mesh,

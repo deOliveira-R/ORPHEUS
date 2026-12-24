@@ -59,9 +59,10 @@ import pytest
 from orpheus.cp import solver as cp_solver
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.geometry import CoordSystem
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from tests.gates.cp._cp_geometry import cp_body
 from tests.gates.transport import _wave2_s4_helpers as H
+from tests._harness import meshes
 
 _CHARTS = ("slab", "cylinder", "sphere")
 _REASON = (
@@ -80,7 +81,7 @@ _THIS = "tests/gates/cp/test_cp_vacuum_not_above_white.py"
 def _mesh_546(chart: str, outer: Any = 0) -> Any:
     """The 2G ``A|B`` body of the #546 rows: ``cp_body(coord, (0.0, 0.5, 1.0), (2, 0), outer)``, 4 + 4 equal-volume cells."""
     coord = {"slab": CoordSystem.CARTESIAN, "cylinder": CoordSystem.CYLINDRICAL, "sphere": CoordSystem.SPHERICAL}[chart]
-    return Mesher(cp_body(coord, (0.0, 0.5, 1.0), (2, 0), outer)).partition((CellsByCount.uniform_volume(4), CellsByCount.uniform_volume(4))).mesh
+    return meshes.mesh_of(cp_body(coord, (0.0, 0.5, 1.0), (2, 0), outer), (CellsByCount.uniform_volume(4), CellsByCount.uniform_volume(4)))
 
 
 def _mixtures_546() -> dict[int, Any]:

@@ -18,10 +18,11 @@ import pytest
 
 from orpheus.mc.solver import (MCMesh, MCParams, solve_monte_carlo, slab_pin_cell, concentric_pin_cell, default_slab_pin_cell, default_concentric_pin_cell)
 from orpheus.geometry import Domain, TranslationDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.transport.boundary_conditions import BoundaryRefused, WallCondition
 from orpheus.derivations import get
 from orpheus.data.macro_xs.synthetic import get_xs, get_mixture
+from tests._harness import meshes
 
 pytestmark = pytest.mark.l0  # MC algorithmic term checks (L0-MC-NNN in docstrings)
 
@@ -117,9 +118,9 @@ def test_mcmesh_cartesian_lookup():
     Hand calculation: mesh edges [0, 0.5, 1.0], mat_ids [2, 0].
     x=0.25 → cell 0 → mat 2.  x=0.75 → cell 1 → mat 0.
     """
-    mesh = Mesher(Domain.slab(
+    mesh = meshes.mesh_of(Domain.slab(
         (0.0, 0.5, 1.0), (2, 0), left=TranslationDeck(), right=TranslationDeck(),
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
     mc = MCMesh(mesh, pitch=2.0)
 
     assert mc.material_id_at(0.25, 0.5) == 2  # cell 0
@@ -146,9 +147,9 @@ def test_mcmesh_cylindrical_lookup():
     no one-dimensional declaration describes). The radial ``material_id_at`` lookup of a cylinder is therefore ungated until MC takes
     the geometry value that describes what it computes; the Cartesian lookup above is unaffected.
     """
-    mesh = Mesher(Domain.cylinder(
+    mesh = meshes.mesh_of(Domain.cylinder(
         (0.0, 0.5, 1.0), (2, 0), outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
     mc = MCMesh(mesh, pitch=3.0, boundary_conditions=_SPECULAR_TAG)
     center = 1.5
 
@@ -169,11 +170,11 @@ def test_mcmesh_cylindrical_matches_concentric():
     geom = Domain.wigner_seitz_pin_cell(
         r_fuel=0.9, r_clad=1.1, pitch=3.6,
     )
-    mesh = Mesher(geom).partition((
+    mesh = meshes.mesh_of(geom, (
         CellsByCount.uniform_volume(10),  # fuel
         CellsByCount.uniform_volume(3),   # clad
         CellsByCount.uniform_volume(7),   # cool
-    )).mesh
+    ))
     mc = MCMesh(mesh, pitch=3.6, boundary_conditions=_WHITE_TAG)  # the Wigner-Seitz cell's outer tag is its white wall (R4)
     ref = default_concentric_pin_cell(pitch=3.6)
 
@@ -198,9 +199,9 @@ def test_mcmesh_rejects_spherical(wall):
     ``test_properties.py:204`` is a SPHERE site, not one of the cylinder sites of decision 31 (the plan's "three MC cylinder sites"
     miscounted it), so it carries no #547 mark.
     """
-    mesh = Mesher(Domain.sphere(
+    mesh = meshes.mesh_of(Domain.sphere(
         (0.0, 1.0), (0,), outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
     with pytest.raises(ValueError, match="SPHERICAL"):
         MCMesh(mesh, pitch=2.0, boundary_conditions=wall)
 

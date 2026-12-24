@@ -45,6 +45,7 @@ pytestmark = pytest.mark.verifies(
 )
 from orpheus.data.macro_xs.synthetic import get_xs, get_mixture
 from orpheus.mc.solver import (MCParams, MCMesh, solve_monte_carlo, slab_pin_cell, concentric_pin_cell)
+from tests._harness import meshes
 
 
 # =====================================================================
@@ -693,10 +694,10 @@ def test_mcmesh_vs_concentric_keff():
 
     # MCMesh geometry (same radii), built first: its construction is where #547's refusal is raised
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
-    mesh = Mesher(Domain.cylinder(
+    from orpheus.mesh import CellsByCount
+    mesh = meshes.mesh_of(Domain.cylinder(
         (0.0, *(float(r) for r in radii)), mat_ids, outer=0,
-    )).partition(CellsByCount.uniform_width(1)).mesh
+    ), CellsByCount.uniform_width(1))
     geom_mesh = MCMesh(mesh, pitch=pitch, boundary_conditions={0: WallCondition.specular(1.0)})
 
     # concentric pin cell geometry

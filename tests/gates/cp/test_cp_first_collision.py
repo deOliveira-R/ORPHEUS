@@ -44,11 +44,13 @@ from orpheus.data.cell_xs import assemble_cell_xs
 from orpheus.data.macro_xs.synthetic import get_mixture
 from orpheus.derivations.continuous.flat_source_cp import geometry as fsg
 from orpheus.geometry import CoordSystem
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from orpheus.transport.boundary_conditions import WallCondition
 from tests.gates.cp._cp_geometry import cp_body
 from tests.gates.derivations import _characteristic_mp as closed
 from tests.gates.geometry._measure import CONSTANT as _MEASURE_CONSTANT
+from tests.gates.geometry._measure import measure
+from tests._harness import meshes
 
 _HERE = "tests/gates/cp/test_cp_first_collision.py::"
 _CHART = {CoordSystem.SPHERICAL: "sphere", CoordSystem.CYLINDRICAL: "cylinder", CoordSystem.CARTESIAN: "slab"}
@@ -71,8 +73,8 @@ def _truth(coord: CoordSystem, tau: float) -> float:
 
 def _production_pc(coord: CoordSystem, tau: float) -> float:
     geom = cp_body(coord, (0.0, 0.5, 1.0), (0, 0), 0)
-    mesh = Mesher(geom).partition((CellsByCount.uniform_volume(3), CellsByCount.uniform_volume(4))).mesh
-    P = CPMesh(mesh, boundary_conditions={0: WallCondition.vacuum()}).compute_pinf_group(np.full(mesh.N, tau))
+    mesh = meshes.mesh_of(geom, (CellsByCount.uniform_volume(3), CellsByCount.uniform_volume(4)))
+    P = CPMesh(mesh, boundary_conditions={0: WallCondition.vacuum()}).compute_pinf_group(np.full(mesh.shape[0], tau))
     return float(mesh.volumes @ P.sum(axis=1) / mesh.volumes.sum())
 
 
@@ -129,20 +131,27 @@ _MATERIALS = {2: get_mixture("A", "2g"), 0: get_mixture("B", "2g")}
 _PARAMS = CPParams(keff_tol=1e-11, flux_tol=1e-11, max_outer=5000)
 
 
+#: The declared 2G A|B body of the pencil rows: material ids and cell counts per region.
+_AB_IDS, _AB_COUNTS = (2, 0), (4, 4)
+
+
 def _vacuum_mesh(coord: CoordSystem):
     """The 2G A|B body with its outer face the tag 0 (the wall it is bound to is the caller's: ``_WALLS``)."""
-    geom = cp_body(coord, (0.0, 0.5, 1.0), (2, 0), 0)
-    return Mesher(geom).partition((CellsByCount.uniform_volume(4), CellsByCount.uniform_volume(4))).mesh
+    geom = cp_body(coord, (0.0, 0.5, 1.0), _AB_IDS, 0)
+    return meshes.mesh_of(geom, tuple(CellsByCount.uniform_volume(n) for n in _AB_COUNTS))
 
 
-def _pencil_k(mesh, wall) -> float:
+def _pencil_k(coord: CoordSystem, mesh, wall) -> float:
     """The dominant eigenvalue of ``(I - T S)^{-1} T F`` from CP's own ``P_inf``: ``T`` maps a per-volume source to
     the collision-density flux, ``phi_ig = sum_j P_ji V_j q_jg / (Sigma_t,ig V_i)``; ``S`` is in-cell scattering
-    (``SigS[0]`` transposed, to <- from); ``F`` is ``chi nu Sigma_f``."""
+    (``SigS[0]`` transposed, to <- from); ``F`` is ``chi nu Sigma_f``. The cell materials are the declared ids repeated by the declared counts and the volumes
+    are the measure written in the test (``tests/gates/geometry/_measure.py``), so neither is read from the mesh member
+    ``solve_cp`` reads."""
     cpm = CPMesh(mesh, boundary_conditions={0: wall})
-    xs = assemble_cell_xs(_MATERIALS, mesh.mat_ids)
-    n, ng = mesh.N, xs.sig_t.shape[1]
-    V = mesh.volumes
+    ids = np.repeat(_AB_IDS, _AB_COUNTS)
+    xs = assemble_cell_xs(_MATERIALS, ids)
+    n, ng = ids.size, xs.sig_t.shape[1]
+    V = measure(coord, mesh.edges_along(0))
     T = np.zeros((n * ng, n * ng))
     S = np.zeros_like(T)
     F = np.zeros_like(T)
@@ -150,7 +159,7 @@ def _pencil_k(mesh, wall) -> float:
         P = cpm.compute_pinf_group(xs.sig_t[:, g])
         T[g::ng, g::ng] = (P.T * V[None, :]) / (xs.sig_t[:, g] * V)[:, None]
     for i in range(n):
-        mix = _MATERIALS[int(mesh.mat_ids[i])]
+        mix = _MATERIALS[int(ids[i])]
         S[i * ng:(i + 1) * ng, i * ng:(i + 1) * ng] = mix.SigS[0].toarray().T
         F[i * ng:(i + 1) * ng, i * ng:(i + 1) * ng] = np.outer(xs.chi[i], xs.sig_p[i])
     return float(np.max(np.abs(np.linalg.eigvals(np.linalg.solve(np.eye(n * ng) - T @ S, T @ F)))))
@@ -174,7 +183,7 @@ def test_the_vacuum_k_is_the_eigenvalue_of_the_cp_pencil(coord: CoordSystem) -> 
     mesh = _vacuum_mesh(coord)
     with contextlib.redirect_stdout(io.StringIO()):
         k = solve_cp(_MATERIALS, mesh, _PARAMS, boundary_conditions={0: WallCondition.vacuum()}).keff
-    reference = _pencil_k(mesh, WallCondition.vacuum())
+    reference = _pencil_k(coord, mesh, WallCondition.vacuum())
     assert abs(k - reference) <= 10 * _PARAMS.keff_tol * reference, f"solve_cp k {k!r}, pencil eigenvalue {reference!r}"
 
 
@@ -190,7 +199,7 @@ def test_under_white_the_pencil_eigenvalue_is_solve_cps_k(coord: CoordSystem) ->
     mesh = _vacuum_mesh(coord)
     with contextlib.redirect_stdout(io.StringIO()):
         k = solve_cp(_MATERIALS, mesh, _PARAMS, boundary_conditions={0: WallCondition.white()}).keff
-    reference = _pencil_k(mesh, WallCondition.white())
+    reference = _pencil_k(coord, mesh, WallCondition.white())
     assert abs(k - reference) <= 10 * _PARAMS.keff_tol * reference, f"white {_CHART[coord]}: solve_cp k {k!r}, pencil {reference!r}"
 
 
