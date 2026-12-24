@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24493**
+Total tests collected: **24532**
 
 V&V level distribution
 ----------------------
@@ -22,8 +22,8 @@ V&V level distribution
    L1, 3048, 12.4%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18559, 75.8%
-   unmarked, 499, 2.0%
+   foundation, 18599, 75.8%
+   unmarked, 498, 2.0%
 
 Tagging source
 --------------
@@ -34,11 +34,11 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23915
+   explicit, 23955
    class-name, 46
    func-name, 0
    case, 33
-   unmarked, 499
+   unmarked, 498
 
 Module × level grid
 -------------------
@@ -145,7 +145,7 @@ Module × level grid
    cross_method/test_group_head_reads, 0, 0, 0, 0, 0, 5
    cross_method/test_group_memo_round_trip, 0, 0, 0, 0, 0, 40
    cross_method/test_group_permutation_invariance, 0, 0, 10, 0, 0, 0
-   cross_method/test_locator_one_home, 0, 0, 0, 0, 0, 19
+   cross_method/test_locator_one_home, 0, 0, 0, 0, 0, 18
    cross_method/test_material_mesh_admission, 0, 0, 0, 0, 1, 0
    cross_method/test_member_seam_builders, 0, 0, 0, 0, 33, 0
    cross_method/test_method, 0, 0, 0, 0, 5, 0
@@ -425,6 +425,7 @@ Module × level grid
    homogeneous/test_plain_binding_admits_typed, 7, 0, 0, 0, 0, 0
    homogeneous/test_quotient_point_is_not_a_one_cell_mesh, 0, 0, 0, 0, 1, 0
    homogeneous/test_reaction_rate_on_the_pose, 0, 0, 0, 0, 3, 0
+   homogeneous/test_reference_cell_mean, 0, 0, 0, 0, 15, 0
    mc/test_convergence, 0, 0, 3, 0, 0, 0
    mc/test_cross_verification, 0, 0, 2, 0, 0, 0
    mc/test_gaps, 7, 10, 0, 0, 0, 0
@@ -913,7 +914,7 @@ Module × level grid
    w1/test_bare_path_takes_the_matrix_as_stored, 0, 0, 0, 0, 1, 0
    w1/test_base_and_legacy_fields_refuse, 0, 0, 0, 0, 3, 0
    w1/test_carrier_protocol, 0, 0, 0, 0, 6, 0
-   w1/test_carriers_read_the_structured_mesh, 0, 0, 0, 0, 39, 0
+   w1/test_carriers_read_the_structured_mesh, 0, 0, 0, 0, 44, 0
    w1/test_closed_on_two_arms, 0, 0, 0, 0, 16, 0
    w1/test_coarse_balance_toy, 0, 0, 0, 0, 12, 0
    w1/test_composite_record_bytes, 0, 0, 0, 0, 5, 0
@@ -962,6 +963,7 @@ Module × level grid
    w1/test_hemispheric_trace_live, 0, 0, 0, 0, 3, 0
    w1/test_invertible_form, 0, 0, 0, 0, 2, 0
    w1/test_levels_are_derived, 0, 0, 0, 0, 6, 0
+   w1/test_method_meshes_read_the_structured_mesh, 0, 0, 0, 0, 20, 0
    w1/test_method_space_restriction_cache, 0, 0, 0, 0, 4, 0
    w1/test_mixed_kind_slots, 0, 0, 0, 0, 2, 0
    w1/test_n04_review_repairs, 0, 0, 0, 0, 10, 0
@@ -2145,7 +2147,7 @@ uncaught first; the same table is generated into the
 Unmarked tests
 --------------
 
-**499 tests** have no V&V level marker.
+**498 tests** have no V&V level marker.
 This is a gap — every test in the tree should carry either
 a physics-ladder marker (``l0``..``l3``) or the orthogonal
 ``foundation`` marker (``@pytest.mark.foundation``) for
@@ -2163,8 +2165,8 @@ taxonomy.
    ``tests/gates/cross_method/w1/test_rz_frame.py``, 26
    ``tests/gates/geometry/test_orbit_stabiliser_translations.py``, 25
    ``tests/gates/numerics/test_indicator_basis_locate.py``, 20
-   ``tests/gates/cross_method/test_locator_one_home.py``, 19
    ``tests/gates/cross_method/w1/test_face_door.py``, 19
+   ``tests/gates/cross_method/test_locator_one_home.py``, 18
    ``tests/gates/cross_method/w1/test_trace_door.py``, 17
    ``tests/gates/derivations/test_reference_exterior_admission.py``, 17
    ``tests/gates/geometry/test_point_section.py``, 17
