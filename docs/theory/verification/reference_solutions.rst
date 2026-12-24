@@ -172,12 +172,15 @@ tests. The contract it exposes:
 - **Callable fields** ``phi(x, g)`` (always) and ``psi(x, mu, g)``
   (optional for angle-resolved ansätze). These are closures over
   SymPy or mpmath state and can be evaluated at arbitrary points.
-- **Convenience**: :meth:`~orpheus.derivations.ContinuousReferenceSolution.phi_on_mesh`
-  for cell-centre evaluation and
+- **Cell means**:
   :meth:`~orpheus.derivations.ContinuousReferenceSolution.phi_cell_average`
-  for Gauss–Legendre cell averages (needed when comparing against
-  a finite-volume solver like CP or diffusion FV where the solver
-  output is a cell average, not a point value).
+  takes cell edges and returns the mean of the flux over each cell under
+  the measure of the reference's own geometry
+  (:math:`dx`, :math:`2\pi r\,dr`, :math:`4\pi r^2\,dr`), by
+  Gauss–Legendre quadrature (needed when comparing against a
+  finite-volume solver like CP or diffusion FV, whose output is a cell
+  mean and not a point value). A value at given positions is ``phi``
+  itself; the reference reads no mesh.
 - **Problem specification**: a :class:`~orpheus.derivations.ProblemSpec`
   dataclass with materials, geometry, BCs, optional external source,
   and an ``is_eigenvalue`` flag.

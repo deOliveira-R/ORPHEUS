@@ -19,11 +19,8 @@ Why this test matters beyond the legacy ``test_homogeneous.py``:
   against the continuous reference. The two checks together —
   eigenvalue + eigenvector — are independent proofs of the
   multigroup-matrix chain.
-- It also exercises the
-  :meth:`~orpheus.derivations.ContinuousReferenceSolution.phi_on_mesh`
-  convenience path on a degenerate (single-point) "mesh" so the
-  Phase-1.1 API surface is covered before the harder Phase-1.2
-  spatial retrofits land.
+- It also reads the reference on a mesh through the test harness (the cell
+  centres and the cell averages), on a case whose flux is flat.
 
 See :doc:`/theory/verification/reference_solutions` for the contract and
 the full verification-campaign phasing.
@@ -36,6 +33,8 @@ import pytest
 
 from orpheus.derivations import continuous_get
 from orpheus.homogeneous.solver import solve_homogeneous_infinite
+from tests._harness import meshes
+from tests.gates._reference_pairing import flux_at_centres, flux_cell_average
 
 
 # Every test in this file exercises the multigroup matrix chain
@@ -152,44 +151,20 @@ def test_continuous_phi_is_spatially_flat():
         assert np.all(phi3 == phi1[0])
 
 
-class _FakeMesh:
-    """Minimal mesh stand-in for the convenience-API test.
-
-    Mirrors the attribute surface ``phi_on_mesh`` and
-    ``phi_cell_average`` consume (``centers`` and ``edges``) without
-    pulling in the real ``Mesh1D`` constructor. Keeps this test file
-    independent of the geometry module.
-    """
-
-    def __init__(self, edges: np.ndarray) -> None:
-        self.edges = np.asarray(edges, dtype=float)
-        self.centers = 0.5 * (self.edges[:-1] + self.edges[1:])
-
-
-def test_phi_on_mesh_and_cell_average_are_consistent_for_flat_flux():
-    r"""For a homogeneous reference, :meth:`phi_on_mesh` and
-    :meth:`phi_cell_average` must return the same constant vector.
-
-    Exercises the Phase-0 convenience API on a trivial mesh. This
-    is the API surface that later spatial retrofits (Phase 1.2
-    SN heterogeneous transfer matrix, Phase 4 Peierls) will lean
-    on heavily; locking it in now on a case with a known-flat
-    solution means any future bug in the helpers shows up as a
-    homogeneous-test regression rather than as a subtle spatial
-    bug two phases later.
+def test_the_centres_and_the_cell_average_of_a_flat_flux_are_the_flat_flux():
+    r"""For a homogeneous reference the flux at the cell centres and its cell average are the same constant vector, on a slab and on a sphere: the reference has no
+    geometry, so the harness admits a mesh of any coordinate word and the average needs no measure.
     """
     ref = continuous_get("homo_2eg")
-    mesh = _FakeMesh(edges=np.linspace(0.0, 5.0, 11))
 
-    for g in range(ref.problem.n_groups):
-        phi_centers = ref.phi_on_mesh(mesh, g)
-        phi_average = ref.phi_cell_average(mesh, g)
+    for mesh in (meshes.homogeneous_slab(5.0, 10), meshes.homogeneous_sphere(5.0, 10)):
+        for g in range(ref.problem.n_groups):
+            phi_centres = flux_at_centres(ref, mesh, g)
+            phi_average = flux_cell_average(ref, mesh, g)
 
-        # Both must be length-10 (10 cells in the fake mesh)
-        assert phi_centers.shape == (10,)
-        assert phi_average.shape == (10,)
+            assert phi_centres.shape == (10,)
+            assert phi_average.shape == (10,)
 
-        # Both must be constant and equal to phi_ref[g]
-        phi_ref_scalar = ref.phi(np.array([0.0]), g)[0]
-        np.testing.assert_allclose(phi_centers, phi_ref_scalar, atol=1e-14)
-        np.testing.assert_allclose(phi_average, phi_ref_scalar, atol=1e-14)
+            phi_ref_scalar = ref.phi(np.array([0.0]), g)[0]
+            np.testing.assert_allclose(phi_centres, phi_ref_scalar, atol=1e-14)
+            np.testing.assert_allclose(phi_average, phi_ref_scalar, atol=1e-14)

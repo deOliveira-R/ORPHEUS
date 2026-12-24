@@ -7,6 +7,7 @@ carriers' own.
 
 from __future__ import annotations
 
+import ast
 import json
 import pathlib
 import warnings
@@ -342,3 +343,41 @@ def test_g7_the_traced_faces_are_what_they_were_at_the_base() -> None:
                 new, base = np.asarray(face[member]), np.asarray(held[member])
                 assert new.shape == base.shape, (name, member)
                 np.testing.assert_allclose(new, base, rtol=1e-12, atol=0.0, err_msg=f"{name} {face['key']} {member}")
+
+
+# ── G8: one caller of the reference's cell average ───────────────────────────────────────────────────────────────────────────────────
+
+_ROOT = pathlib.Path(__file__).resolve().parents[4]
+#: The point of contact, and the module that tests the verb itself.
+_CELL_AVERAGE_CALLERS = {"tests/gates/_reference_pairing.py", "tests/gates/homogeneous/test_reference_cell_mean.py"}
+
+
+def _names_of(tree: ast.AST, name: str) -> int:
+    """The definitions of ``name`` and the loads of it, as a bare name or an attribute, and the strings that are exactly it (``getattr``)."""
+    return sum(
+        1
+        for n in ast.walk(tree)
+        if (isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name)
+        or (isinstance(n, ast.Name) and n.id == name)
+        or (isinstance(n, ast.Attribute) and n.attr == name)
+        or (isinstance(n, ast.Constant) and n.value == name)
+    )
+
+
+def _calls_of(tree: ast.AST, name: str) -> int:
+    return sum(1 for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == name)
+
+
+def test_g8_the_reference_is_read_on_a_mesh_at_one_place() -> None:
+    """``phi_on_mesh`` has no definition and no reference in ``orpheus/`` and ``tests/``; ``phi_cell_average`` is called by the harness's point of contact and by the module
+    that tests the verb, and by nothing else.
+
+    Red at the base: one definition and one caller of ``phi_on_mesh``, two other callers of ``phi_cell_average``. Mutation: a call added in any test.
+    """
+    gone, verb = "phi_on" + "_mesh", "phi_cell" + "_average"
+    assert _names_of(ast.parse(f"def {gone}(a):\n    return a.{gone}(1)\n"), gone) == 2
+    assert _calls_of(ast.parse(f"ref.{verb}(edges)\n"), verb) == 1
+    trees = {p.relative_to(_ROOT).as_posix(): ast.parse(p.read_text()) for d in ("orpheus", "tests") for p in (_ROOT / d).rglob("*.py")}
+    assert len(trees) > 1000
+    assert {m for m, t in trees.items() if _names_of(t, gone)} == set()
+    assert {m for m, t in trees.items() if _calls_of(t, verb)} == _CELL_AVERAGE_CALLERS

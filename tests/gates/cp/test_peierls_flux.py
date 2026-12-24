@@ -20,11 +20,11 @@ from orpheus.cp.solver import CPParams, solve_cp
 from orpheus.derivations import reference_values
 from orpheus.data.macro_xs.synthetic import LAYOUTS, get_mixture
 from orpheus.derivations.continuous.flat_source_cp.slab import _THICKNESSES
-from orpheus.geometry import CoordSystem, Domain, MirrorDeck
-from orpheus.geometry.face import Face
+from orpheus.geometry import MirrorDeck
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellsByCount, Mesher
+from tests._harness import meshes
 from tests._harness.withdrawals import PEIERLS_NYSTROM_WITHDRAWN
+from tests.gates._reference_pairing import flux_cell_average
 
 pytestmark = PEIERLS_NYSTROM_WITHDRAWN
 
@@ -62,16 +62,15 @@ class TestPeierlsFluxConvergence:
 
         # Run CP with a fine mesh (16 subdivisions per region = 32 cells)
         n_sub = 16
-        geometry = Domain.from_thicknesses(coord=CoordSystem.CARTESIAN, thicknesses=thicknesses, mat_ids=mat_ids_base, roles={Face(0, -1): MirrorDeck(), Face(0, 1): 0})
-        mesh = Mesher(geometry).partition(CellsByCount.uniform_width(n_sub)).mesh
-        edges = mesh.edges
+        mesh = meshes.layered_slab(thicknesses, mat_ids_base, n_sub, roles=(MirrorDeck(), 0))
+        edges = mesh.edges_along(0)
 
         result = solve_cp(materials, mesh, CPParams(keff_tol=1e-8, flux_tol=1e-7), boundary_conditions={0: WallCondition.white()})
 
         # Compare normalised flux per group against Peierls cell averages
         for g in range(2):
             phi_cp = result.flux[:, g]
-            phi_ref = ref.phi_cell_average(mesh, g)
+            phi_ref = flux_cell_average(ref, mesh, g)
             # Normalize both to unit integral
             widths = np.diff(edges)
             cp_norm = np.dot(phi_cp, widths)

@@ -2162,8 +2162,8 @@ def _build_heterogeneous_continuous_reference() -> ContinuousReferenceSolution:
     ``is_eigenvalue=False`` and ``k_eff=None``. The reference
     scalar flux is the continuous ansatz
     :math:`\phi_g(x) = c_g\,\sin(\pi x/L)`, which tests can
-    evaluate at arbitrary :math:`x` via
-    :meth:`~orpheus.derivations.ContinuousReferenceSolution.phi_on_mesh`.
+    evaluate at arbitrary :math:`x` via its
+    ``phi`` callable.
 
     The external source and the per-cell materials are
     mesh-dependent constructions — a test that wants to actually

@@ -1600,8 +1600,7 @@ of real multiplications plus at most two calls to
 
 The back-substituted :math:`\boldsymbol\phi(x)` is
 **mesh-independent**: the test chooses its own cell centres,
-calls
-:meth:`~orpheus.derivations.ContinuousReferenceSolution.phi_on_mesh`,
+evaluates ``phi`` at them,
 and compares the diffusion solver's output to the continuous
 reference at exactly those points. See
 :func:`orpheus.derivations.continuous.cases.diffusion.derive_2rg_continuous`.

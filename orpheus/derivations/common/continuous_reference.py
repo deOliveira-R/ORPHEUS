@@ -47,8 +47,8 @@ Consumers
 ``derive_*`` functions inside ``orpheus.derivations.*`` modules and
 registered in :mod:`orpheus.derivations.reference_values` under
 ``continuous_get(name)``. Tests consume them via
-:meth:`ContinuousReferenceSolution.phi_on_mesh` to evaluate the
-continuous reference on whatever discretisation the test chose.
+``phi`` at the positions they choose, and
+:meth:`ContinuousReferenceSolution.phi_cell_average` over the cells they choose.
 """
 
 from __future__ import annotations
@@ -58,6 +58,8 @@ from typing import Any, Callable, Literal
 
 import numpy as np
 
+from orpheus.derivations.common.body_forms import BodyForms
+from orpheus.geometry.coord import CoordSystem
 from orpheus.specification.exterior import WallAmplitudes
 from orpheus.values.content import FrozenMapping
 
@@ -186,6 +188,23 @@ class ProblemSpec:
     n_groups: int = 1
 
 
+#: The coordinate system each geometry word of a one-dimensional body names.
+_COORDINATE_OF_WORD: dict[str, CoordSystem] = {
+    "slab": CoordSystem.CARTESIAN,
+    "sphere": CoordSystem.SPHERICAL,
+    "sphere-1d": CoordSystem.SPHERICAL,
+    "cylinder": CoordSystem.CYLINDRICAL,
+    "cylinder-1d": CoordSystem.CYLINDRICAL,
+}
+
+
+def coordinate_of(word: str) -> CoordSystem:
+    """The coordinate system a one-dimensional reference's geometry word names; any other word is refused, never read as a default."""
+    if word not in _COORDINATE_OF_WORD:
+        raise ValueError(f"the geometry word {word!r} names no one-dimensional body: {sorted(_COORDINATE_OF_WORD)}")
+    return _COORDINATE_OF_WORD[word]
+
+
 # ═══════════════════════════════════════════════════════════════════════
 # Callable signatures for continuous fields
 # ═══════════════════════════════════════════════════════════════════════
@@ -275,76 +294,51 @@ class ContinuousReferenceSolution:
     description: str = ""
     tolerance: str = ""
 
-    # ── Convenience: evaluate phi on a mesh ──────────────────────────
-
-    def phi_on_mesh(self, mesh: Any, group: int = 0) -> np.ndarray:
-        """Evaluate the reference scalar flux at every cell centre of ``mesh``.
-
-        This is the hot-path call from tests: feed the test's own
-        :class:`orpheus.mesh.Mesh1D` (or 2D variant) and get a
-        cell-average (midpoint) evaluation. For operators with
-        sharp boundary layers the cell-centred midpoint rule is only
-        :math:`O(h^{2})`-accurate; higher-order tests should use
-        :meth:`phi_cell_average` instead.
-
-        Parameters
-        ----------
-        mesh : Mesh1D or Mesh2D
-            Any object exposing a ``centers`` attribute or property.
-        group : int
-            Energy group index.
-
-        Returns
-        -------
-        ndarray
-            Scalar flux at each cell centre.
-        """
-        centers = np.asarray(mesh.centers, dtype=float)
-        return np.asarray(self.phi(centers, group), dtype=float)
+    # ── The cell mean ────────────────────────────────────────────────
 
     def phi_cell_average(
-        self, mesh: Any, group: int = 0, n_quad: int = 8,
+        self, edges: np.ndarray, group: int = 0, n_quad: int = 8,
     ) -> np.ndarray:
-        r"""Evaluate the reference scalar flux as **cell averages**.
+        r"""The mean of the scalar flux over each cell, under the measure of the reference's own geometry.
 
-        For each cell :math:`[x_{i-1/2}, x_{i+1/2}]` returns
-        :math:`\frac{1}{\Delta x_i}\int_{x_{i-1/2}}^{x_{i+1/2}}\phi(x)\,dx`
-        via Gauss–Legendre quadrature of order ``n_quad``. Use this
-        when the test compares against a finite-volume cell-average
-        output (CP, diffusion FV) rather than a cell-centre value
-        — otherwise the midpoint rule adds :math:`O(h^{2})` error
-        on top of the solver's own discretisation error and can
-        masquerade as a convergence failure.
+        For a cell :math:`[r_{i-1/2}, r_{i+1/2}]` this is
+        :math:`\int \phi\,dV / \int dV` with :math:`dV = c\,T'(r)\,dr`, the measure density of the reference's coordinate system
+        (:meth:`~orpheus.derivations.common.body_forms.BodyForms.measure_density`: :math:`dx` on a slab, :math:`2\pi r\,dr` on a
+        cylinder, :math:`4\pi r^2\,dr` on a sphere), both integrals by Gauss-Legendre quadrature of order ``n_quad``. A comparison
+        with a finite-volume output (collision probability, diffusion) takes this and not the value at the centre, whose midpoint rule
+        adds an :math:`O(h^2)` error on top of the solver's own. The reference reads no mesh: the edges are plain positions, and
+        the coordinate system is read from :attr:`ProblemSpec.geometry_type`. An infinite homogeneous medium has no geometry: its
+        flux is a constant, returned at the cell centres.
 
         Parameters
         ----------
-        mesh : Mesh1D
-            1D mesh with ``edges`` attribute.
+        edges : ndarray
+            The ``n_cells + 1`` cell edges, ascending, in the reference's coordinate.
         group : int
             Energy group index.
         n_quad : int
-            Gauss–Legendre quadrature order per cell. Default 8 is
-            exact for polynomial integrands up to degree 15 — more
-            than enough for smooth reference solutions.
+            Gauss-Legendre order per cell. Default 8 is exact for a polynomial integrand (flux times density) up to degree 15.
 
         Returns
         -------
         ndarray
-            Shape ``(n_cells,)``, the exact cell averages to GL
-            quadrature precision.
+            Shape ``(n_cells,)``.
+
+        Raises
+        ------
+        ValueError
+            The reference's geometry word names no one-dimensional body.
         """
-        edges = np.asarray(mesh.edges, dtype=float)
-        widths = np.diff(edges)
+        edges = np.asarray(edges, dtype=float)
+        lo, hi = edges[:-1, None], edges[1:, None]
+        if self.problem.geometry_type == "homogeneous":
+            return np.asarray(self.phi(0.5 * (edges[:-1] + edges[1:]), group), dtype=float)
+        forms = BodyForms(coordinate_of(self.problem.geometry_type))
         nodes, weights = np.polynomial.legendre.leggauss(n_quad)
-        # Map GL nodes from [-1, 1] to each cell [x_{i-1/2}, x_{i+1/2}]
-        half = 0.5 * widths[:, None]                    # (nc, 1)
-        mids = 0.5 * (edges[:-1] + edges[1:])[:, None]  # (nc, 1)
-        x_quad = mids + half * nodes[None, :]           # (nc, n_quad)
-        phi_q = np.asarray(
-            self.phi(x_quad.ravel(), group), dtype=float,
-        ).reshape(x_quad.shape)
-        # Cell average: (1/Δx) * (Δx/2) * Σ w_k phi(x_k) = 0.5 * Σ w_k phi
-        return 0.5 * np.sum(weights[None, :] * phi_q, axis=1)
+        r = 0.5 * (lo + hi) + 0.5 * (hi - lo) * nodes  # (n_cells, n_quad)
+        dv = weights * forms.measure_density(r)
+        phi = np.asarray(self.phi(r.ravel(), group), dtype=float).reshape(r.shape)
+        return (dv * phi).sum(axis=1) / dv.sum(axis=1)
 
     # ── Backward-compat bridge ───────────────────────────────────────
 
