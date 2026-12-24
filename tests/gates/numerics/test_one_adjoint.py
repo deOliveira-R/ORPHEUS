@@ -36,7 +36,9 @@ from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.metric import DenseMetric, MetricSide, _DenseForm
 from orpheus.numerics.space import CarrierSpec, FunctionSpace, TensorSpace
+from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from tests._harness import operator_ends as OE
+from tests.gates.sn.operators.test_loss_transpose_solve import _cyl_degenerate, _fresh_source, _loss
 from tests._harness.one_leg import RIESZ_LEGS, leg_constructions, with_one_leg_dropped
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_energy_factor
 from tests.gates.numerics.test_true_ends_member_seam import _CrossSide
@@ -67,6 +69,12 @@ def _matrix(op: O.LinearOperator) -> np.ndarray:
 def _leg_space():
     V = nm3_space()
     return V, O.RieszLeg(WHOLE.at(V)), O.RieszLeg(WHOLE.at(V))
+
+
+def _descending(M: np.ndarray, V: FunctionSpace, d: Identification = WHOLE) -> np.ndarray:
+    r""":math:`M (I - P_V)`: the planted matrix with the kernel directions of ``V``'s form sent to zero, so it descends whatever its codomain."""
+    K = d.kernel_basis(V)
+    return M - (M @ K) @ K.T
 
 
 def _two_formed():
@@ -369,7 +377,6 @@ def test_g3e_no_leg_is_told_from_another_by_a_direction() -> None:
     assert _retired_spellings("class A:\n    def raise_(self, x):\n        return x\n", [planted]) == (1, 1, 1)
 
 
-@pytest.mark.xfail(strict=True, reason="A5: descent (NotDescending and _descent_refusal do not exist before the unit that decides descent)")
 def test_g3e_the_descent_arm_has_one_site() -> None:
     """G3e, the A5 arm: ``NotDescending`` is instantiated only in ``_descent_refusal``, which only ``adjoint_refusal`` calls."""
     tree = _operator_tree()
@@ -515,7 +522,11 @@ def test_the_dual_of_a_built_adjoint_admits_the_members_of_its_own_domain(d: Ide
     wa, wb = [1.0, 2.0, 5.0], [3.0, 0.5]
     U = TensorSpace.of_axes(Factor(OE._axis("a", wa), OE._DV, OE._subquotient(wa)), Factor(OE._axis("b", wb), OE._DV, OE._subquotient(wb)))
     rng = np.random.default_rng(6)
-    A = OE._DenseOp(rng.standard_normal((U.n_coordinates, V.n_coordinates)), V, U)
+    M = rng.standard_normal((U.n_coordinates, V.n_coordinates))
+    if d.kernel_basis(V).shape[1]:
+        with pytest.raises(O.NotDescending):
+            OE._DenseOp(M, V, U).adjoint(d)
+    A = OE._DenseOp(_descending(M, V, d), V, U)
     h = A.adjoint(d)
     k = h.dual()
     k.apply(k.domain.member(rng.standard_normal(k.domain.shape)))
@@ -785,9 +796,11 @@ def test_g3r_the_three_doors_agree_on_the_zero_of_the_algebra_and_on_the_planted
         "0_{V,V*} / WHOLE": (O.ZeroMorphism(domain=V, codomain=V.dual()), WHOLE, "built"),
         "0_{T,partner} / label arm": (O.ZeroMorphism(domain=T, codomain=L.partner(T)), L, "built"),
         "0_{V,V*} / label arm": (O.ZeroMorphism(domain=V, codomain=V.dual()), LabelIdentification(frozenset({"a"})), "built"),
-        "dense T -> T / label arm": (OE._DenseOp(rng.standard_normal((6, 6)), T, T), L, "built"),
+        "dense T -> T / label arm": (OE._DenseOp(_descending(rng.standard_normal((6, 6)), T, L), T, T), L, "built"),
+        "leaking T -> T / label arm": (OE._DenseOp(np.ones((6, 6)), T, T), L, "NotDescending"),
         "X across / WHOLE": (X, WHOLE, "built"),
-        "dense T -> partner / label arm": (OE._DenseOp(rng.standard_normal((6, 6)), T, L.partner(T)), L, "built"),
+        "dense T -> partner / label arm": (OE._DenseOp(_descending(rng.standard_normal((6, 6)), T, L), T, L.partner(T)), L, "built"),
+        "leaking T -> partner / label arm": (OE._DenseOp(np.ones((6, 6)), T, L.partner(T)), L, "NotDescending"),
         "planted: not adjointable / WHOLE": (_NotAdjointable(V), WHOLE, "MissingAdjoint"),
         "planted: not adjointable / label arm": (_NotAdjointable(T), L, "MissingAdjoint"),
     }
@@ -872,7 +885,12 @@ def test_g3t_the_inverse_of_a_label_arm_adjoint_is_relative_to_the_same_identifi
     applies as ``G^+ (M^{-1})^T G`` of the label arm on a vector (an oracle built by hand from the weights). Teeth: ``inverse`` using ``.H``."""
     V = _two_formed()
     L = LabelIdentification(frozenset({"a"}))
-    M = np.random.default_rng(3).standard_normal((6, 6)) + 4.0 * np.eye(6)
+    raw = np.random.default_rng(3).standard_normal((6, 6)) + 4.0 * np.eye(6)
+    with pytest.raises(O.NotDescending):
+        OE._DenseOp(raw, V, V).adjoint(L)
+    K = L.kernel_basis(V)
+    Q = np.eye(6) - K @ K.T
+    M = Q @ raw @ Q + K @ K.T
     A = OE._DenseOp(M, V, V)
     inv = A.adjoint(L).inverse()
     assert isinstance(inv, O.AdjointOperator) and inv.relative_to == L
@@ -899,7 +917,10 @@ def test_g3t_the_label_arm_value_is_the_hand_formula_on_a_tensor_space_and_on_a_
     on = frozenset({"a"})
     L = LabelIdentification(on)
     T = _two_formed()
-    MT = rng.standard_normal((6, 6))
+    raw = rng.standard_normal((6, 6))
+    with pytest.raises(O.NotDescending):
+        OE._DenseOp(raw, T, T).adjoint(L)
+    MT = _descending(raw, T)
     A = OE._DenseOp(MT, T, T)
     D = _form_diag(_WEIGHTS, on, [["a", "b"]])
     assert _dense_adjoint_value(A, MT, D, D, L) <= 64 * EPS * 6
@@ -907,7 +928,10 @@ def test_g3t_the_label_arm_value_is_the_hand_formula_on_a_tensor_space_and_on_a_
     whole = np.abs(_matrix(A.H) - _matrix(A.adjoint(L))).max()
     assert whole > 0.1, "the fixture does not separate the label arm from the whole arm"
     S = _sum_space()
-    MS = rng.standard_normal((8, 8))
+    raw = rng.standard_normal((8, 8))
+    with pytest.raises(O.NotDescending):
+        OE._DenseOp(raw, S, S).adjoint(L)
+    MS = _descending(raw, S)
     B = OE._DenseOp(MS, S, S)
     DS = _form_diag(_WEIGHTS, on, [["a", "b"], ["c"]])
     assert _dense_adjoint_value(B, MS, DS, DS, L) <= 64 * EPS * 8
@@ -937,8 +961,10 @@ def test_g3t_an_identification_adjoint_composes_with_a_metric_free_adjoint_on_it
     not on the adjoint's ends), and applies as ``5 A.adjoint(L)``. First red: ``IncompatibleOperatorComposition``. Teeth: ``_placed`` dropping ``relative_to`` (Q11)."""
     T = _two_formed()
     L = LabelIdentification(frozenset({"a"}))
-    M = np.random.default_rng(6).standard_normal((6, 6))
-    A = OE._DenseOp(M, T, T)
+    raw = np.random.default_rng(6).standard_normal((6, 6))
+    with pytest.raises(O.NotDescending):
+        OE._DenseOp(raw, T, T).adjoint(L)
+    A = OE._DenseOp(_descending(raw, T, L), T, T)
     h = A.adjoint(L)
     U = O.AdjointOperator(2.0 * O.IdentityOperator() + 3.0 * O.IdentityOperator(), L)
     word = h @ U
@@ -1019,7 +1045,7 @@ def _n1_words():
     space under the transport pairing on the angular label)."""
     T, U = _two_formed(), _u_space()
     rng = np.random.default_rng(1)
-    B, C = OE._DenseOp(rng.standard_normal((2, 6)), T, U), OE._DenseOp(rng.standard_normal((6, 2)), U, T)
+    B, C = OE._DenseOp(_descending(rng.standard_normal((2, 6)), T), T, U), OE._DenseOp(rng.standard_normal((6, 2)), U, T)
     R = AxisRetractionOperator.of(T, "a")
     P = R.adjoint()
     I = O.IdentityOperator().placed_on(T, T)
@@ -1034,6 +1060,8 @@ def test_g3u_a_word_through_a_space_without_the_label_has_the_label_arms_adjoint
     First red at 06a8aac85: the three words are refused ``NotIdentifiable`` at their interior atom (25 of 174 angular-labelled population operators, ``test_one_adjoint_census.py``)."""
     T, words, (B, C) = _n1_words()
     L = LabelIdentification(frozenset({"a"}))
+    with pytest.raises(O.NotDescending):
+        (C @ OE._DenseOp(np.ones((2, 6)), T, B.codomain)).adjoint(L)
     D = _form_diag(_WEIGHTS, frozenset({"a"}), [["a", "b"]])
     for name, op in words.items():
         assert _doors(op, L)[:3] == (True, "built", "built"), (name, _doors(op, L))
@@ -1176,6 +1204,16 @@ class _Family:
             "lower@Z": (lo @ Z, Mlo @ mZ, T, P), "X+Cp@B": (X + Cp @ B, mX + mCp @ mB, T, P), "lower+X": (lo + X, Mlo + mX, T, P), "Z+Y@X": (Z + Y @ X, mZ + mY @ mX, T, T),
             "X-X2+Cp@B": (X - X2 + Cp @ B, mX - mX2 + mCp @ mB, T, P), "2*lower": (2.0 * lo, 2.0 * Mlo, T, P), "lower+lower": (lo + lo, 2.0 * Mlo, T, P), "X2": (X2, mX2, T, P),
         }
+        #: the members the door refuses: those of the singular metric that do not descend
+        self.leaking: "dict[str, tuple]" = {}
+        if 0.0 in wa:
+            descending = ("lower", "raise", "raise@lower", "2*lower", "lower+lower")
+            self.leaking = {name: member for name, member in self.ops.items() if name not in descending}
+            self.ops = {name: self.ops[name] for name in descending}
+            for name in ("X", "Z", "Y", "X2"):
+                _, m, v, w = self.leaking[name]
+                zeroed = _descending(m, v, d)
+                self.ops[f"{name}0"] = (OE._DenseOp(zeroed, v, w), zeroed, v, w)
         self.across = [n for n, (_, _, v, w) in self.ops.items() if (v, w) in ((T, P), (P, T))]
 
     def hand_adjoint(self, name: str) -> np.ndarray:
@@ -1189,6 +1227,8 @@ class _Family:
 
 
 _FAMILIES = [(arm, name) for arm in _ARMS for name in ("regular", "singular")]
+#: (members, across members, sums, across sums) of the family on each metric
+_SUMS = {"regular": (17, 12, 129, 104), "singular": (9, 7, 33, 29)}
 
 
 def _family(arm: str, metric: str) -> _Family:
@@ -1201,7 +1241,11 @@ def test_g3w_a_word_and_one_operator_across_the_pairing_have_one_verdict_and_one
     formula ``g_V^+ M^T g_W`` and the adjoint of the SAME matrix written as one operator. The population holds across members (ends ``V`` and its partner). First red at 2db5cea33:
     the across members are refused ``AcrossPairing``."""
     F = _family(arm, metric)
-    assert len(F.across) >= 8
+    assert len(F.across) == (12 if metric == "regular" else 7)
+    assert len(F.leaking) == (0 if metric == "regular" else 12)
+    for name, (op, M, V, W) in F.leaking.items():
+        assert _doors(op, F.d)[:3] == (False, "NotDescending", "NotDescending"), (name, _doors(op, F.d))
+        assert np.abs(M @ F.d.kernel_basis(V)).max() > 0.0, name
     for name, (op, M, V, W) in F.ops.items():
         assert _doors(op, F.d)[:3] == (True, "built", "built"), (name, _doors(op, F.d))
         h = op.adjoint(F.d)
@@ -1232,7 +1276,7 @@ def test_g3w_the_scalar_sum_and_product_laws_hold_across_the_pairing(arm: str, m
                 across_products += crosses
                 got = _matrix((o1 @ o2).adjoint(F.d))
                 assert _rel(got, _matrix(o2.adjoint(F.d)) @ _matrix(o1.adjoint(F.d))) <= _PRODUCT_TOL, (n1, n2)
-    assert (len(F.ops), len(F.across), sums, across_sums) == (17, 12, 129, 104)
+    assert (len(F.ops), len(F.across), sums, across_sums) == _SUMS[metric]
     if metric == "regular":
         assert (products, across_products) == (125, 100)
 
@@ -1278,7 +1322,7 @@ def test_g3w_composition_and_sum_refuse_the_wrong_one_of_the_adjoint_and_the_dua
     domain and refuses one of ``A.dual()``'s (SQ69.1), on all 12 across members of each metric. A bare array does not tell them apart (the gap is tagged at the outcome's state-on-domain
     law). First red at 5fdf7397a under the label arm, 24 of 24 each way: the raising leg asked the space and not the partner."""
     F = _family(arm, metric)
-    assert len(F.across) == 12
+    assert len(F.across) == (12 if metric == "regular" else 7)
     for name in F.across:
         op = F.ops[name][0]
         h, du = op.adjoint(F.d), op.dual()
@@ -2208,3 +2252,164 @@ def test_g4memo_an_entry_dies_with_its_operator() -> None:
     del op
     gc.collect()
     assert key not in O._DESCENT_MEMO
+
+
+# ── W2a A5b stage 5: the door, the quotient inverse, the involution ──────────────────────────────────────────────────────
+
+
+class _Promising(OE._DenseOp):
+    """A dense operator holding a promise to a tolerance, so its verdict is ``UNDECIDED`` while it can still be applied."""
+
+    promises_to_tolerance = True
+
+
+def _quotient_formula(M: np.ndarray, weights: list[float]) -> np.ndarray:
+    """``G^+ M^T G`` on a diagonal form, from the planted weights."""
+    g = np.asarray(weights, float)
+    return np.diag(_pinv_vec(g)) @ M.T @ np.diag(g)
+
+
+def test_g4s_a_leaking_operator_has_no_adjoint_and_the_part_that_descends_has_one() -> None:
+    """G4s. ``A`` sends the kernel vector ``e_2`` to 0.7 on the live coordinate 1, so ``<A e_2, y>_W = 0.7`` at ``y = e_1`` while ``<e_2, X y>_V = 0`` for every ``X``: no adjoint exists."""
+    V = _vs()
+    A = OE._DenseOp(OE._MA, V, V)
+    kernel, y = np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0])
+    assert V.inner_product(OE._MA @ kernel, y) == pytest.approx(0.7) and V.inner_product(kernel, y) == 0.0
+    with pytest.raises(O.NotDescending, match="kernel condition"):
+        A.H
+    with pytest.raises(O.NotDescending, match="kernel condition"):
+        O.AdjointOperator(A)
+    assert not O.posed(A)
+    P = DiagonalOperator(np.array([1.0, 1.0, 0.0]), shape=(3,), spans=(0,), space=V)
+    built = (A @ P).H
+    np.testing.assert_allclose(_matrix(built), _quotient_formula(OE._MA, OE.W_SING), atol=1e-12)
+
+
+def test_g4p_the_quotient_inverse_is_refused_unless_the_inner_and_its_inverse_both_descend() -> None:
+    V = _vs()
+    refuser = _Refuser(OE._MKI, V, V)
+    assert _verdict(refuser) == _UNDECIDED
+    assert not refuser.H.is_invertible
+    with pytest.raises(O.NotInvertible, match="quotient"):
+        refuser.H.inverse()
+    good = OE._DenseOp(OE._MKI, V, V)
+    assert good.H.is_invertible
+    np.testing.assert_allclose(_matrix(good.H.inverse()), _quotient_formula(np.linalg.inv(OE._MKI), OE.W_SING), atol=1e-12)
+
+
+def test_g4p_an_invertible_composite_holding_a_leaking_atom_takes_the_swap() -> None:
+    V = _vs()
+    leaking = OE._DenseOp(OE._MA, V, V)
+    other = OE._DenseOp(np.linalg.solve(OE._MA, OE._MKI), V, V)
+    word = leaking @ other
+    assert (_verdict(leaking), _verdict(word)) == (_LEAKS, _DESCENDS)
+    assert word.H.is_invertible
+    live = np.diag([1.0, 1.0, 0.0])
+    expected = _quotient_formula(np.linalg.inv(OE._MKI), OE.W_SING)
+    np.testing.assert_allclose(live @ _matrix(word.H.inverse()) @ live, live @ expected @ live, atol=1e-12)
+
+
+def test_g4p_unequal_kernel_dimensions_refuse_in_each_direction() -> None:
+    """A map placed between a form with one kernel direction and a form with two descends forwards and its inverse leaks; placed the other way it leaks forwards."""
+    narrow, wide = _ex_space([1.0, 1.0, 0.0]), _ex_space([1.0, 0.0, 0.0])
+    forward = OE._DenseOp(np.eye(3), narrow, wide)
+    assert (_verdict(forward), _verdict(forward.inverse())) == (_DESCENDS, _LEAKS)
+    assert not forward.H.is_invertible
+    with pytest.raises(O.NotInvertible, match="quotient"):
+        forward.H.inverse()
+    with pytest.raises(O.NotDescending):
+        OE._DenseOp(np.eye(3), wide, narrow).H
+
+
+def test_g4r_the_involution_returns_the_inner_only_where_the_inner_descends() -> None:
+    V = _vs()
+    good = OE._DenseOp(OE._MKI, V, V)
+    assert good.H.H is good
+    refuser = _Refuser(OE._MA, V, V)
+    assert _verdict(refuser) == _UNDECIDED
+    assert refuser.H.H is not refuser and isinstance(refuser.H.H, O.AdjointOperator)
+    promising = _Promising(OE._MA, V, V)
+    assert _verdict(promising) == _UNDECIDED
+    live = np.diag([1.0, 1.0, 0.0])
+    np.testing.assert_allclose(_matrix(promising.H.H), live @ OE._MA @ live, atol=1e-12)
+    free = O.IdentityOperator()
+    assert free.H.H is free
+
+
+def test_g4b_the_adjoint_of_the_sweep_on_the_degenerate_cylinder_solves_nothing_at_construction(monkeypatch: pytest.MonkeyPatch) -> None:
+    """G4b. The sweep states its descent by law, so ``.H`` probes it with no solve; with the law removed the same construction probes the 9 kernel columns (mutant M5-3, the guard's red)."""
+    problem = _cyl_degenerate()
+    loss = _loss(problem)
+    counts = {"solve": 0, "solve_transpose": 0}
+    real = {name: getattr(StreamingCollisionOperator, name) for name in counts}
+    for name in counts:
+        def wrap(self, rhs, *args, _name=name, **kwargs):
+            counts[_name] += 1
+            return real[_name](self, rhs, *args, **kwargs)
+
+        monkeypatch.setattr(StreamingCollisionOperator, name, wrap)
+    sweep = loss.inverse()
+    built = sweep.H
+    assert counts == {"solve": 0, "solve_transpose": 0}
+    built.apply(_fresh_source(problem))
+    assert counts == {"solve": 0, "solve_transpose": 1}
+
+
+def test_g4f_a_restriction_refuses_a_typed_carrier_with_a_refusal_the_exact_test_reads() -> None:
+    """The exact test feeds an operator the typed member of its domain first and bare coordinates where that is refused. ``TraceRestrictionOperator`` reads arrays: fed a carrier that is not one (on a sum space the
+    typed member reads as a 0-d object array) it refuses with ``ValueError``, a member of the unreadable set, and not with the ``IndexError`` of a shape read."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    restriction = TraceRestrictionOperator(np.array([0, 1]), 3, domain=OE._space1([1.0, 2.0, 0.0]), codomain=OE._space1([1.0, 2.0]))
+    for face in (restriction.apply, restriction.apply_transpose):
+        with pytest.raises(ValueError, match="has no axis 0"):
+            face(object())
+    np.testing.assert_array_equal(restriction.apply(np.array([1.0, 2.0, 3.0])), [1.0, 2.0])
+
+
+# ── G5n, the gather (SQ107): the restriction descends by its slots ──────────────────────────────────────────────────────
+
+
+def _random_gathers(count: int = 300):
+    """Gathers between diagonal spaces with random dead coordinates on both sides, with the hand matrix of each."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    rng = np.random.default_rng(107)
+    for _ in range(count):
+        n = int(rng.integers(2, 6))
+        rows = np.sort(rng.choice(n, int(rng.integers(1, n)), replace=False))
+        V, W = (OE._space1(list(rng.integers(0, 2, k) * rng.uniform(1.0, 2.0, k))) for k in (n, rows.size))
+        yield TraceRestrictionOperator(rows, n, domain=V, codomain=W), np.eye(n)[rows]
+
+
+def test_g5n_a_gather_and_its_scatter_descend_by_their_slots_and_agree_with_the_hand_matrix() -> None:
+    r"""``γ_S`` descends iff no dead gathered coordinate lands on a live one, the scatter iff no dead coordinate is scattered onto a live one. Each law is compared with the kernel condition of the hand matrix, under the
+    whole identification and the one-slot label arm; all four answers occur."""
+    seen: dict[str, int] = {}
+    for gather, M in _random_gathers():
+        V, W = gather.domain, gather.codomain
+        for d in (WHOLE, LabelIdentification({"V"})):
+            for member, law, truth in (("gather", gather.descends_by_law(d), _truth(M, V, W)), ("scatter", gather.dual_descends_by_law(d), _truth(M.T, W.dual(), V.dual()))):
+                assert law is not None and law.value == truth, (member, d, M, V.metric_diagonal(), W.metric_diagonal(), law, truth)
+                seen[f"{member} {truth}"] = seen.get(f"{member} {truth}", 0) + 1
+    assert set(seen) == {f"{member} {truth}" for member in ("gather", "scatter") for truth in (_DESCENDS, _LEAKS)} and min(seen.values()) > 20, seen
+
+
+def test_g5n_a_gather_that_reads_a_dead_coordinate_into_a_live_one_leaks() -> None:
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    into_live = TraceRestrictionOperator(np.array([0, 2]), 3, domain=OE._space1([1.0, 2.0, 0.0]), codomain=OE._space1([1.0, 1.0]))
+    out_of_dead = TraceRestrictionOperator(np.array([0, 1]), 3, domain=OE._space1([1.0, 2.0, 1.0]), codomain=OE._space1([0.0, 1.0]))
+    assert into_live.descends_by_law(WHOLE) is O.DescentVerdict.LEAKS and out_of_dead.dual_descends_by_law(WHOLE) is O.DescentVerdict.LEAKS
+    assert not O.posed(into_live)
+
+
+def test_g5n_a_gather_between_forms_that_are_not_diagonal_has_no_law() -> None:
+    r"""The law reads slots, so it says nothing of a dense form: not where the kernel is the rotated constant vector, and not where the dense matrix happens to annihilate one coordinate."""
+    from orpheus.numerics.elementary_operators import TraceRestrictionOperator
+
+    aligned = np.array([[0.0], [0.0], [1.0]])
+    for V in (_ones_space(), _dense_form_space(np.array([[2.0, 1.0, 0.0], [1.0, 2.0, 0.0], [0.0, 0.0, 0.0]]), aligned)):
+        assert V.kernel_basis().shape[1] == 1
+        gather = TraceRestrictionOperator(np.array([0, 1]), 3, domain=V, codomain=OE._space1([1.0, 1.0]))
+        assert gather.descends_by_law(WHOLE) is None and gather.dual_descends_by_law(WHOLE) is None

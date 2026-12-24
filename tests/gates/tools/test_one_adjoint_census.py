@@ -32,6 +32,7 @@ import pytest
 from orpheus.numerics import operator as O
 from orpheus.numerics.identification import WHOLE, LabelIdentification
 from tests._harness import operator_ends as OE
+from tools.ontology import w2_adjoint_feeder as F
 from tests.gates.numerics.test_one_adjoint import _Refuser, _holder_census, _orpheus_texts
 
 pytestmark = pytest.mark.foundation
@@ -48,11 +49,13 @@ VALUE_DROPS = {
     "H refused": 40,
     "no diagonal metric": 3,
     "apply TypeError": 54,
-    "apply IndexError": 50,
+    # A gather refuses an array without its axis with ValueError, so 8 drops read as
+    # ValueError where they read as IndexError: 42 + 28 is the same 70.
+    "apply IndexError": 42,
     "apply AttributeError": 38,
     "apply NotInCoordinateSpace": 25,
     "apply RuntimeError": 22,
-    "apply ValueError": 20,
+    "apply ValueError": 28,
 }
 
 
@@ -360,3 +363,33 @@ class _TwoBodies(OE._DenseOp):
         if isinstance(x, np.ndarray):
             y = y + values.ravel()[2] * np.array([1.0, 0.0, 0.0]).reshape(y.shape)
         return y
+
+
+# ── G4r (W2a A5b stage 5): the involution over the population ────────────────────────────────────────────────────────────
+
+
+def test_g4r_the_involution_moves_no_value_and_names_what_it_cannot_read() -> None:
+    """``A.H.H`` against ``A`` over the 32 objects of the undecided set and the objects of one adjoint solve on a singular trace. The 32 are no longer returned (``A.H.H`` is the formal arrow) and
+    of them 30 are read with no value moved on the codomain's live block; the solve's 5 objects all descend and are returned.
+
+    2 of the 32 are unread for cause: ``sn_box_p1.system.loss._blocks[0][0]._terms[1][1].source_reconstruction`` and ``..._terms[2][1].source_reconstruction``. Their ``HarmonicReconstructionOperator``
+    takes only a typed moment carrier, the legs of the formal arrow hand it a bare array, and their sum mints no typed member (#788, #615; the typed carrier of W3 closes both)."""
+    from tools.ontology.w2_adjoint_census import undecided_atoms
+
+    undecided = undecided_atoms(population().instances)
+    got = F.involution(population(), undecided)
+    assert (got.objects, got.not_returned, got.moved) == (32, 32, ())
+    root = "sn_box_p1.system.loss._blocks[0][0]._terms[{}][1].source_reconstruction"
+    assert got.unread == (root.format(1), root.format(2))
+    solve = F.involution(population(), F.solve_objects())
+    assert (solve.objects, solve.not_returned, solve.moved, solve.unread) == (5, 0, (), ())
+
+
+def test_g4r_a_planted_leaking_object_whose_double_adjoint_is_the_formal_arrow_is_counted_as_moved() -> None:
+    class Promising(OE._DenseOp):
+        promises_to_tolerance = True
+
+    V = OE._space1([1.0, 2.0, 0.0])
+    planted = OE.Instance("Promising", "planted.moving", "planted", False, None, Promising(OE._MA, V, V))
+    got = F.involution(population(), [planted])
+    assert (got.not_returned, got.moved) == (1, ("planted.moving",))

@@ -1366,7 +1366,7 @@ def _site_readings(space_name: str, spaces: Mapping[str, TensorSpace], realized_
         from orpheus.numerics.pencil import OperatorPencil
 
         A = _DenseOp(MAx, V, V)
-        B = _DenseOp(_MB, V, V)
+        B = _DenseOp(_MB * (np.asarray(W_SING) != 0) if keep else _MB, V, V)  # where A keeps the kernel the second member keeps it too
         P = OperatorPencil(A, B)
         if which == "S21":
             HH = P.H.H
@@ -1432,6 +1432,15 @@ SITES = tuple(f"S{i}" for i in range(1, 28))
 PULLBACK_PAIR = frozenset({"S9", "S10"})
 
 
+#: The note of a row whose operand the door refuses because it does not descend; distinct from a row that is ``not testable``.
+REFUSED_NOTE = "refused NotDescending"
+
+
+def refused_sites(rows: list[ShortcutReading], *, spaces: tuple[str, ...] = ("singular",)) -> frozenset[str]:
+    """The sites the door refuses on any of ``spaces``."""
+    return frozenset(r.site for r in rows if r.space in spaces and r.note == REFUSED_NOTE)
+
+
 def shortcut_table(tolerance: float | None = None) -> list[ShortcutReading]:
     """The 27 sites on the four spaces (the contracted-axis space only for S9 and S10), one reading each. A site that cannot be
     built on a space reads ``None`` in every column and carries ``not testable: ...`` in its note."""
@@ -1454,6 +1463,8 @@ def shortcut_table(tolerance: float | None = None) -> list[ShortcutReading]:
                 out = reading()
                 rows.append(ShortcutReading(site, name, out["whole"], out["two_sided"], out["codomain_side"], out["defect_whole"],
                                             out["defect_two_sided"], out["defect_codomain_side"], out["note"], tol))
+            except numerics_operator.NotDescending:  # the door refuses the shortcut's operand: a state of the site, not a gap of the harness
+                rows.append(ShortcutReading(site, name, None, None, None, None, None, None, REFUSED_NOTE, tol))
             except Exception as error:  # a site that cannot be built on this space is recorded as not testable
                 rows.append(ShortcutReading(site, name, None, None, None, None, None, None, f"not testable: {type(error).__name__}", tol))
     return rows

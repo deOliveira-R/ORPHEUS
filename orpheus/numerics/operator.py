@@ -514,7 +514,8 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         invertible only by explicit override.
 
         On an end whose metric has a kernel the predicate reads invertibility on the quotient by that kernel
-        (:attr:`is_injective` is the statement about the space itself).
+        (:attr:`is_injective` is the statement about the space itself). It never says "bijection": a composite binding whose whole trace kernel goes to zero answers ``True``. It is a
+        flag that APPLIES on an adjoint: :attr:`AdjointOperator.is_invertible` may apply the inner and its inverse to judge their descent.
         """
         return False
 
@@ -1202,7 +1203,8 @@ def posed(op: "LinearOperator[Domain, Codomain]", identification: Identification
     r"""Whether ``op``'s adjoint relative to ``identification`` (the whole one, ``.H``, by default) is POSED: :func:`adjoint_refusal` finds nothing.
 
     The free-function reader beside :func:`adjointable` (which answers only whether a Euclidean transpose is coded, so ``.dual()`` runs); :func:`adjointable` is the first arm of the
-    predicate, so ``posed(op, d)`` is True exactly when ``op.adjoint(d)`` and ``AdjointOperator(op, d)`` build: the three doors read the one predicate and cannot disagree."""
+    predicate, so ``posed(op, d)`` is True exactly when ``op.adjoint(d)`` and ``AdjointOperator(op, d)`` build: the three doors read the one predicate and cannot disagree. Like the predicate
+    it may APPLY ``op``, to judge its descent, so what an application raises reaches the caller."""
     return adjoint_refusal(op, identification) is None
 
 
@@ -1306,15 +1308,33 @@ class UnmetIdentification(NotIdentifiable, MissingAdjoint):  # concept: adjoint 
     so a space without the label in the middle of a word is no reason to refuse."""
 
 
+class NotDescending(MissingAdjoint):  # concept: adjoint | role: annex | kind: record
+    r"""The refusal of an adjoint whose operator does not descend to the quotient by its domain's form kernel: the kernel condition :math:`P_W A (I - P_V) = 0` fails, so no operator satisfies the adjoint
+    identity on the whole codomain."""
+
+
+def _descent_refusal(op: "LinearOperator[Any, Any]", identification: Identification) -> "Optional[NotDescending]":
+    r"""The refusal where :func:`descent_verdict` reads ``LEAKS``, or ``None``. :attr:`~DescentVerdict.UNDECIDED` is admitted."""
+    if descent_verdict(op, identification) is not DescentVerdict.LEAKS:
+        return None
+    return NotDescending(
+        f"{type(op).__name__}: the kernel condition fails relative to {identification!r}: a direction the domain's form cannot see is sent to one the codomain's form sees, so no operator satisfies the "
+        f"adjoint identity on all of the codomain. The adjoint of the part that descends, (A @ P_V).H with P_V the projector off the domain's kernel, can be spelled and is not returned here: its value "
+        f"depends on the chart."
+    )
+
+
 def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identification = WHOLE) -> "Optional[MissingAdjoint]":
     r"""The ONE predicate of the adjoint door: the refusal the adjoint of ``op`` relative to ``identification`` meets, or ``None``.
 
     Its arms, in order: (1) the operator is not adjointable (:class:`MissingAdjoint`: no coded transpose, so no dual arrow); (2) an end undeclared and the adjoint not metric-free
-    (:class:`Unbound`); (3) the identification does not apply at an OWN end of the operator (:class:`UnmetIdentification`; a middle space of a word without the label is legal). An operator
+    (:class:`Unbound`); (3) the identification does not apply at an OWN end of the operator (:class:`UnmetIdentification`; a middle space of a word without the label is legal); (4) the operator does
+    not descend to the quotient by its domain's form kernel (:class:`NotDescending`, on a ``LEAKS`` verdict of :func:`descent_verdict` alone). An operator
     whose codomain is its domain's partner (``V -> V*``) is no refusal: ``A^d = lower . A^T . lower`` at the operator's own ends is its adjoint like any other's, and it is told from
     ``A.dual()`` by its ends. The VALUE never depends on the route of the predicate: it is one :class:`AdjointOperator` at the ends of ``op`` (a Riesz leg returns the leg
-    of its dual pair). The predicate is total: it answers by a refusal, never by a ``KeyError`` or a ``ValueError``, because the identification's applicability is read as a value
-    (:meth:`~orpheus.numerics.identification.Identification.meets`) and :meth:`~orpheus.numerics.identification.Identification.at` refuses an unmet space.
+    of its dual pair). The identification's applicability is read as a value
+    (:meth:`~orpheus.numerics.identification.Identification.meets`), so arms 1 to 3 answer by a refusal and never by a ``KeyError`` or a ``ValueError``. Arm 4 may APPLY the operator, where neither the
+    form nor a law settles the verdict, so what an application raises reaches the caller.
 
     SCOPE-BOUNDARY[guard] — machinery: the identification of a formless slot (arm 3, where the slot named has no form).
     ruling: SQ57 and SQ60 (8), ``scratch/ontology/w2/spec/rulings_spec.md``.
@@ -1334,6 +1354,8 @@ def adjoint_refusal(op: "LinearOperator[Any, Any]", identification: Identificati
     for end in ends:
         if end is not None and (reason := identification.meets(end)) is not None:
             return UnmetIdentification(f"{type(op).__name__}: the identification {identification!r} does not apply at its end {end!r}: {reason}")
+    if all(end is not None for end in ends):
+        return _descent_refusal(op, identification)
     return None
 
 
@@ -1715,6 +1737,28 @@ class _DualOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[Do
             )
         return self.inner.inverse().dual()
 
+def _quotient_inverse_refusal(inner: "LinearOperator[Any, Any]", identification: Identification) -> "Optional[NotInvertible]":
+    r"""The refusal of the inverse of ``inner``'s adjoint, or ``None``: the one answer :attr:`AdjointOperator.is_invertible` and :meth:`AdjointOperator.inverse` read.
+
+    The swap law :math:`(A^{*})^{-1} = (A^{-1})^{*}` needs an inverse whose adjoint exists, and on a singular form it holds on the quotient only where :math:`A` AND :math:`A^{-1}` both descend.
+
+    SCOPE-BOUNDARY[guard] quotient-inverse (W3): a pair with an ``UNDECIDED`` member is refused, although its quotient inverse may exist.
+    machinery: the carrier specification of a space, which makes every operator feedable and leaves no pair ``UNDECIDED``
+    ruling: SQ74 and SQ83, ``scratch/ontology/w2/spec/rulings_spec.md``
+    revisit: W3, ``CarrierSpec``"""
+    if not invertible(inner):
+        return NotInvertible(f"AdjointOperator.inverse(): the inner {type(inner).__name__} is not invertible, so the adjoint-inverse swap law (A.H).inverse() = (A.inverse()).H does not apply.")
+    quotient = "AdjointOperator.inverse(): the inverse of the adjoint is read on the quotient by the form's kernel, which needs the inner and its inverse both to descend;"
+    if (verdict := descent_verdict(inner, identification)) is not DescentVerdict.DESCENDS:
+        return NotInvertible(f"{quotient} the inner {type(inner).__name__} reads {verdict.value}.")
+    inverse = inner.inverse()
+    if not adjointable(inverse):
+        return NotInvertible(f"AdjointOperator.inverse(): the inner's inverse {type(inverse).__name__} is not adjointable, so (A.inverse()).H does not exist.")
+    if (verdict := descent_verdict(inverse, identification)) is not DescentVerdict.DESCENDS:
+        return NotInvertible(f"{quotient} the inverse {type(inverse).__name__} reads {verdict.value}.")
+    return None
+
+
 class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[Domain, Codomain]):  # concept: adjoint | role: head | kind: morphism.operator
     r"""The Hilbert-adjoint ARROW :math:`A^{*} : W \to V` — first-class.
 
@@ -1851,28 +1895,23 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
         return True
 
     def _adjoint(self, relative_to: Identification) -> "LinearOperator[Domain, Codomain]":
-        r"""The dagger involution as an OBJECT IDENTITY, relative to the SAME identification: ``A.adjoint(d).adjoint(d) is A``.
+        r"""The dagger involution as an OBJECT IDENTITY, relative to the SAME identification: ``A.adjoint(d).adjoint(d) is A`` where ``A`` descends or its adjoint is metric-free.
 
-        :math:`(A^{d})^{d} = A` (an involution on the identification's own legs; modulo the kernel, A5's law): the inner IS the answer. Relative to another
+        :math:`(A^{d})^{d} = P_W A P_V`, which is :math:`A` on the quotient exactly where ``A`` descends: there the inner IS the answer. Where its verdict is ``UNDECIDED`` the answer is the formal
+        arrow, whose value is :math:`P_W A P_V`. Relative to another
         identification ``d'`` the adjoint is the formal arrow ``AdjointOperator(self, d')``, the generic value rule (the door has already read the predicate)."""
-        if relative_to == self.relative_to:
+        if relative_to == self.relative_to and (self.is_metric_free_adjoint or descent_verdict(self.inner, relative_to) is DescentVerdict.DESCENDS):
             return cast("LinearOperator[Domain, Codomain]", self.inner)
         return super()._adjoint(relative_to)
 
     @property
     def is_invertible(self) -> bool:
-        r"""Whether the adjoint's inverse operator exists — the swap law (#280).
+        r"""Whether the adjoint's inverse operator exists — the swap law (#280) on the quotient.
 
-        The inverse of the adjoint IS the adjoint of the inverse:
-        :math:`(A^{*})^{-1} = (A^{-1})^{*}`. Honest
-        iff the inner :math:`A` is invertible AND its inverse operator is
-        adjointable (so ``.H`` on that inverse is well-posed) — spelled
-        generally over the inner, no leaf specifics. :func:`invertible`
-        narrows ``self.inner`` to :class:`SupportsInverse` for the RHS call;
-        the ``and`` short-circuits so ``inner.inverse()`` is never built for a
-        non-invertible inner.
+        The inverse of the adjoint IS the adjoint of the inverse, :math:`(A^{*})^{-1} = (A^{-1})^{*}`, on the quotient by the form's kernel: ``False`` exactly where
+        :func:`_quotient_inverse_refusal` answers a refusal. It may APPLY the inner and its inverse, to judge their descent.
         """
-        return _inverse_transposes(self.inner)
+        return _quotient_inverse_refusal(self.inner, self.relative_to) is None
 
     def inverse(self) -> "LinearOperator[Domain, Codomain]":
         r"""The inverse of the adjoint = the adjoint of the inverse (#280).
@@ -1887,27 +1926,10 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
         ``inner.apply_transpose``) FOR FREE — no ``AdjointOperator.solve`` /
         no metric code enters the sweep.
         """
-        if not invertible(self.inner):
-            raise NotInvertible(
-                f"AdjointOperator.inverse(): the inner "
-                f"{type(self.inner).__name__} is not invertible, so the "
-                f"adjoint-inverse swap law (A.H).inverse() = (A.inverse()).H "
-                f"does not apply (is_invertible is False)."
-            )
-        inner_inverse = self.inner.inverse()
-        if not adjointable(inner_inverse):
-            # The swap law needs the inverse to be adjointable so ``.H`` exists
-            # — matches :attr:`is_invertible`'s second clause. Raise
-            # NotInvertible (NOT MissingAdjoint from the ``.H`` below): the
-            # adjoint-INVERSE is what is absent here.
-            raise NotInvertible(
-                f"AdjointOperator.inverse(): the inner's inverse "
-                f"{type(inner_inverse).__name__} is not adjointable, so "
-                f"(A.inverse()).H does not exist — the swap law needs an "
-                f"adjointable inverse (e.g. an SN SweepOperator, #280 2.5c). "
-                f"is_invertible is False."
-            )
-        return inner_inverse.adjoint(self.relative_to)
+        refusal = _quotient_inverse_refusal(self.inner, self.relative_to)
+        if refusal is not None:
+            raise refusal
+        return cast("SupportsInverse", self.inner).inverse().adjoint(self.relative_to)
 
 
 # ───────────────────────────────────────────────────────────────────────

@@ -70,6 +70,19 @@ __all__ = [
 ]
 
 
+def _annihilated_coordinates(space: "FunctionSpace", identification: Identification) -> Optional[np.ndarray]:
+    r"""Which flat coordinates of ``space`` the identification's form annihilates, one boolean each, read from the form's structure; ``None`` where the form is not diagonal.
+
+    A diagonal form's kernel is the span of the coordinates whose weight is exactly zero (a formless slot has weight one), and its action on the constant is that diagonal. Under a label arm the form acts on the named
+    slots alone, a factor of the diagonal form; where the identification does not apply at the space it has no kernel there. A form that is not diagonal answers ``None``, whatever its kernel: reading one would take a
+    tolerance, and an orthonormal basis of a coordinate subspace need not be aligned with the axes."""
+    if space.metric_diagonal() is None:
+        return None
+    if identification.meets(space) is not None:
+        return np.zeros(space.n_coordinates, dtype=bool)
+    return np.asarray(identification.lower(space, np.ones(space.shape))).ravel() == 0.0
+
+
 class PermutationOperator(StoredEndsOperator):  # concept: restrict | role: arm | kind: morphism.operator
     r"""Index permutation along a configurable axis: :math:`(P x)_i = x_{\pi(i)}`.
 
@@ -546,8 +559,17 @@ class TraceRestrictionOperator(StoredEndsOperator):  # concept: restrict | role:
         """Extent of the codomain along :attr:`axis`."""
         return int(self.indices.size)
 
+    def _array_along_axis(self, x: np.ndarray) -> np.ndarray:
+        """``x`` as an array that has :attr:`axis`, refused with ``ValueError`` where it has not (a typed member of a sum space reads as a 0-d object array).
+
+        The refusal is typed because the adjoint door's exact test reads it: an input form an operator does not take is a refusal, and the test then feeds the next form."""
+        array = np.asarray(x)
+        if not -array.ndim <= self.axis < array.ndim:
+            raise ValueError(f"TraceRestrictionOperator: an input of shape {array.shape} has no axis {self.axis}; this operator reads an array, not a {type(x).__name__}.")
+        return array
+
     def apply(self, x: np.ndarray) -> np.ndarray:
-        x = np.asarray(x)
+        x = self._array_along_axis(x)
         if x.shape[self.axis] != self.n_total:
             raise ValueError(
                 f"TraceRestrictionOperator.apply: input has "
@@ -562,7 +584,7 @@ class TraceRestrictionOperator(StoredEndsOperator):  # concept: restrict | role:
 
     def apply_transpose(self, x: np.ndarray) -> np.ndarray:
         r"""The scatter :math:`\iota_S` — zeros, then write the selected rows."""
-        x = np.asarray(x)
+        x = self._array_along_axis(x)
         if x.shape[self.axis] != self.n_restricted:
             raise ValueError(
                 f"TraceRestrictionOperator.apply_transpose: input has "
@@ -578,6 +600,35 @@ class TraceRestrictionOperator(StoredEndsOperator):  # concept: restrict | role:
         sel[self.axis] = self.indices
         out[tuple(sel)] = x
         return out
+
+    # ── descent: the gather's own law, read on slots ──────────────────
+    def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r""":math:`\gamma_S : V \to W` descends iff every dead coordinate it gathers lands on a dead coordinate of :math:`W`.
+
+        Let :math:`\sigma(j)` be the domain coordinate gathered into the codomain coordinate :math:`j`, and :math:`D_X` the coordinates the form of :math:`X` annihilates, so that
+        :math:`\ker G_X = \operatorname{span}\{e_i : i \in D_X\}`. :math:`\gamma_S` sends :math:`e_{\sigma(j)}` to :math:`e_j` and every other basis vector to zero, distinct :math:`j` from distinct vectors, so
+        :math:`\gamma_S \ker G_V = \operatorname{span}\{e_j : \sigma(j) \in D_V\}`, which lies in :math:`\ker G_W` iff :math:`\sigma(j) \in D_V \Rightarrow j \in D_W`. ``None`` where either form is not diagonal (:func:`_annihilated_coordinates`).
+        """
+        dead_V = _annihilated_coordinates(self.domain, identification)
+        dead_W = _annihilated_coordinates(self.codomain, identification)
+        if dead_V is None or dead_W is None:
+            return None
+        return DescentVerdict.DESCENDS if np.all(dead_W[self._gathered(dead_V)]) else DescentVerdict.LEAKS
+
+    def dual_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""The scatter :math:`\gamma_S^{\mathsf T} : W^* \to V^*` descends iff every dead coordinate of :math:`W^*` is scattered onto a dead coordinate of :math:`V^*`.
+
+        It sends :math:`e_j` to :math:`e_{\sigma(j)}`, so it maps :math:`\operatorname{span}\{e_j : j \in D_{W^*}\}` onto :math:`\operatorname{span}\{e_{\sigma(j)} : j \in D_{W^*}\}`, which lies in
+        :math:`\ker G_{V^*}` iff :math:`j \in D_{W^*} \Rightarrow \sigma(j) \in D_{V^*}` (:meth:`descends_by_law` states :math:`\sigma` and :math:`D`)."""
+        dead_W = _annihilated_coordinates(self.codomain.dual(), identification)
+        dead_V = _annihilated_coordinates(self.domain.dual(), identification)
+        if dead_V is None or dead_W is None:
+            return None
+        return DescentVerdict.DESCENDS if np.all(self._gathered(dead_V)[dead_W]) else DescentVerdict.LEAKS
+
+    def _gathered(self, flat: np.ndarray) -> np.ndarray:
+        r"""``flat``, one value per domain coordinate, gathered to one value per codomain coordinate: :math:`j \mapsto v_{\sigma(j)}`, by index arithmetic on the slots."""
+        return np.take(flat.reshape(self.domain.shape), self.indices, axis=self.axis).ravel()
 
     # NO local↔global remap here: it lives on the half-trace view's restricted
     # angular axis (``Restriction.positions_of``) — the embedding data is the

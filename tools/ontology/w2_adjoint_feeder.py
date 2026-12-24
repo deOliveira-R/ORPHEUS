@@ -315,6 +315,100 @@ def tally(population: Any, instances: list[Any], identification: Any) -> Tally:
     return Tally(tuple(read_here), tuple(read_there), tuple(unread))
 
 
+@dataclasses.dataclass(frozen=True)
+class Involution:
+    """The door's involution over a set of objects: how many ``A.H.H`` are no longer ``A``, how many of those change a value on the live block of the codomain, and which were not read."""
+
+    objects: int
+    not_returned: int
+    moved: tuple[str, ...]
+    unread: tuple[str, ...]
+
+
+def _live(space: Any, identification: Any, y: np.ndarray) -> np.ndarray:
+    kernel = identification.kernel_basis(space)
+    return y - kernel @ (kernel.T @ y)
+
+
+def _moved(op: Any, path: str, tails: tuple[tuple[int, ...], ...]) -> float | None:
+    """The largest difference of ``op.H.H x`` and ``op x`` on the live block, relative to ``op x``; ``None`` where ``op x`` is zero on every draw or ``op`` takes no input."""
+    from orpheus.numerics.identification import WHOLE
+
+    twice = op.H.H
+    V, W = op.domain, op.codomain
+    feeds = _feeds()
+    for tail in ((), *tails):
+        k = int(np.prod(tail)) if tail else 1
+        for seed in range(SEEDS):
+            psi = np.random.default_rng([zlib.crc32(path.encode()), seed]).standard_normal((V.n_coordinates, k))
+            try:
+                direct = _attempt(op, V, W, psi, tail, feeds, set())
+                again = _attempt(twice, V, W, psi, tail, feeds, set())
+            except Exception:  # noqa: BLE001
+                break
+            size = float(np.abs(direct).max())
+            if size > 0.0:
+                return float(np.abs(_live(W, WHOLE, again - direct)).max()) / size
+    return None
+
+
+def involution(population: Any, instances: list[Any]) -> Involution:
+    """``A.H.H`` against ``A`` over ``instances``; a zero image is read on the companion problem, as in :func:`tally`."""
+    from tests._harness import operator_ends as OE
+
+    tails = tails_of(population)
+    companions: dict[str, Any] = {}
+    not_returned, moved, unread = 0, [], []
+    for inst in instances:
+        if inst.op.H.H is inst.op:
+            continue
+        not_returned += 1
+        root = inst.path.split(".")[0]
+        difference = _moved(inst.op, inst.path, tails.get(root, ()))
+        if difference is None:
+            seed = population.seeds.get(root)
+            if seed is not None and hasattr(seed.obj, "materials") and zero_by_data(seed.obj):
+                if root not in companions:
+                    companions[root] = OE.problem_objects(companion_problem(seed.obj), root)
+                if (other := companions[root].get(inst.path)) is not None:
+                    difference = _moved(other, inst.path, tails.get(root, ()))
+        if difference is None:
+            unread.append(inst.path)
+        elif difference > 1e-12:
+            moved.append(inst.path)
+    return Involution(len(instances), not_returned, tuple(moved), tuple(unread))
+
+
+def solve_objects() -> list[Any]:
+    """The operators the adjoint door judges during one production solve_sn_adjoint on a singular trace (2-D, product(4, 4)), read by a spy on the door."""
+    from orpheus.mesh import Mesh2D
+    from orpheus.geometry import CoordSystem
+    from orpheus.geometry.face import Face
+    from orpheus.numerics import operator as O
+    from orpheus.numerics.quadrature import Quadrature
+    from orpheus.sn.solver import solve_sn_adjoint
+    from orpheus.transport.boundary_conditions import WallCondition
+    from tests._harness import operator_ends as OE
+    from tests.gates._exterior import conditions_for
+    from tests.gates.sn.operators.test_g_adjoint_reciprocity import _balanced_2g_mixtures
+
+    mesh = Mesh2D(edges_x=np.linspace(0.0, 2.0, 5), edges_y=np.linspace(0.0, 1.5, 7), mat_map=np.add.outer(np.arange(4), np.arange(6)) % 2, coord=CoordSystem.CARTESIAN,
+                  face_roles={Face(axis, side): 0 for axis in (0, 1) for side in (-1, 1)})
+    seen: dict[int, Any] = {}
+    door = O.adjoint_refusal
+
+    def spy(op: Any, *args: Any) -> Any:
+        seen.setdefault(id(op), op)
+        return door(op, *args)
+
+    O.adjoint_refusal = spy
+    try:
+        solve_sn_adjoint(_balanced_2g_mixtures(), mesh, Quadrature.product(4, 4), scattering_order=1, max_outer=2, boundary_conditions=conditions_for(mesh, {0: WallCondition.vacuum()}))
+    finally:
+        O.adjoint_refusal = door
+    return [OE.Instance(type(op).__name__, f"solve.{k}", "solve", False, None, op) for k, op in enumerate(seen.values()) if op.domain is not None and op.codomain is not None]
+
+
 def main(tree: str) -> int:
     sys.path.insert(0, tree)
     warnings.simplefilter("ignore")

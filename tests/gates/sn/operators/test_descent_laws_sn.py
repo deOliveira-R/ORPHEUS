@@ -21,9 +21,12 @@ from orpheus.geometry import CoordSystem, Domain
 from orpheus.geometry.face import Face
 from orpheus.mesh import CellsByCount, Mesh2D, Mesher
 from orpheus.numerics import operator as O
+from orpheus.numerics.elementary_operators import TraceRestrictionOperator
 from orpheus.numerics.identification import WHOLE
 from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import TensorSpace
+from orpheus.sn import solver as X
+from orpheus.sn.operators.boundary import SNBoundaryOperator
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.splitting import Splitting, resolve_schedule
 from orpheus.transport.boundary_conditions import WallCondition
@@ -36,6 +39,7 @@ from orpheus.transport.fields.radial_characteristic_boundary_source_sink import 
 from orpheus.transport.fields.radial_characteristic_interior_flux import RadialCharacteristicInteriorFlux
 from orpheus.transport.fields.radial_characteristic_interior_source_sink import RadialCharacteristicInteriorSourceSink
 from orpheus.transport.full_field import FullField
+from orpheus.transport.operators.multiplication_operator import MultiplicationOperator
 from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 from tests._harness import operator_ends as OE
 from tests.gates._exterior import conditions_for
@@ -332,3 +336,88 @@ def test_g5s_the_bulk_rule_is_silent_where_the_bulk_form_has_a_kernel() -> None:
     definite, singular = OE._space1(OE.W_FULL), OE._space1(OE.W_SING)
     assert reads_bulk_alone(DirectSumSpace.of(bulk=definite, trace=singular), WHOLE).value == "descends"
     assert reads_bulk_alone(DirectSumSpace.of(bulk=singular, trace=definite), WHOLE) is None
+
+
+# ── G4w (W2a A5b stage 5): the door applies nothing on a production adjoint solve ────────────────────────────────────────
+
+
+def _box(cells: tuple[int, int], order: int):
+    faces = (Face(0, -1), Face(0, 1), Face(1, -1), Face(1, 1))
+    mesh = Mesh2D(edges_x=np.linspace(0.0, 2.0, cells[0] + 1), edges_y=np.linspace(0.0, 1.5, cells[1] + 1), mat_map=np.add.outer(np.arange(cells[0]), np.arange(cells[1])) % 2, coord=CoordSystem.CARTESIAN, face_roles={f: 0 for f in faces})
+    return mesh, Quadrature.product(4, 4), order
+
+
+def _ring(cells: int, order: int):
+    mesh = Mesher(Domain.cylinder((0.0, 0.3, 0.8, 1.0), (0, 1, 0), outer=0)).partition(CellsByCount.uniform_width(cells)).mesh
+    return mesh, Quadrature.folded_product(n_mu=4, n_phi=6), order
+
+
+_ADJOINT_EIGEN = {
+    **{f"cylinder {n} cells P{order}": (lambda n=n, order=order: _ring(n, order)) for n in (3, 12) for order in (0, 1)},
+    **{f"box {nx}x{ny} P{order}": (lambda nx=nx, ny=ny, order=order: _box((nx, ny), order)) for nx, ny in ((4, 6), (16, 16)) for order in (0, 1)},
+}
+
+
+def _count_probes(monkeypatch: pytest.MonkeyPatch) -> list:
+    calls: list = []
+    real = O._probe
+
+    def probe(*args):
+        calls.append(type(args[0]).__name__)
+        return real(*args)
+
+    monkeypatch.setattr(O, "_probe", probe)
+    return calls
+
+
+@pytest.mark.parametrize("name", _ADJOINT_EIGEN)
+def test_g4w_a_production_adjoint_eigen_solve_runs_no_exact_test(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh, quadrature, order = _ADJOINT_EIGEN[name]()
+    calls = _count_probes(monkeypatch)
+    X.solve_sn_adjoint(G._balanced_2g_mixtures(), mesh, quadrature, scattering_order=order, max_outer=2, boundary_conditions=conditions_for(mesh, _VACUUM))
+    assert calls == []
+
+
+@pytest.mark.parametrize("cells", [(4, 6), (8, 8)], ids=["4x6", "8x8"])
+def test_g4w_a_production_adjoint_fixed_source_solve_runs_no_exact_test(cells: tuple[int, int], monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh, quadrature, order = _box(cells, 1)
+    calls = _count_probes(monkeypatch)
+    detector = np.ones((2, *cells))
+    X.solve_sn_adjoint_fixed_source(G._balanced_2g_mixtures(), mesh, quadrature, detector, scattering_order=order, boundary_conditions=conditions_for(mesh, _VACUUM))
+    assert calls == []
+
+
+@pytest.mark.parametrize("cls", [MultiplicationOperator, SNBoundaryOperator], ids=["the multiplier's law removed", "the boundary law removed"])
+def test_g4w_the_count_reads_an_exact_test_where_a_law_is_removed(cls: type, monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh, quadrature, order = _ring(3, 0)
+    calls = _count_probes(monkeypatch)
+    monkeypatch.setattr(cls, "descends_by_law", lambda self, identification: None)
+    X.solve_sn_adjoint(G._balanced_2g_mixtures(), mesh, quadrature, scattering_order=order, max_outer=2, boundary_conditions=conditions_for(mesh, _VACUUM))
+    assert calls != []
+
+
+def _singular_box(order: int):
+    """The reflective 2x2 box of a signed rule: its loss is singular, so a solve builds the kernel gauge and takes the adjoint of one gather per summand."""
+    mesh = Mesh2D(edges_x=np.linspace(0.0, 2.0, 3), edges_y=np.linspace(0.0, 3.0, 3), mat_map=np.add.outer(np.arange(2), np.arange(2)) % 2, coord=CoordSystem.CARTESIAN,
+                  face_roles={Face(axis, side): 0 for axis in (0, 1) for side in (-1, 1)})
+    return mesh, Quadrature.lebedev(order)
+
+
+_SINGULAR_SOLVES = {"forward eigen": X.solve_sn, "adjoint eigen": X.solve_sn_adjoint}
+
+
+@pytest.mark.parametrize("solve", _SINGULAR_SOLVES)
+def test_g4w_a_solve_on_a_singular_loss_runs_no_exact_test(solve: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SQ107: the gauge's gathers descend by their slots."""
+    mesh, quadrature = _singular_box(11)
+    calls = _count_probes(monkeypatch)
+    _SINGULAR_SOLVES[solve](G._balanced_2g_mixtures(), mesh, quadrature, scattering_order=0, max_outer=2, boundary_conditions=conditions_for(mesh, {0: WallCondition.specular(1.0)}))
+    assert calls == []
+
+
+def test_g4w_the_singular_solve_runs_an_exact_test_where_the_gather_law_is_removed(monkeypatch: pytest.MonkeyPatch) -> None:
+    mesh, quadrature = _singular_box(11)
+    calls = _count_probes(monkeypatch)
+    monkeypatch.setattr(TraceRestrictionOperator, "descends_by_law", lambda self, identification: None)
+    X.solve_sn(G._balanced_2g_mixtures(), mesh, quadrature, scattering_order=0, max_outer=2, boundary_conditions=conditions_for(mesh, {0: WallCondition.specular(1.0)}))
+    assert calls != []

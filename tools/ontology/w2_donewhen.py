@@ -44,9 +44,9 @@ TARGET_ASSIGNERS = frozenset({"CoupledOperator", "SystemRestrictionOperator", "O
 TARGET_STORED_ENDS = frozenset({"SparseAssembledOperator", "PermutationOperator", "TraceRestrictionOperator", "CrossGramInverse", "ZeroMorphism"})
 TARGET_NO_ENDS = frozenset({"RadialCharacteristicReconstruction", "TensorProductOperator", "RankOneOperator"})
 TARGET_CANONICAL = frozenset({"IdentityOperator", "ZeroOperator"})
-SHORTCUT_TARGET = frozenset({"S1", "S4", "S21", "S22", "S23"})
+SHORTCUT_TARGET = frozenset({"refused S1", "refused S4", "refused S21", "refused S22", "refused S23"})
 
-#: The test files the owned rows A6, A8 and A11 read (parsed by the scan, never run: a count of the markers the files carry).
+#: The test files the owned rows A6, A8 and A11 (A11 a target since A5b) read (parsed by the scan, never run: a count of the markers the files carry).
 SA6_FILE, NM3_FILE = "tests/gates/sn/test_true_ends_step_a.py", "tests/gates/numerics/test_true_ends_member_seam.py"
 DUAL_METRIC_FILE, SHORTCUT_FILE = "tests/gates/numerics/test_dual_metric.py", "tests/gates/numerics/test_shortcut_prediction.py"
 
@@ -396,46 +396,79 @@ def control_a7(ctx: Context) -> Any:
     return _reading(got["h_built"], [*got["by_class"], *got["refused_by"]])
 
 
+def _ordered(sites: Any) -> list[str]:
+    return sorted(sites, key=lambda s: int(s[1:]))
+
+
+def _a9_members(H: Any, rows: list[Any]) -> list[str]:
+    return [f"refused {s}" for s in _ordered(H.refused_sites(rows))] + [f"inexact {s}" for s in _ordered(H.leaking_sites(rows, "codomain_side"))]
+
+
 def scan_a9(ctx: Context) -> Any:
-    H = harness()
-    leaking = sorted(H.leaking_sites(ctx.shortcuts, "codomain_side"), key=lambda s: int(s[1:]))
-    return _reading(len(leaking), leaking)
+    members = _a9_members(harness(), ctx.shortcuts)
+    return _reading(len(members), members)
 
 
 def render_a9(r: Any) -> str:
     H = harness()
-    pair = ", ".join(sorted(H.PULLBACK_PAIR, key=lambda s: int(s[1:])))
-    return (f"shortcut table, codomain-side live block, singular space: inexact {', '.join(r.members)}; {pair} (the stored pullback pair) "
-            "recorded and excluded")
+    of = {kind: [m.split()[1] for m in r.members if m.startswith(kind)] for kind in ("refused", "inexact")}
+    return (f"shortcut table, codomain-side live block, singular space: refused NotDescending {', '.join(of['refused']) or 'none'}; inexact {', '.join(of['inexact']) or 'none'}; "
+            f"{', '.join(_ordered(H.PULLBACK_PAIR))} (the stored pullback pair) recorded and excluded")
 
 
 def control_a9(ctx: Context) -> Any:
-    """The leaking set of a table in which one row is made to leak is read as larger by that row."""
+    """A table in which one row is made to leak and one is made refused is read as holding one more of each."""
     H = harness()
-    rows = [dataclasses.replace(r, codomain_side=1.0, defect_codomain_side=1.0) if (r.site, r.space) == ("S2", "singular") else r for r in ctx.shortcuts]
-    return _reading(len(H.leaking_sites(rows, "codomain_side") - H.leaking_sites(ctx.shortcuts, "codomain_side")), sorted(H.leaking_sites(rows, "codomain_side") - H.leaking_sites(ctx.shortcuts, "codomain_side")))
+    planted = {("S2", "singular"): {"codomain_side": 1.0, "defect_codomain_side": 1.0},
+               ("S3", "singular"): {"codomain_side": None, "defect_codomain_side": None, "note": H.REFUSED_NOTE}}
+    rows = [dataclasses.replace(r, **planted.get((r.site, r.space), {})) for r in ctx.shortcuts]
+    added = sorted(set(_a9_members(H, rows)) - set(_a9_members(H, ctx.shortcuts)))
+    return _reading(len(added), added)
+
+
+def _involution(population: Any, extra: list[Any]) -> tuple[Any, ...]:
+    """The involution over the undecided set, the objects of one adjoint solve and ``extra``."""
+    from tools.ontology import w2_adjoint_feeder as F
+    from tools.ontology.w2_adjoint_census import undecided_atoms
+
+    got = F.involution(population, [*undecided_atoms(population.instances), *F.solve_objects(), *extra])
+    return got.not_returned, len(got.moved), got.objects, len(got.unread)
 
 
 def scan_a10(ctx: Context) -> Any:
     got = harness().leaking_operator_reading()
-    if not got["h_builds"]:
-        return _reading(0, [f"refused {got['refusal']}"])
-    return _reading(1, [f"builds; A.H.H is A: {got['double_adjoint_is_stored']}; leak {got['leak']:.2f}"])
+    if got["h_builds"]:
+        return _reading(1, [f"builds; A.H.H is A: {got['double_adjoint_is_stored']}; leak {got['leak']:.2f}"])
+    returned, moved, objects, unread = _involution(ctx.population, [])
+    return _reading(0, [f"refused {got['refusal']}"], [("not returned", returned), ("moved", moved), ("objects", objects), ("unread", unread)])
 
 
 def render_a10(r: Any) -> str:
     if r.count == 0:
-        return f"the #705 control: A.H of a leaking operator is refused ({r.members[0]})"
+        c = dict(r.census)
+        return (f"the #705 control: A.H of a leaking operator is refused ({r.members[0]}); involution: {c['not returned']} stored inners no longer returned of {c['objects']} objects, "
+                f"{c['moved']} values moved, {c['unread']} unread")
     return ("the #705 control: A.H of a leaking operator builds, A.H.H is A: " + r.members[0].split("A.H.H is A: ")[1].replace("; leak ", ", the codomain-side leak |P A (I - P)| of A is ")
             + " (absolute, read from the matrix)")
 
 
+def target_a10(r: Any) -> bool:
+    return r.count == 0 and r.members == ("refused NotDescending",) and dict(r.census)["moved"] == 0
+
+
 def control_a10(ctx: Context) -> Any:
-    """The leak is read from the matrix: a matrix with no kernel column on the live rows reads 0.00, the leaking one 0.70."""
+    """The leak is read from the matrix (a matrix with no kernel column on the live rows reads 0.00), and a planted object whose value moves under the involution is counted as moved."""
     H = harness()
     V = H._space1([1.0, 1.0, 0.0])
     clean = H.kernel_leak(H.np.eye(3), V)
-    return _reading(1, [f"leak {clean:.2f}"])
+
+    class Promising(H._DenseOp):
+        promises_to_tolerance = True  # read UNDECIDED, so the door admits a leaking operator and its double adjoint is the formal arrow
+
+    from tools.ontology import w2_adjoint_feeder as F
+
+    planted = F.involution(ctx.population, [H.Instance("Promising", "planted.moving", "planted", False, None, Promising(H._MA, V, V))])
+    return _reading(1, [f"leak {clean:.2f}", f"moved {len(planted.moved)}"])
 
 
 def _is_xfail(node: ast.AST) -> bool:
@@ -500,7 +533,11 @@ def scan_a11(ctx: Context) -> Any:
 
 def render_a11(r: Any) -> str:
     return (f"the ported shortcut gate, test_shortcut_prediction.py: {dict(r.census)['test functions']} test functions, {r.count} xfail marker sites 'A5: descent' "
-            f"on {len(r.members)} of them (strict xfail until A5)")
+            f"on {len(r.members)} of them")
+
+
+def target_a11(r: Any) -> bool:
+    return r.count == 0 and not r.members and dict(r.census)["test functions"] > 0
 
 
 def control_a11(ctx: Context) -> Any:
@@ -524,11 +561,11 @@ def build_rows() -> tuple[Any, ...]:
         row("DW-A12", scan_a12, lambda r: frozenset(r.members) == TARGET_CANONICAL, render_a12, control_a12, 3,
             ("PlantedIdentity", "PlantedThird", "PlantedZero")),
         _owned("DW-A7", scan_a7, render_a7, control_a7, 1, ("PlantedAcross", "PlantedUntransposable", "MissingAdjoint"), target=target_a7),
-        _owned("DW-A9", scan_a9, render_a9, control_a9, 1, ("S2",), target=lambda r: frozenset(r.members) == SHORTCUT_TARGET),
-        _owned("DW-A10", scan_a10, render_a10, control_a10, 1, ("leak 0.00",)),
+        row("DW-A9", scan_a9, lambda r: frozenset(r.members) == SHORTCUT_TARGET, render_a9, control_a9, 2, ("inexact S2", "refused S3")),
+        row("DW-A10", scan_a10, target_a10, render_a10, control_a10, 1, ("leak 0.00", "moved 1")),
         _owned("DW-A6", scan_a6, render_a6, control_a6, 1, ("test_sa6_marked",), target=lambda r: r.count == 0),
         _owned("DW-A8", scan_a8, render_a8, control_a8, 2, ("test_other", "test_sa6_marked"), target=lambda r: r.count == 0),
-        _owned("DW-A11", scan_a11, render_a11, control_a11, 1, ("test_sa6_marked",)),
+        row("DW-A11", scan_a11, target_a11, render_a11, control_a11, 1, ("test_sa6_marked",)),
     ]
     return tuple(sorted(rows, key=lambda r: _number(r.id)))
 

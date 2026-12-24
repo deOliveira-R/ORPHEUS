@@ -543,7 +543,8 @@ def _square_fixtures():
     return {
         "diag_rect": (_Rect(V, W), 3),
         "dense_endo": (_Rect(VD, VD, rng.standard_normal((3, 3))), 3),
-        "singular_to_dense": (_Rect(Vs, VD, rng.standard_normal((3, 4))), 4),
+        # the column of the domain's zero weight is zeroed: a matrix that reads the kernel has no adjoint
+        "singular_to_dense": (_Rect(Vs, VD, rng.standard_normal((3, 4)) * (_W_SING != 0)), 4),
     }
 
 

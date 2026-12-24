@@ -33,7 +33,7 @@ pytestmark = pytest.mark.foundation
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools" / "ontology" / "w2_donewhen.py"
 
-#: The printed table after A3: DW-A1 to A5 and DW-A12 MET, the owned rows OWNED (A6, A7, A8 and A11 measured by A3).
+#: The printed table after A5b: DW-A1 to A5 and DW-A9 to A12 MET, the owned rows OWNED (A6, A7 and A8 measured by A3).
 PINNED_ROWS = (
     'DW-A1 | 65 of 65 concrete classes reached, not reached: none; all 65: off-square 14, wrong space 4, wrong variance 23, no ends 5, undecided 2, unplaced 2, FITS 15; numerics/ 29: off-square 4, wrong space 4, wrong variance 5, no ends 4, undecided 2, unplaced 2, FITS 8; on-square verdicts, off-square alone when no object is on the square; 26 classes have objects off the square (960 objects); 38 objects of 11 classes are built outside every hub and set no verdict | MET',
     'DW-A2 | 3 of 5 no-ends classes await no ends: RadialCharacteristicReconstruction, RankOneOperator, TensorProductOperator | MET',
@@ -43,9 +43,9 @@ PINNED_ROWS = (
     'DW-A6 | SA-6 and NM-3: 0 of 4 test functions carry an xfail marker (the one adjoint flips them; the markers are removed) | OWNED',
     'DW-A7 | 850 across-pairing objects (codomain == domain.dual()) of the classes RieszLeg, each a Riesz leg; the adjoint builds on 850 and is refused on 0 | OWNED',
     'DW-A8 | test_dual_metric.py under the unified refusal predicate: 32 test functions, 0 xfail markers | OWNED',
-    'DW-A9 | shortcut table, codomain-side live block, singular space: inexact S1, S4, S21, S22, S23; S9, S10 (the stored pullback pair) recorded and excluded | OWNED',
-    'DW-A10 | the #705 control: A.H of a leaking operator builds, A.H.H is A: True, the codomain-side leak |P A (I - P)| of A is 0.70 (absolute, read from the matrix) | OWNED',
-    'DW-A11 | the ported shortcut gate, test_shortcut_prediction.py: 29 test functions, 5 xfail marker sites \'A5: descent\' on 5 of them (strict xfail until A5) | OWNED',
+    'DW-A9 | shortcut table, codomain-side live block, singular space: refused NotDescending S1, S4, S21, S22, S23; inexact none; S9, S10 (the stored pullback pair) recorded and excluded | MET',
+    'DW-A10 | the #705 control: A.H of a leaking operator is refused (refused NotDescending); involution: 32 stored inners no longer returned of 37 objects, 0 values moved, 2 unread | MET',
+    'DW-A11 | the ported shortcut gate, test_shortcut_prediction.py: 29 test functions, 0 xfail marker sites \'A5: descent\' on 0 of them | MET',
     'DW-A12 | 2 classes under CanonicalMap: IdentityOperator, ZeroOperator | MET',
 )
 #: The census line (a measurement, not a verdict on the Riesz legs, which are judged by their own law).
@@ -119,7 +119,7 @@ def test_each_row_has_a_control_that_the_tree_does_not_supply():
     rows = tuple(dataclasses.replace(r, control=lambda ctx: mod._reading(0)) if r.id == "DW-A5" else r for r in mod.build_rows())
     lines, code = mod.run(ROOT, rows=rows, population=_population(), shortcuts=_shortcuts())
     assert code == 2 and "CONTROL FAILED DW-A5" in lines and not [l for l in lines if l.startswith("CONTROL FAILED") and l != "CONTROL FAILED DW-A5"]
-    assert [r.id for r in mod.build_rows() if not r.owned] == ["DW-A1", "DW-A2", "DW-A3", "DW-A4", "DW-A5", "DW-A12"]
+    assert [r.id for r in mod.build_rows() if not r.owned] == ["DW-A1", "DW-A2", "DW-A3", "DW-A4", "DW-A5", "DW-A9", "DW-A10", "DW-A11", "DW-A12"]
     assert [r.id for r in mod.build_rows()] == [f"DW-A{n}" for n in range(1, 13)]
 
 

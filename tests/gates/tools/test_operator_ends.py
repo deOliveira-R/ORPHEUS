@@ -15,6 +15,7 @@ returns FITS everywhere prints the same table under both interpreters.
 from __future__ import annotations
 
 import ast
+import dataclasses
 import functools
 import json
 import pathlib
@@ -33,7 +34,8 @@ ME = "tests/gates/tools/test_operator_ends.py::"
 G0A = ME + "test_the_planted_controls_are_found"
 
 #: Measured: the rows of the shortcut table that leak on the singular space, read on the codomain-side live block.
-LEAKING_ROWS = frozenset({("S1", "singular"), ("S4", "singular"), ("S21", "singular"), ("S22", "singular"), ("S23", "singular")})
+#: The rows whose operand the door refuses because it does not descend: the stored double adjoints of a leaking operator. No row leaks.
+REFUSED_ROWS = frozenset({("S1", "singular"), ("S4", "singular"), ("S21", "singular"), ("S22", "singular"), ("S23", "singular")})
 #: The classes the walk reaches only through a derived form (``.H``, ``.inverse()``, ``.dual()``): hard, and the teeth of a walker that skips ``.H``.
 DERIVED_ONLY = frozenset({"AdjointOperator", "RieszLeg", "InverseOperator", "_DualOperator"})
 ONLY_THROUGH_H = frozenset({"AdjointOperator", "RieszLeg"})
@@ -325,14 +327,13 @@ TESTABLE = [r for r in ROWS if r.codomain_side is not None or r.defect_codomain_
 
 
 def _param(row: H.ShortcutReading):
-    marks = [pytest.mark.xfail(strict=True, reason="the stored double adjoint leaks the kernel (codomain-side live block)")] if (row.site, row.space) in LEAKING_ROWS else []
-    return pytest.param(row, id=f"{row.site}-{row.space}", marks=marks)
+    return pytest.param(row, id=f"{row.site}-{row.space}")
 
 
 @pytest.mark.parametrize("row", [_param(r) for r in TESTABLE if r.site not in H.PULLBACK_PAIR])
 def test_a_shortcut_is_exact_on_the_codomain_side_live_block(row):
     """G0f: the stored object agrees with the computed one on the codomain-side live block, within the tolerance written beside it
-    (``operator_ends.TOL``); the five rows of the singular space that leak are strict xfail."""
+    (``operator_ends.TOL``). The five rows of the singular space whose operand leaks are refused by the door and hold no reading."""
     assert row.exact_on("codomain_side") is True, (row.site, row.space, row.codomain_side, row.defect_codomain_side)
 
 
@@ -360,20 +361,27 @@ def test_the_rows_that_cannot_be_built_are_the_pinned_ones():
     """Pinned: 8 of the 83 rows read ``not testable`` (S19 and S26 have no production instance on these spaces; S24 has no face space with a kernel)."""
     assert len(ROWS) == 83
     assert {(r.site, r.space) for r in ROWS if r.note.startswith("not testable")} == NOT_TESTABLE
-    assert {(r.site, r.space) for r in ROWS if r.whole is None and r.defect_whole is None} == NOT_TESTABLE
+    assert {(r.site, r.space) for r in ROWS if r.whole is None and r.defect_whole is None} == NOT_TESTABLE | REFUSED_ROWS
 
 
 def test_the_leaking_set_is_exactly_the_pinned_one():
-    """G0f, not xfailed: the rows that leak are S1, S4, S21, S22, S23 on the singular space, and no others (S9 and S10 excluded)."""
-    leaking = {(r.site, r.space) for r in ROWS if r.site not in H.PULLBACK_PAIR and r.exact_on("codomain_side") is False}
-    assert leaking == LEAKING_ROWS, leaking
-    assert H.leaking_sites(ROWS, "codomain_side") == {s for s, _ in LEAKING_ROWS}
+    """G0f: no row leaks, and the rows the door refuses are S1, S4, S21, S22, S23 on the singular space (S9 and S10 excluded)."""
+    assert {(r.site, r.space) for r in ROWS if r.site not in H.PULLBACK_PAIR and r.exact_on("codomain_side") is False} == set()
+    assert {(r.site, r.space) for r in ROWS if r.note == H.REFUSED_NOTE} == REFUSED_ROWS
+    assert H.refused_sites(ROWS) == {s for s, _ in REFUSED_ROWS}
+
+
+def _planted(site: str, column: str, value: float) -> list:
+    """The table with one row of the singular space reading ``value`` on ``column``."""
+    return [dataclasses.replace(r, **{column: value, f"defect_{column}": value}) if (r.site, r.space) == (site, "singular") else r for r in ROWS]
 
 
 def test_the_two_sided_live_block_cannot_see_a_leak_but_the_whole_chart_and_the_codomain_side_do():
-    """Measured (the reason for the codomain-side column): the two-sided block restricts the input too, so ``P_W A P_V`` equals ``A`` and only S4 differs."""
-    assert H.leaking_sites(ROWS, "two_sided") == {"S4"}
-    assert H.leaking_sites(ROWS, "whole") == {"S1", "S4", "S21", "S22", "S23"}
+    """The three columns are read apart: a planted leak on the codomain side is found there and not by the two-sided reading, whose input is restricted too."""
+    for column in ("whole", "two_sided", "codomain_side"):
+        assert H.leaking_sites(ROWS, column) == frozenset()
+    rows = _planted("S2", "codomain_side", 1.0)
+    assert H.leaking_sites(rows, "codomain_side") == {"S2"} and H.leaking_sites(rows, "two_sided") == frozenset()
 
 
 def test_the_stored_pullback_pair_is_recorded_and_excluded():
@@ -386,22 +394,21 @@ def test_the_stored_pullback_pair_is_recorded_and_excluded():
 
 
 def test_a_wide_tolerance_turns_the_leaking_rows_into_passes():
-    """Mutation (4), in-process: with a tolerance of 1e3 no row leaks, so the strict xfail of G0f would flip to XPASS and fail."""
-    rows = H.shortcut_table(tolerance=1e3)
-    assert H.leaking_sites(rows, "codomain_side") == frozenset()
-    assert H.TOL == 1e-10
+    """Mutation (4), in-process: a planted row whose reading lies between ``TOL`` and 1e3 leaks at the table's tolerance and passes at 1e3."""
+    rows = _planted("S2", "codomain_side", 1.0)
+    assert H.leaking_sites(rows, "codomain_side") == {"S2"} and H.TOL == 1e-10
+    wide = [dataclasses.replace(r, tolerance=1e3) for r in rows]
+    assert H.leaking_sites(wide, "codomain_side") == frozenset()
 
 
 def test_the_codomain_side_of_a_leak_is_the_leak():
-    """The codomain-side deviation of S1 on the singular space is the leak ``|P_W A (I - P_V)|`` of its operator, read from the matrix
-    (the kernel column of ``A`` on the live rows, over the normaliser of the deviation), and the same under S21, S22, S23 (they inherit S1)."""
+    """The leak ``|P_W A (I - P_V)|`` of the operator of S1 on the singular space is nonzero (read from the matrix), and the codomain-side rows of S1, S21, S22, S23 read the refusal of the door and no deviation."""
     import numpy as np
 
     live = [0, 1]  # the live coordinates of the weights (1, 1, 0)
-    leak = float(np.abs(H._MA[live, 2]).max() / max(1.0, np.abs(H._MA[live, :]).max()))
-    reading = {r.site: r.codomain_side for r in ROWS if r.space == "singular"}
-    assert abs(reading["S1"] - leak) < 1e-12, (reading["S1"], leak)
-    assert reading["S21"] == reading["S22"] == reading["S23"] == reading["S1"]
+    assert float(np.abs(H._MA[live, 2]).max()) > H.TOL
+    reading = {r.site: r for r in ROWS if r.space == "singular"}
+    assert [(reading[s].note, reading[s].codomain_side) for s in ("S1", "S21", "S22", "S23")] == [(H.REFUSED_NOTE, None)] * 4
 
 
 # ── G0e: the verdict table under both interpreters ─────────────────────────────────────────────────────────────────────
