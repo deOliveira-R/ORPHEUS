@@ -130,7 +130,6 @@
     ],
     "deny": [
       "Bash(rm -rf /)",
-      "Bash(rm -rf /*)",
       "Bash(rm -rf ~)",
       "Bash(rm -rf ~/)",
       "Bash(rm -rf $HOME)",
@@ -146,10 +145,8 @@
       "Bash(rm -rf .git/)",
       "Bash(rm -rf .claude)",
       "Bash(rm -rf .claude/)",
-      "Bash(rm -rf *)",
       "Bash(rm -rf -- /)",
       "Bash(rm -fr /)",
-      "Bash(rm -fr /*)",
       "Bash(conda:*)",
       "Bash(mamba:*)",
       "Agent(Explore)"
