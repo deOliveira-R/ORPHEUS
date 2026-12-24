@@ -666,27 +666,6 @@ def test_g4law_a_node_with_parts_no_ends_and_no_law_is_refused() -> None:
     _require(op_mod._placed(stated, V, V) is stated, "a class with stated ends is returned as it is")
 
 
-@pytest.mark.foundation
-def test_g4law_a_sweep_over_an_operator_with_no_ends_composes() -> None:
-    """The five inverse wrappers derive their ends from their inner: over an operator that declares no ends they compose with a neighbour (the family's placement law)."""
-    from orpheus.sn.operators.sweep_operator import SweepOperator
-
-    class _Bare(op_mod.LinearOperator):
-        domain = None
-        codomain = None
-        is_invertible = True
-
-        def apply(self, x, /):
-            return x
-
-        def solve(self, x, /):
-            return x
-
-    B, _, _, _ = _fixtures()
-    sweep = SweepOperator(_Bare())
-    _require((B @ sweep).codomain == V and (sweep + B).domain == V, "a sweep over an operator with no ends composes")
-
-
 def _derived_end_without_a_law(texts: dict[str, str], placed_source: str) -> list[str]:
     """The classes of ``texts`` that state ``operands`` and read one of them in ``domain`` or ``codomain``, neither themselves nor an ancestor named in an ``isinstance`` of ``_placed``."""
     classes: dict[str, tuple[ast.ClassDef, list[str]]] = {}

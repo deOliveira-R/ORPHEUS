@@ -524,7 +524,7 @@ Module × level grid
    numerics/test_axis_marginal_lift, 0, 0, 0, 0, 315, 0
    numerics/test_axis_metric_is_a_derived_object, 0, 0, 0, 0, 11, 0
    numerics/test_basis_domain, 0, 0, 0, 0, 24, 0
-   numerics/test_canonical_maps, 46, 0, 0, 0, 4, 0
+   numerics/test_canonical_maps, 46, 0, 0, 0, 3, 0
    numerics/test_concept_order, 0, 0, 0, 0, 0, 8
    numerics/test_content_identity_axis, 0, 0, 0, 0, 87, 0
    numerics/test_content_identity_mesh_free, 0, 0, 0, 0, 14, 0
@@ -589,7 +589,7 @@ Module × level grid
    numerics/test_moment_layout_retired, 0, 0, 0, 0, 7, 0
    numerics/test_near_kernel, 12, 0, 0, 0, 0, 0
    numerics/test_observable, 0, 0, 0, 0, 50, 0
-   numerics/test_one_adjoint, 0, 0, 0, 0, 171, 0
+   numerics/test_one_adjoint, 0, 0, 0, 0, 170, 0
    numerics/test_operator, 0, 0, 0, 0, 59, 0
    numerics/test_operator_capability_predicates, 0, 0, 0, 0, 27, 0
    numerics/test_ordinate_pairing, 0, 6, 0, 0, 19, 0
@@ -648,7 +648,7 @@ Module × level grid
    operators/test_collision_operator, 0, 0, 0, 0, 54, 0
    operators/test_deck_kernel, 0, 34, 0, 0, 0, 0
    operators/test_declared_law_is_linear, 0, 0, 0, 0, 15, 0
-   operators/test_descent_laws_sn, 0, 0, 0, 0, 38, 0
+   operators/test_descent_laws_sn, 0, 0, 0, 0, 40, 0
    operators/test_dual_metric_sn, 0, 0, 0, 0, 16, 0
    operators/test_fission_adjoint, 0, 0, 0, 0, 13, 0
    operators/test_fission_adjoint_route, 0, 0, 0, 0, 4, 0

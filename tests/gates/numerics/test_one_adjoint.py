@@ -36,9 +36,7 @@ from orpheus.numerics.elementary_operators import DiagonalOperator
 from orpheus.numerics.matrix_inverse_operator import MatrixInverseOperator
 from orpheus.numerics.metric import DenseMetric, MetricSide, _DenseForm
 from orpheus.numerics.space import CarrierSpec, FunctionSpace, TensorSpace
-from orpheus.sn.operators.streaming import StreamingCollisionOperator
 from tests._harness import operator_ends as OE
-from tests.gates.sn.operators.test_loss_transpose_solve import _cyl_degenerate, _fresh_source, _loss
 from tests._harness.one_leg import RIESZ_LEGS, leg_constructions, with_one_leg_dropped
 from tests.gates.cross_method.w1._trace_gate_fixtures import hand_energy_factor
 from tests.gates.numerics.test_true_ends_member_seam import _CrossSide
@@ -2334,25 +2332,6 @@ def test_g4r_the_involution_returns_the_inner_only_where_the_inner_descends() ->
     np.testing.assert_allclose(_matrix(promising.H.H), live @ OE._MA @ live, atol=1e-12)
     free = O.IdentityOperator()
     assert free.H.H is free
-
-
-def test_g4b_the_adjoint_of_the_sweep_on_the_degenerate_cylinder_solves_nothing_at_construction(monkeypatch: pytest.MonkeyPatch) -> None:
-    """G4b. The sweep states its descent by law, so ``.H`` probes it with no solve; with the law removed the same construction probes the 9 kernel columns (mutant M5-3, the guard's red)."""
-    problem = _cyl_degenerate()
-    loss = _loss(problem)
-    counts = {"solve": 0, "solve_transpose": 0}
-    real = {name: getattr(StreamingCollisionOperator, name) for name in counts}
-    for name in counts:
-        def wrap(self, rhs, *args, _name=name, **kwargs):
-            counts[_name] += 1
-            return real[_name](self, rhs, *args, **kwargs)
-
-        monkeypatch.setattr(StreamingCollisionOperator, name, wrap)
-    sweep = loss.inverse()
-    built = sweep.H
-    assert counts == {"solve": 0, "solve_transpose": 0}
-    built.apply(_fresh_source(problem))
-    assert counts == {"solve": 0, "solve_transpose": 1}
 
 
 def test_g4f_a_restriction_refuses_a_typed_carrier_with_a_refusal_the_exact_test_reads() -> None:

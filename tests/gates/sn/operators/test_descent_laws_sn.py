@@ -27,6 +27,8 @@ from orpheus.numerics.quadrature import Quadrature
 from orpheus.numerics.space import TensorSpace
 from orpheus.sn import solver as X
 from orpheus.sn.operators.boundary import SNBoundaryOperator
+from orpheus.sn.operators.streaming import StreamingCollisionOperator
+from orpheus.sn.operators.sweep_operator import SweepOperator
 from orpheus.sn.problem import SNProblem
 from orpheus.sn.splitting import Splitting, resolve_schedule
 from orpheus.transport.boundary_conditions import WallCondition
@@ -43,7 +45,9 @@ from orpheus.transport.operators.multiplication_operator import MultiplicationOp
 from orpheus.transport.spatial.linear_discontinuous import LinearDiscontinuous
 from tests._harness import operator_ends as OE
 from tests.gates._exterior import conditions_for
+from tests.gates.numerics.test_canonical_maps import V, _fixtures
 from tests.gates.sn.operators import test_g_adjoint_reciprocity as G
+from tests.gates.sn.operators.test_loss_transpose_solve import _cyl_degenerate, _fresh_source, _loss
 
 pytestmark = pytest.mark.foundation
 
@@ -421,3 +425,40 @@ def test_g4w_the_singular_solve_runs_an_exact_test_where_the_gather_law_is_remov
     monkeypatch.setattr(TraceRestrictionOperator, "descends_by_law", lambda self, identification: None)
     X.solve_sn(G._balanced_2g_mixtures(), mesh, quadrature, scattering_order=0, max_outer=2, boundary_conditions=conditions_for(mesh, {0: WallCondition.specular(1.0)}))
     assert calls != []
+
+
+def test_g4b_the_adjoint_of_the_sweep_on_the_degenerate_cylinder_solves_nothing_at_construction(monkeypatch: pytest.MonkeyPatch) -> None:
+    """G4b. The sweep states its descent by law, so ``.H`` probes it with no solve; with the law removed the same construction probes the 9 kernel columns (mutant M5-3, the guard's red)."""
+    problem = _cyl_degenerate()
+    loss = _loss(problem)
+    counts = {"solve": 0, "solve_transpose": 0}
+    real = {name: getattr(StreamingCollisionOperator, name) for name in counts}
+    for name in counts:
+        def wrap(self, rhs, *args, _name=name, **kwargs):
+            counts[_name] += 1
+            return real[_name](self, rhs, *args, **kwargs)
+
+        monkeypatch.setattr(StreamingCollisionOperator, name, wrap)
+    sweep = loss.inverse()
+    built = sweep.H
+    assert counts == {"solve": 0, "solve_transpose": 0}
+    built.apply(_fresh_source(problem))
+    assert counts == {"solve": 0, "solve_transpose": 1}
+
+
+def test_g4law_a_sweep_over_an_operator_with_no_ends_composes() -> None:
+    """The five inverse wrappers derive their ends from their inner: over an operator that declares no ends they compose with a neighbour (the family's placement law)."""
+    class _Bare(O.LinearOperator):
+        domain = None
+        codomain = None
+        is_invertible = True
+
+        def apply(self, x, /):
+            return x
+
+        def solve(self, x, /):
+            return x
+
+    B, _, _, _ = _fixtures()
+    sweep = SweepOperator(_Bare())
+    assert (B @ sweep).codomain == V and (sweep + B).domain == V, "a sweep over an operator with no ends composes"
