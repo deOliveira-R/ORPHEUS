@@ -11245,7 +11245,8 @@ operator from a space to its dual, raise :class:`~orpheus.numerics.operator.Inco
 The shortcut table
 ------------------
 
-A shortcut returns a stored object where a round trip would compute it: ``A.H.H`` is ``A``. It is exact when the stored object
+A shortcut returns a stored object where a round trip would compute it: ``A.H.H`` is ``A`` where ``A`` descends
+(:ref:`operator-adjoint-descent`). It is exact when the stored object
 and the computed one agree on the live coordinates of the codomain, for every input (the codomain-side block), which is what the
 leak :math:`P_W A (I - P_V)` of an operator that sends a kernel direction into the live outputs measures. Twenty-seven sites of
 the code are read, each on a space of full rank and on singular spaces. Seventeen of the 27 compare two matrices and are read on

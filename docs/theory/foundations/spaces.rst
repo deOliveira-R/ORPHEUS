@@ -4173,7 +4173,9 @@ the operator algebra needs from them, for four reasons:
    eleven tests of ``test_riesz_legs.py`` and the 40 rows of the per-leg
    battery pass under ``python -O -m pytest``).
 #. **The dagger laws become structure.** ``A.H.H is A`` is an object
-   identity (the adjoint of the adjoint returns the inner operator), and
+   identity (where the inner descends to the quotient,
+   :ref:`operator-adjoint-descent`, the adjoint of the adjoint returns the
+   inner operator), and
    the transpose of the adjoint is a theorem of the legs,
    :math:`(A^{*})^{\mathsf T} = \flat_W \circ A \circ \sharp_V`, since
    the metrics are symmetric. That theorem is what made ``A.H``
