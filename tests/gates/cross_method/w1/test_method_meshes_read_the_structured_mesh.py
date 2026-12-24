@@ -7,11 +7,15 @@ carriers' own.
 
 from __future__ import annotations
 
+import json
+import pathlib
+import warnings
+
 import numpy as np
 import pytest
 
 from orpheus.geometry.coord import CoordSystem
-from orpheus.geometry.deck import MirrorDeck
+from orpheus.geometry.deck import MirrorDeck, TranslationDeck
 from orpheus.geometry.domain import Domain
 from orpheus.geometry.face import Face
 from orpheus.mesh.mesher import Mesher
@@ -22,6 +26,9 @@ pytestmark = pytest.mark.foundation
 _CARRIERS = "tests/gates/cross_method/w1/test_carriers_read_the_structured_mesh.py"
 
 _INNER, _OUTER = Face(0, -1), Face(0, +1)
+
+_BUILDERS = "tests/gates/tools/test_mesh_builders.py"
+_THIS = "tests/gates/cross_method/w1/test_method_meshes_read_the_structured_mesh.py"
 
 
 def _old_bodies():
@@ -66,3 +73,238 @@ def test_the_one_axis_symmetry_of_a_structured_mesh_is_the_old_meshs() -> None:
         group = one_axis_symmetry(structured_of(old))
         assert len(group.elements) == elements, name
         assert group == old.symmetry, name
+
+
+# ── G1: the three classes and the three solves on a structured mesh ─────────────────────────────────────────────────────────────────
+
+
+def _materials():
+    from orpheus.data.macro_xs.synthetic import get_mixture
+
+    return {0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}
+
+
+def _given(name: str):
+    """``(Mesh1D, StructuredMesh)`` of one body, the structured one from the test builders (no door call)."""
+    from tests._harness import meshes
+
+    mirror, translation = MirrorDeck(), TranslationDeck()
+    coord, roles, built = {
+        "slab": (CoordSystem.CARTESIAN, {_INNER: mirror, _OUTER: 0}, lambda: meshes.layered_slab((0.5, 0.7), (0, 1), 3, roles=(mirror, 0))),
+        "cylinder": (CoordSystem.CYLINDRICAL, {_OUTER: 0}, lambda: meshes.layered_cylinder((0.5, 1.2), (0, 1), 3, outer=0)),
+        "sphere": (CoordSystem.SPHERICAL, {_OUTER: 0}, lambda: meshes.layered_sphere((0.5, 1.2), (0, 1), 3, outer=0)),
+        "periodic slab": (CoordSystem.CARTESIAN, {_INNER: translation, _OUTER: translation},
+                          lambda: meshes.layered_slab((0.5, 0.7), (0, 1), 3, roles=(translation, translation))),
+    }[name]
+    old = Mesher(Domain.from_thicknesses(coord=coord, thicknesses=(0.5, 0.7), mat_ids=(0, 1), roles=roles)).partition(CellsByCount.uniform_width(3)).mesh
+    return old, built()
+
+
+def _cp(mesh):
+    from orpheus.cp.solver import CPMesh
+    from orpheus.transport.boundary_conditions import WallCondition
+
+    return CPMesh(mesh, boundary_conditions={0: WallCondition.white()})
+
+
+def _moc(mesh):
+    from orpheus.moc.geometry import MOCMesh
+    from orpheus.moc.quadrature import MOCQuadrature
+    from orpheus.transport.boundary_conditions import WallCondition
+
+    return MOCMesh(mesh, MOCQuadrature.create(n_azi=4, n_polar=1), ray_spacing=0.2, boundary_conditions={0: WallCondition.specular(1.0)})
+
+
+def _mc(mesh):
+    from orpheus.mc.solver import MCMesh
+
+    return MCMesh(mesh, 1.2)
+
+
+_CLASSES = (("CPMesh", _cp, "slab"), ("CPMesh", _cp, "cylinder"), ("CPMesh", _cp, "sphere"), ("MOCMesh", _moc, "cylinder"), ("MCMesh", _mc, "periodic slab"))
+
+
+@pytest.mark.rests_on(f"{_CARRIERS}::test_g9b_each_carriers_material_read_is_the_meshs_cell_materials", _BUILDERS)
+@pytest.mark.parametrize(("name", "build", "body"), _CLASSES, ids=[f"{n} {b}" for n, _, b in _CLASSES])
+def test_g1_each_method_mesh_constructs_on_a_structured_mesh(name, build, body) -> None:
+    """Each class constructs on a builder's structured mesh (there is no old member left to read: the structured mesh has no ``edges``, ``N``, ``mat_ids``, ``coord`` or
+    ``widths``), and ``mesh`` is the object given, for an old ``Mesh1D`` and for a structured mesh. No cylinder ``MCMesh`` can be built (its table refuses every one, #547, #654).
+
+    Red before the flip: ``AttributeError`` (``coord`` in CP and MoC, ``mat_ids`` in MC). Mutation: any one old read restored.
+    """
+    for given in _given(body):
+        assert build(given).mesh is given, type(given).__name__
+
+
+@pytest.mark.rests_on(f"{_CARRIERS}::test_g9b_each_carriers_material_read_is_the_meshs_cell_materials", _BUILDERS)
+@pytest.mark.parametrize(("method", "body"), [("cp", "slab"), ("cp", "cylinder"), ("cp", "sphere"), ("moc", "cylinder"), ("mc", "periodic slab")])
+def test_g1_each_solve_runs_on_a_structured_mesh(method: str, body: str) -> None:
+    """``solve_cp``, ``solve_moc`` and a short ``solve_monte_carlo`` run to the end on a builder's structured mesh, and give the ``keff`` of the same body given as a
+    ``Mesh1D`` bit for bit (one body, two doors into the same reads)."""
+    from orpheus.cp.solver import solve_cp
+    from orpheus.mc.solver import MCParams, solve_monte_carlo
+    from orpheus.moc.solver import solve_moc
+    from orpheus.transport.boundary_conditions import WallCondition
+
+    def solve(mesh) -> float:
+        if method == "cp":
+            result = solve_cp(_materials(), mesh, boundary_conditions={0: WallCondition.white()})
+            assert result.geometry is mesh
+        elif method == "moc":
+            result = solve_moc(_materials(), mesh, n_azi=4, n_polar=1, ray_spacing=0.2, boundary_conditions={0: WallCondition.specular(1.0)})
+            assert result.moc_mesh.mesh is mesh
+        else:
+            result = solve_monte_carlo(_materials(), MCParams(n_neutrons=20, n_inactive=3, n_active=10, pitch=1.2, seed=1, geometry=_mc(mesh)))
+        return float(result.keff)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # the short runs report their own non-convergence
+        old, built = _given(body)
+        on_old, on_built = solve(old), solve(built)
+    assert on_old == on_built and np.isfinite(on_old)
+
+
+# ── the bodies of the records (the ``Mesh1D`` each was captured from) ──────────────────────────────────────────────────────────────
+
+
+def _record_body(coord: CoordSystem, roles: dict):
+    """A ``Mesh1D`` of the declared body on ``coord`` with ``roles`` on its faces."""
+    from tests.gates.cross_method.w1 import _method_mesh_records as records
+
+    domain = Domain.interval(coord, list(records.BREAKPOINTS), list(records.MATERIALS), roles)
+    return Mesher(domain).partition(tuple(CellsByCount.uniform_width(n) for n in records.CELLS)).mesh
+
+
+def record_cp_bodies():
+    return {
+        "slab": _record_body(CoordSystem.CARTESIAN, {_INNER: MirrorDeck(), _OUTER: 0}),
+        "cylinder": _record_body(CoordSystem.CYLINDRICAL, {_OUTER: 0}),
+        "sphere": _record_body(CoordSystem.SPHERICAL, {_OUTER: 0}),
+    }
+
+
+def record_moc_body():
+    return _record_body(CoordSystem.CYLINDRICAL, {_OUTER: 0})
+
+
+def record_mc_slab():
+    return _record_body(CoordSystem.CARTESIAN, {_INNER: TranslationDeck(), _OUTER: TranslationDeck()})
+
+
+def record_mc_cylinder():
+    return _record_body(CoordSystem.CYLINDRICAL, {_OUTER: 0})
+
+
+# ── G2: the record of what the method meshes read at the base ───────────────────────────────────────────────────────────────────────
+
+_RECORD = pathlib.Path(__file__).with_name("method_mesh_base.json")
+
+
+def _method_readings(structured: bool) -> dict[str, dict[str, np.ndarray]]:
+    from orpheus.mesh.legacy_adapter import structured_of
+    from tests.gates.cross_method.w1 import _method_mesh_records as records
+
+    held = structured_of if structured else lambda mesh: mesh
+    return {
+        **{f"cp {name}": records.cp_readings(held(mesh)) for name, mesh in record_cp_bodies().items()},
+        "moc": records.moc_readings(held(record_moc_body())),
+        "mc slab": records.mc_slab_readings(held(record_mc_slab())),
+        "mc cylinder": records.mc_cylinder_readings(structured_of(record_mc_cylinder())),
+    }
+
+
+@pytest.mark.rests_on(f"{_CARRIERS}::test_r66_the_derived_areas_of_the_structured_mesh_equal_the_areas_of_the_old_mesh_bit_for_bit")
+def test_g2_the_method_meshes_read_what_they_read_at_the_base() -> None:
+    """CP's ``P_inf`` on a slab, a cylinder and a sphere of two materials and unequal widths, MoC's radii, region areas, material ids and pitch, and MC's cells and material ids
+    at 64 fixed points: read off the ``Mesh1D`` and off its structured mesh in one process (equal bit for bit), and equal to the record captured at ``eb402cd4c`` from the
+    ``Mesh1D`` (ids bit for bit, floats within a relative 1e-12, a margin for another platform's libm).
+
+    A record, not a reference (``_method_mesh_capture.py``). The values are pinned by hand elsewhere: CP's geometry on a homogeneous body by
+    ``cp/test_cp_first_collision.py::test_the_first_collision_probability_is_the_closed_form``; MC's ids by the cut rows of ``cross_method/test_locator_one_home.py``; MoC by
+    ``moc/test_ray_tracing.py::test_moc_mesh_region_areas_two_region`` and ``::test_moc_mesh_mat_ids``.
+    Red before the flip: the structured leg raises. Mutation: ``cell_materials`` rolled by one cell; CP's slab widths scaled by ``1 + 1e-6``.
+    """
+    record = json.loads(_RECORD.read_text())["methods"]
+    on_old, on_structured = _method_readings(False), _method_readings(True)
+    assert set(on_old) == set(on_structured) == set(record) and len(record) == 6
+    for name, held in record.items():
+        assert set(on_old[name]) == set(held)
+        for member, values in held.items():
+            old, new, base = on_old[name][member], on_structured[name][member], np.asarray(values)
+            assert np.array_equal(old, new), (name, member, "the two doors disagree")
+            if base.dtype.kind == "i":
+                assert np.array_equal(new, base), (name, member)
+            else:
+                np.testing.assert_allclose(new, base, rtol=1e-12, atol=0.0, err_msg=f"{name} {member}")
+
+
+# ── G3: the material map is the mesh's ──────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(("build", "body"), [(_mc, "periodic slab"), (_moc, "cylinder")], ids=["MCMesh", "MOCMesh"])
+def test_g3_the_method_meshes_hold_no_copy_of_the_material_map(build, body) -> None:
+    """``MCMesh`` and ``MOCMesh`` store no material array: none under a material-map name, none equal to the mesh's ``cell_materials`` under another.
+
+    Red before the flip: the class does not construct on a structured mesh. Mutation: a copy of ``cell_materials`` stored on the instance.
+    """
+    _, mesh = _given(body)
+    held = build(mesh)
+    assert not set(vars(held)) & {"mat_ids", "_mat_ids", "mat_map", "_mat_map", "region_mat_ids"}
+    materials = held.structured.cell_materials
+    copies = [name for name, value in vars(held).items()
+              if isinstance(value, np.ndarray) and value.dtype.kind == "i" and value.shape == materials.shape and np.array_equal(value, materials)]
+    assert copies == []
+    assert len(set(materials.tolist())) == 2  # the body carries two materials, so an equal array would be a copy of the map
+
+
+# ── G4: a body of more than one axis is refused ─────────────────────────────────────────────────────────────────────────────────────
+
+
+def _plane_meshes():
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.structured import Mesh2D
+
+    old = Mesh2D(np.linspace(0.0, 1.0, 3), np.linspace(0.0, 1.0, 4), np.zeros((2, 3), dtype=int), face_roles={Face(a, s): 0 for a in (0, 1) for s in (-1, 1)})
+    return old, structured_of(old)
+
+
+def _mc_with_the_wall(mesh):
+    """``MCMesh`` with the tag bound: a plane body carries tags, and an unbound one would be refused before anything read an axis."""
+    from orpheus.mc.solver import MCMesh
+    from orpheus.transport.boundary_conditions import WallCondition
+
+    return MCMesh(mesh, 1.2, boundary_conditions={0: WallCondition.specular(1.0)})
+
+
+@pytest.mark.parametrize("build", [_cp, _mc_with_the_wall, _moc], ids=["CPMesh", "MCMesh", "MOCMesh"])
+def test_g4_each_method_mesh_refuses_a_body_of_two_axes(build) -> None:
+    """A ``Mesh2D`` with every face tagged, and its structured mesh, are refused by ``Domain.one_axis_factor``: a ``ValueError``, before any guard reads a first axis.
+
+    Red before the flip: ``BoundaryRefused`` (CP, MC) or ``AttributeError`` (MoC). Mutation: the ``one_axis_factor`` line of ``Mesh1DMethodMesh._adopt`` deleted.
+    """
+    for given in _plane_meshes():
+        with pytest.raises(ValueError, match="one_axis_factor"):
+            build(given)
+
+
+# ── G5: bind reads the method mesh ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.rests_on(f"{_THIS}::test_the_one_axis_symmetry_of_a_structured_mesh_is_the_old_meshs")
+def test_g5_bind_reads_the_roles_and_the_symmetry_of_the_method_mesh() -> None:
+    """``face_roles`` are the declared roles on each class, and ``symmetry`` is the group written by hand: a periodic three-region ``MCMesh`` slab has 2 elements for the
+    materials A B A on equal widths and 1 for A B B. Only MC reaches a non-trivial group: CP admits a slab as mirror and tag, whose unequal ends hold no reflection, and
+    MoC a solid cylinder.
+
+    Red before the flip: ``AttributeError``. Mutation: zeros passed as the materials in ``one_axis_symmetry`` (A B B then has the mirror).
+    """
+    from tests._harness import meshes
+
+    translation = TranslationDeck()
+    for materials, elements in (((0, 1, 0), 2), ((0, 1, 1), 1)):
+        mc = _mc(meshes.layered_slab((0.4, 0.4, 0.4), materials, 2, roles=(translation, translation)))
+        assert dict(mc.face_roles) == {_INNER: translation, _OUTER: translation}
+        assert mc.binding.symmetry == mc.symmetry and len(mc.symmetry.elements) == elements, materials
+    cp, moc = _cp(_given("slab")[1]), _moc(_given("cylinder")[1])
+    assert dict(cp.face_roles) == {_INNER: MirrorDeck(), _OUTER: 0} and len(cp.symmetry.elements) == 1
+    assert dict(moc.face_roles) == {_OUTER: 0} and len(moc.symmetry.elements) == 1

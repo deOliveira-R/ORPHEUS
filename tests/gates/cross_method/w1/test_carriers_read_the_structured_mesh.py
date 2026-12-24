@@ -26,6 +26,14 @@ CARRIER_MODULES = (
     "diffusion/augmented_mesh.py",
     "sn/mesh/reduced_operator.py",
 )
+#: The modules of the method meshes and their entries: their code reads the structured mesh the method mesh holds.
+METHOD_MODULES = (
+    "cp/solver.py",
+    "mc/solver.py",
+    "moc/geometry.py",
+    "moc/solver.py",
+    "transport/method.py",
+)
 OLD_MESH_CLASSES = frozenset({"Mesh1D", "Mesh2D", "AxisMesh", "RadialAxisMesh"})
 
 
@@ -86,6 +94,21 @@ def _stored_material_map(tree: ast.AST) -> int:
     return count
 
 
+def _is_the_mesh_of_a_partition(node: ast.AST) -> bool:
+    """``<x>.partition(...).mesh``: what the ``Mesher`` produced (the default pin cells of CP and MoC), not the object a carrier was given."""
+    return isinstance(node, ast.Attribute) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Attribute) and node.value.func.attr == "partition"
+
+
+def _reads_off_a_parameter_named_mesh(tree: ast.AST) -> int:
+    """The loads ``mesh.<attr>`` in a function that takes a parameter ``mesh``: in the method modules that parameter is the object given, read before the door."""
+    reads = 0
+    for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        if "mesh" not in {a.arg for a in fn.args.posonlyargs + fn.args.args + fn.args.kwonlyargs}:
+            continue
+        reads += sum(1 for n in ast.walk(fn) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "mesh" and isinstance(n.ctx, ast.Load))
+    return reads
+
+
 def _reads_of_the_given_mesh(tree: ast.AST) -> int:
     """The reads of the object a carrier was given: a load of ``.mesh`` or ``._given_mesh`` on any receiver, and every use of a local bound from one, that is not a
     hand-off (the value of a keyword ``given=``, or the argument of the door ``structured_of``)."""
@@ -99,6 +122,7 @@ def _reads_of_the_given_mesh(tree: ast.AST) -> int:
         loads = [n for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr in ("mesh", "_given_mesh") and isinstance(n.ctx, ast.Load)]
         loads += [n for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "getattr" and len(n.args) >= 2   # ``getattr(o, "mesh")``
                   and isinstance(n.args[1], ast.Constant) and n.args[1].value in ("mesh", "_given_mesh")]
+        loads = [n for n in loads if not _is_the_mesh_of_a_partition(n)]
         locals_: set[str] = {a.arg for a in fn.args.args + fn.args.kwonlyargs if a.arg == "given"}  # a parameter ``given`` IS the object given
         for store in (n for n in ast.walk(fn) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Attribute) and t.attr == "_given_mesh" for t in n.targets)):
             handed |= {id(a) for a in ast.walk(store.value)}  # the one slot that holds it
@@ -121,15 +145,28 @@ _PLANTED = {
     "given mesh as a parameter": "class A:\n    def f(self, given):\n        return slab_streaming(given, 4)\n",
     "given mesh through getattr": "class A:\n    def f(self, other):\n        return getattr(other, 'mesh').volumes\n",
     "given mesh through getattr and a local": "class A:\n    def f(self, other):\n        g = getattr(other, '_given_mesh', None)\n        return g.volumes\n",
+    "read off a parameter": "class A:\n    def __init__(self, mesh):\n        self.n = mesh.N\n",
+    "another object's mesh": "class A:\n    def f(self, other):\n        return other.mesh\n",
 }
 
 
 @pytest.mark.parametrize(("scan", "kind"), [(_isinstance_on_old_mesh, "isinstance"), (_union_over_old_mesh, "union"), (_union_over_old_mesh, "union-string"),
                                             (_stored_material_map, "stored map"), (_reads_of_the_given_mesh, "given mesh"), (_reads_of_the_given_mesh, "given mesh through a local"), (_reads_of_the_given_mesh, "given mesh as a parameter"),
-                                            (_reads_of_the_given_mesh, "given mesh through getattr"), (_reads_of_the_given_mesh, "given mesh through getattr and a local")])
+                                            (_reads_of_the_given_mesh, "given mesh through getattr"), (_reads_of_the_given_mesh, "given mesh through getattr and a local"),
+                                            (_reads_off_a_parameter_named_mesh, "read off a parameter"), (_reads_of_the_given_mesh, "another object's mesh")])
 def test_each_scanner_finds_a_planted_violation(scan, kind: str) -> None:
     """The positive control of the four scans below: a known violation of each kind is counted once."""
     assert scan(ast.parse(_PLANTED[kind])) == 1
+
+
+def test_the_mesh_of_a_partition_is_not_counted_as_the_given_mesh() -> None:
+    """The exemption of the given-object scanner, and its edge: ``Mesher(d).partition(c).mesh`` is not counted (the planted row above counts ``other.mesh``)."""
+    assert _reads_of_the_given_mesh(ast.parse("def f(d, c):\n    mesh = Mesher(d).partition(c).mesh\n    return mesh\n")) == 0
+
+
+def test_no_method_module_reads_off_its_mesh_parameter() -> None:
+    """In the five method modules no function reads an attribute of a parameter named ``mesh``: a constructor hands it to ``_adopt`` and reads ``self.structured``."""
+    assert {m: _reads_off_a_parameter_named_mesh(_tree(m)) for m in METHOD_MODULES} == dict.fromkeys(METHOD_MODULES, 0)
 
 
 def test_the_carriers_name_no_old_mesh_class_in_a_branch_or_a_union() -> None:
@@ -160,8 +197,8 @@ def test_the_one_field_that_holds_a_material_map_is_the_cross_section_fields_by_
 def test_no_carrier_code_reads_the_object_it_was_given() -> None:
     """The object a carrier was given is held (``mesh``, a read-only view of one slot) and handed on (``given=`` of a respelling or a promotion, the argument of the
     door), never read: no module of the carriers, nor the readers of a carrier that took the structured mesh, reads it, directly or through a local."""
-    modules = (*CARRIER_MODULES, "sn/solution.py", "sn/solver.py", "sn/acceleration/dsa.py", "sn/coupled_system.py", "transport/fields/_bases.py", "transport/phase_spaces.py")
-    assert len(modules) == 11
+    modules = (*CARRIER_MODULES, *METHOD_MODULES, "sn/solution.py", "sn/solver.py", "sn/acceleration/dsa.py", "sn/coupled_system.py", "transport/fields/_bases.py", "transport/phase_spaces.py")
+    assert len(modules) == 16
     assert {m: _reads_of_the_given_mesh(_tree(m)) for m in modules} == dict.fromkeys(modules, 0)
 
 
@@ -170,7 +207,7 @@ def test_the_door_is_called_by_constructors_only() -> None:
 
     ELEGANCE-DEBT[door-builders] #646: ``derivations/continuous/mms/sn.py`` is allowed only while ``Mesher.partition(...).mesh`` returns the old ``Mesh1D``; it retires when the Mesher returns a ``StructuredMesh`` (the Mesher flip), which removes the module's one call and this entry.
     """
-    allowed = {"transport/mesh/material_mesh.py", "sn/problem.py", "diffusion/augmented_mesh.py", "sn/mesh/reduced_operator.py", "derivations/continuous/mms/sn.py"}
+    allowed = {"transport/mesh/material_mesh.py", "transport/method.py", "sn/problem.py", "diffusion/augmented_mesh.py", "sn/mesh/reduced_operator.py", "derivations/continuous/mms/sn.py"}
     callers = set()
     for path in ROOT.rglob("*.py"):
         tree = ast.parse(path.read_text())
@@ -224,6 +261,41 @@ def test_g9b_each_carriers_material_read_is_the_meshs_cell_materials() -> None:
             assert carrier.mat_xs.mat_map is held.cell_materials, name
             assert carrier.volumes is held.volumes, name
             assert np.array_equal(carrier.mat_map, old.mat_ids), name
+
+
+def test_g9b_the_method_meshes_material_reads_are_the_meshs_cell_materials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``MOCMesh.region_mat_ids`` (a solid cylinder) and the ``mat_ids`` and ``volumes`` of the ``CPSolver`` that ``solve_cp`` builds (a slab) ARE the arrays of the structured
+    mesh (``is``). ``CPResult`` does not carry the solver, so its constructor records it; a ``CPSolver`` the test built would compare the array with itself. ``MCMesh`` has no
+    member that returns its material map (``test_g3`` of the method-mesh module covers it)."""
+    import warnings
+
+    from orpheus.cp import solver as cp
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.moc.geometry import MOCMesh
+    from orpheus.moc.quadrature import MOCQuadrature
+    from orpheus.transport.boundary_conditions import WallCondition
+    from tests._harness import meshes
+    from orpheus.geometry.deck import MirrorDeck
+
+    cylinder = meshes.layered_cylinder((0.5, 1.2), (0, 1), 3, outer=0)
+    moc = MOCMesh(cylinder, MOCQuadrature.create(n_azi=4, n_polar=1), ray_spacing=0.2, boundary_conditions={0: WallCondition.specular(1.0)})
+    assert moc.region_mat_ids is cylinder.cell_materials
+
+    built = []
+    init = cp.CPSolver.__init__
+
+    def recording(self, *args, **kwargs):
+        init(self, *args, **kwargs)
+        built.append(self)
+
+    monkeypatch.setattr(cp.CPSolver, "__init__", recording)
+    slab = meshes.layered_slab((0.5, 0.7), (0, 1), 3, roles=(MirrorDeck(), 0))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        cp.solve_cp({0: get_mixture("A", "2g"), 1: get_mixture("B", "2g")}, slab, boundary_conditions={0: WallCondition.white()})
+    assert len(built) == 1
+    assert built[0].mat_ids is slab.cell_materials
+    assert built[0].volumes is slab.volumes
 
 
 def test_the_public_mesh_is_the_object_given() -> None:
@@ -585,7 +657,7 @@ def test_no_carrier_code_reads_the_axes_derived_from_its_mesh() -> None:
     """R58: the carriers and the readers that took the structured mesh read it, not its derived axis tuple (``trace_faces`` is step 4 and carries its own tag). The planted
     control: a read of ``other.axes`` is counted once."""
     assert _axes_reads(ast.parse("class A:\n    def f(self, other):\n        return other.axes\n")) == 1
-    modules = (*CARRIER_MODULES, "sn/solution.py", "sn/solver.py", "sn/coupled_system.py", "diffusion/operators.py")  # ``_bases.py`` reads ``space.axes``, a homonym
+    modules = (*CARRIER_MODULES, *METHOD_MODULES, "sn/solution.py", "sn/solver.py", "sn/coupled_system.py", "diffusion/operators.py")  # ``_bases.py`` reads ``space.axes``, a homonym
     assert {m: _axes_reads(_tree(m)) for m in modules} == dict.fromkeys(modules, 0)
 
 

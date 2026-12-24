@@ -105,7 +105,7 @@ def default_pin_cell_mesh() -> Mesh1D:
 
 def solve_moc(
     materials: dict[int, Mixture],
-    mesh: Mesh1D | None = None,
+    mesh: object = None,
     n_azi: int = 16,
     n_polar: int = 3,
     ray_spacing: float = 0.05,
@@ -123,7 +123,7 @@ def solve_moc(
     ----------
     materials : dict[int, Mixture]
         Macroscopic cross sections keyed by material ID.
-    mesh : Mesh1D, optional
+    mesh : StructuredMesh or Mesh1D, optional
         Cylindrical 1-D Wigner-Seitz mesh. Defaults to the standard PWR
         pin cell's radii (those of
         :meth:`Domain.wigner_seitz_pin_cell <orpheus.geometry.domain.Domain.wigner_seitz_pin_cell>`)

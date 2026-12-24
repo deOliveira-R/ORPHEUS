@@ -9,7 +9,7 @@ re-entry, the infinite lattice) and the empty network (vacuum), and the mirror
 the slab kernel images at its left face.
 
 The geometry-specific kernel is encapsulated in :class:`CPMesh`, an
-augmented geometry that wraps a :class:`~geometry.mesh.Mesh1D` and
+augmented geometry that holds a one-axis :class:`~orpheus.mesh.structured.StructuredMesh` and
 provides :meth:`~CPMesh.compute_pinf_group`.  Three coordinate systems
 are supported:
 
@@ -53,7 +53,7 @@ from orpheus.geometry import CoordSystem
 from orpheus.geometry.chord import ConcentricPartition
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
 from orpheus.geometry.manifold import Interval, ManifoldMap
-from orpheus.mesh import Mesh1D
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.numerics.bickley import ki3
 from orpheus.numerics.generating_measure import LEGENDRE
 from orpheus.numerics.measure import DiscreteMeasure
@@ -119,7 +119,7 @@ class CPResult:  # concept: solution | role: twin | kind: record
     flux_fuel: np.ndarray
     flux_clad: np.ndarray
     flux_cool: np.ndarray
-    geometry: Mesh1D
+    geometry: object
     eg: np.ndarray | None  # (ng+1,) energy boundaries, or None for synthetic XS
     elapsed_seconds: float
 
@@ -190,7 +190,7 @@ CP_REALIZERS: RealizerTable["CPMesh", CPClosure] = RealizerTable(
 class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: element | welded: hub, quadrature, inverse, realized
     r"""Augmented geometry for the collision probability method.
 
-    Wraps a :class:`~geometry.mesh.Mesh1D` and adds the CP-specific
+    Holds a one-axis :class:`~orpheus.mesh.structured.StructuredMesh` and adds the CP-specific
     kernel, quadrature, and :meth:`compute_pinf_group` method.  The
     kernel is selected automatically based on the mesh coordinate system:
 
@@ -200,8 +200,8 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
 
     Parameters
     ----------
-    mesh : Mesh1D
-        Base geometry; its boundary faces carry a role each (a deck, or an integer tag).
+    mesh : StructuredMesh or Mesh1D
+        The mesh of the body; its boundary faces carry a role each (a deck, or an integer tag).
     params : CPParams, optional
         Solver parameters (quadrature order, etc.).
     boundary_conditions : BoundaryConditions or mapping of int to BoundaryCondition, optional
@@ -217,8 +217,8 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
     bc : dict[str, CPClosure]
         Per-face realized closures, keyed by face name; the outer face's is the :math:`P_{\rm cell} \to P_\infty` transform
         :meth:`compute_pinf_group` applies.
-    axes : tuple of Axis1D
-        The mesh's axis tuple, the face inventory the shared :func:`~orpheus.transport.method.realize_boundary` body walks.
+    structured : StructuredMesh
+        The mesh every read of the method goes to.
     """
 
     #: The method's realizer table (the ``SNProblem.boundary_realizers`` precedent).
@@ -226,15 +226,15 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
 
     def __init__(
         self,
-        mesh: Mesh1D,
+        mesh: object,
         params: CPParams | None = None,
         *,
         boundary_conditions: BoundaryConditions | Mapping[int, BoundaryCondition] = BoundaryConditions.empty(),
     ) -> None:
-        self.mesh = mesh
+        self._adopt(mesh)
         self.params = params or CPParams()
 
-        match mesh.coord:
+        match self.coord:
             case CoordSystem.CARTESIAN:
                 self._setup_slab()
             case CoordSystem.CYLINDRICAL:
@@ -242,11 +242,11 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
             case CoordSystem.SPHERICAL:
                 self._setup_spherical()
             case _:
-                raise ValueError(f"CP not implemented for {mesh.coord}")
+                raise ValueError(f"CP not implemented for {self.coord}")
 
         # Join the declared conditions to the mesh's faces (its roles and colouring symmetry, read inside ``bind``), then realize the
         # binding through the ONE shared body: it admits every face (a refusal raises ``BoundaryRefused`` here, at construction).
-        self._bind_and_realize(mesh, boundary_conditions)
+        self._bind_and_realize(boundary_conditions)
 
     # ── Setup methods ─────────────────────────────────────────────────
 
@@ -261,7 +261,7 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
         """Shared: build y-quadrature and chord half-lengths for
         cylindrical or spherical meshes."""
         p = self.params
-        partition = ConcentricPartition.of(self.mesh.coord, tuple(self.mesh.edges.tolist()))
+        partition = ConcentricPartition.of(self.coord, tuple(self.structured.edges_along(0).tolist()))
         lines = partition.lines
         rule = _composite_gauss_legendre(partition, p.n_quad_y)
         pts, wts = rule.nodes, rule.weights
@@ -311,7 +311,7 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
             Shape ``(N, N)``.
             Infinite-lattice collision probability matrix.
         """
-        match self.mesh.coord:
+        match self.coord:
             case CoordSystem.CARTESIAN:
                 rcp = self._compute_slab_rcp(sig_t_g)
             case _:
@@ -325,8 +325,8 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
 
         Returns rcp[i,j] = Σ_t(i) · V(i) · P_cell(i,j) (un-normalized).
         """
-        N = self.mesh.N
-        t = self.mesh.widths
+        N = self.structured.shape[0]
+        t = self.structured.widths_along(0)
         tau = sig_t_g * t
 
         # Optical boundary positions
@@ -378,7 +378,7 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
 
         Returns rcp[i,j] = Σ_t(i) · V(i) · P_cell(i,j) (un-normalized).
         """
-        N = self.mesh.N
+        N = self.structured.shape[0]
         chords = self._chords
         y_wts = self._y_wts
         kernel = self._kernel
@@ -453,8 +453,8 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
         self, rcp: np.ndarray, sig_t_g: np.ndarray,
     ) -> np.ndarray:
         """Normalize rcp to get P_cell: P_cell[i,:] = rcp[i,:] / (Σ_t·V)."""
-        N = self.mesh.N
-        V = self.mesh.volumes
+        N = self.structured.shape[0]
+        V = self.structured.volumes
         P_cell = np.zeros((N, N))
         for i in range(N):
             denom = sig_t_g[i] * V[i]
@@ -469,11 +469,11 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
 
         P_inf = P_cell + P_out ⊗ P_in / (1 - P_inout)
 
-        Works for all coordinate systems because mesh.volumes and
-        mesh.areas[-1] encode the geometry correctly.
+        Works for all coordinate systems because the mesh's volumes and
+        outer area encode the geometry correctly.
         """
-        V = self.mesh.volumes
-        S_cell = self.mesh.areas[-1]
+        V = self.structured.volumes
+        S_cell = self.structured.areas[-1]
 
         P_out = np.maximum(1.0 - P_cell.sum(axis=1), 0.0)
         P_in = sig_t_g * V * P_out / S_cell
@@ -657,7 +657,7 @@ class CPSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         inner_tol: float = 1e-8,
         max_inner: int = 100,
         *,
-        mesh: Mesh1D,
+        mesh: StructuredMesh,
     ) -> None:
         self.P_inf = P_inf        # (N, N, ng)
         self.xs = xs
@@ -667,7 +667,7 @@ class CPSolver:  # concept: driver | role: weld | kind: morphism | welded: drive
         # ``mesh.volume_measure`` (Issue 9.6).  REQUIRED since #259 P1 —
         # the mesh-less ad-hoc DiscreteMeasure fallback had zero callers
         # (every constructor passes the mesh) and was retired.
-        self._mesh: Mesh1D = mesh
+        self._mesh: StructuredMesh = mesh
         self.ng = xs.sig_t.shape[1]
         self.N = xs.sig_t.shape[0]
         self.keff_tol = keff_tol
@@ -1053,7 +1053,7 @@ def _volume_averaged_fluxes(
 
 def solve_cp(
     materials: dict[int, Mixture],
-    mesh: Mesh1D | None = None,
+    mesh: object = None,
     params: CPParams | None = None,
     *,
     boundary_conditions: BoundaryConditions | Mapping[int, BoundaryCondition] | None = None,
@@ -1063,11 +1063,11 @@ def solve_cp(
     This is the **canonical entry point** for the production CP solver.
     Production callers consume ``(materials, mesh, params)`` directly:
     materials are :class:`~orpheus.data.macro_xs.mixture.Mixture` objects
-    keyed by material ID, ``mesh`` is a :class:`~orpheus.mesh.Mesh1D`
+    keyed by material ID, ``mesh`` is a one-axis mesh
     (built by a :class:`~orpheus.mesh.mesher.Mesher` from a geometry), and ``params`` carries the solver
     tolerances and chord-quadrature order.
 
-    The kernel is selected automatically based on ``mesh.coord``:
+    The kernel is selected automatically based on the mesh's coordinate system:
     Cartesian (slab E₃), Cylindrical (Ki₃), or Spherical (exp).
 
     Parameters
@@ -1075,7 +1075,7 @@ def solve_cp(
     materials : dict[int, Mixture]
         Macroscopic cross sections keyed by material ID. Keys must
         match every ``mat_id`` referenced by the mesh.
-    mesh : Mesh1D, optional
+    mesh : StructuredMesh or Mesh1D, optional
         1-D mesh.  Defaults to a cylindrical PWR pin cell,
         :meth:`Domain.wigner_seitz_pin_cell <orpheus.geometry.domain.Domain.wigner_seitz_pin_cell>`
         meshed by a :class:`~orpheus.mesh.mesher.Mesher`.
@@ -1115,19 +1115,19 @@ def solve_cp(
     _any_mat = next(iter(materials.values()))
     eg = _any_mat.eg
     ng = _any_mat.ng
-    N = mesh.N
-
     # Build augmented geometry (sets up kernel + quadrature)
     cp_mesh = CPMesh(
         mesh, params,
         boundary_conditions=BoundaryConditions.empty() if boundary_conditions is None else boundary_conditions,
     )
 
-    xs = assemble_cell_xs(materials, mesh.mat_ids)
+    structured = cp_mesh.structured
+    N = structured.shape[0]
+    xs = assemble_cell_xs(materials, structured.cell_materials)
 
     # Build CP matrices for all energy groups
     print(f"  Computing CP matrices for {ng} groups, {N} regions "
-          f"({mesh.coord.value}) ...")
+          f"({cp_mesh.coord.value}) ...")
     P_inf = np.empty((N, N, ng))
     for g in range(ng):
         P_inf[:, :, g] = cp_mesh.compute_pinf_group(xs.sig_t[:, g])
@@ -1138,11 +1138,11 @@ def solve_cp(
     # Eigenvalue solve
     print(f"  Starting power iteration (mode: {params.solver_mode}) ...")
     solver = CPSolver(
-        P_inf, xs, mesh.volumes, mesh.mat_ids, materials,
+        P_inf, xs, structured.volumes, structured.cell_materials, materials,
         keff_tol=params.keff_tol, flux_tol=params.flux_tol,
         solver_mode=params.solver_mode,
         inner_tol=params.inner_tol, max_inner=params.max_inner,
-        mesh=mesh,
+        mesh=structured,
     )
     # CPSolver conforms to the core EigenvalueSolver Protocol; it omits the
     # OPTIONAL ProductionRateSolver member ``compute_production_rate`` by design
@@ -1156,7 +1156,7 @@ def solve_cp(
     )
 
     flux_fuel, flux_clad, flux_cool = _volume_averaged_fluxes(
-        phi, mesh.volumes, mesh.mat_ids)
+        phi, structured.volumes, structured.cell_materials)
 
     elapsed = time.perf_counter() - t_start
     print(f"  Elapsed: {elapsed:.1f}s")

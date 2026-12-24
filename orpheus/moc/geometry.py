@@ -1,11 +1,11 @@
 """Augmented geometry for the Method of Characteristics.
 
-``MOCMesh`` wraps a cylindrical :class:`~geometry.mesh.Mesh1D` and a
+``MOCMesh`` holds a cylindrical one-axis :class:`~orpheus.mesh.structured.StructuredMesh` and a
 :class:`MOCQuadrature`, precomputing all ray-tracing data (tracks,
 segments, reflective boundary links) for a pin-cell with concentric
 annuli inside a square lattice cell.
 
-**Inverse Wigner-Seitz**: the ``Mesh1D`` is a solid cylinder whose outer face is a tag bound to the unit specular wall
+**Inverse Wigner-Seitz**: the mesh is a solid cylinder whose outer face is a tag bound to the unit specular wall
 (``WallCondition.specular(1.0)``, the one wall the ray tracer links), meshed by a
 :class:`~orpheus.mesh.mesher.Mesher`, whose outer edge is the Wigner-Seitz
 radius ``r_cell = pitch / sqrt(pi)``. The radii are those of
@@ -31,7 +31,8 @@ import numpy as np
 from orpheus.geometry.face import Face
 from orpheus.geometry import CoordSystem
 from orpheus.geometry.region_partition import Bounded, Level, LevelCuts, Unbounded
-from orpheus.mesh import Mesh1D
+from orpheus.geometry.domain import coordinate_word
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.transport.boundary_conditions import (
     Admission,
     Approximated,
@@ -266,14 +267,14 @@ def _is_vertical(surface: int) -> bool:
 
 # ── MOCMesh ─────────────────────────────────────────────────────────
 
-def _refuse_a_mesh_moc_misreads(mesh: Mesh1D) -> None:
+def _refuse_a_mesh_moc_misreads(structured: StructuredMesh) -> None:
     """Admit only a solid cylinder: the Wigner–Seitz proxy MoC reinterprets.
 
     **SCOPE-BOUNDARY[guard]** — machinery: a 2-D geometry value (the square pin cell) for MoC to read (#514).
     ruling: the user, 2026-09-29, P1 step 2 of ``.claude/plans/reference_cache.md`` (spec S3.13).
     revisit: MoC's campaign, which recycles the shared machinery (the direction of development).
 
-    ``MOCMesh`` reads a :class:`Mesh1D` as the Wigner–Seitz cylinder of a
+    ``MOCMesh`` reads a one-axis mesh as the Wigner–Seitz cylinder of a
     square pin cell: region 0 is a disk and the pitch is
     ``edges[-1] * sqrt(pi)``. A mesh in any other coordinate system is read
     as that cylinder anyway (``[M]`` 2026-09-25: a Cartesian mesh with the
@@ -283,11 +284,12 @@ def _refuse_a_mesh_moc_misreads(mesh: Mesh1D) -> None:
     ``r_0 = 0.1``). Only its outer wall is read, and a solid cylinder has no
     other face. The guard is read before the declaration (a slab is not a cylinder whatever its faces carry).
     """
-    if mesh.coord is not CoordSystem.CYLINDRICAL or mesh.edges[0] != 0.0:
+    word = coordinate_word(structured.domain)
+    if word is not CoordSystem.CYLINDRICAL or structured.edges_along(0)[0] != 0.0:
         raise NotImplementedError(
             f"MoC reads a mesh as the solid Wigner–Seitz cylinder of a square "
-            f"pin cell; got a {mesh.coord.name.lower()} mesh starting at "
-            f"r_0 = {float(mesh.edges[0])!r} (#514)."
+            f"pin cell; got a {word.name.lower()} mesh starting at "
+            f"r_0 = {float(structured.edges_along(0)[0])!r} (#514)."
         )
 
 
@@ -310,11 +312,11 @@ MOC_REALIZERS: RealizerTable["MOCMesh", TrackLinking] = RealizerTable(
 class MOCMesh(Mesh1DMethodMesh[TrackLinking]):  # concept: hub | role: weld | kind: element | welded: hub, locate, realized
     """Augmented geometry for the Method of Characteristics.
 
-    Wraps a cylindrical :class:`~geometry.mesh.Mesh1D` (Wigner-Seitz pin
+    Holds a cylindrical :class:`~orpheus.mesh.structured.StructuredMesh` (Wigner-Seitz pin
     cell) and an :class:`MOCQuadrature`, precomputing all ray-tracing
     data for a 2-D pin-cell transport calculation.
 
-    The outermost ``Mesh1D`` region is reinterpreted as the square border
+    The outermost region of the mesh is reinterpreted as the square border
     via the inverse Wigner-Seitz transformation: ``pitch = edges[-1] * sqrt(pi)``.
 
     Parameters
@@ -331,37 +333,41 @@ class MOCMesh(Mesh1DMethodMesh[TrackLinking]):  # concept: hub | role: weld | ki
         :data:`MOC_REALIZERS`, the one door that admits and realizes a declaration on a face.
     bc : dict[str, TrackLinking]
         Per-face realized track-linking rules, keyed by face name; the outer face's links the tracks.
-    axes : tuple of Axis1D
-        The mesh's axis tuple, the face inventory the shared :func:`~orpheus.transport.method.realize_boundary` body walks.
+    structured : StructuredMesh
+        The mesh every read of the method goes to.
     """
+
+    @property
+    def region_mat_ids(self) -> np.ndarray:
+        """The material id of each region of the pin cell: the mesh's ``cell_materials`` itself."""
+        return self.structured.cell_materials
 
     #: The method's realizer table (the ``SNProblem.boundary_realizers`` precedent).
     boundary_realizers: ClassVar[RealizerTable] = MOC_REALIZERS
 
     def __init__(
         self,
-        mesh: Mesh1D,
+        mesh: object,
         quadrature: MOCQuadrature,
         ray_spacing: float = 0.05,
         *,
         boundary_conditions: BoundaryConditions | Mapping[int, BoundaryCondition] = BoundaryConditions.empty(),
     ) -> None:
-        _refuse_a_mesh_moc_misreads(mesh)
-        self.mesh = mesh
+        self._adopt(mesh)
+        _refuse_a_mesh_moc_misreads(self.structured)
         # Join the declared conditions to the mesh's faces, then realize the binding through the ONE shared body: a refusal raises
         # ``BoundaryRefused`` here, before a single ray is traced.
-        self._bind_and_realize(mesh, boundary_conditions)
+        self._bind_and_realize(boundary_conditions)
         self.quad = quadrature
         self.ray_spacing = ray_spacing
 
-        self.pitch: float = mesh.edges[-1] * np.sqrt(np.pi)
-        self.n_regions: int = mesh.N
-        self.radii: np.ndarray = np.asarray(mesh.edges[1:-1], dtype=float)
-        self.region_mat_ids: np.ndarray = np.asarray(mesh.mat_ids, dtype=int)
+        all_edges = self.structured.edges_along(0)
+        self.pitch: float = all_edges[-1] * np.sqrt(np.pi)
+        self.n_regions: int = self.structured.shape[0]
+        self.radii: np.ndarray = np.asarray(all_edges[1:-1], dtype=float)
 
         # Exact 2D areas
         areas = np.empty(self.n_regions)
-        all_edges = mesh.edges
         for k in range(self.n_regions):
             r_inner = all_edges[k]
             if k < self.n_regions - 1:

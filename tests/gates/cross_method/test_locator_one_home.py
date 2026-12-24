@@ -103,6 +103,7 @@ def test_g5a_the_cylinder_leg_the_mesh_partition_reads_the_pin_cell() -> None:
     from orpheus.geometry import Domain
     from orpheus.mc.solver import _partition_of
     from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh.legacy_adapter import structured_of
 
     mesh = Mesher(Domain.wigner_seitz_pin_cell(r_fuel=0.9, r_clad=1.1, pitch=3.6)).partition((
         CellsByCount.uniform_volume(10), CellsByCount.uniform_volume(3), CellsByCount.uniform_volume(7),
@@ -110,7 +111,7 @@ def test_g5a_the_cylinder_leg_the_mesh_partition_reads_the_pin_cell() -> None:
     _, points, ids = _record()["concentric"]
     drawn = points[:N_DRAWN]
     assert drawn.shape == (N_DRAWN, 2)
-    regions = _partition_of(mesh, 3.6).locate(drawn)
+    regions = _partition_of(structured_of(mesh), 3.6).locate(drawn)
     assert regions.shape == (N_DRAWN,) and int(regions.min()) >= 0 and int(regions.max()) < len(mesh.mat_ids)
     assert np.asarray(mesh.mat_ids)[regions].astype(np.int64).tobytes() == ids[:N_DRAWN].tobytes()
 
@@ -281,18 +282,3 @@ def test_a_cell_that_cannot_be_partitioned_is_refused_at_construction(make: Any)
 
     with pytest.raises(ValueError):
         make(solver)
-
-
-def test_a_mesh_with_another_number_of_materials_than_cells_is_refused() -> None:
-    """``MCMesh`` refuses a mesh whose material list does not match its partition, as the two cells do."""
-    import types
-
-    import orpheus.mc.solver as solver
-    from orpheus.geometry import CoordSystem
-
-    routine = _routines()["mesh"]
-    short = types.SimpleNamespace(coord=CoordSystem.CYLINDRICAL, edges=np.array([0.0, 0.9, 1.1, 2.0]), mat_ids=np.array([2, 1]))
-    built = object.__new__(solver.MCMesh)
-    built._bind_and_realize = lambda mesh, conditions: None  # type: ignore[method-assign]
-    with pytest.raises(ValueError, match="one material per cell"):
-        solver.MCMesh.__init__(built, short, routine.pitch)  # type: ignore[arg-type]

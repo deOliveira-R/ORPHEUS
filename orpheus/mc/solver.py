@@ -45,10 +45,11 @@ _N2N_MULTIPLICITY = float(N2N_MULTIPLICITY)
 from orpheus.data.macro_xs.mixture import Mixture
 from orpheus.geometry import CoordSystem
 from orpheus.geometry import Domain
+from orpheus.geometry.domain import coordinate_word
 from orpheus.geometry.region_partition import Bounded, Box, Level, LevelCuts, RegionPartition, Unbounded
 from orpheus.values.scalars import parse_positions, parse_positive_real
 from orpheus.geometry.deck import DeckTransformation, FacePairing, MirrorDeck, TranslationDeck
-from orpheus.mesh import Mesh1D
+from orpheus.mesh.structured import StructuredMesh
 from orpheus.transport.boundary_conditions import (
     Admission,
     BoundaryCondition,
@@ -163,21 +164,21 @@ def _point_in_box(partition: RegionPartition, x: float, y: float) -> tuple[float
     return point
 
 
-def _partition_of(mesh: Mesh1D, pitch: float) -> RegionPartition:
+def _partition_of(structured: StructuredMesh, pitch: float) -> RegionPartition:
     """The partition of the pitch box that a 1-D mesh reads: its interior edges, cut along x (slab) or from the cell centre (cylinder).
 
     Both ends of the slab are unbounded, so a point past the last edge reads the last cell; the cylinder's radial level begins at
     zero and is unbounded above, so a corner of the box reads the outermost annulus.
     """
     box = _pitch_box(pitch)
-    cuts = tuple(float(e) for e in mesh.edges[1:-1])
-    if mesh.coord is CoordSystem.CARTESIAN:
+    cuts = tuple(float(e) for e in structured.edges_along(0)[1:-1])
+    if coordinate_word(structured.domain) is CoordSystem.CARTESIAN:
         return RegionPartition((LevelCuts(Level.axis(0), cuts, Unbounded(), Unbounded()),), box)
     centre = pitch / 2.0
     return RegionPartition.shells((0, 1), (centre, centre), cuts, box)
 
 
-def _refuse_a_mesh_mc_misreads(mesh: Mesh1D) -> None:
+def _refuse_a_mesh_mc_misreads(structured: StructuredMesh) -> None:
     """Refuse a hollow cylinder.
 
     **SCOPE-BOUNDARY[guard]** — machinery: a cavity region in the MC flight loop (#513).
@@ -189,9 +190,9 @@ def _refuse_a_mesh_mc_misreads(mesh: Mesh1D) -> None:
     function was, a declared left or inner law that is not periodic (``[M]`` 2026-09-25: a slab with a vacuum left law and a periodic
     right law constructed and ran as periodic), dissolved into :data:`MC_REALIZERS`: each face meets the table.
     """
-    if mesh.coord is CoordSystem.CYLINDRICAL and mesh.edges[0] != 0.0:
+    if coordinate_word(structured.domain) is CoordSystem.CYLINDRICAL and structured.edges_along(0)[0] != 0.0:
         raise NotImplementedError(
-            f"MC fills a hollow cylinder's cavity (r_0 = {float(mesh.edges[0])!r}) "
+            f"MC fills a hollow cylinder's cavity (r_0 = {float(structured.edges_along(0)[0])!r}) "
             f"with its innermost material; only a solid cylinder is read (#513)."
         )
 
@@ -220,7 +221,7 @@ MC_REALIZERS: RealizerTable["MCMesh", PeriodicWrap] = RealizerTable(
 class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kind: element | welded: hub, locate
     """Augmented geometry for Monte Carlo delta-tracking.
 
-    Wraps a :class:`~geometry.mesh.Mesh1D` and provides point-wise material
+    Holds a one-axis :class:`~orpheus.mesh.structured.StructuredMesh` and provides point-wise material
     lookup, following the same pattern as ``CPMesh`` and ``SNProblem``.
 
     Supported coordinate systems:
@@ -232,8 +233,8 @@ class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kin
 
     Parameters
     ----------
-    mesh : Mesh1D
-        Base geometry (from :mod:`geometry.factories`); its boundary faces carry a role each (a deck, or an integer tag).
+    mesh : StructuredMesh or Mesh1D
+        The mesh of the body; its boundary faces carry a role each (a deck, or an integer tag).
     pitch : float
         Unit cell side length (cm) for periodic boundary conditions.
     boundary_conditions : BoundaryConditions or mapping of int to BoundaryCondition, optional
@@ -248,8 +249,8 @@ class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kin
         :data:`MC_REALIZERS`, the one door that admits and realizes a declaration on a face.
     bc : dict[str, PeriodicWrap]
         Per-face realized wraps, keyed by face name.
-    axes : tuple of Axis1D
-        The mesh's axis tuple, the face inventory the shared :func:`~orpheus.transport.method.realize_boundary` body walks.
+    structured : StructuredMesh
+        The mesh every read of the method goes to.
     """
 
     #: The method's realizer table (the ``SNProblem.boundary_realizers`` precedent).
@@ -257,36 +258,31 @@ class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kin
 
     def __init__(
         self,
-        mesh: Mesh1D,
+        mesh: object,
         pitch: float,
         *,
         boundary_conditions: BoundaryConditions | Mapping[int, BoundaryCondition] = BoundaryConditions.empty(),
     ) -> None:
-        self.mesh = mesh
+        self._adopt(mesh)
         self.pitch = pitch
-        self._mat_ids = mesh.mat_ids
 
         # The scope guards first (a hollow cylinder is not read whatever its faces carry, and a sphere is refused for its coordinate
         # system, which is what it is, not for a wall), then the declaration: join the conditions to the mesh's faces and realize the
         # binding through the ONE shared body, which admits every face. The order is the one CP's and MoC's heads keep.
-        _refuse_a_mesh_mc_misreads(mesh)
-        if mesh.coord not in (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL):
+        _refuse_a_mesh_mc_misreads(self.structured)
+        if self.coord not in (CoordSystem.CARTESIAN, CoordSystem.CYLINDRICAL):
             raise ValueError(
-                f"MCMesh supports CARTESIAN or CYLINDRICAL, got {mesh.coord}"
+                f"MCMesh supports CARTESIAN or CYLINDRICAL, got {self.coord}"
             )
-        self._bind_and_realize(mesh, boundary_conditions)
-        self._partition = _partition_of(mesh, pitch)
-        if self._partition.count != len(mesh.mat_ids):
-            raise ValueError(
-                f"a mesh has one material per cell: {self._partition.count} cells and {len(mesh.mat_ids)} material ids"
-            )
+        self._bind_and_realize(boundary_conditions)
+        self._partition = _partition_of(self.structured, pitch)
 
     def material_id_at(self, x: float, y: float) -> int:
         """Return the material ID at position (x, y); an interface point reads the inner cell.
 
         Raises ``ValueError`` for a point outside the closed pitch box.
         """
-        return int(self._mat_ids[self._partition.locate_point(_point_in_box(self._partition, x, y))])
+        return int(self.structured.cell_materials[self._partition.locate_point(_point_in_box(self._partition, x, y))])
 
 
 # ── MC's realizers: the table of the faces MC wraps ──────────────────

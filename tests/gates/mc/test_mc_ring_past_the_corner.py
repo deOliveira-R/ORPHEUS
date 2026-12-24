@@ -39,7 +39,8 @@ def test_a_cylinder_mesh_ring_past_the_corner_is_refused() -> None:
     today (``TOPOLOGY``, #547, ``test_mc_boundary_table.py``) before it partitions, so the class cannot reach the refusal;
     the builder it calls does, and is gated here so that the refusal holds when #547 lifts."""
     from orpheus.mc.solver import _partition_of
+    from orpheus.mesh.legacy_adapter import structured_of
 
     with pytest.raises(ValueError, match=r"the ring from 0\.9 (to 1\.0|outward) about the centre \(0\.63, 0\.63\).*the box \(0\.0, 0\.0\) to \(1\.26, 1\.26\)"):
-        _partition_of(_cylinder_mesh((0.0, 0.5, 0.9, 1.0)), _PITCH)
-    assert _partition_of(_cylinder_mesh((0.0, 0.5, 0.88, 1.0)), _PITCH).count == 3
+        _partition_of(structured_of(_cylinder_mesh((0.0, 0.5, 0.9, 1.0))), _PITCH)
+    assert _partition_of(structured_of(_cylinder_mesh((0.0, 0.5, 0.88, 1.0))), _PITCH).count == 3

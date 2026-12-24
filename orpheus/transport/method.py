@@ -38,9 +38,9 @@ The base of the method-meshes
 :class:`MethodMesh` is the one place the two binding duties of the method-meshes that ARE a
 :class:`~orpheus.transport.mesh.material_mesh.MaterialMesh` live (the key extended by the declared conditions, and the keywords a
 re-spelling passes so the rebuilt problem keeps them); ``SNProblem`` and ``DiffusionMesh`` derive from it, so neither spells either
-duty itself. The methods whose mesh wraps a ``Mesh1D`` and is not a ``MaterialMesh`` (collision probability, characteristics, Monte
-Carlo) have no key and no re-spelling, hence no such duty; what the three share instead is the bind-and-realize step and the two hooks
-of the shared body, and :class:`Mesh1DMethodMesh` is the one place those live.
+duty itself. The methods whose mesh holds a one-axis :class:`~orpheus.mesh.structured.StructuredMesh` and is not a ``MaterialMesh`` (collision
+probability, characteristics, Monte Carlo) have no key and no re-spelling, hence no such duty; what the three share instead is taking
+the mesh, the bind-and-realize step and the two hooks of the shared body, and :class:`Mesh1DMethodMesh` is the one place those live.
 
 Genesis (#290 P7b), and what the Protocol deliberately does NOT contain
 =======================================================================
@@ -98,20 +98,21 @@ References
 from __future__ import annotations
 
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, Generic, Protocol, TypeVar, runtime_checkable
+from typing import TYPE_CHECKING, Any, ClassVar, Generic, Protocol, TypeVar, runtime_checkable
 
-from orpheus.geometry.domain import orbit_space_of
-from orpheus.mesh import Mesh1D, axes_from_legacy_mesh, box_of_axes
-from orpheus.mesh import face_labels as _axis_face_labels
+from orpheus.geometry.domain import coordinate_word
+from orpheus.mesh.legacy_adapter import structured_of
+from orpheus.mesh.structured import StructuredMesh, one_axis_symmetry
 from orpheus.transport.boundary_conditions import FaceSite, bind
-from orpheus.transport.mesh.material_mesh import MaterialMesh, conditions_key
+from orpheus.transport.mesh.material_mesh import MaterialMesh, conditions_key, trace_face_labels
 
 if TYPE_CHECKING:
     from orpheus.geometry.face import Face
     from collections.abc import Mapping
 
-    from orpheus.geometry.deck import DeckTransformation
-    from orpheus.mesh import Axis1D
+    from orpheus.geometry.colouring import ColouringSymmetry
+    from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.deck import DeckTransformation, FaceRole
     from orpheus.transport.boundary_conditions import BoundaryCondition, BoundaryConditions, Binding, RealizerTable
 
 
@@ -199,7 +200,7 @@ class MethodMesh(MaterialMesh):  # concept: hub | role: head | kind: element
     A method-mesh joins the declared exterior conditions to its faces (:attr:`binding`, set by the subclass's constructor through
     :func:`~orpheus.transport.boundary_conditions.bind`), and owes the identity and the re-spelling machinery of the
     :class:`MaterialMesh` two things that were spelled twice, identically, in ``SNProblem`` and ``DiffusionMesh`` until the S4
-    carve (CP's, MoC's and MC's meshes wrap a ``Mesh1D``, are not material meshes, and owe neither duty):
+    carve (CP's, MoC's and MC's meshes are not material meshes, and owe neither duty):
 
     * **the key.** :attr:`_contractibility_key` extends the material mesh's by the declared conditions in tag order
       (:func:`~orpheus.transport.mesh.material_mesh.conditions_key`), so two problems with the same mesh and different
@@ -224,48 +225,74 @@ class MethodMesh(MaterialMesh):  # concept: hub | role: head | kind: element
 
 
 class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: element
-    r"""The base of the method-meshes that wrap a :class:`~orpheus.mesh.Mesh1D`: the mesh as the method's space, and the bind-and-realize step.
+    r"""The base of the method-meshes that hold a one-axis :class:`~orpheus.mesh.structured.StructuredMesh`: the mesh as the method's space, and the bind-and-realize step.
 
-    Collision probability, characteristics and Monte Carlo each hold a ``Mesh1D`` (``self.mesh``) and no trace space: the face they
-    realize is a closure over the cell volumes (CP), a track-linking rule (MoC) or a wrap marker (MC), built from the mesh itself, so
-    the mesh is the *method space* the realizer table receives. Until this base existed the three heads spelled, identically, the
-    same three things: the step ``axes_from_legacy_mesh``, then :func:`~orpheus.transport.boundary_conditions.bind`, then
-    :func:`realize_boundary`; the site of a face (:class:`~orpheus.transport.boundary_conditions.FaceSite`, its orbit space and its box read from
-    the axis tuple); and the per-face hook that hands ``self`` to the table. A change to any of the three (a field
-    on ``FaceSite``, a second carrier) edited three copies; it edits this class.
+    Collision probability, characteristics and Monte Carlo each hold a structured mesh (:attr:`structured`) and no trace space: the face
+    they realize is a closure over the cell volumes (CP), a track-linking rule (MoC) or a wrap marker (MC), built from the mesh itself, so
+    the method mesh is the *method space* the realizer table receives and the *carrier* :func:`~orpheus.transport.boundary_conditions.bind`
+    reads (its ``face_roles`` and ``symmetry``). What the three share lives here: taking the mesh (:meth:`_adopt`), the two readings ``bind``
+    takes, the site of a face (:class:`~orpheus.transport.boundary_conditions.FaceSite`, the domain's orbit space and box) and the per-face
+    hook that hands ``self`` to the table.
 
-    A subclass declares its realizer table as the class variable ``boundary_realizers`` and calls :meth:`_bind_and_realize` once its
-    own scope guards have passed (a guard that refuses a mesh the method misreads runs BEFORE the binding, so the refusal names the
+    A subclass declares its realizer table as the class variable ``boundary_realizers``, calls :meth:`_adopt` first and
+    :meth:`_bind_and_realize` once its own scope guards have passed (a guard that refuses a mesh the method misreads runs BEFORE the binding, so the refusal names the
     mesh and not a wall). The base derives from nothing: these meshes are not :class:`MaterialMesh` subclasses, so they owe neither
     the key nor the re-spelling of :class:`MethodMesh`.
 
     Parameters of the type: ``OpT``, the method's realized value (an arm of its realizer table), as for :func:`realize_boundary`.
     """
 
-    mesh: Mesh1D
-    axes: tuple["Axis1D", ...]
+    structured: StructuredMesh
+    _given_mesh: object
     binding: "Binding"
     bc: "dict[Face, OpT]"
     boundary_realizers: ClassVar["RealizerTable"]
 
-    def _bind_and_realize(self, mesh: Mesh1D, conditions: "BoundaryConditions | Mapping[int, BoundaryCondition]") -> None:
-        """Join the declared conditions to the mesh's faces and realize the binding through the shared body (a refusal raises here)."""
-        self.axes = axes_from_legacy_mesh(mesh)
-        self.binding = bind(mesh, conditions)
+    def _adopt(self, mesh: object) -> None:
+        """Take ``mesh``: the structured mesh every read of the method goes to, and the object given, kept for the public ``mesh``.
+
+        A body of more than one axis is refused here (:meth:`Domain.one_axis_factor <orpheus.geometry.domain.Domain.one_axis_factor>`, a
+        ``ValueError``), before any guard of the method reads a first axis of it.
+        """
+        structured = structured_of(mesh)
+        structured.domain.one_axis_factor()
+        self._given_mesh = mesh
+        self.structured = structured
+
+    @property
+    def mesh(self) -> Any:
+        """The mesh this method mesh was given, as it was given. No code of the method reads it; it retires with the old mesh classes, as
+        :attr:`MaterialMesh.mesh <orpheus.transport.mesh.material_mesh.MaterialMesh.mesh>` does."""
+        return self._given_mesh
+
+    @property
+    def coord(self) -> "CoordSystem":
+        """The coordinate word of the mesh's domain."""
+        return coordinate_word(self.structured.domain)
+
+    @property
+    def face_roles(self) -> "Mapping[Face, FaceRole]":
+        """The role on each face of the mesh's domain."""
+        return self.structured.domain.roles
+
+    @property
+    def symmetry(self) -> "ColouringSymmetry":
+        """The colouring symmetry of the mesh (:func:`~orpheus.mesh.structured.one_axis_symmetry`)."""
+        return one_axis_symmetry(self.structured)
+
+    def _bind_and_realize(self, conditions: "BoundaryConditions | Mapping[int, BoundaryCondition]") -> None:
+        """Join the declared conditions to this mesh's faces and realize the binding through the shared body (a refusal raises here)."""
+        self.binding = bind(self, conditions)
         self.bc = realize_boundary(self)
 
     @property
     def face_labels(self) -> "tuple[Face, ...]":
-        """The faces that carry a trace, read from the axes."""
-        return _axis_face_labels(self.axes)
+        """The faces that carry a trace (:func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`)."""
+        return trace_face_labels(self.structured)
 
     def face_site(self, face: "Face") -> FaceSite:
-        """Where ``face`` sits: the face, the orbit space the mesh's coordinate system poses and the box of its axes (the table's site key).
-
-        ELEGANCE-DEBT[axes-method] #646: this method mesh reads its own ``axes`` (and ``face_labels`` above) and its old ``mesh``; retires in U9b step 4, when the
-        methods (CP, MoC, MC) take the structured mesh.
-        """
-        return FaceSite(face, orbit_space_of(self.mesh.coord, len(self.axes)), box_of_axes(self.axes))
+        """Where ``face`` sits: the face, the orbit space of the mesh's domain and its box (the admission tables' site key)."""
+        return FaceSite(face, self.structured.domain.quotient, self.structured.domain.box)
 
     def realize_boundary_role(self, role: "DeckTransformation | BoundaryCondition", face: "Face") -> OpT:
         """Realize one declaration on ``face``: the arm of the shared :func:`realize_boundary` body, the mesh being the method space."""
