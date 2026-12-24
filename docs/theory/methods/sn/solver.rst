@@ -533,11 +533,11 @@ traced faces (``SNProblem.faces``, built by
      - ``MaterialMesh.areas``
    * - 2-D Cartesian
      - transverse edge-cell widths (unit depth)
-     - ``mesh.axes`` transverse extent
+     - cell widths of the other axis of the structured mesh
    * - 3-D Cartesian
      - :math:`\Delta A_{\mathbf c} = \prod_{j\ne a}\Delta_j[c_j]`
        (transverse-area outer product)
-     - ``mesh.axes`` transverse extents
+     - cell widths of the other axes of the structured mesh
 
 The :math:`d \ge 2` Cartesian arms are ONE generic body of ``trace_faces`` (it carries the arithmetic of the former solver method ``SNSolver._face_area_of``): the outer
 product of the *other* axes' edge widths in **ascending axis order** —

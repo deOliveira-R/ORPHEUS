@@ -35,8 +35,9 @@ from orpheus.derivations.continuous.peierls_nystrom.geometry import (
 from orpheus.derivations.continuous.peierls_nystrom.sphere import GEOMETRY
 from orpheus.geometry import Domain
 from orpheus.transport.boundary_conditions import WallCondition
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
 from tests._harness.withdrawals import PEIERLS_NYSTROM_WITHDRAWN
+from tests._harness import meshes
 
 pytestmark = PEIERLS_NYSTROM_WITHDRAWN
 
@@ -172,7 +173,7 @@ class TestCPvsPeierlsSphereAtThickR:
 
         materials = {2: get_mixture("A", "1g")}
         geometry = Domain.sphere((0.0, R), (2,), outer=0)
-        mesh = Mesher(geometry).partition(CellsByCount.uniform_width(20)).mesh
+        mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(20))
         result = solve_cp(materials, mesh, CPParams(keff_tol=1e-8), boundary_conditions={0: WallCondition.white()})
 
         rel_err = abs(result.keff - ref.k_eff) / ref.k_eff
@@ -192,8 +193,8 @@ class TestCPvsPeierlsSphereAtThickR:
 
         materials = {2: get_mixture("A", "1g")}
         geometry = Domain.sphere((0.0, R), (2,), outer=0)
-        mesh = Mesher(geometry).partition(CellsByCount.uniform_width(20)).mesh
-        edges = mesh.edges
+        mesh = meshes.mesh_of(geometry, CellsByCount.uniform_width(20))
+        edges = mesh.edges_along(0)
         centers = 0.5 * (edges[:-1] + edges[1:])
         result = solve_cp(materials, mesh, CPParams(keff_tol=1e-8), boundary_conditions={0: WallCondition.white()})
 

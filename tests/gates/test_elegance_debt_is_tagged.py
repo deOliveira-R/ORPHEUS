@@ -154,8 +154,8 @@ _HARNESS_DEBTS = ("door-builders",)
 #: The helpers of ``tests/gates/**`` that keep the OLD mesh class (R100), each for a waiting importer named in its own tag: the exact set. The three method helpers pass the class through from ``_wave2_s4_helpers.chart_mesh``; the other four build it (``sn/_test_helpers`` flipped with its callers in R107; the CP standoff file keeps its own two old meshes until step 3').
 _STAY_OLD: frozenset[str] = frozenset()
 
-#: Two scripts that rebuild an old tree's output by construction (each states "never re-capture" or "run on the commit before"): they are not helpers anyone imports and they keep the old class on purpose.
-_PRE_FLIP_CAPTURE_SCRIPTS = frozenset({"tests/gates/mc/_tables/capture_u5.py", "tests/gates/sn/_fixtures/wave_t_t3/_capture_pre_t3_snapshots.py"})
+#: The script that rebuilds an old tree's output by construction (it states "never re-capture" or "run on the commit before"): it is not a helper anyone imports and it keeps the old class on purpose.
+_PRE_FLIP_CAPTURE_SCRIPTS = frozenset({"tests/gates/sn/_fixtures/wave_t_t3/_capture_pre_t3_snapshots.py"})
 _OLD_CLASSES = frozenset({"Mesher", "Mesh1D", "Mesh2D"})
 
 
@@ -348,6 +348,7 @@ _BUILT = ("MaterialMesh", "StructuredMesh", "SNProblem", "SNSolver", "DiffusionM
 _NOT_CALLED = ("main", "regenerate", "capture", "generate", "_git_short")
 #: The flipped helper modules no call reaches, each with its reason: they are read by the static leg only.
 _STATIC_ONLY = {
+    "tests/gates/mc/_tables/capture_u5.py": "a record capture script: its one mesh is built inside main, which rewrites the table",
     "tests/gates/sn/_fixtures/wave_t_t4/_capture_pre_t4_snapshots.py": "a snapshot capture script: its builders are called only by its main, which writes the .npz",
     "tests/gates/sn/regression/_generate_snapshots.py": "a snapshot generator: every builder runs a solve and returns its result for the file it writes",
 }

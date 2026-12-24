@@ -11295,8 +11295,10 @@ the cheapest tell.
        mesh of two or more axes where it is built). The trial
        widening is the scheme's verb ``trial_space(space, axes)``, which
        refuses axes that disagree with the space, and the traced faces are
-       one list, ``orpheus.mesh.trace_face_shapes``, which retires the face
-       inventory ``SNProblem`` and ``DiffusionMesh`` each spelled.
+       one list, :func:`~orpheus.transport.phase_spaces.trace_faces` (until
+       the structured mesh, ``orpheus.mesh.trace_face_shapes``), which
+       retired the face inventory ``SNProblem`` and ``DiffusionMesh`` each
+       spelled.
        ``SNProblem`` and ``DiffusionMesh`` mint their spaces by one call each
        and keep them cached (:ref:`indexing-carrier-cached-mints`). Two
        space-keyed entries replace carrier-keyed ones for a caller holding

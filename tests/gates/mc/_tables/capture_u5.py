@@ -30,7 +30,8 @@ import numpy as np
 import orpheus
 from orpheus.geometry import Domain, TranslationDeck
 from orpheus.mc.solver import MCMesh, default_concentric_pin_cell, default_slab_pin_cell
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 
 N_DRAWN = 2000
 
@@ -98,8 +99,7 @@ def main() -> None:
     assert Path(orpheus.__file__).resolve().is_relative_to(Path.cwd().resolve()), orpheus.__file__
     slab = default_slab_pin_cell()
     conc = default_concentric_pin_cell()
-    mesh = Mesher(Domain.slab((0.0, 0.5, 1.0), (2, 0), left=TranslationDeck(), right=TranslationDeck())
-                  ).partition(CellsByCount.uniform_width(1)).mesh
+    mesh = meshes.mesh_of(Domain.slab((0.0, 0.5, 1.0), (2, 0), left=TranslationDeck(), right=TranslationDeck()), CellsByCount.uniform_width(1))
     mc_mesh = MCMesh(mesh, pitch=2.0)
     cut_pts = {"slab": slab_rows(), "concentric": concentric_rows()[:2], "mesh": mesh_rows()}
     dists = concentric_rows()[2]
