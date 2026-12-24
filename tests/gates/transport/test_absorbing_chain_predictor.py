@@ -18,11 +18,17 @@ from orpheus.transport.absorbing_chain import absorption_free_closed_classes as 
 from orpheus.transport.boundary_conditions import WallCondition
 from orpheus.transport.boundary_conditions.binding import bind
 
+from tests._harness import meshes
 from tests.gates.transport._singular_loss_fixtures import (
     ABSORBER, BOTH_2G, FISSILE_NO_CAPTURE, G2_ONLY, G2_UPSCATTER, NEAR_1E14, PURE_1G, mix, slab,
 )
 
 pytestmark = [pytest.mark.l0]
+
+
+def _carrier(mesh):
+    """The ``MaterialMesh`` over ``mesh``, the carrier ``bind`` reads (one mixture per material id; ``bind`` reads none of its cross sections)."""
+    return meshes.material_mesh(mesh, {int(i): ABSORBER for i in mesh.cell_materials})
 
 
 def absorption_free_closed_classes(mixtures, binding):
@@ -43,8 +49,8 @@ def test_P1_the_absorption_free_final_classes_of_an_infinite_medium(mixture, cla
 def test_P2_a_class_with_removal_in_one_region_is_regular():
     """Every present material must be absorption-free on the class; one absorbing region makes it transient."""
     mesh = slab(bps=(0.0, 5.0, 10.0), mats=(0, 1), n=(4, 4))
-    assert absorption_free_closed_classes([ABSORBER, PURE_1G], bind(mesh, {})) == ()
-    assert absorption_free_closed_classes([PURE_1G], bind(mesh, {})) == ((0,),)
+    assert absorption_free_closed_classes([ABSORBER, PURE_1G], bind(_carrier(mesh), {})) == ()
+    assert absorption_free_closed_classes([PURE_1G], bind(_carrier(mesh), {})) == ((0,),)
 
 
 @pytest.mark.parametrize("condition,closed", [
@@ -55,12 +61,12 @@ def test_P3_a_face_conserves_iff_its_return_fraction_is_exactly_one(condition, c
     """The abstract verb ``BoundaryCondition.return_fraction``, not ``isinstance(WallCondition)`` (diffusion's zero-flux
     condition, return fraction -1, is the diffusion gate's row); not SN's realized ``closes_axis`` either: white(1.0)
     conserves without closing an axis."""
-    binding = bind(slab(0, 0), {0: condition})
+    binding = bind(_carrier(slab(0, 0)), {0: condition})
     assert (absorption_free_closed_classes([PURE_1G], binding) == ((0,),)) is closed
 
 
 def test_P4_one_leaking_face_opens_the_domain():
-    binding = bind(slab(MirrorDeck(), 0), {0: WallCondition.vacuum()})
+    binding = bind(_carrier(slab(MirrorDeck(), 0)), {0: WallCondition.vacuum()})
     assert absorption_free_closed_classes([PURE_1G], binding) == ()
 
 

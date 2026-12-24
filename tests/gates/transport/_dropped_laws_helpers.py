@@ -1,4 +1,3 @@
-# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_cp_dropped_laws_are_refused.py, test_mc_dropped_laws_are_refused.py, test_moc_dropped_laws_are_refused.py wait on orpheus/cp/solver.py:237, orpheus/mc/solver.py:267, orpheus/moc/geometry.py:286; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 """The meshes of the dropped-law refusals of CP, MoC and MC (#513, #514; layer-DAG re-filing, Phase 1b).
 
 The three method files ``tests/gates/cp/test_cp_dropped_laws_are_refused.py``,
@@ -11,18 +10,20 @@ from __future__ import annotations
 
 from orpheus.geometry import CoordSystem, Domain
 from tests._harness.faces import by_face
-from orpheus.mesh import CellsByCount, Mesh1D, Mesher
+from orpheus.mesh import CellsByCount
+from orpheus.mesh.structured import StructuredMesh
+from tests._harness import meshes
 from tests.gates._exterior import declare_sides
 
 
-def _slab(left, right) -> tuple[Mesh1D, dict]:
+def _slab(left, right) -> tuple[StructuredMesh, dict]:
     """A slab with its faces declared BY VALUE (rule R1: equal conditions share a tag): the mesh and its ``{tag: condition}``."""
     roles, conditions = declare_sides(left, right)
     geometry = Domain.slab((0.0, 2.0), (0,), left=roles[0], right=roles[1])
-    return Mesher(geometry).partition(CellsByCount.uniform_width(4)).mesh, conditions
+    return meshes.mesh_of(geometry, CellsByCount.uniform_width(4)), conditions
 
 
-def _hollow(coord: CoordSystem, inner: int = 1, outer: int = 0) -> Mesh1D:
+def _hollow(coord: CoordSystem, inner: int = 1, outer: int = 0) -> StructuredMesh:
     """A hollow body [0.5, 2.0]: the inner face is the tag ``inner`` and the outer face the tag ``outer`` (rule R6)."""
     geometry = Domain.interval(coord, (0.5, 2.0), (0,), by_face((inner, outer)))
-    return Mesher(geometry).partition(CellsByCount.uniform_volume(4)).mesh
+    return meshes.mesh_of(geometry, CellsByCount.uniform_volume(4))

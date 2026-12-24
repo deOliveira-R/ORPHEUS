@@ -152,10 +152,7 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
 _HARNESS_DEBTS = ("door-builders",)
 
 #: The helpers of ``tests/gates/**`` that keep the OLD mesh class (R100), each for a waiting importer named in its own tag: the exact set. The three method helpers pass the class through from ``_wave2_s4_helpers.chart_mesh``; the other four build it (``sn/_test_helpers`` flipped with its callers in R107; the CP standoff file keeps its own two old meshes until step 3').
-_STAY_OLD = frozenset({
-    "tests/gates/cp/_cp_s4_helpers.py", "tests/gates/mc/_mc_s4_helpers.py", "tests/gates/moc/_moc_s4_helpers.py",
-    "tests/gates/transport/_boundary_conditions_helpers.py", "tests/gates/transport/_dropped_laws_helpers.py", "tests/gates/transport/_singular_loss_fixtures.py", "tests/gates/transport/_wave2_s4_helpers.py",
-})
+_STAY_OLD: frozenset[str] = frozenset()
 
 #: Two scripts that rebuild an old tree's output by construction (each states "never re-capture" or "run on the commit before"): they are not helpers anyone imports and they keep the old class on purpose.
 _PRE_FLIP_CAPTURE_SCRIPTS = frozenset({"tests/gates/mc/_tables/capture_u5.py", "tests/gates/sn/_fixtures/wave_t_t3/_capture_pre_t3_snapshots.py"})
@@ -423,11 +420,16 @@ def _argument_calls() -> "dict[str, list[tuple]]":
     import numpy as np
 
     from orpheus.geometry.coord import CoordSystem
+    from orpheus.geometry.face import Face
     from tests.gates.transport._carry_cases import BODIES
     from tests.gates.transport._materials import placeholder_materials
 
     cells_by_mat = {0: (np.array([0, 1]), np.array([0, 0]))}
     return {
+        "tests/gates/transport/_boundary_conditions_helpers.py": [("slab_mesh", ({Face(0, -1): 0, Face(0, +1): 0},)), ("mesh2d", ({Face(0, -1): 0, Face(0, +1): 0, Face(1, -1): 1, Face(1, +1): 2},))],
+        "tests/gates/transport/_dropped_laws_helpers.py": [("_hollow", (CoordSystem.CYLINDRICAL,))],
+        "tests/gates/transport/_singular_loss_fixtures.py": [("slab", ())],
+        "tests/gates/transport/_wave2_s4_helpers.py": [("chart_mesh", ("slab",), {"left": 0, "right": 0})],
         "tests/gates/transport/_hollow_inner_helpers.py": [("_hollow_mesh", (CoordSystem.CYLINDRICAL,)), ("_hollow_mesh", (CoordSystem.SPHERICAL,))],
         "tests/gates/transport/_phase_space_cases.py": [("two_region_mesh", (CoordSystem.CARTESIAN, np.linspace(0.0, 1.0, 6), (0, 0)))],
         "tests/gates/sn/verification/analytical/_aba_reference.py": [("aba_uniform_width_mesh", (CoordSystem.SPHERICAL, 4))],

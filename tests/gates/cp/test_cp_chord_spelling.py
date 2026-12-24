@@ -49,7 +49,7 @@ def test_the_cp_chords_equal_the_reference_half_chords_bit_for_bit(chart: str) -
     Red input at the base tip: none behavioural (green, by X4). Mutation: M-inbound-slots.
     """
     mesh = _cp_mesh(chart)
-    expected = chord_half_lengths(mesh.mesh.edges[1:], mesh._y_pts)
+    expected = chord_half_lengths(mesh.structured.edges_along(0)[1:], mesh._y_pts)
     assert mesh._chords.shape == expected.shape == (12, 768)
     assert np.array_equal(mesh._chords, expected)
 
@@ -111,7 +111,7 @@ def test_the_cp_chords_are_read_from_the_partitions_chord(chart: str, monkeypatc
     from orpheus.geometry import chord as chord_module
 
     honest = _cp_mesh(chart)
-    expected = chord_half_lengths(honest.mesh.edges[1:], honest._y_pts)
-    monkeypatch.setattr(chord_module.Chord, "slot_length", _inbound_slot_chord(len(honest.mesh.edges) - 1))
+    expected = chord_half_lengths(honest.structured.edges_along(0)[1:], honest._y_pts)
+    monkeypatch.setattr(chord_module.Chord, "slot_length", _inbound_slot_chord(len(honest.structured.edges_along(0)) - 1))
     mutant = _cp_mesh(chart)
     assert not np.array_equal(mutant._chords, expected), "CPMesh does not read the partition's chord: the slot choice is unpinned"

@@ -86,7 +86,7 @@ def test_the_mc_table_is_sealed_and_the_old_registry_is_gone() -> None:
     table.catalogue()
     from orpheus.geometry.deck import TranslationDeck
 
-    built = MC.mc_head(MC.mc_slab_mesh1d(left=TranslationDeck(), right=TranslationDeck()), 3.0)
+    built = MC.mc_head(MC.mc_slab(left=TranslationDeck(), right=TranslationDeck()), 3.0)
     assert not hasattr(built, "bc_kind"), "bc_kind has 0 readers and retires (section 2.8)"
 
 
@@ -128,10 +128,10 @@ def test_mc_realizes_the_translation_deck_on_a_slab() -> None:
     table = MC.mc_table()
     assert H.summary(table.admit(TranslationDeck(), H.site("CART_XMAX"))) == ("R", True)
     assert H.summary(table.admit(MirrorDeck(), H.site("CART_XMAX"))) == ("F", "PLUMBING", 654)
-    geometry = MC.mc_head(MC.mc_slab_mesh1d(left=TranslationDeck(), right=TranslationDeck()), 3.0)
+    geometry = MC.mc_head(MC.mc_slab(left=TranslationDeck(), right=TranslationDeck()), 3.0)
     assert math.isfinite(MC.mc_solve(geometry).keff)
     with pytest.raises(B.BoundaryRefused) as info:
-        MC.mc_head(MC.mc_slab_mesh1d(left=MirrorDeck(), right=MirrorDeck()), 3.0)
+        MC.mc_head(MC.mc_slab(left=MirrorDeck(), right=MirrorDeck()), 3.0)
     assert info.value.admission.issue == 654
 
 
@@ -147,7 +147,7 @@ def test_mc_does_not_compare_the_pitch_with_the_extent() -> None:
     """
     from orpheus.geometry.deck import TranslationDeck
 
-    MC.mc_head(MC.mc_slab_mesh1d(left=TranslationDeck(), right=TranslationDeck()), 7.0)
+    MC.mc_head(MC.mc_slab(left=TranslationDeck(), right=TranslationDeck()), 7.0)
 
 
 #: The two cylinder test functions of decision 31, by name (Appendix B rows ``test_gaps.py:691`` and ``test_properties.py:156``; the lines of
@@ -216,7 +216,7 @@ def test_the_carry_of_the_mc_solve() -> None:
     """
     from orpheus.geometry.deck import TranslationDeck
 
-    geometry = MC.mc_head(MC.mc_slab_mesh1d(left=TranslationDeck(), right=TranslationDeck()), carry.MC_PARAMS["pitch"])
+    geometry = MC.mc_head(MC.mc_slab(left=TranslationDeck(), right=TranslationDeck()), carry.MC_PARAMS["pitch"])
     k = MC.mc_solve(geometry).keff
     expected = H.fixture_k("mc", "slab", ("periodic",))
     assert k == expected, f"k = {k!r}, the HEAD k = {expected!r}"

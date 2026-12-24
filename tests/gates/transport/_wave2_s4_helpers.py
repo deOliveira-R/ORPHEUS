@@ -1,4 +1,3 @@
-# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class (chart_mesh) because its importers cp/_cp_s4_helpers.py, mc/_mc_s4_helpers.py, moc/_moc_s4_helpers.py and test_wave2_s4_tables.py pass it to the CP, MC and MoC solvers, which wait on orpheus/cp/solver.py:237, orpheus/mc/solver.py:267, orpheus/moc/geometry.py:286; it retires when the method meshes (R87) read the structured mesh and chart_mesh calls tests._harness.meshes instead.
 r"""The method-agnostic builders of the S4 gates on the CP, MoC and MC boundary tables (wave 2, WF2.3 slice S4).
 
 Not a test module (no ``test_`` prefix). Spec: ``.claude/plans/wave2_boundary_carve.md`` sections 2.8 (the three tables), 4.2 (the CP, MoC
@@ -76,12 +75,13 @@ def fixture_k(method: str, chart: str, declaration: tuple) -> float:
 def chart_mesh(chart: str, *, left: Any = None, right: Any = None, outer: Any = None,
                breakpoints: tuple[float, ...] | None = None, mat_ids: tuple[int, ...] = (1, 0),
                cells: tuple[int, ...] = carry.OTHER_CELLS) -> Any:
-    """The ``Mesh1D`` of a carried diffusion chart (``slab`` | ``cylinder`` | ``sphere``) with the given face ROLES.
+    """The structured mesh of a carried diffusion chart (``slab`` | ``cylinder`` | ``sphere``) with the given face ROLES.
 
     A slab takes ``left`` and ``right``; a solid radial body takes ``outer``. A role is an ``int`` tag or a deck.
     """
     from orpheus.geometry import Domain
-    from orpheus.mesh import CellsByCount, Mesher
+    from orpheus.mesh import CellsByCount
+    from tests._harness import meshes
 
     coord, default_breakpoints = carry.CHARTS[chart]
     bps = breakpoints if breakpoints is not None else default_breakpoints
@@ -91,7 +91,7 @@ def chart_mesh(chart: str, *, left: Any = None, right: Any = None, outer: Any = 
         geometry = Domain.cylinder(bps, mat_ids, outer=outer)
     else:
         geometry = Domain.sphere(bps, mat_ids, outer=outer)
-    return Mesher(geometry).partition(tuple(CellsByCount.uniform_volume(n) for n in cells)).mesh
+    return meshes.mesh_of(geometry, tuple(CellsByCount.uniform_volume(n) for n in cells))
 
 
 def summary(admission: Any) -> tuple:

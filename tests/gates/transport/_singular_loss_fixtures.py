@@ -1,4 +1,3 @@
-# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_absorbing_chain_predictor.py wait on orpheus/transport/boundary_conditions/binding.py:130; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 """Shared fixtures for the singular-loss gates (space-membership U0, the Fredholm verdict). Values `[M]` 2026-10-31 on the
 membership worktree, by the test-architect (``scratch/membership_covector/u0/probes/_fx.py`` is the probe twin)."""
 from __future__ import annotations
@@ -8,7 +7,8 @@ import numpy as np
 from orpheus.data.macro_xs.synthetic import make_mixture
 from orpheus.geometry import Domain
 from orpheus.geometry.deck import MirrorDeck
-from orpheus.mesh import CellsByCount, Mesher
+from orpheus.mesh import CellsByCount
+from tests._harness import meshes
 
 
 def mix(sig_t, sig_c, sig_s, sig_f=None, nu=None, chi=None):
@@ -42,7 +42,7 @@ def slab(left=None, right=None, bps=(0.0, 10.0), mats=(0,), n=(8,)):
     left = MirrorDeck() if left is None else left
     right = MirrorDeck() if right is None else right
     g = Domain.slab(bps, mats, left=left, right=right)
-    return Mesher(g).partition(tuple(CellsByCount.uniform_width(k) for k in n)).mesh
+    return meshes.mesh_of(g, tuple(CellsByCount.uniform_width(k) for k in n))
 
 
 #: The gauge row's mesh: two zones of one material, 3 + 5 cells, so the bulk metric is NON-uniform (1.0 and 1.4).

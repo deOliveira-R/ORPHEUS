@@ -1,4 +1,3 @@
-# ELEGANCE-DEBT[door-builders] #646: this helper builds the OLD mesh class because test_binding.py wait on orpheus/transport/boundary_conditions/binding.py:130; it retires when the method meshes (R87) read the structured mesh and the helper calls tests._harness.meshes instead.
 r"""Shared machinery of the gates on ``orpheus.transport.boundary_conditions`` (wave 2, slice S2a).
 
 Not a test module (no ``test_`` prefix). Spec: ``.claude/plans/wave2_boundary_carve.md`` sections 2.4, 3, 6.2 (S2a).
@@ -180,26 +179,31 @@ def wall(s: float, d: float) -> Any:
     return bc.WallCondition.from_amplitudes(s, d)
 
 
+def _carrier(mesh: Any) -> Any:
+    """The ``MaterialMesh`` over ``mesh``, one mixture per material id of the mesh: the carrier that owns the faces and their colouring symmetry."""
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from tests._harness import meshes
+
+    return meshes.material_mesh(mesh, {int(i): get_mixture("A", "1g") for i in np.unique(mesh.cell_materials)})
+
+
 def slab_mesh(roles: dict[str, Any], *, edges: tuple[float, ...] = (0.0, 1.0, 2.0), materials: tuple[int, ...] = (0,),
               region_ids: tuple[int, ...] | None = None) -> Any:
-    """A real 1-D Cartesian ``Mesh1D`` (a ``BoundaryCarrier`` after slice S1): ``materials`` are the region
-    materials, ``region_ids`` the region of each cell (default: the cells in order, one region per material)."""
-    from orpheus.geometry import CoordSystem
-    from orpheus.mesh import Mesh1D
+    """A 1-D Cartesian ``MaterialMesh`` (a ``BoundaryCarrier``): ``materials`` are the region materials, ``region_ids`` the region of each cell (default: the cells in
+    order, one region per material)."""
+    from tests._harness import meshes
 
-    cart = CoordSystem.CARTESIAN
-    arr = np.asarray(edges, dtype=float)
     ids = np.asarray(region_ids if region_ids is not None else range(len(edges) - 1), dtype=int)
     if region_ids is None and len(materials) == 1:
         ids = np.zeros(len(edges) - 1, dtype=int)
-    return Mesh1D(coord=cart, edges=arr, volumes=cart.measure(arr), region_ids=ids, region_materials=materials, face_roles=roles)
+    return _carrier(meshes.box_with_cell_table(np.asarray(materials, dtype=int)[ids], np.asarray(edges, dtype=float), roles=roles))
 
 
 def mesh2d(roles: dict[str, Any]) -> Any:
-    """A real ``Mesh2D`` (Cartesian, 2 x 3 cells, one material)."""
-    from orpheus.mesh import Mesh2D
+    """A 2-D Cartesian ``MaterialMesh`` (2 x 3 cells, one material)."""
+    from tests._harness import meshes
 
-    return Mesh2D(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0, 3.0]), np.zeros((2, 3), dtype=int), face_roles=roles)
+    return _carrier(meshes.box(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0, 3.0]), roles=roles))
 
 
 @dataclasses.dataclass(frozen=True)

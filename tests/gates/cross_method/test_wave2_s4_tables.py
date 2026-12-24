@@ -186,8 +186,8 @@ def test_zero_flux_is_refused_at_construction_in_cp_moc_mc() -> None:
     zero = zero_flux.ZeroFluxCondition()
     constructions = (
         lambda: CP.cp_head(CP.cp_mesh("cylinder"), {0: zero}),
-        lambda: MOC.moc_head(MOC.moc_mesh1d(), {0: zero}),
-        lambda: MC.mc_head(MC.mc_slab_mesh1d(left=0, right=0), 3.0, {0: zero}),
+        lambda: MOC.moc_head(MOC.moc_cylinder(), {0: zero}),
+        lambda: MC.mc_head(MC.mc_slab(left=0, right=0), 3.0, {0: zero}),
     )
     for build in constructions:
         with pytest.raises(B.BoundaryRefused) as info:
