@@ -23,6 +23,9 @@ def population() -> OE.Population:
     return OE.build_population()
 
 
+pytestmark = pytest.mark.foundation
+
+
 @pytest.mark.parametrize(
     "objects,d,expected",
     [

@@ -11254,8 +11254,9 @@ defect, and one, the face pairing's inverse, is read nowhere): the whole chart, 
 metric sees) and the codomain-side live block; the projectors are those of each end's subquotient. The two-sided block cannot
 see a leak, because it restricts the input too, so the computed double adjoint equals the operator there whether or not the
 operator leaks; the codomain-side block does. Seven sites have no space to restrict or no object built, and read one residual, which stands in all three columns.
-On the singular space the codomain-side block reads inexact at five sites: the double adjoint, the swap of the adjoint and the
-inverse, and the three posings that inherit the double adjoint. The stored pullback pair of the axis retraction is read and
+On the singular space five sites hold no reading, because the door refuses their operand, which does not descend
+(:ref:`operator-adjoint-descent`): the double adjoint, the swap of the adjoint and the inverse, and the three posings that
+inherit the double adjoint. No site reads inexact. The stored pullback pair of the axis retraction is read and
 recorded and is excluded from every target.
 
 What it cannot see

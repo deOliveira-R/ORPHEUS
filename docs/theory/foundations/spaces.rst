@@ -4619,6 +4619,8 @@ a live one reads ``0.70``. Production ``.H`` equals
 :math:`P_V A^{*} P_W` to :math:`2.1\times10^{-16}`. The adjoint laws are
 therefore stated modulo the kernel:
 
+- The door refuses an operator that does not send :math:`\ker G_V` into
+  :math:`\ker G_W` (:ref:`operator-adjoint-descent`).
 - ``A.H.H is A`` is a choice of representative on :math:`V/\ker G`. On the
   cylinder sweep the double adjoint computed out differs from :math:`A` by
   0.519, all of it on the kernel-to-kernel block (the sweep passes the

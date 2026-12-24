@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24557**
+Total tests collected: **24684**
 
 V&V level distribution
 ----------------------
@@ -19,10 +19,10 @@ V&V level distribution
    :widths: 15, 10, 10
 
    L0, 2465, 10.0%
-   L1, 3040, 12.4%
+   L1, 3040, 12.3%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18468, 75.2%
+   foundation, 18595, 75.3%
    unmarked, 499, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23979
+   explicit, 24106
    class-name, 46
    func-name, 0
    case, 33
@@ -326,7 +326,7 @@ Module × level grid
    diffusion/test_augmented_mesh, 0, 0, 0, 0, 16, 0
    diffusion/test_boundary_realizer, 4, 0, 0, 0, 26, 0
    diffusion/test_continuous_reference, 0, 7, 0, 0, 0, 0
-   diffusion/test_diffusion_boundary_carry, 0, 16, 0, 0, 1, 0
+   diffusion/test_diffusion_boundary_carry, 0, 16, 0, 0, 2, 0
    diffusion/test_diffusion_hollow_inner_law, 0, 0, 0, 0, 4, 0
    diffusion/test_diffusion_realizer_table, 0, 6, 0, 0, 2, 0
    diffusion/test_fixed_source_verdict, 0, 20, 0, 0, 0, 0
@@ -524,7 +524,7 @@ Module × level grid
    numerics/test_axis_marginal_lift, 0, 0, 0, 0, 315, 0
    numerics/test_axis_metric_is_a_derived_object, 0, 0, 0, 0, 11, 0
    numerics/test_basis_domain, 0, 0, 0, 0, 24, 0
-   numerics/test_canonical_maps, 46, 0, 0, 0, 0, 0
+   numerics/test_canonical_maps, 46, 0, 0, 0, 4, 0
    numerics/test_concept_order, 0, 0, 0, 0, 0, 8
    numerics/test_content_identity_axis, 0, 0, 0, 0, 87, 0
    numerics/test_content_identity_mesh_free, 0, 0, 0, 0, 14, 0
@@ -589,7 +589,7 @@ Module × level grid
    numerics/test_moment_layout_retired, 0, 0, 0, 0, 7, 0
    numerics/test_near_kernel, 12, 0, 0, 0, 0, 0
    numerics/test_observable, 0, 0, 0, 0, 50, 0
-   numerics/test_one_adjoint, 0, 0, 0, 0, 96, 0
+   numerics/test_one_adjoint, 0, 0, 0, 0, 171, 0
    numerics/test_operator, 0, 0, 0, 0, 59, 0
    numerics/test_operator_capability_predicates, 0, 0, 0, 0, 27, 0
    numerics/test_ordinate_pairing, 0, 6, 0, 0, 19, 0
@@ -648,6 +648,7 @@ Module × level grid
    operators/test_collision_operator, 0, 0, 0, 0, 54, 0
    operators/test_deck_kernel, 0, 34, 0, 0, 0, 0
    operators/test_declared_law_is_linear, 0, 0, 0, 0, 15, 0
+   operators/test_descent_laws_sn, 0, 0, 0, 0, 38, 0
    operators/test_dual_metric_sn, 0, 0, 0, 0, 16, 0
    operators/test_fission_adjoint, 0, 0, 0, 0, 13, 0
    operators/test_fission_adjoint_route, 0, 0, 0, 0, 4, 0
@@ -849,9 +850,10 @@ Module × level grid
    tools/test_harness_generator, 0, 0, 0, 0, 71, 0
    tools/test_job_guard, 0, 0, 0, 0, 43, 0
    tools/test_job_slot, 0, 0, 0, 0, 46, 0
-   tools/test_one_adjoint_census, 0, 0, 0, 0, 4, 0
-   tools/test_operator_ends, 0, 0, 0, 0, 102, 0
+   tools/test_one_adjoint_census, 0, 0, 0, 0, 12, 0
+   tools/test_operator_ends, 0, 0, 0, 0, 97, 0
    tools/test_test_durations, 0, 0, 0, 0, 11, 0
+   tools/test_w2_adjoint_feeder, 0, 0, 0, 0, 5, 0
    tools/test_w2_donewhen, 0, 0, 0, 0, 24, 0
    tools/test_w6_donewhen, 0, 0, 0, 0, 11, 0
    tools/test_write_guards, 0, 0, 0, 0, 22, 0
@@ -879,7 +881,7 @@ Module × level grid
    transport/test_material_mesh_admission, 0, 0, 0, 0, 1, 0
    transport/test_material_mesh_carrier, 0, 0, 0, 0, 5, 0
    transport/test_method_mesh_binding, 0, 0, 0, 0, 2, 0
-   transport/test_multiplication_operator, 0, 0, 0, 0, 31, 0
+   transport/test_multiplication_operator, 0, 0, 0, 0, 32, 0
    transport/test_n2n_multiplicity_census, 0, 0, 0, 0, 2, 0
    transport/test_no_carrier_dispatch, 0, 0, 0, 0, 15, 0
    transport/test_phase_spaces, 0, 0, 0, 0, 51, 0
@@ -1498,8 +1500,9 @@ Equations with zero tests carrying ``@pytest.mark.verifies("label")``, excluding
 Documented-only equations
 -------------------------
 
-Theory labels marked ``.. vv-status: <label> documented`` in their RST source. These are excluded from the orphan-equation gate because they are either definitional (no single implementing function — e.g. ``boltzmann``), describe a module whose Python port does not yet exist (e.g. the thermal-hydraulics / fuel-behaviour / reactor-kinetics equations), or have a deliberately deferred test paired with a tracking issue. **600** labels carry the sentinel. See :ref:`vv-status-documented` for the full taxonomy.
+Theory labels marked ``.. vv-status: <label> documented`` in their RST source. These are excluded from the orphan-equation gate because they are either definitional (no single implementing function — e.g. ``boltzmann``), describe a module whose Python port does not yet exist (e.g. the thermal-hydraulics / fuel-behaviour / reactor-kinetics equations), or have a deliberately deferred test paired with a tracking issue. **601** labels carry the sentinel. See :ref:`vv-status-documented` for the full taxonomy.
 
+- ``adjoint-descent-condition``
 - ``affine-bc-form``
 - ``affine-typed-residual-eq``
 - ``alpha-dome-closure``

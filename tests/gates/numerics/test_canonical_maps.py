@@ -635,6 +635,7 @@ class _Holder(op_mod.LinearOperator):
         return x
 
 
+@pytest.mark.foundation
 def test_g4place_a_holder_that_states_its_ends_is_kept_and_the_same_identity_in_a_sum_is_placed() -> None:
     """``(2 I) @ A`` takes its ends from ``A`` and ``0 A`` is placed by its neighbour; a planted holder that states its ends over an unplaced identity is kept as it is, while the same identity in a sum
     is placed. Red: with the parts walked and no rule for a stated end, the holder raises ``TypeError``."""
@@ -651,6 +652,7 @@ def test_g4place_a_holder_that_states_its_ends_is_kept_and_the_same_identity_in_
     _require(any(isinstance(w, IdentityOperator) and w.domain == V for _, w in placed.terms), "the identity in a sum is placed on the neighbours' space")
 
 
+@pytest.mark.foundation
 def test_g4law_a_node_with_parts_no_ends_and_no_law_is_refused() -> None:
     """``_placed`` on a planted class that states ``operands``, states no end and has no law raises ``TypeError``, alone and as a factor of a word; the same class with its ends stated is returned as
     it is. Red: with the raise removed the planted class passes (M5-31)."""
@@ -664,6 +666,7 @@ def test_g4law_a_node_with_parts_no_ends_and_no_law_is_refused() -> None:
     _require(op_mod._placed(stated, V, V) is stated, "a class with stated ends is returned as it is")
 
 
+@pytest.mark.foundation
 def test_g4law_a_sweep_over_an_operator_with_no_ends_composes() -> None:
     """The five inverse wrappers derive their ends from their inner: over an operator that declares no ends they compose with a neighbour (the family's placement law)."""
     from orpheus.sn.operators.sweep_operator import SweepOperator
@@ -729,6 +732,7 @@ def _derived_end_without_a_law(texts: dict[str, str], placed_source: str) -> lis
     return sorted(set(offenders))
 
 
+@pytest.mark.foundation
 def test_g4law_every_class_that_derives_an_end_from_its_parts_has_a_placement_law() -> None:
     """By AST over ``orpheus/``: every class that states ``operands`` and reads one of them in ``domain`` or ``codomain`` is named, itself or by an ancestor, in a branch of ``_placed``, except
     ``FlattenedOperator`` (``operator.py`` cannot import it). Control: a planted class with a derived end and no branch is reported. Red: a branch that names ``InverseOperator`` alone (M5-32)."""

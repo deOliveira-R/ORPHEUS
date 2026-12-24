@@ -620,7 +620,8 @@ space. This is the :eq:`g-adjoint-sum-conjugation` statement made general:
 the conjugation by :math:`G^{-1}(\cdot)^{\mathsf T}G` is applied to the
 whole composite. ``(A + B).H`` and ``(A @ B).H`` are therefore one
 :class:`~orpheus.numerics.operator.AdjointOperator` over the composite, and
-its involution is an object identity: ``S.H.H is S`` holds on a
+its involution is an object identity where the inner descends
+(:ref:`operator-adjoint-descent`): ``S.H.H is S`` holds on a
 combination as on a leaf (`[M]` 2026-10-20, the archivist's probe on the
 worktree). Two adjoints built separately compare equal, ``A.H == A.H``,
 because a formal arrow is keyed by its kind, the identification it is
@@ -709,8 +710,10 @@ unknown label or a formless slot: ``UnmetIdentification`` (a
 ``NotIdentifiable`` and a ``MissingAdjoint``), read through
 ``Identification.meets``, which is the space's own parse of the labels as a
 value; the value ``lower . A^T . lower`` reads only the operator's own ends, so
-a middle space of a word without the label is legal. There is no fourth arm:
-an operator whose codomain is the partner of its domain is not refused.
+a middle space of a word without the label is legal. (4) The operator does not
+descend to the quotient by its domain's form kernel: ``NotDescending``, on a
+``LEAKS`` verdict alone (:ref:`operator-adjoint-descent`). An operator whose
+codomain is the partner of its domain is not refused.
 A Riesz pair's construction (``Identification.at(V)``, or ``RieszPair(V, d)``) refuses
 such a space with ``NotIdentifiable``, so the predicate never meets a ``KeyError``
 or a ``ValueError``.
@@ -822,6 +825,138 @@ moved bits depend on the draw).
    distributes, the ADJOINT is taken once at the ends. Under that form
    today's whole-composite adjoint was already exact, so its bits did not
    move, and ``A.H.H is A`` survived on sums.
+
+
+.. _operator-adjoint-descent:
+
+Descent: when the adjoint exists on a singular form
+---------------------------------------------------
+
+On a space whose form has a kernel (the tangential slots of the
+S\ :sub:`N` trace) the Riesz formula :math:`\sharp_V A^{\mathsf T}\flat_W`
+returns an operator for every :math:`A`, and it is the adjoint only for
+some. With :math:`P_V, P_W` the projectors off the two form kernels, the
+condition is that :math:`A` *descends* to the quotient:
+
+.. math::
+   :label: adjoint-descent-condition
+
+   P_W\,A\,(I - P_V) \;=\; 0 .
+
+.. (vv-status rationale) The condition is the definition the door decides,
+   not a numerical claim; its gates are foundation tests, which carry no
+   ``verifies`` marker.
+.. vv-status: adjoint-descent-condition documented
+
+.. implements:: adjoint-descent-condition
+   :by: orpheus.numerics.operator.descent_verdict
+
+Where it fails no operator satisfies the adjoint identity: at a kernel
+direction :math:`x = r` the pairing :math:`\langle r, A^{d}y\rangle_V` is
+zero for every candidate and :math:`\langle A r, y\rangle_W` is not
+(:ref:`the kernel condition <spaces-adjoint-kernel-condition>`). The adjoint
+of :math:`A P_V` exists and is not returned in its place, because its value
+depends on the chart.
+
+The kernel is that of the identification the adjoint is taken under:
+``Identification.kernel_basis(V)`` is ``V.kernel_basis()`` for ``WHOLE`` and
+``V.kernel_basis_on(on)`` for a label arm, and it is empty at a space the
+identification does not meet.
+
+**The verdict.** :func:`~orpheus.numerics.operator.descent_verdict` returns
+``DESCENDS``, ``LEAKS`` or ``UNDECIDED``, from the first of four steps that
+answers:
+
+#. the domain's form has no kernel;
+#. the operator's own law,
+   :meth:`~orpheus.numerics.operator.LinearOperator.descends_by_law`;
+#. an operator holding a promise to a tolerance
+   (``promises_to_tolerance``) and no law is ``UNDECIDED``, since an exact
+   test would read the tolerance as a leak;
+#. the exact test on the operator as a whole: each kernel column is applied,
+   the image is projected by :math:`P_W`, and every codomain summand of it
+   is compared with
+   :math:`64\,\varepsilon\,\max(\kappa(V_j), \kappa(W_i))\,g_i(A)`,
+   where :math:`\kappa` is the condition of a dense form on its live block
+   and :math:`g_i(A)` the gain of :math:`A` into summand :math:`i`.
+
+The verdict is held per operator object and per identification.
+
+**A law composes over laws only.** A law reads of a part nothing but a proof
+(steps 1 and 2): a verdict the exact test decided is a measurement with a
+floor, and it is never an input to a proof.
+
+.. list-table:: The laws
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Operator
+     - ``DESCENDS`` by law where
+   * - canonical maps, identity, zero, Riesz legs
+     - always
+   * - the adjoint relative to ``d``
+     - the verdict is asked relative to the same ``d``
+   * - sum, word, fused atom
+     - every part is proven
+   * - coupled grid
+     - every block is proven at the grid's summands; a block proven to leak
+       makes the grid ``LEAKS``
+   * - inverse of a word
+     - the inverse of every factor is proven
+   * - inverse of an injective atom (kernel dimensions :math:`k_V, k_W` of
+       the forward)
+     - equal dimensions: the forward's proof. :math:`k_W > k_V` reads
+       ``LEAKS`` with no solve
+   * - streaming operator and its sweep
+     - no kernel ordinate of a face carries a nonzero streaming coefficient
+   * - scattering, :math:`(n,2n)`, fission, composite multiplier, radial
+       emission
+     - the bulk form has no kernel
+   * - boundary operator
+     - no kernel ordinate of a face is one it reads
+   * - gather (:class:`~orpheus.numerics.elementary_operators.TraceRestrictionOperator`)
+       and its scatter
+     - below
+
+**The gather.** A gather :math:`R` takes the slots :math:`I` of one axis, so
+:math:`(Rx)_s = x_{i(s)}` with :math:`i` injective. On two diagonal forms,
+with :math:`D_V, D_W` the sets of dead coordinates read from the form's
+structure (a weight that is exactly zero), :math:`R` descends iff every dead
+coordinate of the domain that it gathers lands on a dead one:
+:math:`i(s) \in D_V \Rightarrow s \in D_W`. Its transpose is the scatter
+onto the dual spaces and descends iff
+:math:`s \in D_{W^*} \Rightarrow i(s) \in D_{V^*}`. A kernel unit vector
+:math:`e_j`, :math:`j \in D_V`, is sent to :math:`e_{i^{-1}(j)}` or to zero,
+which proves the first; the second is the same argument on :math:`R^{\mathsf T}`.
+A form that is not diagonal gets no law. This law is what keeps the reflective,
+white, mixed and prescribed-inflow walls of an S\ :sub:`N` solve, whose
+closures are gathers, off the exact test: ``[M]`` 2026-12-23, 253 of 253
+solves on seven wall kinds over a slab, a cylinder, a 2-D box and two 2x2
+boxes apply the operator for a descent verdict 0 times.
+
+**What the door and the inverse do with the verdict.**
+
+* ``LEAKS`` refuses with :class:`~orpheus.numerics.operator.NotDescending`.
+* ``UNDECIDED`` is admitted, and the value returned is then the adjoint of
+  :math:`P_W A P_V`.
+* ``A.H.H is A`` where :math:`A` descends or its adjoint is metric-free.
+  Elsewhere the double adjoint is a formal arrow.
+* ``(A.H).inverse()`` is ``A.inverse().H`` where :math:`A` and
+  :math:`A^{-1}` both read ``DESCENDS``; ``is_invertible`` is ``False``
+  otherwise, including a pair with an ``UNDECIDED`` member.
+* ``is_invertible`` means invertible on the quotient, never a bijection of
+  the chart: :math:`L+C` answers ``True`` and sends the whole trace kernel to
+  zero.
+
+**Limits.** An operator that takes neither the typed member of its domain nor
+bare coordinates is ``UNDECIDED``. The exact test has a floor: a leak below
+the bound, in particular one small beside a large block inside a single
+summand, is read as descending.
+
+``tests/gates/numerics/test_one_adjoint.py`` (the ``g4`` and ``g5n`` rows)
+gates the fold, the door and the numerics laws,
+``tests/gates/sn/operators/test_descent_laws_sn.py`` the S\ :sub:`N` laws
+against the exact test and the number of exact tests a solve runs.
 
 
 .. _operator-adjoint-two-questions:

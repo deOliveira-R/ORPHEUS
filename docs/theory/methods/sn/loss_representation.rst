@@ -3264,6 +3264,10 @@ algebra* rather than a numerical coincidence of two implementations:
    through the forward matvec, not by asserting the two sides agree.
 .. vv-status: loss-rep-adjoint-inverse-swap documented
 
+On a space whose form has a kernel the law is read on the quotient, and
+``inverse()`` refuses unless :math:`A` and :math:`A^{-1}` both descend to
+it (:ref:`operator-adjoint-descent`).
+
 .. implements:: loss-rep-adjoint-inverse-swap
    :by: orpheus.numerics.operator.AdjointOperator.inverse
 
