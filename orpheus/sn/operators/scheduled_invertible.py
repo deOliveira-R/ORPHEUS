@@ -161,9 +161,9 @@ class ScheduledInvertibleOperator(FusedAtom["FullField"], ScheduleTriangularForw
         r""":math:`M\psi = (L+C)\psi - B_{\rm lower}\psi`, the sweep atom's own action minus the lower half."""
         return self.invertible.apply(psi) - self.lower.apply(psi)
 
-    def sweep_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+    def inverse_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
         r"""The law of the invertible part's sweep. :math:`B_{\rm lower}` adds no condition: every wall law restricts its own face to the inflow ordinates at construction, a restriction on a singular form is refused, and the outflow ordinates of one face are the inflow ordinates of the opposite one."""
-        return self.invertible.sweep_descends_by_law(identification)
+        return self.invertible.inverse_descends_by_law(identification)
 
     def apply_transpose(self, phi: "FullField") -> "FullField":
         r""":math:`M^{\mathsf T}\phi = (L+C)^{\mathsf T}\phi - B_{\rm lower}^{\mathsf T}\phi`."""

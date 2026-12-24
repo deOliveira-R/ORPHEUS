@@ -150,7 +150,7 @@ from orpheus.numerics.operator import (
     NotInvertible,
     DescentVerdict,
     SupportsInverse,
-    _all_proven,
+    _inverse_proof,
     _proof,
     adjointable,
     transpose_invertible,
@@ -614,6 +614,18 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
         if all(verdict is DescentVerdict.DESCENDS for verdict in verdicts):
             return DescentVerdict.DESCENDS
         return DescentVerdict.LEAKS if DescentVerdict.LEAKS in verdicts else None
+
+    def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""The block substitution composes the diagonal blocks' inverses with the coupling blocks: proven to descend where every one of those is, each diagonal's inverse stated by the block itself
+        (:func:`~orpheus.numerics.operator._inverse_proof`), so none is built and a diagonal that carries ``solve`` alone is judged like any other. No statement on a grid with no substitution route (its
+        inverse is the materialised factorisation, whose law reads the construction)."""
+        if not self._substitution_ready():
+            return None
+        for i, row in enumerate(self.blocks):
+            for j, block in enumerate(row):
+                if block is not None and (_inverse_proof if i == j else _proof)(block, identification) is not DescentVerdict.DESCENDS:
+                    return None
+        return DescentVerdict.DESCENDS
 
     @property
     def blocks(self) -> tuple[tuple[Optional[LinearOperator], ...], ...]:
@@ -1137,14 +1149,8 @@ class CoupledSubstitutionOperator(
         super().__init__(inner)
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        r"""The substitution composes the diagonal blocks' inverses with the coupling blocks: it descends where every one of those is proven to."""
-        grid = self.inner.blocks
-        parts: "list[LinearOperator]" = []
-        for i, row in enumerate(grid):
-            for j, block in enumerate(row):
-                if block is not None:
-                    parts.append(cast("SupportsInverse", block).inverse() if i == j else block)
-        return _all_proven(parts, identification)
+        r"""The inverse of the grid, as the grid states it (:meth:`CoupledOperator.inverse_descends_by_law`)."""
+        return self.inner.inverse_descends_by_law(identification)
 
     def apply(
         self,

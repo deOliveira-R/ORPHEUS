@@ -239,6 +239,10 @@ class PermutationOperator(StoredEndsOperator):  # concept: restrict | role: arm 
         r""":func:`_gather_descends` with :math:`\sigma = \pi`."""
         return _gather_descends(self.domain, self.codomain, _sources(self.domain, self.perm, self.axis), identification)
 
+    def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r""":math:`P^{-1} : W \to V` is the gather by :math:`\pi^{-1}` (:func:`_gather_descends`)."""
+        return _gather_descends(self.codomain, self.domain, _sources(self.codomain, self.inverse_perm, self.axis), identification)
+
     def dual_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
         r""":func:`_scatter_descends` with :math:`\sigma = \pi`."""
         return _scatter_descends(self.domain, self.codomain, _sources(self.domain, self.perm, self.axis), identification)

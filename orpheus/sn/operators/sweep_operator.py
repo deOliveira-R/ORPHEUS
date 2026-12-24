@@ -114,8 +114,8 @@ class ScheduleTriangularForward(ABC):  # concept: inverse | role: component | ki
     def solve(self, b: Any, /) -> Any: ...
 
     @abstractmethod
-    def sweep_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
-        """``DESCENDS`` where what this forward's sweep reads descends by law, else ``None``."""
+    def inverse_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+        """``DESCENDS`` where what this forward's sweep reads descends by law, else ``None``: every schedule-triangular forward states it."""
 
     @abstractmethod
     def _solve_timed_full_field(
@@ -164,8 +164,8 @@ class SweepOperator(
     """
 
     def descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
-        r"""The forward's law of what its sweep reads (:meth:`ScheduleTriangularForward.sweep_descends_by_law`). No inverse property is assumed."""
-        return self.inner.sweep_descends_by_law(identification)
+        r"""The forward's statement of its inverse, from what its sweep reads (:meth:`ScheduleTriangularForward.inverse_descends_by_law`). No inverse property is assumed."""
+        return self.inner.inverse_descends_by_law(identification)
 
     def apply(
         self, rhs: "FullField", *, initial_guess: "FullField | None" = None,

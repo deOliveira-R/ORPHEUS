@@ -663,7 +663,7 @@ class StreamingCollisionOperator(FusedAtom["FullField"], ScheduleTriangularForwa
         )
         return self.loss_representation.loss_action(self.sigma, psi)
 
-    def sweep_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
+    def inverse_descends_by_law(self, identification: "Identification") -> "Optional[DescentVerdict]":
         r"""The streaming operator's law, the sweep reading what that operator reads.
 
         ``None`` where the sweep's walk and the streaming operator's are not one object, since the law is read on the operator's walk.

@@ -1,25 +1,32 @@
 r"""Descent where a space holds only part of an identification, and where the dead coordinates are those of the form (rulings SQ108.1, SQ109).
 
 An identification restricted to a space is the identification on the labels the space holds; a coordinate is dead where a factor of the form annihilates it, read factor by factor.
+A law reads laws: it applies nothing and builds no operator.
+
 The oracle of every leak row is spelled here from the weights: the dead coordinates are named by hand, so no row reads the kernel it judges from the code under test.
 """
 from __future__ import annotations
 
+import importlib
+import pkgutil
+
 import numpy as np
 import pytest
 
+import orpheus
 from orpheus.numerics import operator as O
 from orpheus.numerics.axis import Axis
-from orpheus.numerics.coupled_system import CoupledOperator, SystemRestrictionOperator
+from orpheus.numerics.coupled_system import CoupledOperator, CoupledSubstitutionOperator, SystemRestrictionOperator
 from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import DirectSumSpace
-from orpheus.numerics.elementary_operators import PermutationOperator, TraceRestrictionOperator
+from orpheus.numerics.elementary_operators import DiagonalOperator, PermutationOperator, TraceRestrictionOperator
 from orpheus.numerics.factor import Factor, Subquotient
 from orpheus.numerics.identification import WHOLE, LabelIdentification
 from orpheus.numerics.metric import DenseMetric, MetricSide
 from orpheus.numerics.space import TensorSpace
 from tests._harness import operator_ends as OE
 from tests.gates.numerics import test_coupled_operator as toy
+from tests.gates.numerics import test_one_adjoint as K
 
 pytestmark = pytest.mark.foundation
 
@@ -152,3 +159,121 @@ def test_a_metric_free_operator_with_no_ends_is_judged_without_them(make) -> Non
     assert O.descent_verdict(op, WHOLE) is O.DescentVerdict.DESCENDS
     assert op.H.is_invertible
     assert op.H.inverse() is not None
+
+
+# ── a law reads laws: no application, no inverse built ────────────────
+
+
+class _Count:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.applications = self.inverses = 0
+        apply, init = toy._Block.apply, O.InverseWrapMixin.__init__
+
+        def counted_apply(block, x, /):
+            self.applications += 1
+            return apply(block, x)
+
+        def counted_init(wrap, inner):
+            self.inverses += 1
+            init(wrap, inner)
+
+        monkeypatch.setattr(toy._Block, "apply", counted_apply)
+        monkeypatch.setattr(O.InverseWrapMixin, "__init__", counted_init)
+
+
+def test_the_law_of_a_substitution_over_solve_only_diagonals_builds_no_inverse(singular_toy, monkeypatch: pytest.MonkeyPatch) -> None:
+    substitution = toy._grid("upper", assemblable=False).inverse()
+    assert isinstance(substitution, CoupledSubstitutionOperator)
+    count = _Count(monkeypatch)
+    assert substitution.descends_by_law(WHOLE) is None
+    assert (count.applications, count.inverses) == (0, 0)
+    count.inverses = 0  # the positive control of both spies: the dense inverse of a full grid is one inverse and applies the blocks
+    toy._grid("full", assemblable=False).inverse()
+    assert count.inverses == 1 and count.applications > 0
+
+
+def test_the_law_of_the_inverse_of_a_word_of_full_grids_applies_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    word = toy._grid("full", assemblable=False) @ toy._grid("full", assemblable=False)
+    inverse = O.InverseOperator(word)
+    count = _Count(monkeypatch)
+    inverse.descends_by_law(WHOLE)
+    assert (count.applications, count.inverses) == (0, 0)
+
+
+# ── the inverse: stated by the operator whose inverse it is (SQ111) ────
+
+
+class _NotProvenInjective(K._Block):
+    """A block whose forward is proven to descend and which states nothing of its injectivity, so nothing of its inverse."""
+
+    is_injective = False
+
+
+def _inverse_cases() -> "list[tuple[str, O.LinearOperator, bool]]":
+    r"""``(name, forward, stated)``: ``stated`` is False on the falsifier of the forward's statement, where the answer is ``None``."""
+    ok, leak = K._pair()
+    bok, bleak = K._blocks()
+    V = K._vs()
+    bare = _NotProvenInjective(bok.M, bok.domain, bok.codomain)
+    live = DiagonalOperator(np.array([2.0, 3.0, 5.0]), shape=(3,), spans=(0,), space=V)
+    swap = _space(("g", [1.0, 0.0, 1.0]))
+    return [
+        ("diagonal whose forward states no proof", live, False),
+        ("permutation", PermutationOperator(np.array([2, 1, 0]), domain=swap, codomain=swap), True),
+        ("leaking permutation", PermutationOperator(np.array([1, 0, 2]), domain=swap, codomain=swap), True),
+        ("adjoint", ok.H, True),
+        ("word", ok @ ok, True),
+        ("word with a leaking factor", leak @ ok, False),
+        ("one-term sum", 2.0 * ok, True),
+        ("inverse", ok.inverse(), True),
+        ("grid", K._grid([[bok, None], [bok, bok]]), True),
+        ("grid with a leaking coupling", K._grid([[bok, None], [bleak, bok]]), False),
+        ("grid whose diagonal states nothing of its inverse", K._grid([[bare, None], [bok, bok]]), False),
+    ]
+
+
+@pytest.mark.parametrize("name, forward, stated", _inverse_cases(), ids=[c[0] for c in _inverse_cases()])
+def test_the_statement_of_an_inverse_is_the_exact_test_of_that_inverse(name: str, forward: O.LinearOperator, stated: bool) -> None:
+    answer = forward.inverse_descends_by_law(WHOLE)
+    if not stated:
+        assert answer is None
+        return
+    assert answer is not None
+    inverse = forward.inverse()
+    assert answer.value == K._exact(inverse)
+
+
+def _operator_classes() -> "set[type]":
+    for info in pkgutil.walk_packages(orpheus.__path__, "orpheus."):
+        if not info.name.startswith("orpheus.derivations"):
+            importlib.import_module(info.name)
+
+    def under(cls):
+        for sub in cls.__subclasses__():
+            yield sub
+            yield from under(sub)
+
+    return {c for c in under(O.LinearOperator) if c.__module__.startswith("orpheus.")}
+
+
+#: The operators that admit an inverse and state nothing of it, each with the reason.
+_SILENT_INVERSES = {
+    "IdentityOperator": "metric-free: the reader answers",
+    "TensorProductOperator": "no descent law on a tensor product",
+    "FlattenedOperator": "the flattened view of an operator, judged by the exact test",
+    "RadialCharacteristicOperator": "the ray system's diagonal block: its forms have no kernel, so the reader answers",
+    "_DualOperator": "the inverse of a dual would need the dual law of the inverse, which no class states",
+    "RealizedBoundary": "a realized array operator, never a diagonal block",
+    "RealizedSum": "a realized array operator, never a diagonal block",
+    "RankOneReemission": "a realized array operator, never a diagonal block",
+    "ScaledOrdinatePermutation": "a realized array operator, never a diagonal block",
+    "ZeroMap": "a realized array operator, never a diagonal block",
+}
+
+
+def test_every_operator_that_admits_an_inverse_states_it_or_is_listed() -> None:
+    admits = {c for c in _operator_classes() if not getattr(c, "_is_protocol", False) and (hasattr(c, "inverse") or hasattr(c, "solve"))}
+    states = {c for c in admits if c.inverse_descends_by_law is not O.LinearOperator.inverse_descends_by_law or c.is_injective is not O.LinearOperator.is_injective}
+    silent = {c.__name__ for c in admits - states}
+    assert silent == set(_SILENT_INVERSES), (sorted(silent - set(_SILENT_INVERSES)), sorted(set(_SILENT_INVERSES) - silent))
+    assert {"OperatorProduct", "CoupledOperator", "StreamingCollisionOperator", "ScheduledInvertibleOperator", "DiagonalOperator", "MultiplicationOperator"} <= {c.__name__ for c in states}

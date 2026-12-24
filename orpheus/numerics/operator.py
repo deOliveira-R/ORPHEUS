@@ -535,6 +535,15 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         """
         return None
 
+    def inverse_descends_by_law(self, identification: Identification) -> "Optional[DescentVerdict]":
+        r"""Does the inverse of this operator, where it has one, descend by a law: stated by the operator whose inverse it is, read on that operator alone, so that no law builds an inverse or applies.
+
+        The base states what injectivity alone gives, read through the kernel dimensions (:func:`_inverse_of_injective`), and ``None`` for an operator not proven injective (:attr:`is_injective`); a class whose
+        inverse is known from its structure states its own. It is not :attr:`is_invertible`: it says nothing about whether an inverse exists, and speaks only where one does. Its readers go through
+        :func:`_inverse_proof`, which answers first what needs no statement: a metric-free operator, and a codomain whose form has no kernel.
+        """
+        return _inverse_of_injective(self, identification) if self.is_injective else None
+
     def dual_descends_by_law(self, identification: Identification) -> "Optional[DescentVerdict]":
         r"""The law of this operator's DUAL, ``identification`` read on the dual's own ends, or ``None``.
 
@@ -1467,6 +1476,17 @@ def _inverse_of_injective(forward: "LinearOperator", identification: Identificat
     return None
 
 
+def _inverse_proof(forward: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+    r"""The verdict of :math:`A^{-1}` that is a PROOF, read on ``A : V → W`` alone: the inverse of a metric-free operator is metric-free; a form of :math:`W` with no kernel leaves the inverse nothing to carry out
+    of one; otherwise the operator's own statement (:meth:`LinearOperator.inverse_descends_by_law`)."""
+    if forward.is_metric_free_adjoint:
+        return DescentVerdict.DESCENDS
+    _, W = _ends(forward)
+    if W is not None and identification.kernel(W).dim == 0:
+        return DescentVerdict.DESCENDS
+    return forward.inverse_descends_by_law(identification)
+
+
 def _input_forms(space: FunctionSpace) -> "Iterator[Callable[[NDArray], object]]":
     r"""The forms an operator on ``space`` may take coordinates in: the typed member where the space mints one, then the bare array."""
     if space.has_zero:
@@ -1844,6 +1864,10 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
         r"""Relative to the identification it was taken under, the adjoint descends: its value is read on the live block of each end."""
+        return DescentVerdict.DESCENDS if identification == self.relative_to else None
+
+    def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""The inverse of an adjoint is the adjoint of the inverse, :math:`(A^d)^{-1} = (A^{-1})^d`, so it descends relative to the identification it is taken under, as every adjoint does."""
         return DescentVerdict.DESCENDS if identification == self.relative_to else None
 
     def _algebra_key(self) -> Hashable:
@@ -2296,6 +2320,12 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
         """
         return len(self._terms) == 1 and self._terms[0][1].is_invertible
 
+    def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""A one-term combination :math:`cA`, :math:`c \neq 0`, has the inverse :math:`c^{-1}A^{-1}`: the term's (:func:`_inverse_proof`). A sum of two or more terms states nothing (its inverse is a Green)."""
+        if len(self.terms) != 1 or self.terms[0][0] == 0:
+            return None
+        return _inverse_proof(self.terms[0][1], identification)
+
     def inverse(self) -> "LinearOperator[Codomain, Domain]":
         r"""Return :math:`(cA)^{-1} = c^{-1}A^{-1}`, or refuse a true sum."""
         if len(self._terms) != 1:
@@ -2559,6 +2589,11 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
     @property
     def is_transpose_invertible(self) -> bool:
         return all(_inverse_transposes(f) for f in self._factors)
+
+    def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""The inverse of a word is the word of the factors' inverses in reverse order: proven to descend where each factor's inverse is (:func:`_inverse_proof`), and no statement otherwise."""
+        proven = all(_inverse_proof(factor, identification) is DescentVerdict.DESCENDS for factor in self.factors)
+        return DescentVerdict.DESCENDS if proven else None
 
     def inverse(self) -> "InverseOperator":
         r"""Return :math:`(A_1 \cdots A_n)^{-1}`, the generic family member wrapping this word.
@@ -3307,6 +3342,10 @@ class InverseWrapMixin(Generic[_ForwardT], metaclass=ABCMeta):  # concept: inver
         r"""The forward this wraps."""
         return (self.inner,)
 
+    def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
+        r"""The inverse of :math:`A^{-1}` is ``A``: its own proof."""
+        return _proof(self.inner, identification)
+
     @property
     def domain(self) -> Optional["FunctionSpace"]:
         # An inverse maps the forward's CODOMAIN back to its DOMAIN.
@@ -3439,14 +3478,8 @@ class InverseOperator(_KeyedEquality, InverseWrapMixin[_InvertibleForward], Line
         super().__init__(inner)
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        r"""Over a word, the inverses of the factors, composed; over an injective atom, the forward's verdict read through the dimensions (:func:`_inverse_of_injective`)."""
-        inner = self.inner
-        if isinstance(inner, OperatorProduct):
-            factors = [f.inverse() for f in inner.factors if invertible(f)]
-            return _all_proven(factors, identification) if len(factors) == len(inner.factors) else None
-        if not inner.is_injective:
-            return None
-        return _inverse_of_injective(inner, identification)
+        r""":func:`_inverse_proof` of the forward."""
+        return _inverse_proof(self.inner, identification)
 
     def _algebra_key(self) -> Hashable:
         # A formal arrow is its kind and its inner (ruling 53's spec, Q5).

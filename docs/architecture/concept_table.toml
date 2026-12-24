@@ -479,6 +479,7 @@ phase = "structure"
 layer = "numerics"
 wave = "W2"
 ruling = "O23"
+functions = ["orpheus.numerics.operator.LinearOperator.inverse_descends_by_law"]
 theory = ["eq:eigen-resolvent"]
 
 [[concept]]

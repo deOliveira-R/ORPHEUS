@@ -717,7 +717,8 @@ The concepts
      - O23
      - ``InverseOperator`` (``orpheus/numerics/operator.py``)
      - head 1, weld 3, part 2, component 1, interface 3, annex 1
-     - - :eq:`eigen-resolvent`
+     - - ``orpheus.numerics.operator.LinearOperator.inverse_descends_by_law`` (``orpheus/numerics/operator.py``)
+       - :eq:`eigen-resolvent`
    * - :ref:`layout <concept-layout>`
      - Layout
      - a finite index set with a flat order, with its product (tensor) and coproduct (offsets)
