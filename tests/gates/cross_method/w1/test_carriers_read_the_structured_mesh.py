@@ -322,8 +322,8 @@ def test_the_axes_are_not_a_member_of_the_method_protocol() -> None:
 
 
 def test_the_traced_faces_of_the_mesh_are_the_traced_faces_of_its_axes() -> None:
-    """The two spellings of the traced-face list agree on a slab, a hollow and a solid cylinder, a sphere, a box and a 3-D box (``trace_faces`` reads the axes
-    until step 4; the carrier's ``face_labels`` reads the domain), faces and order."""
+    """The two spellings of the traced-face list agree on a slab, a hollow and a solid cylinder, a sphere, a box and a 3-D box (``trace_face_labels`` reads the domain and
+    is the list ``trace_faces`` reads; ``mesh.axis.face_labels`` reads an axis tuple and retires with the axes), faces and order."""
     from orpheus.mesh.axis import face_labels
     from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
     from orpheus.transport.mesh.material_mesh import trace_face_labels
@@ -654,10 +654,10 @@ def _axes_reads(tree: ast.AST) -> int:
 
 
 def test_no_carrier_code_reads_the_axes_derived_from_its_mesh() -> None:
-    """R58: the carriers and the readers that took the structured mesh read it, not its derived axis tuple (``trace_faces`` is step 4 and carries its own tag). The planted
-    control: a read of ``other.axes`` is counted once."""
+    """R58: the carriers, the method meshes, the trace and the readers that took the structured mesh read it, not its derived axis tuple. The planted control: a read of
+    ``other.axes`` is counted once."""
     assert _axes_reads(ast.parse("class A:\n    def f(self, other):\n        return other.axes\n")) == 1
-    modules = (*CARRIER_MODULES, *METHOD_MODULES, "sn/solution.py", "sn/solver.py", "sn/coupled_system.py", "diffusion/operators.py")  # ``_bases.py`` reads ``space.axes``, a homonym
+    modules = (*CARRIER_MODULES, *METHOD_MODULES, "sn/solution.py", "sn/solver.py", "sn/coupled_system.py", "diffusion/operators.py", "transport/phase_spaces.py")  # ``_bases.py`` reads ``space.axes``, a homonym
     assert {m: _axes_reads(_tree(m)) for m in modules} == dict.fromkeys(modules, 0)
 
 

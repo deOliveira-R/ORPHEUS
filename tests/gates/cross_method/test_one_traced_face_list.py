@@ -55,14 +55,14 @@ def test_the_control_poses_read_the_honest_order() -> None:
 
 @pytest.mark.rests_on("tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory", "tests/gates/cross_method/test_one_traced_face_list.py::test_the_control_poses_read_the_honest_order")
 def test_both_traces_move_with_the_one_list(monkeypatch: pytest.MonkeyPatch) -> None:
-    honest = phase_spaces.trace_face_shapes
+    honest = phase_spaces.trace_face_labels
     calls = []
 
-    def decoy(axes):
-        calls.append(len(axes))
-        return tuple(reversed(honest(axes)))
+    def decoy(mesh):
+        calls.append(mesh.ndim)
+        return tuple(reversed(honest(mesh)))
 
-    monkeypatch.setattr(phase_spaces, "trace_face_shapes", decoy)
+    monkeypatch.setattr(phase_spaces, "trace_face_labels", decoy)
     angular, scalar = _poses()
     if not calls:
         pytest.fail("activation: neither pose called the list through phase_spaces")

@@ -336,8 +336,8 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
         # ── Boundary trace + realized laws ──
         # Build ONE trace per SNProblem, a direct sum over the mesh's
-        # TRUE boundary faces (``transport.phase_spaces.trace_faces``, from
-        # ``mesh.axis.trace_face_shapes``): slab
+        # TRUE boundary faces (``transport.phase_spaces.trace_faces``, over
+        # ``transport.mesh.material_mesh.trace_face_labels``): slab
         # ``xmin``/``xmax``, curvilinear ``xmax`` only (the pole at r=0
         # is the angular closure's regularity condition, not a BC
         # face), multi-D Cartesian all ``2·ndim`` faces. Inflow /
@@ -742,7 +742,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
     @cached_property
     def faces(self) -> "tuple[FaceSpec, ...]":
         r"""The traced faces of the mesh, one :class:`~orpheus.numerics.trace.FaceSpec` per face of :attr:`angular_trace`, in the order of
-        :func:`~orpheus.mesh.axis.face_labels`. Built once; a consumer that holds this problem and no mesh reads the faces here."""
+        :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`. Built once; a consumer that holds this problem and no mesh reads the faces here."""
         return phase_spaces.trace_faces(self)
 
     def half_range(self, key: "Face") -> "HalfRange":

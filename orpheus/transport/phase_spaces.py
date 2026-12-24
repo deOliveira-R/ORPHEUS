@@ -30,12 +30,12 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from orpheus.mesh import trace_face_shapes
 from orpheus.numerics.axis import Axis
 from orpheus.numerics.factor import Factor, Kind, Subquotient, Variance
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.space import CarrierSpec, TensorSpace
 from orpheus.numerics.trace import FaceSpec, hemispheric_trace, trace_space
+from orpheus.transport.mesh.material_mesh import trace_face_labels
 
 if TYPE_CHECKING:
     from orpheus.geometry.face import Face
@@ -48,7 +48,10 @@ __all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_spac
 
 
 def trace_faces(mesh) -> tuple[FaceSpec, ...]:
-    r"""The traced faces of ``mesh``, one :class:`~orpheus.numerics.trace.FaceSpec` per face of :func:`~orpheus.mesh.axis.trace_face_shapes`, in that order.
+    r"""The traced faces of ``mesh``, one :class:`~orpheus.numerics.trace.FaceSpec` per face of :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`, in that order.
+
+    ``mesh`` is a carrier: its ``structured`` mesh gives the faces, the edges and the areas, and its ``orbit_space`` the space of the positions. The cells of a face are the
+    mesh's shape without the face's axis.
 
     ``measure`` is the face-cell area: on a 1-D mesh the scalar ``areas`` at the face's endpoint (``1.0`` slab, :math:`2\pi R`
     cylinder, :math:`4\pi R^2` sphere, a 0-d array), and on a mesh of two or more axes the outer product of the OTHER axes' edge
@@ -56,30 +59,29 @@ def trace_faces(mesh) -> tuple[FaceSpec, ...]:
     ``positions`` lists the face-cell positions in C order over ``cell_shape``: the face coordinate on the face's axis and the
     cell centres of the transverse axes, ascending, as points of the mesh's orbit space (``mesh.orbit_space``), which every face
     carries as its ``space`` and whose section is the frame of its normal.
-
-    ELEGANCE-DEBT[axes-trace] #646: the faces are read from the mesh's axes by this function, a twin of :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`
-    (gated equal); it retires when the CP, MoC and MC meshes read a structured mesh, at step 4 of the flip of the consumers (U9b).
     """
     out = []
     space = mesh.orbit_space
-    for face, cell_shape in trace_face_shapes(mesh.axes):
+    structured = mesh.structured
+    for face in trace_face_labels(structured):
         axis_index, sign = face.axis, face.sign
-        edges = [np.asarray(axis.edges, dtype=float) for axis in mesh.axes]
+        cell_shape = tuple(n for a, n in enumerate(structured.shape) if a != axis_index)
+        edges = [structured.edges_along(a) for a in range(structured.ndim)]
         coordinate = float(edges[axis_index][-1] if sign > 0 else edges[axis_index][0])
-        if mesh.ndim == 1:
-            areas = mesh.areas
+        if structured.ndim == 1:
+            areas = structured.areas
             measure = np.asarray(float(areas[-1] if sign > 0 else areas[0]))
             positions = np.array([[coordinate]])
         else:
-            transverse = [j for j in range(mesh.ndim) if j != axis_index]
+            transverse = [j for j in range(structured.ndim) if j != axis_index]
             measure = reduce(np.multiply.outer, (np.diff(edges[j]) for j in transverse))
             centres = np.meshgrid(*((edges[j][:-1] + edges[j][1:]) / 2 for j in transverse), indexing="ij")
             columns = []
-            for j in range(mesh.ndim):
+            for j in range(structured.ndim):
                 columns.append(np.full(centres[0].size, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1))
             positions = np.stack(columns, axis=1)
         out.append(FaceSpec(
-            key=face, cell_shape=tuple(cell_shape), measure=measure, positions=positions, space=space,
+            key=face, cell_shape=cell_shape, measure=measure, positions=positions, space=space,
         ))
     return tuple(out)
 

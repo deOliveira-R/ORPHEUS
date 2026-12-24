@@ -9799,7 +9799,7 @@ structure:
         │
         ├─── angular_trace.layout : one slot per face,
         │       keyed  the face,  shaped (N, ng, *face_shape(axes, face), *tail)
-        │       (the layout of the direct sum that phase_spaces.angular_trace_space builds over trace_face_shapes)
+        │       (the layout of the direct sum that phase_spaces.angular_trace_space builds over trace_faces)
         │
         └─── bc : one entry per face,
                 keyed  the face,  realized from that face's role
@@ -9889,14 +9889,15 @@ the problem builds with
 
 (``moment_tail`` is the trailing transverse-moment axis of a multi-moment
 scheme, empty for diamond difference and step; it did not exist at C4.)
-:func:`~orpheus.mesh.axis.trace_face_shapes` is the one traced-face list, a map
-over :func:`~orpheus.mesh.axis.face_labels` that pairs each label with its
-:func:`~orpheus.mesh.axis.face_shape`; both trace spaces are laid out over it
+:func:`~orpheus.transport.phase_spaces.trace_faces` is the one traced-face list: the
+faces of :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`, each with the
+cell shape of the mesh without the face's axis; both trace spaces are laid out over it
 (the scalar trace through :func:`~orpheus.transport.phase_spaces.scalar_trace_space`).
 The rule of reading is one line: a reader that needs only the labels (the
 ``traced`` set of ``realize_boundary`` above, the diffusion closure loop) reads
 ``face_labels``, and a reader that needs the shapes (the two layouts) reads
-``trace_face_shapes``. Until Phase 4
+``trace_faces``. Until the structured mesh the layouts read
+``orpheus.mesh.axis.trace_face_shapes`` over the mesh's axis tuple, and until Phase 4
 the comprehension was spelled twice, in ``SNProblem.boundary_face_layout`` and
 in ``DiffusionMesh``'s scalar-trace construction.
 

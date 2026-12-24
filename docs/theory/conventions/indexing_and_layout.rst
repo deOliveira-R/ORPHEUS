@@ -1649,8 +1649,9 @@ one instance.
   :attr:`~orpheus.sn.problem.SNProblem.angular_trial_space` (below). It refuses
   axes whose spatial shape is not the space's own;
 - the faces both trace layouts range over are
-  :func:`~orpheus.mesh.axis.trace_face_shapes`, one traced-face list in
-  :mod:`orpheus.mesh`.
+  :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`, one
+  traced-face list, with the cell shape of each face read from the mesh in
+  :func:`~orpheus.transport.phase_spaces.trace_faces`.
 
 The scalar bulk :attr:`~orpheus.transport.mesh.material_mesh.MaterialMesh.bulk_space`,
 the full-field space

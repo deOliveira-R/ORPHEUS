@@ -308,3 +308,37 @@ def test_g5_bind_reads_the_roles_and_the_symmetry_of_the_method_mesh() -> None:
     cp, moc = _cp(_given("slab")[1]), _moc(_given("cylinder")[1])
     assert dict(cp.face_roles) == {_INNER: MirrorDeck(), _OUTER: 0} and len(cp.symmetry.elements) == 1
     assert dict(moc.face_roles) == {_OUTER: 0} and len(moc.symmetry.elements) == 1
+
+
+# ── G7: the record of the traced faces at the base ─────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.rests_on("tests/gates/mesh/test_trace_face_shapes.py::test_the_traced_faces_are_the_hand_inventory")
+def test_g7_the_traced_faces_are_what_they_were_at_the_base() -> None:
+    """The ``FaceSpec`` tuple of ``trace_faces`` (key, cell shape, orbit space, measure, positions) on the six cases of the carriers' ``_face_cases``, and on one 2-D box
+    of unequal axes, equals the record captured at ``eb402cd4c``: keys, shapes and spaces equal, floats within a relative 1e-12 (G2's margin and its reason).
+
+    The unequal box is the case that sees a swap of the transverse axes: the boxes of ``_face_cases`` carry the same edges on every axis. A record, not a reference: the
+    re-spelling moves no value, so the row is green on both sides of it and its evidence is the mutation (the transverse axes swapped; ``areas[0]`` taken for the outer face).
+    """
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.mesh.axis import AxisMesh
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+    from orpheus.transport.phase_spaces import trace_faces
+    from tests.gates.cross_method.w1 import _method_mesh_records as records
+    from tests.gates.cross_method.w1.test_carriers_read_the_structured_mesh import _face_cases
+
+    record = json.loads(_RECORD.read_text())["faces"]
+    cases = dict(_face_cases())
+    cases["2-D box, unequal axes"] = structured_of((AxisMesh(np.array([0.0, 1.0, 3.0]), 1, 2), AxisMesh(np.array([0.0, 0.5, 0.9, 2.0]), 1, 2)))
+    assert list(cases) == list(record) and len(cases) == 7
+    for name, mesh in cases.items():
+        read = records.face_readings(trace_faces(MaterialMesh(mesh, {0: get_mixture("A", "2g")})))
+        assert len(read) == len(record[name]), name
+        for face, held in zip(read, record[name]):
+            assert (face["key"], face["cell_shape"], face["space"]) == (held["key"], held["cell_shape"], held["space"]), name
+            for member in ("measure", "positions"):
+                new, base = np.asarray(face[member]), np.asarray(held[member])
+                assert new.shape == base.shape, (name, member)
+                np.testing.assert_allclose(new, base, rtol=1e-12, atol=0.0, err_msg=f"{name} {face['key']} {member}")

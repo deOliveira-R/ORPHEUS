@@ -558,8 +558,8 @@ modal moment axis through
 the two boundary traces, direct sums over faces of tensor spaces (:ref:`bc-trace-direct-sum`), are
 :func:`~orpheus.transport.phase_spaces.angular_trace_space` and
 :func:`~orpheus.transport.phase_spaces.scalar_trace_space`, built over the one
-traced-face list :func:`~orpheus.transport.phase_spaces.trace_faces`, whose shapes are
-:func:`~orpheus.mesh.axis.trace_face_shapes`. A problem's
+traced-face list :func:`~orpheus.transport.phase_spaces.trace_faces`, over
+:func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`. A problem's
 cached property is a specialised mint of the constructor, one call with the
 problem's own ingredients; the full table, and where the rule's pin is, is
 :ref:`indexing-carrier-cached-mints`.

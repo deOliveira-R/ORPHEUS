@@ -49,7 +49,9 @@ def orbit_space_of(coord: CoordSystem, dimension: int):
 def _faces(coord: CoordSystem):
     axes = (RadialAxisMesh(edges=[0.0, 1.0, 2.0], coord=AxisCoord.RADIAL_CYLINDRICAL, role_outer=0),
             AxisMesh(edges=[0.0, 1.0, 3.0], role_low=MirrorDeck(), role_high=MirrorDeck()))
-    return trace_faces(types.SimpleNamespace(axes=axes, ndim=2, areas=None, orbit_space=orbit_space_of(coord, 2)))
+    from orpheus.mesh.legacy_adapter import structured_of
+
+    return trace_faces(types.SimpleNamespace(structured=structured_of(axes), orbit_space=orbit_space_of(coord, 2)))
 
 
 def _column_form(q: Quadrature, column: int) -> np.ndarray:

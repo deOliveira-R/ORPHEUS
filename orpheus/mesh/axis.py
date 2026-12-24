@@ -427,13 +427,9 @@ def face_shape(
 
 
 def trace_face_shapes(axes: tuple[Axis1D, ...]) -> tuple[tuple[Face, tuple[int, ...]], ...]:
-    """Every boundary face that carries a trace, with its spatial shape, in :func:`face_labels` order.
+    """Every boundary face of an axis tuple that carries a trace, with its spatial shape, in :func:`face_labels` order. The pole of a radial axis is not a face and never appears.
 
-    The one spelling of the traced-face list both trace spaces are built over, through :func:`~orpheus.transport.phase_spaces.trace_faces`: the angular trace
-    (:func:`~orpheus.transport.phase_spaces.angular_trace_space`) is :func:`~orpheus.numerics.trace.trace_space` over the faces, one summand
-    ``<angular, energy, spatial[, moments]>`` per face whose spatial shape is the face's shape here, and the scalar trace
-    (:func:`~orpheus.transport.phase_spaces.scalar_trace_space`) is :func:`~orpheus.numerics.trace.hemispheric_trace` over the same faces, the face's measure the weights of its
-    spatial factor. The pole of a radial axis is not a face and never appears.
+    The trace spaces are built from the structured mesh (:func:`~orpheus.transport.phase_spaces.trace_faces`); this axis-tuple spelling of the same list retires with the axes.
     """
     return tuple((face, face_shape(axes, face)) for face in face_labels(axes))
 
