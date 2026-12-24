@@ -64,13 +64,13 @@ from orpheus.numerics.factor import Factor, FormlessVariance, Kind, Subquotient,
 from orpheus.numerics.axis import VarianceChart
 from orpheus.numerics.axis_marginal import AxisRetractionOperator
 from orpheus.numerics.space import TensorSpace
-from orpheus.geometry.colouring import UncomputedSymmetries, colouring_symmetry
+from orpheus.geometry.colouring import UncomputedSymmetries
 from orpheus.geometry.coord import CoordSystem
 from orpheus.geometry.domain import coordinate_word
 from orpheus.geometry.face import Face
 from orpheus.mesh.axis import AXIS_COORD_OF_WORD, AxisCoord
 from orpheus.mesh.legacy_adapter import axes_of_structured, structured_of
-from orpheus.mesh.structured import StructuredMesh
+from orpheus.mesh.structured import StructuredMesh, one_axis_symmetry
 from orpheus.transport.boundary_conditions.admission import FaceSite
 from orpheus.transport.mesh.curvilinear_scope import refuse_curvilinear_2d
 from orpheus.transport.mesh.material_xs_field import MaterialXSField
@@ -650,8 +650,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
     def symmetry(self) -> "Symmetries":
         r"""The colouring symmetry of this carrier: the group of the geometry's regions and end roles, read from the cell edges.
 
-        A body of one axis passes its cell edges and the cell materials, raw, to :func:`~orpheus.geometry.colouring.colouring_symmetry`, which merges adjacent cells of one
-        material itself; that merge is why a mesh and the geometry it refines give one group whatever the cell partition. A radial body gets the radial identity (a curved chart
+        A body of one axis is :func:`~orpheus.mesh.structured.one_axis_symmetry` of its mesh. A radial body gets the radial identity (a curved chart
         has no mirror in the group). A mesh of two or more axes has no computed group.
 
         SCOPE-BOUNDARY[guard] machinery: the wallpaper-group search over a cell's isometries (a computed group for a multi-axis carrier).
@@ -660,11 +659,7 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         """
         if self.ndim != 1:
             return UncomputedSymmetries(type(self).__name__)
-        edges = np.asarray(self._structured.edges_along(0), dtype=float)
-        roles = tuple(self.face_roles.values())
-        return colouring_symmetry(
-            self.coord, (float(edges[0]), float(edges[-1])), edges.tolist(), [int(i) for i in np.asarray(self.mat_map).ravel()], roles[0], roles[-1],
-        )
+        return one_axis_symmetry(self._structured)
 
     def face_site(self, face: "Face") -> FaceSite:
         r"""Where ``face`` sits: the face, this carrier's orbit space and its box (the admission tables' site key).

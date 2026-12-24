@@ -35,7 +35,7 @@ import numpy as np
 from orpheus.geometry.colouring import ColouringSymmetry, UncomputedSymmetries, colouring_symmetry
 from orpheus.geometry.deck import FaceRole
 from orpheus.geometry.coord import CoordSystem, MeasureCoordinate
-from orpheus.geometry.domain import Domain, orbit_space_of
+from orpheus.geometry.domain import Domain, coordinate_word, orbit_space_of
 from orpheus.values.scalars import parse_entries, parse_index, parse_integer, parse_positions
 from orpheus.geometry.face import Face
 from orpheus.geometry.region_partition import Bounded, Box, RegionPartition
@@ -992,6 +992,19 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
                 return volume.constant * integrals
             case _:
                 assert_never(weight)
+
+
+def one_axis_symmetry(mesh: StructuredMesh) -> ColouringSymmetry:
+    r"""The colouring symmetry of a mesh of one axis: the group of its regions and end roles, read from the cell edges.
+
+    The cell edges and the cell materials go raw to :func:`~orpheus.geometry.colouring.colouring_symmetry`, which merges adjacent cells of one material itself; that merge is
+    why a mesh and the geometry it refines give one group whatever the cell partition. Read by ``MaterialMesh`` and by the base of the method meshes; whether it becomes a
+    member of the mesh or of the domain is not yet ruled.
+    """
+    edges, roles = mesh.edges_along(0), tuple(mesh.domain.roles.values())
+    return colouring_symmetry(
+        coordinate_word(mesh.domain), (float(edges[0]), float(edges[-1])), edges.tolist(), [int(i) for i in mesh.cell_materials], roles[0], roles[-1],
+    )
 
 
 def _once_per_axis(measures: object, d: int) -> tuple:
