@@ -52,19 +52,31 @@ def _leaks(op: O.LinearOperator, dead_in: tuple[int, ...], dead_out: tuple[int, 
 
 @pytest.fixture
 def singular_toy(monkeypatch: pytest.MonkeyPatch):
-    r"""The toy coupled members with one zero weight each."""
-    monkeypatch.setattr(toy, "_SP_A", toy._toy_space("alpha", (3,), np.array([1.0, 2.0, 0.0])))
-    monkeypatch.setattr(toy, "_SP_B", toy._toy_space("beta", (2,), np.array([3.0, 0.0])))
+    r"""The toy coupled members with one zero weight each, and the ``space`` a production member has, without which the exact test cannot read an image."""
+    A = toy._toy_space("alpha", (3,), np.array([1.0, 2.0, 0.0]))
+    B = toy._toy_space("beta", (2,), np.array([3.0, 0.0]))
+    monkeypatch.setattr(toy, "_SP_A", A)
+    monkeypatch.setattr(toy, "_SP_B", B)
+    monkeypatch.setattr(toy._AlphaField, "space", property(lambda _: A), raising=False)
+    monkeypatch.setattr(toy._BetaField, "space", property(lambda _: B), raising=False)
 
 
 @pytest.mark.catches("ERR-134")
+@pytest.mark.parametrize("identification", [WHOLE, BOTH], ids=["whole", "both labels"])
 @pytest.mark.parametrize("pattern", ["upper", "lower", "full"])
-def test_a_grid_whose_summands_hold_the_labels_in_part_is_not_proven_to_descend(singular_toy, pattern: str) -> None:
+def test_a_grid_that_leaks_over_summands_holding_the_labels_in_part_is_refused(singular_toy, pattern: str, identification) -> None:
     grid = toy._grid(pattern, assemblable=False)
     assert _leaks(grid, DEAD, DEAD)
-    assert grid.descends_by_law(BOTH) is not O.DescentVerdict.DESCENDS
-    # the toy members feed no exact test, so the fold has no measurement to add to the silent law
-    assert O.descent_verdict(grid, BOTH) is not O.DescentVerdict.DESCENDS
+    assert grid.descends_by_law(identification) is not O.DescentVerdict.DESCENDS
+    assert O.descent_verdict(grid, identification) is O.DescentVerdict.LEAKS
+    assert isinstance(O.adjoint_refusal(grid, identification), O.NotDescending)
+
+
+@pytest.mark.parametrize("verdict", list(O.DescentVerdict), ids=[v.value for v in O.DescentVerdict])
+def test_a_verdict_has_no_truth_value(verdict) -> None:
+    """Every member of an ``Enum`` is truthy by default, so ``if descent_verdict(...)`` would pass on ``LEAKS``."""
+    with pytest.raises(TypeError, match="no truth value"):
+        bool(verdict)
 
 
 def _restricted_word():
@@ -220,10 +232,18 @@ def _inverse_cases() -> "list[tuple[str, O.LinearOperator, bool]]":
     bare = _NotProvenInjective(bok.M, bok.domain, bok.codomain)
     live = DiagonalOperator(np.array([2.0, 3.0, 5.0]), shape=(3,), spans=(0,), space=V)
     swap = _space(("g", [1.0, 0.0, 1.0]))
+    # a 3-cycle is not its own inverse, so reading pi for its inverse changes the verdict here
+    cycle = PermutationOperator(np.array([1, 2, 0]), domain=_space(("g", [0.0, 1.0, 1.0])), codomain=_space(("g", [1.0, 1.0, 0.0])))
+    # keeps the dead slot; its transpose does not, so its adjoint under the empty label set has an inverse that leaks under WHOLE
+    keeps = K._Lawful(np.array([[2.0, 0.0, 0.0], [1.0, 3.0, 1.0], [0.0, 0.0, 5.0]]), swap, swap)
+    onto_singular = K._Lawful(np.diag([2.0, 3.0, 5.0]), _space(("g", [1.0, 1.0, 1.0])), swap)
     return [
         ("diagonal whose forward states no proof", live, False),
         ("permutation", PermutationOperator(np.array([2, 1, 0]), domain=swap, codomain=swap), True),
         ("leaking permutation", PermutationOperator(np.array([1, 0, 2]), domain=swap, codomain=swap), True),
+        ("permutation that is not an involution", cycle, True),
+        ("adjoint under another identification", keeps.adjoint(LabelIdentification(())), False),
+        ("inverse of an inverse", onto_singular.inverse(), True),
         ("adjoint", ok.H, True),
         ("word", ok @ ok, True),
         ("word with a leaking factor", leak @ ok, False),

@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24715**
+Total tests collected: **24724**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3040, 12.3%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18626, 75.4%
+   foundation, 18635, 75.4%
    unmarked, 499, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 24137
+   explicit, 24146
    class-name, 46
    func-name, 0
    case, 33
@@ -537,7 +537,7 @@ Module × level grid
    numerics/test_default_iteration_budget, 0, 0, 0, 0, 34, 0
    numerics/test_dense_metric, 0, 0, 0, 0, 14, 0
    numerics/test_descent, 0, 0, 0, 0, 20, 0
-   numerics/test_descent_restriction, 0, 0, 0, 0, 28, 0
+   numerics/test_descent_restriction, 0, 0, 0, 0, 37, 0
    numerics/test_diagonal_operator, 17, 0, 0, 0, 3, 0
    numerics/test_direct_sum_space, 0, 0, 0, 0, 8, 4
    numerics/test_dual_metric, 0, 0, 0, 0, 84, 0

@@ -212,11 +212,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 import warnings
 from itertools import combinations, product as iter_product
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 from numpy.typing import NDArray
 
+from orpheus.numerics.declaration import Coord
 from orpheus.numerics.direct_sum import BULK, TRACE
 from orpheus.numerics.fredholm import PredictedKernel
 from orpheus.numerics.kernel_projection_gauge import KernelSummand, diagonal_metric
@@ -939,7 +940,9 @@ def _physical_scope_entries(
     interior = tuple(int(n) for n in problem.full_field_space.layout.blocks[BULK].shape)
     if len(interior) != 2 + int(problem.ndim):
         entries.append(f"a moment closure (bulk block {interior})")
-    if np.any(diagonal_metric(problem.full_field_space)[on_class] == 0.0):
+    space = problem.full_field_space
+    dead = cast(Coord, space.kernel_on(space.factor_labels())).array()  # a diagonal metric's kernel is a coordinate set
+    if np.any(on_class[dead]):
         entries.append("a closed face with a tangential ordinate (zero trace metric)")
     e0, u0 = vectors[0]
     if not all(np.allclose(e, e0, rtol=1e-10, atol=1e-14) and np.allclose(u, u0, rtol=1e-10, atol=1e-14)

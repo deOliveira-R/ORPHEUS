@@ -1382,11 +1382,16 @@ class DescentVerdict(Enum):  # concept: adjoint | role: component | kind: set
 
     ``A : V → W`` descends iff :math:`P_W A (I - P_V) = 0`, where :math:`P` projects off the kernel of the form: a direction the domain's form cannot see is sent to one the codomain's cannot see either. It is the
     condition under which the Riesz formula is the adjoint of ``A`` on the whole of ``W``. A verdict is a proof, or a measurement above its floor, or it is :attr:`UNDECIDED`.
+
+    A verdict has no truth value: it is one of three, and ``bool`` raises, so ``if descent_verdict(...)`` cannot pass on :attr:`LEAKS`. It is compared with a member.
     """
 
     DESCENDS = "descends"
     LEAKS = "leaks"
     UNDECIDED = "undecided"
+
+    def __bool__(self) -> bool:
+        raise TypeError(f"{self} has no truth value: a verdict is one of three, so compare it with a member (``is DescentVerdict.DESCENDS``)")
 
 
 #: The algebra's own refusals: each subclasses an exception a probe catches, and each propagates from every application.
@@ -1404,9 +1409,9 @@ _DESCENT_MEMO: "dict[tuple[int, Identification], DescentVerdict]" = {}
 def descent_verdict(op: "LinearOperator", identification: Identification) -> DescentVerdict:
     r"""Whether ``op`` descends to the quotient by the form's kernel relative to ``identification``.
 
-    Four steps, the first that answers: the domain's form has no kernel; the operator's own law (:meth:`LinearOperator.descends_by_law`); an operator holding a promise to a tolerance and no law is
-    :attr:`~DescentVerdict.UNDECIDED`, since the exact test would read the tolerance as a leak; the exact test on the operator as a whole (:func:`_probe`). The verdict is held for the operator OBJECT: two operators
-    that compare equal are judged each on its own.
+    Five steps, the first that answers: a metric-free operator descends, its ends unread; the domain's form has no kernel; the operator's own law (:meth:`LinearOperator.descends_by_law`); an operator holding a
+    promise to a tolerance and no law is :attr:`~DescentVerdict.UNDECIDED`, since the exact test would read the tolerance as a leak; the exact test on the operator as a whole (:func:`_probe`). The verdict is held for
+    the operator OBJECT: two operators that compare equal are judged each on its own.
     """
     key = (id(op), identification)
     known = _DESCENT_MEMO.get(key)
@@ -1564,10 +1569,14 @@ def _probe(op: "LinearOperator", space: FunctionSpace, coordinates: NDArray, ide
     An operator that takes neither the typed member of its domain nor bare coordinates cannot be fed and is UNDECIDED, as is one that raises on the gain vector in every form. The door admits it, so the
     adjoint of such a leaking operator is the adjoint of :math:`P_W A P_V`.
 
+    A production operator is admitted with a failing identity today (#707, remedy R7: the moment head becomes two spaces). Where the scattering order is at or above what the rule resolves, the kernel of the moment
+    head mixes degrees, and ``scattering.on_moment_domain()`` leaks and cannot be fed. `[M]` 2026-12-28, slab, Gauss-Legendre with 2 ordinates, P3: the verdict is UNDECIDED, ``.H`` is posed, and the adjoint
+    identity is missed by 0.037 relative. No solve asks for that arrow (the quality review's 20 adjoint solves at such orders asked no UNDECIDED verdict).
+
     SCOPE-BOUNDARY[guard] an operator no input form feeds is UNDECIDED and admitted.
     machinery: the carrier specification of a space, which makes every operator feedable
     ruling: SQ79 and SQ98.6, ``scratch/ontology/w2/spec/rulings_spec.md``
-    revisit: W3, ``CarrierSpec``
+    revisit: W3, ``CarrierSpec``; the moment-head witness above is #707 (R7)
     """
     _, codomain = bound_ends(op)
     read = _first_image(op, space, codomain)
@@ -1838,7 +1847,7 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
     * transpose of the adjoint — a THEOREM of the legs,
       :math:`(A^{*})^{\mathsf T} = \flat_W \circ A \circ \sharp_V`
       (metrics symmetric by admission), which closed #375's dead-end:
-      ``A.H`` is adjointable, and ``A.H.H`` is reachable — and IS ``A``.
+      ``A.H`` is adjointable, and ``A.H.H`` is posed under the condition of the involution law above, where it IS ``A``.
 
     An UNBOUND end (a ``None`` space on a metric-free-exempt inner)
     contributes an :class:`IdentityOperator` leg — the Euclidean metric

@@ -994,6 +994,16 @@ bare coordinates is ``UNDECIDED``. The exact test has a floor: a leak below
 the bound, in particular one small beside a large block inside a single
 summand, is read as descending.
 
+One production operator is admitted with a failing identity today, a known open
+limit (issue #707, remedy R7: the moment head becomes two spaces). Where the
+scattering order is at or above what the angular rule resolves, the kernel of
+the moment head mixes degrees, and ``scattering.on_moment_domain()`` leaks and
+cannot be fed. `[M]` 2026-12-28, on a slab with a Gauss-Legendre rule of 2
+ordinates at scattering order 3: the verdict is ``UNDECIDED``, ``.H`` is posed,
+and the adjoint identity is missed by 0.037 relative. No solve asks for that
+arrow: the quality review's 20 adjoint solves at such orders asked no
+``UNDECIDED`` verdict.
+
 ``tests/gates/numerics/test_one_adjoint.py`` (the ``g4`` and ``g5n`` rows)
 gates the fold, the door and the numerics laws,
 ``tests/gates/sn/operators/test_descent_laws_sn.py`` the S\ :sub:`N` laws
