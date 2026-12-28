@@ -321,9 +321,10 @@ def test_g7_the_traced_faces_are_what_they_were_at_the_base() -> None:
     """The ``FaceSpec`` tuple of ``trace_faces`` (key, cell shape, orbit space, measure, positions) on the six cases of the carriers' ``_face_cases``, and on one 2-D box
     of unequal axes, equals the record captured at ``eb402cd4c``: keys, shapes and spaces equal, floats within a relative 1e-12 (G2's margin and its reason).
 
-    The unequal box is the case that sees a swap of the transverse axes: the boxes of ``_face_cases`` carry the same edges on every axis. A record, not a reference: the
-    re-spelling moves no value, so the row is green on both sides of it and its evidence is the mutation (the transverse axes swapped; ``areas[0]`` taken for the outer face).
-    A swap of the transverse order on a 3-D box with equal cell counts and equal edges on the two swapped axes changes no entry and is not seen.
+    A record, not a reference: the re-spelling moves no value, so the row is green on both sides of it and its evidence is the mutation (the widths of the next axis taken for
+    the face's own; ``areas[0]`` taken for the outer face). The first reddens on the unequal box by ``FaceSpec``'s shape ``ValueError``, not by the comparison with the
+    record. The 3-D boxes of ``_face_cases`` carry the same edges on every axis, so a reversal of the two transverse axes of the measure changes no entry there and is not
+    seen.
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.mesh.axis import AxisMesh
@@ -437,7 +438,7 @@ def test_g8_the_reference_is_read_on_a_mesh_at_one_place() -> None:
     """``phi_on_mesh`` has no definition and no reference in ``orpheus/`` and ``tests/``; ``phi_cell_average`` is called by the harness's point of contact and by the module
     that tests the verb, and by nothing else.
 
-    It reads names and calls in the AST: a call through an alias of the verb, or by ``getattr``, is not seen.
+    The verb's callers are read as attribute calls in the AST: a call through an alias of the verb, or by ``getattr``, is not seen.
 
     Red at the base: one definition and one caller of ``phi_on_mesh``, two other callers of ``phi_cell_average``. Mutation: a call added in any test.
     """
