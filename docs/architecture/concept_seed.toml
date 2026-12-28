@@ -523,7 +523,7 @@ fingerprint = "blake2b:738c760c39258b0a363faf7b03f49f1e9af98c6349ff1c6093fcc0187
 
 [[seed]]
 class = "orpheus/transport/mesh/material_mesh.py::MaterialMesh"
-fingerprint = "blake2b:e3c959b4f56a6ab337dc4a2db1e2cdfa537706c8ee705cf239584e2a8b6fb2ad"
+fingerprint = "blake2b:03e91dd1fce5208433ec027db3d7846c08fa6658699f08d27ecae5880cd01b53"
 
 [[seed]]
 class = "orpheus/transport/mesh/material_xs_field.py::MaterialXSField"

@@ -370,7 +370,7 @@ def test_g10_each_method_mesh_refuses_an_axis_tuple(name, build, body) -> None:
 
 
 def test_g11_trace_faces_asks_the_mesh_for_the_face_shape_widths_and_centres(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``trace_faces`` calls the carrier's ``face_shape`` once per face and the mesh's ``widths_along`` and ``centres_along`` once per face and transverse axis.
+    """``trace_faces`` calls the structured mesh's ``face_shape`` once per face and its ``widths_along`` and ``centres_along`` once per face and transverse axis.
 
     A route, not a value (G7 holds the values): it sees that the three members are called, not that nothing is also restated. Red before the re-spelling: no call of any
     of the three. Mutation: one of the three spelled inline again.
@@ -387,7 +387,7 @@ def test_g11_trace_faces_asks_the_mesh_for_the_face_shape_widths_and_centres(mon
     box = structured_of(tuple(AxisMesh(np.array(edges), 1, 2) for edges in ([0.0, 1.0, 3.0], [0.0, 0.5, 0.9, 2.0], [0.0, 0.3, 1.0])))
     carrier = MaterialMesh(box, {0: get_mixture("A", "2g")})
     calls: collections.Counter = collections.Counter()
-    for owner, name in ((MaterialMesh, "face_shape"), (StructuredMesh, "widths_along"), (StructuredMesh, "centres_along")):
+    for owner, name in ((StructuredMesh, "face_shape"), (StructuredMesh, "widths_along"), (StructuredMesh, "centres_along")):
         def spy(self, argument, _real=getattr(owner, name), _name=name):
             calls[_name] += 1
             return _real(self, argument)

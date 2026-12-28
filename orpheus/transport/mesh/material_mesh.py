@@ -678,13 +678,6 @@ class MaterialMesh:  # concept: mesh | role: weld | kind: set | welded: mesh, re
         """
         return trace_face_labels(self._structured)
 
-    def face_shape(self, face: "Face") -> tuple[int, ...]:
-        r"""Spatial shape of the boundary face ``face``.
-
-        The face lies in the codimension-1 hyperplane spanned by the axes other than ``face.axis``; its shape is the per-axis cell count of those axes in axis-index order.
-        """
-        return tuple(n for a, n in enumerate(self._structured.shape) if a != face.axis)
-
     @property
     def ndim(self) -> int:
         """Number of spatial dimensions."""

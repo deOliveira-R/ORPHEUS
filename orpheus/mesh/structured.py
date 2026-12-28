@@ -794,6 +794,11 @@ class StructuredMesh(ContentIdentity):  # concept: mesh | role: head | kind: set
         """The cell centres along ``axis``, midpoints of its edges (read-only)."""
         return self._centres[self._axis(axis, "centres_along")]
 
+    def face_shape(self, face: Face) -> tuple[int, ...]:
+        """The cell counts of the boundary face ``face``: those of the axes other than ``face.axis``, in axis order; ``()`` on a mesh of one axis."""
+        normal = self._axis(face.axis, "face_shape")
+        return tuple(n for a, n in enumerate(self.shape) if a != normal)
+
     def axis_measure(self, axis: int) -> "DiscreteMeasure":
         r"""The discrete measure of one axis: atoms at its cell centres, weights the stored cell measures of that axis, on :math:`\mathbb{R}`.
 

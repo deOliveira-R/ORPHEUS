@@ -9798,7 +9798,7 @@ structure:
    SNProblem.face_labels  (tuple[Face, ...])
         │
         ├─── angular_trace.layout : one slot per face,
-        │       keyed  the face,  shaped (N, ng, *mesh.face_shape(face), *tail)
+        │       keyed  the face,  shaped (N, ng, *mesh.structured.face_shape(face), *tail)
         │       (the layout of the direct sum that phase_spaces.angular_trace_space builds over trace_faces)
         │
         └─── bc : one entry per face,

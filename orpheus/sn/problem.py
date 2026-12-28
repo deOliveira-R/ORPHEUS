@@ -558,7 +558,7 @@ class SNProblem(MethodMesh):  # concept: hub | role: weld | kind: element | weld
 
     # ── Dim-agnostic geometry primitives (R-1 Phase A C1) ─────────────
     #
-    # ``ndim`` / ``spatial_shape`` / ``face_labels`` / ``face_shape`` are inherited from
+    # ``ndim`` / ``spatial_shape`` / ``face_labels`` are inherited from
     # :class:`~orpheus.transport.mesh.material_mesh.MaterialMesh` (the
     # method-agnostic data carrier).
 

@@ -50,8 +50,8 @@ __all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_spac
 def trace_faces(mesh) -> tuple[FaceSpec, ...]:
     r"""The traced faces of ``mesh``, one :class:`~orpheus.numerics.trace.FaceSpec` per face of :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`, in that order.
 
-    ``mesh`` is a carrier: its ``structured`` mesh gives the faces, the edges, widths, centres and areas, its ``face_shape`` the cells of a face, and its ``orbit_space`` the
-    space of the positions.
+    ``mesh`` is a carrier: its ``structured`` mesh gives the faces, the cells of a face, the edges, widths, centres and areas, and its ``orbit_space`` the space of the
+    positions.
 
     ``measure`` is the face-cell area: on a 1-D mesh the scalar ``areas`` at the face's endpoint (``1.0`` slab, :math:`2\pi R`
     cylinder, :math:`4\pi R^2` sphere, a 0-d array), and on a mesh of two or more axes the outer product of the OTHER axes' edge
@@ -65,7 +65,7 @@ def trace_faces(mesh) -> tuple[FaceSpec, ...]:
     structured = mesh.structured
     for face in trace_face_labels(structured):
         axis_index, sign = face.axis, face.sign
-        cell_shape = mesh.face_shape(face)
+        cell_shape = structured.face_shape(face)
         edges = structured.edges_along(axis_index)
         coordinate = float(edges[-1] if sign > 0 else edges[0])
         if structured.ndim == 1:
