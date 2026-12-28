@@ -51,7 +51,13 @@ def _faces(coord: CoordSystem):
             AxisMesh(edges=[0.0, 1.0, 3.0], role_low=MirrorDeck(), role_high=MirrorDeck()))
     from orpheus.mesh.legacy_adapter import structured_of
 
-    return trace_faces(types.SimpleNamespace(structured=structured_of(axes), orbit_space=orbit_space_of(coord, 2)))
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+
+    # The (r, z) carrier no door builds (row vi): the three members ``trace_faces`` reads, the face shape being the carrier's own method over the stub's mesh.
+    stub = types.SimpleNamespace(structured=structured_of(axes), orbit_space=orbit_space_of(coord, 2))
+    stub._structured = stub.structured
+    stub.face_shape = MaterialMesh.face_shape.__get__(stub)
+    return trace_faces(stub)
 
 
 def _column_form(q: Quadrature, column: int) -> np.ndarray:

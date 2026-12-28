@@ -1,4 +1,6 @@
-r"""``trace_face_shapes(axes)``: the traced-face list both trace spaces are laid out over (layer DAG Phase 4).
+r"""``trace_face_shapes(axes)``: the axis-tuple spelling of the traced-face list (layer DAG Phase 4).
+
+The trace spaces are laid out over ``phase_spaces.trace_faces``, which reads the structured mesh; no production code calls this function, and it retires with the axes.
 
 The REFERENCE is a hand-written literal per geometry: the faces carrying a trace, in ``face_labels`` order (axis
 ascending, endpoint in the axis's own order), each with the per-axis cell counts of the OTHER axes. A solid radial

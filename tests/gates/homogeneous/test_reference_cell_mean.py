@@ -31,11 +31,13 @@ def _reference(word: str):
 
 @pytest.mark.parametrize("n_cells", [4, 16])
 @pytest.mark.parametrize("inner", [0.0, 0.5], ids=["solid", "hollow"])
-@pytest.mark.parametrize(("word", "exponent"), [("slab", 0), ("cylinder-1d", 1), ("sphere-1d", 2)])
-def test_the_cell_mean_is_the_closed_form_volume_mean(word: str, exponent: int, inner: float, n_cells: int) -> None:
+@pytest.mark.parametrize(("word", "exponent"), [("slab", 0), ("cylinder", 1), ("cylinder-1d", 1), ("sphere", 2), ("sphere-1d", 2)])
+@pytest.mark.parametrize("grading", [1.0, 2.0], ids=["uniform", "graded"])
+def test_the_cell_mean_is_the_closed_form_volume_mean(word: str, exponent: int, inner: float, n_cells: int, grading: float) -> None:
     """Red at the base: the verb takes a mesh (``AttributeError`` on an array), and its plain-``dx`` body differs from the volume mean on a cylinder and a sphere by 1e-2 to
-    1e-1. Mutations: the plain ``dx`` mean; the cylinder's exponent for the sphere; the normalisation by the weight sum dropped."""
-    edges = np.linspace(inner, 1.0, n_cells + 1)
+    1e-1. Mutations: the plain ``dx`` mean; the cylinder's exponent for the sphere; the normalisation by the weight sum dropped; the first cell's width used for every cell (the
+    graded arm); ``sphere`` and ``cylinder`` exchanged in the word table (the two long words)."""
+    edges = inner + (1.0 - inner) * np.linspace(0.0, 1.0, n_cells + 1) ** grading
 
     def moment(k: int) -> np.ndarray:
         return np.diff(edges ** (k + 1)) / (k + 1)

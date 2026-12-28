@@ -112,13 +112,16 @@ Architecture: Base Geometry and Augmented Geometry
 The CP solver separates geometry description from solver logic through
 two layers:
 
-1. **Base geometry** --- :class:`~orpheus.mesh.structured.Mesh1D` stores cell edges,
-   material IDs, and the coordinate system.  It computes volumes and
-   face areas via the orbit volume of its coordinate word,
+1. **Base geometry** --- a mesh of one axis: a
+   :class:`~orpheus.mesh.structured.StructuredMesh`, or a
+   :class:`~orpheus.mesh.structured.Mesh1D` from a mesher.  It states the cell
+   edges, the material of each cell and the coordinate system, and its volumes
+   and face areas are the orbit volume of its coordinate word,
    :meth:`~orpheus.geometry.orbit_volume.OrbitVolume.cell_measures` and
    :meth:`~orpheus.geometry.orbit_volume.OrbitVolume.at`.
 
-2. **Augmented geometry** --- :class:`CPMesh` wraps a ``Mesh1D`` and adds
+2. **Augmented geometry** --- :class:`CPMesh` holds the structured mesh (a
+   ``Mesh1D`` handed to it is converted at construction) and adds
    the CP-specific kernel, :term:`quadrature`, and
    :meth:`CPMesh.compute_pinf_group`.  The kernel is selected
    automatically from the mesh's coordinate system via a ``match``
@@ -131,7 +134,7 @@ two layers:
 
 .. code-block:: text
 
-   Mesh1D (edges, mat_ids, coord)
+   StructuredMesh (edges, cell materials, coordinate system)
        |
        v
    CPMesh (kernel + quadrature + compute_pinf_group)

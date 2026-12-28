@@ -1,8 +1,9 @@
-r"""``trace_face_shapes`` is the one spelling of the traced-face list both trace spaces read (layer DAG Phase 4).
+r"""``trace_faces`` is the one spelling of the traced-face list both trace spaces read (layer DAG Phase 4).
 
 Before Phase 4 the list ``[(face_name, face_shape) for label in face_labels(axes)]`` was spelled twice, in
 ``SNProblem.boundary_face_layout`` and ``DiffusionMesh._init_core``: a twin. Its retirement makes the mesh function
-load-bearing (``retirement-audit`` D.18), and this file is its witness, two ways:
+load-bearing (``retirement-audit`` D.18). The list is now read from the structured mesh by ``trace_faces``, which takes its labels from ``trace_face_labels``;
+the axis-tuple ``trace_face_shapes`` has no production caller and retires with the axes. This file is the witness of the one list, two ways:
 
 * the ROUTE: a decoy list (the honest one reversed) installed on ``orpheus.transport.phase_spaces`` moves a freshly
   posed SN slab's traced faces (``SNProblem.faces``), and an activation counter proves that the diffusion pose called it too. Both trace sums

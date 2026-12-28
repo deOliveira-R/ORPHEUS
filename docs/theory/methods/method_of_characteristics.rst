@@ -106,8 +106,9 @@ deterministic solvers:
    :func:`~orpheus.moc.solver.default_pin_cell_mesh`).  Stores radial cell
    edges, material IDs, volumes, and the law on its outer face.
 
-2. **Augmented geometry** --- :class:`MOCMesh` wraps the ``Mesh1D`` and
-   an :class:`MOCQuadrature`, precomputing all ray-tracing data:
+2. **Augmented geometry** --- :class:`MOCMesh` holds the structured mesh (a
+   ``Mesh1D`` handed to it is converted at construction) and an
+   :class:`MOCQuadrature`, precomputing all ray-tracing data:
    tracks, segments through flat-source regions, effective ray spacings,
    and :term:`reflective boundary condition` links.  The mesh carries a tag
    on its outer face; the condition bound to the tag is declared as the
@@ -122,7 +123,7 @@ deterministic solvers:
 
 .. code-block:: text
 
-   Mesh1D (cylindrical, Wigner-Seitz)
+   StructuredMesh (cylindrical, Wigner-Seitz)
        |
        v
    MOCMesh (tracks + segments + BC via MOC_REALIZERS)
@@ -137,7 +138,7 @@ deterministic solvers:
 Inverse Wigner-Seitz Geometry
 -----------------------------
 
-The base ``Mesh1D`` takes the radii of
+The base mesh takes the radii of
 :meth:`~orpheus.geometry.domain.Domain.wigner_seitz_pin_cell`,
 which approximates the square unit cell (side = pitch) by a cylinder of
 equal area, under a reflective outer law (the Wigner–Seitz model's own
@@ -149,8 +150,8 @@ law is white, which MoC does not link; ERR-093):
    r_{\text{cell}} = \frac{\text{pitch}}{\sqrt{\pi}}
 
 All annular regions, including the outermost (coolant), are defined
-within this equivalent cylinder.  Material IDs are assigned via
-``mesh.mat_ids``.
+within this equivalent cylinder.  ``MOCMesh`` reads the material of each
+cell as ``mesh.structured.cell_materials``.
 
 ``MOCMesh`` **inverts** this approximation: it recovers the pitch from
 the outer Wigner-Seitz radius and reinterprets the outermost annular
@@ -160,7 +161,7 @@ circular boundary and the square cell walls:
 .. math::
    :label: pitch-recovery
 
-   \text{pitch} = r_{\text{cell}} \cdot \sqrt{\pi} = \texttt{mesh.edges[-1]} \cdot \sqrt{\pi}
+   \text{pitch} = r_{\text{cell}} \cdot \sqrt{\pi} = \texttt{edges[-1]} \cdot \sqrt{\pi}
 
 
 .. implements:: pitch-recovery
@@ -175,7 +176,8 @@ circular boundary and the square cell walls:
 .. implements:: pitch-recovery
    :by: orpheus.moc.geometry.MOCMesh.__init__
 
-The circular boundaries used for ray tracing are ``mesh.edges[1:-1]``
+Here ``edges`` is ``mesh.structured.edges_along(0)``.  The circular
+boundaries used for ray tracing are ``edges[1:-1]``
 (all radial edges except the origin and the Wigner-Seitz outer radius).
 The outermost region is bounded by the last circle and the cell walls.
 
@@ -194,8 +196,8 @@ By construction of the Wigner-Seitz radius, the total area is
 the Wigner-Seitz annular area:
 :math:`\text{pitch}^2 - \pi r_{N-2}^2 = \pi(r_\text{cell}^2 - r_{N-2}^2)`.
 
-This convention means material IDs flow directly from ``mesh.mat_ids``
-with no special treatment of the outer region.  The same ``Mesh1D``
+This convention means material IDs flow directly from the mesh's
+``cell_materials`` with no special treatment of the outer region.  A mesh
 used by the CP solver can be reused by MOC.
 
 

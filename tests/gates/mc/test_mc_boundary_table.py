@@ -8,7 +8,7 @@ table's identity, the torus refusal at construction, the defect records and the 
 What MC computes
 ================
 
-``MCMesh`` reads a ``Mesh1D`` as a unit cell of side ``pitch`` whose faces are PERIODIC: a particle's position is wrapped by modulo
+``MCMesh`` reads a one-axis mesh as a unit cell of side ``pitch`` whose faces are PERIODIC: a particle's position is wrapped by modulo
 arithmetic (the registry's one kind, ``periodic``, applied to every face). On a slab that is the translation of the slab's two faces
 (``TranslationDeck()`` on each: ``Realized(True)``). On a SOLID CYLINDER it is a periodic equal-area SQUARE lattice cell, a torus
 wrap, that no one-dimensional declaration describes: a specular wall declared on the cylinder (the same declaration MoC realizes on its

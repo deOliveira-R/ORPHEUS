@@ -237,8 +237,8 @@ inner-surface geometry.
    CP replaced: a white left law was solved as a mirror (Census A, row
    G1; the guard and this page corrected 2026-09-30).
 
-**MoC (#514).** ``MOCMesh`` reads a :class:`~orpheus.mesh.structured.Mesh1D`
-as the Wigner–Seitz cylinder of a square pin cell: region 0 is a disk
+**MoC (#514).** ``MOCMesh`` reads a one-axis cylindrical
+:class:`~orpheus.mesh.structured.StructuredMesh` as the Wigner–Seitz cylinder of a square pin cell: region 0 is a disk
 and the pitch is ``edges[-1] * sqrt(pi)``. `[M]` 2026-09-25 (the probe
 ``partial_law_readers.py``): a Cartesian mesh with the cylinder's edges
 gave exactly the cylinder's :math:`k`, and a hollow cylinder with

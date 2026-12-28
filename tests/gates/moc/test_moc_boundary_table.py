@@ -7,7 +7,7 @@ machinery. The MoC rows of the shared admission pin carry the grid; THIS file ca
 What MoC computes, and why the specular wall is APPROXIMATED
 ============================================================
 
-``MOCMesh`` reads a solid cylindrical ``Mesh1D`` as the Wigner-Seitz cylinder of a square pin cell: region 0 is a disk, the pitch is
+``MOCMesh`` reads a solid cylindrical mesh as the Wigner-Seitz cylinder of a square pin cell: region 0 is a disk, the pitch is
 ``edges[-1] * sqrt(pi)`` and the rays are traced across the SQUARE, linked by specular reflection at its flat faces (the registry's one
 kind, ``reflective``, applied to every track). A specular wall of weight 1 on the declared cylinder is therefore realized on a different
 shape: ``Approximated.of("an equal-area square cell with reflecting flat faces, not the declared cylinder", 547)`` (#547, section 4.2;

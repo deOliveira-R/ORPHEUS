@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Monte Carlo simulation using the unified geometry scheme.
 
-Demonstrates the MCMesh augmented geometry, which wraps a base Mesh1D
-(built by :class:`~orpheus.mesh.mesher.Mesher`) and provides point-wise material
+Demonstrates the MCMesh augmented geometry, which holds the structured mesh
+of the body meshed by :class:`~orpheus.mesh.mesher.Mesher` and provides point-wise material
 lookup for delta-tracking — the same pattern used by CPMesh and SNProblem.
 
 Two cases:

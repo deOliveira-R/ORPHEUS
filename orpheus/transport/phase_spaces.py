@@ -50,8 +50,8 @@ __all__ = ["angular_bulk_space", "angular_trace_over_faces", "angular_trace_spac
 def trace_faces(mesh) -> tuple[FaceSpec, ...]:
     r"""The traced faces of ``mesh``, one :class:`~orpheus.numerics.trace.FaceSpec` per face of :func:`~orpheus.transport.mesh.material_mesh.trace_face_labels`, in that order.
 
-    ``mesh`` is a carrier: its ``structured`` mesh gives the faces, the edges and the areas, and its ``orbit_space`` the space of the positions. The cells of a face are the
-    mesh's shape without the face's axis.
+    ``mesh`` is a carrier: its ``structured`` mesh gives the faces, the edges, widths, centres and areas, its ``face_shape`` the cells of a face, and its ``orbit_space`` the
+    space of the positions.
 
     ``measure`` is the face-cell area: on a 1-D mesh the scalar ``areas`` at the face's endpoint (``1.0`` slab, :math:`2\pi R`
     cylinder, :math:`4\pi R^2` sphere, a 0-d array), and on a mesh of two or more axes the outer product of the OTHER axes' edge
@@ -65,17 +65,17 @@ def trace_faces(mesh) -> tuple[FaceSpec, ...]:
     structured = mesh.structured
     for face in trace_face_labels(structured):
         axis_index, sign = face.axis, face.sign
-        cell_shape = tuple(n for a, n in enumerate(structured.shape) if a != axis_index)
-        edges = [structured.edges_along(a) for a in range(structured.ndim)]
-        coordinate = float(edges[axis_index][-1] if sign > 0 else edges[axis_index][0])
+        cell_shape = mesh.face_shape(face)
+        edges = structured.edges_along(axis_index)
+        coordinate = float(edges[-1] if sign > 0 else edges[0])
         if structured.ndim == 1:
             areas = structured.areas
             measure = np.asarray(float(areas[-1] if sign > 0 else areas[0]))
             positions = np.array([[coordinate]])
         else:
             transverse = [j for j in range(structured.ndim) if j != axis_index]
-            measure = reduce(np.multiply.outer, (np.diff(edges[j]) for j in transverse))
-            centres = np.meshgrid(*((edges[j][:-1] + edges[j][1:]) / 2 for j in transverse), indexing="ij")
+            measure = reduce(np.multiply.outer, (structured.widths_along(j) for j in transverse))
+            centres = np.meshgrid(*(structured.centres_along(j) for j in transverse), indexing="ij")
             columns = []
             for j in range(structured.ndim):
                 columns.append(np.full(centres[0].size, coordinate) if j == axis_index else centres[transverse.index(j)].reshape(-1))

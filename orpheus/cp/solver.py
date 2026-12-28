@@ -214,8 +214,8 @@ class CPMesh(Mesh1DMethodMesh[CPClosure]):  # concept: hub | role: weld | kind: 
         The declared conditions joined to the mesh's faces (:func:`~orpheus.transport.boundary_conditions.bind`).
     boundary_realizers : RealizerTable
         :data:`CP_REALIZERS`, the one door that admits and realizes a declaration on a face.
-    bc : dict[str, CPClosure]
-        Per-face realized closures, keyed by face name; the outer face's is the :math:`P_{\rm cell} \to P_\infty` transform
+    bc : dict[Face, CPClosure]
+        Per-face realized closures, keyed by face; the outer face's is the :math:`P_{\rm cell} \to P_\infty` transform
         :meth:`compute_pinf_group` applies.
     structured : StructuredMesh
         The mesh every read of the method goes to.

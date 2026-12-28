@@ -246,6 +246,8 @@ def test_g2_the_method_meshes_read_what_they_read_at_the_base() -> None:
 def test_g3_the_method_meshes_hold_no_copy_of_the_material_map(build, body) -> None:
     """``MCMesh`` and ``MOCMesh`` store no material array: none under a material-map name, none equal to the mesh's ``cell_materials`` under another.
 
+    It reads the instance attributes by name and the integer arrays by value: a copy held as a tuple or a list, or an array of another dtype kind, is not seen.
+
     Red before the flip: the class does not construct on a structured mesh. Mutation: a copy of ``cell_materials`` stored on the instance.
     """
     _, mesh = _given(body)
@@ -321,6 +323,7 @@ def test_g7_the_traced_faces_are_what_they_were_at_the_base() -> None:
 
     The unequal box is the case that sees a swap of the transverse axes: the boxes of ``_face_cases`` carry the same edges on every axis. A record, not a reference: the
     re-spelling moves no value, so the row is green on both sides of it and its evidence is the mutation (the transverse axes swapped; ``areas[0]`` taken for the outer face).
+    A swap of the transverse order on a 3-D box with equal cell counts and equal edges on the two swapped axes changes no entry and is not seen.
     """
     from orpheus.data.macro_xs.synthetic import get_mixture
     from orpheus.mesh.axis import AxisMesh
@@ -343,6 +346,68 @@ def test_g7_the_traced_faces_are_what_they_were_at_the_base() -> None:
                 new, base = np.asarray(face[member]), np.asarray(held[member])
                 assert new.shape == base.shape, (name, member)
                 np.testing.assert_allclose(new, base, rtol=1e-12, atol=0.0, err_msg=f"{name} {face['key']} {member}")
+
+
+# ── G10: an axis tuple is refused ───────────────────────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.rests_on(f"{_THIS}::test_g1_each_method_mesh_constructs_on_a_structured_mesh")
+@pytest.mark.parametrize(("name", "build", "body"), _CLASSES, ids=[f"{n} {b}" for n, _, b in _CLASSES])
+def test_g10_each_method_mesh_refuses_an_axis_tuple(name, build, body) -> None:
+    """An axis tuple states no materials, and the door would fill material 0 into every cell: a method mesh refuses it by a ``TypeError``.
+
+    Red before the refusal: the class constructs on the tuple, every cell material 0. Mutation: the refusal deleted.
+    """
+    from orpheus.mesh.legacy_adapter import axes_of_structured
+
+    _, mesh = _given(body)
+    with pytest.raises(TypeError, match="axis tuple"):
+        build(axes_of_structured(mesh))
+
+
+# ── G11: the traced faces are read from the mesh's members ──────────────────────────────────────────────────────────────────────
+
+
+def test_g11_trace_faces_asks_the_mesh_for_the_face_shape_widths_and_centres(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``trace_faces`` calls the carrier's ``face_shape`` once per face and the mesh's ``widths_along`` and ``centres_along`` once per face and transverse axis.
+
+    A route, not a value (G7 holds the values): it sees that the three members are called, not that nothing is also restated. Red before the re-spelling: no call of any
+    of the three. Mutation: one of the three spelled inline again.
+    """
+    import collections
+
+    from orpheus.data.macro_xs.synthetic import get_mixture
+    from orpheus.mesh.axis import AxisMesh
+    from orpheus.mesh.legacy_adapter import structured_of
+    from orpheus.mesh.structured import StructuredMesh
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+    from orpheus.transport.phase_spaces import trace_faces
+
+    box = structured_of(tuple(AxisMesh(np.array(edges), 1, 2) for edges in ([0.0, 1.0, 3.0], [0.0, 0.5, 0.9, 2.0], [0.0, 0.3, 1.0])))
+    carrier = MaterialMesh(box, {0: get_mixture("A", "2g")})
+    calls: collections.Counter = collections.Counter()
+    for owner, name in ((MaterialMesh, "face_shape"), (StructuredMesh, "widths_along"), (StructuredMesh, "centres_along")):
+        def spy(self, argument, _real=getattr(owner, name), _name=name):
+            calls[_name] += 1
+            return _real(self, argument)
+
+        monkeypatch.setattr(owner, name, spy)
+    faces = trace_faces(carrier)
+    assert len(faces) == 6
+    assert calls == {"face_shape": len(faces), "widths_along": 2 * len(faces), "centres_along": 2 * len(faces)}
+
+
+# ── G12: the interim public mesh is declared debt ───────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("carrier", ["MaterialMesh", "Mesh1DMethodMesh"])
+def test_g12_the_public_mesh_of_a_carrier_carries_the_given_mesh_debt_tag(carrier: str) -> None:
+    """The ``mesh`` attribute that returns the object given is an interim; step 5 finds it by its tag. Mutation: the tag deleted."""
+    from orpheus.transport.mesh.material_mesh import MaterialMesh
+    from orpheus.transport.method import Mesh1DMethodMesh
+
+    owner = {"MaterialMesh": MaterialMesh, "Mesh1DMethodMesh": Mesh1DMethodMesh}[carrier]
+    assert "ELEGANCE-DEBT[given-mesh] #646" in (owner.mesh.__doc__ or "")
 
 
 # ── G8: one caller of the reference's cell average ───────────────────────────────────────────────────────────────────────────────────
@@ -371,6 +436,8 @@ def _calls_of(tree: ast.AST, name: str) -> int:
 def test_g8_the_reference_is_read_on_a_mesh_at_one_place() -> None:
     """``phi_on_mesh`` has no definition and no reference in ``orpheus/`` and ``tests/``; ``phi_cell_average`` is called by the harness's point of contact and by the module
     that tests the verb, and by nothing else.
+
+    It reads names and calls in the AST: a call through an alias of the verb, or by ``getattr``, is not seen.
 
     Red at the base: one definition and one caller of ``phi_on_mesh``, two other callers of ``phi_cell_average``. Mutation: a call added in any test.
     """

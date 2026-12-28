@@ -88,7 +88,7 @@ SN (:class:`SNProblem` → :class:`SNSolver` → :func:`solve_sn`) solvers.
 
 .. code-block:: text
 
-   Mesh1D (edges, mat_ids, coord)          ← base geometry
+   StructuredMesh (edges, cell materials)  ← base geometry
        |
        v
    MCMesh (point-wise material_id_at)      ← augmented geometry
@@ -114,10 +114,13 @@ Layer 1: Geometry
 
 The MC solver follows the same three-layer geometry pattern as CP and SN:
 
-1. **Base geometry** --- :class:`~orpheus.mesh.structured.Mesh1D` stores cell edges,
-   material IDs, and the coordinate system.
+1. **Base geometry** --- a mesh of one axis, a
+   :class:`~orpheus.mesh.structured.StructuredMesh` or a
+   :class:`~orpheus.mesh.structured.Mesh1D` from a mesher: cell edges, the
+   material of each cell and the coordinate system.
 
-2. **Augmented geometry** --- :class:`MCMesh` wraps a ``Mesh1D`` and adds
+2. **Augmented geometry** --- :class:`MCMesh` holds the structured mesh (a
+   ``Mesh1D`` handed to it is converted at construction) and adds
    the MC-specific **point-wise material lookup** needed by delta-tracking.
 
    - **Cartesian** --- ``x`` position mapped to cell index by
@@ -137,11 +140,11 @@ The MC solver follows the same three-layer geometry pattern as CP and SN:
 **Design rationale (MT-20260406-001).**  Delta-tracking only needs the
 material at the collision point --- no distance-to-surface calculation.
 This makes the geometry interface minimal: the walk reads the pitch and the material id at a point, from a pin-cell
-:class:`~orpheus.geometry.domain.Domain` (``Domain.material_at_point``) or from an :class:`MCMesh` (wrapping ``Mesh1D``).
+:class:`~orpheus.geometry.domain.Domain` (``Domain.material_at_point``) or from an :class:`MCMesh` (which reads its structured mesh).
 
 **MCMesh vs standalone geometry classes.**  The standalone classes
-predate the unified geometry module.  :class:`MCMesh` integrates with the
-same ``Mesh1D`` factories used by CP and SN (e.g.,
+predate the unified geometry module.  :class:`MCMesh` takes the meshed
+bodies that CP and SN take (e.g.,
 :meth:`~orpheus.geometry.domain.Domain.wigner_seitz_pin_cell`), enabling cross-method
 comparisons on identical base geometry.  Verified:
 ``test_mc_properties.py::test_mcmesh_cylindrical_matches_concentric``

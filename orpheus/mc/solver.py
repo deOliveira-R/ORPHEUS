@@ -247,8 +247,8 @@ class MCMesh(Mesh1DMethodMesh[PeriodicWrap]):  # concept: hub | role: weld | kin
         The declared conditions joined to the mesh's faces (:func:`~orpheus.transport.boundary_conditions.bind`).
     boundary_realizers : RealizerTable
         :data:`MC_REALIZERS`, the one door that admits and realizes a declaration on a face.
-    bc : dict[str, PeriodicWrap]
-        Per-face realized wraps, keyed by face name.
+    bc : dict[Face, PeriodicWrap]
+        Per-face realized wraps, keyed by face.
     structured : StructuredMesh
         The mesh every read of the method goes to.
     """

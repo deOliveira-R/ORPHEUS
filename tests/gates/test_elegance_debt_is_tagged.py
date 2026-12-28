@@ -148,10 +148,10 @@ def test_every_tagged_guard_carries_its_issue_and_its_retiring_change():
 # ------------------------------------------------------------ the test harness and the gate helpers
 
 #: The debts the TEST side holds (R77, R93): ``tests/_harness/`` and the helper modules of ``tests/gates/**`` (every ``*.py`` there that is not a collected ``test_*.py``) carry interim doors too: the builders' ``structured_of`` call
-#: and the nine helpers that keep the old mesh class for a waiting importer (``door-builders`` #646). A ledger that reads ``orpheus/`` only counts none of them and checks no retirement. The predicate is the one of the tree scan.
+#: (``door-builders`` #646). A ledger that reads ``orpheus/`` only counts none of them and checks no retirement. The predicate is the one of the tree scan.
 _HARNESS_DEBTS = ("door-builders",)
 
-#: The helpers of ``tests/gates/**`` that keep the OLD mesh class (R100), each for a waiting importer named in its own tag: the exact set. The three method helpers pass the class through from ``_wave2_s4_helpers.chart_mesh``; the other four build it (``sn/_test_helpers`` flipped with its callers in R107; the CP standoff file keeps its own two old meshes until step 3').
+#: The helpers of ``tests/gates/**`` that keep the OLD mesh class (R100), each for a waiting importer named in its own tag: the exact set, empty since the method meshes read the structured mesh.
 _STAY_OLD: frozenset[str] = frozenset()
 
 #: The script that rebuilds an old tree's output by construction (it states "never re-capture" or "run on the commit before"): it is not a helper anyone imports and it keeps the old class on purpose.

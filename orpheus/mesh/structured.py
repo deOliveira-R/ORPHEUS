@@ -998,8 +998,8 @@ def one_axis_symmetry(mesh: StructuredMesh) -> ColouringSymmetry:
     r"""The colouring symmetry of a mesh of one axis: the group of its regions and end roles, read from the cell edges.
 
     The cell edges and the cell materials go raw to :func:`~orpheus.geometry.colouring.colouring_symmetry`, which merges adjacent cells of one material itself; that merge is
-    why a mesh and the geometry it refines give one group whatever the cell partition. Read by ``MaterialMesh`` and by the base of the method meshes; whether it becomes a
-    member of the mesh or of the domain is not yet ruled.
+    why a mesh and the geometry it refines give one group whatever the cell partition. Read by ``MaterialMesh`` and by the base of the method meshes. Whether the symmetry is a
+    fact of the domain or of the mesh is decided at #843, and until then this is a module function.
     """
     edges, roles = mesh.edges_along(0), tuple(mesh.domain.roles.values())
     return colouring_symmetry(

@@ -251,9 +251,16 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
     def _adopt(self, mesh: object) -> None:
         """Take ``mesh``: the structured mesh every read of the method goes to, and the object given, kept for the public ``mesh``.
 
+        ``mesh`` is a structured mesh or an old mesh class. An axis tuple is refused by a ``TypeError``: it states no materials, and :func:`~orpheus.mesh.legacy_adapter.structured_of`
+        would give every cell material 0.
+
         A body of more than one axis is refused here (:meth:`Domain.one_axis_factor <orpheus.geometry.domain.Domain.one_axis_factor>`, a
         ``ValueError``), before any guard of the method reads a first axis of it.
         """
+        if isinstance(mesh, tuple):
+            # ELEGANCE-DEBT[door] #646: the door still admits an axis tuple, for the carriers, and fills the cell table it is not given with zeros; this refusal retires
+            # with structured_of at step 5 of the flip of the consumers (U9b), when a method mesh takes a StructuredMesh.
+            raise TypeError("a method mesh adopts a StructuredMesh or an old mesh class, got an axis tuple: an axis tuple states no materials, so every cell would read material 0")
         structured = structured_of(mesh)
         structured.domain.one_axis_factor()
         self._given_mesh = mesh
@@ -261,8 +268,11 @@ class Mesh1DMethodMesh(Generic[OpT]):  # concept: hub | role: twin | kind: eleme
 
     @property
     def mesh(self) -> Any:
-        """The mesh this method mesh was given, as it was given. No code of the method reads it; it retires with the old mesh classes, as
-        :attr:`MaterialMesh.mesh <orpheus.transport.mesh.material_mesh.MaterialMesh.mesh>` does."""
+        """The mesh this method mesh was given, as it was given. No code of the method reads it.
+
+        ELEGANCE-DEBT[given-mesh] #646: retires with the old mesh classes at step 5 of the flip of the consumers (U9b), as
+        :attr:`MaterialMesh.mesh <orpheus.transport.mesh.material_mesh.MaterialMesh.mesh>` does.
+        """
         return self._given_mesh
 
     @property

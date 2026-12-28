@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24532**
+Total tests collected: **24568**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3048, 12.4%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18599, 75.8%
+   foundation, 18635, 75.9%
    unmarked, 498, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 23955
+   explicit, 23991
    class-name, 46
    func-name, 0
    case, 33
@@ -425,7 +425,7 @@ Module × level grid
    homogeneous/test_plain_binding_admits_typed, 7, 0, 0, 0, 0, 0
    homogeneous/test_quotient_point_is_not_a_one_cell_mesh, 0, 0, 0, 0, 1, 0
    homogeneous/test_reaction_rate_on_the_pose, 0, 0, 0, 0, 3, 0
-   homogeneous/test_reference_cell_mean, 0, 0, 0, 0, 15, 0
+   homogeneous/test_reference_cell_mean, 0, 0, 0, 0, 43, 0
    mc/test_convergence, 0, 0, 3, 0, 0, 0
    mc/test_cross_verification, 0, 0, 2, 0, 0, 0
    mc/test_gaps, 7, 10, 0, 0, 0, 0
@@ -963,7 +963,7 @@ Module × level grid
    w1/test_hemispheric_trace_live, 0, 0, 0, 0, 3, 0
    w1/test_invertible_form, 0, 0, 0, 0, 2, 0
    w1/test_levels_are_derived, 0, 0, 0, 0, 6, 0
-   w1/test_method_meshes_read_the_structured_mesh, 0, 0, 0, 0, 20, 0
+   w1/test_method_meshes_read_the_structured_mesh, 0, 0, 0, 0, 28, 0
    w1/test_method_space_restriction_cache, 0, 0, 0, 0, 4, 0
    w1/test_mixed_kind_slots, 0, 0, 0, 0, 2, 0
    w1/test_n04_review_repairs, 0, 0, 0, 0, 10, 0

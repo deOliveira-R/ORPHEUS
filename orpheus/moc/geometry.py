@@ -331,8 +331,8 @@ class MOCMesh(Mesh1DMethodMesh[TrackLinking]):  # concept: hub | role: weld | ki
         The declared conditions joined to the mesh's faces (:func:`~orpheus.transport.boundary_conditions.bind`).
     boundary_realizers : RealizerTable
         :data:`MOC_REALIZERS`, the one door that admits and realizes a declaration on a face.
-    bc : dict[str, TrackLinking]
-        Per-face realized track-linking rules, keyed by face name; the outer face's links the tracks.
+    bc : dict[Face, TrackLinking]
+        Per-face realized track-linking rules, keyed by face; the outer face's links the tracks.
     structured : StructuredMesh
         The mesh every read of the method goes to.
     """
