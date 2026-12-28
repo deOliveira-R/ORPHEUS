@@ -12675,6 +12675,8 @@ older entries classify against.
 
    **The fix.** One member, ``Identification.labels_held(space)``, states the restriction, and the kernel and the dead coordinates read it; ``meets`` keeps its own question. At a space that holds no label of the set the kernel is empty.
 
+   **What the fix does not do.** It withdraws the false proof; it does not refuse the grids of the witness. Their blocks take no exact test, so the verdict is ``UNDECIDED``, which the door admits by design, and the arrow it builds still misses the adjoint identity by 0.82 (`[M]` the review's probe ``q7`` on the fixed tree): it is the adjoint of :math:`P_W A P_V` (:ref:`operator-adjoint-descent`). Every adjoint the wall census builds is decided ``DESCENDS``; of the 94 singular objects of the construction census, 32 read ``UNDECIDED``.
+
    **Catching tests.** ``tests/gates/numerics/test_descent_restriction.py::test_a_grid_whose_summands_hold_the_labels_in_part_is_not_proven_to_descend`` (3 patterns), ``::test_an_identification_at_a_summand_keeps_the_labels_the_summand_holds`` and ``::test_a_word_through_a_restriction_is_not_proven_under_both_labels``, each carrying ``@pytest.mark.catches("ERR-134")``. Mutation, `[M]` 2026-12-24, in process: the restriction read through ``meets`` (the labels held replaced by the whole set or nothing) reddens all five rows.
 
    **Lesson.** A query that can be absent and a query that can be empty are two queries. A law that reads an empty set as a proof needs the set to be the one that lives at the space it asks about, and its gate needs a fixture where the labels are divided between summands.

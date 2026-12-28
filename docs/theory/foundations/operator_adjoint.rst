@@ -867,9 +867,12 @@ identification applies at a space, and is what the door refuses on. Reading the 
 proved a descent on coupled grids that leak (ERR-134).
 
 **The verdict.** :func:`~orpheus.numerics.operator.descent_verdict` returns
-``DESCENDS``, ``LEAKS`` or ``UNDECIDED``, from the first of four steps that
+``DESCENDS``, ``LEAKS`` or ``UNDECIDED``, from the first of five steps that
 answers:
 
+#. the adjoint is metric-free (a canonical map, identity and zero among
+   them, and any composite of such operators), so it descends whatever the
+   forms: no law restates it;
 #. the domain's form has no kernel;
 #. the operator's own law,
    :meth:`~orpheus.numerics.operator.LinearOperator.descends_by_law`;
@@ -886,7 +889,7 @@ answers:
 The verdict is held per operator object and per identification.
 
 **A law composes over laws only.** A law reads of a part nothing but a proof
-(steps 1 and 2): a verdict the exact test decided is a measurement with a
+(steps 1 to 3): a verdict the exact test decided is a measurement with a
 floor, and it is never an input to a proof.
 
 .. list-table:: The laws
@@ -895,7 +898,7 @@ floor, and it is never an input to a proof.
 
    * - Operator
      - ``DESCENDS`` by law where
-   * - canonical maps, identity, zero, Riesz legs
+   * - Riesz legs
      - always
    * - the adjoint relative to ``d``
      - the verdict is asked relative to the same ``d``
@@ -904,12 +907,12 @@ floor, and it is never an input to a proof.
    * - coupled grid
      - every block is proven at the grid's summands; a block proven to leak
        makes the grid ``LEAKS``
-   * - inverse of a word
-     - the inverse of every factor is proven
-   * - inverse of an injective atom (kernel dimensions :math:`k_V, k_W` of
-       the forward)
-     - equal dimensions: the forward's proof. :math:`k_W > k_V` reads
-       ``LEAKS`` with no solve
+   * - system restriction :math:`r_i`
+     - always: the codomain keeps the labels of summand :math:`i`, so
+       :math:`r_i` sends that summand's kernel into the codomain's kernel
+       and every other summand to zero
+   * - inverse operator, and the coupled substitution
+     - what the forward states of its inverse (the table below)
    * - streaming operator and its sweep
      - no kernel ordinate of a face carries a nonzero streaming coefficient
    * - scattering, :math:`(n,2n)`, fission, composite multiplier, radial
@@ -917,21 +920,56 @@ floor, and it is never an input to a proof.
      - the bulk form has no kernel
    * - boundary operator
      - no kernel ordinate of a face is one it reads
-   * - gather (:class:`~orpheus.numerics.elementary_operators.TraceRestrictionOperator`)
-       and its scatter
+   * - gather (:class:`~orpheus.numerics.elementary_operators.TraceRestrictionOperator`),
+       permutation
+       (:class:`~orpheus.numerics.elementary_operators.PermutationOperator`)
+       and their scatters
      - below
 
+**The inverse.** The statement of an inverse belongs to the operator whose
+inverse it is:
+:meth:`~orpheus.numerics.operator.LinearOperator.inverse_descends_by_law`.
+No law builds an inverse or applies an operator to answer it. Its readers go
+through :func:`~orpheus.numerics.operator.inverse_descent_proof`, which
+answers ``DESCENDS`` first where the forward is metric-free or the
+codomain's form has no kernel. The member does not say that an inverse
+exists (``is_invertible`` does); it speaks only where one does.
+
+.. list-table:: What an operator states of its inverse
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Operator :math:`A : V \to W`
+     - statement
+   * - any operator proven injective, the base statement (kernel dimensions
+       :math:`k_V, k_W`)
+     - equal dimensions: the proof of :math:`A`. :math:`k_W > k_V` reads
+       ``LEAKS`` with no solve. Otherwise none
+   * - adjoint relative to ``d``
+     - ``DESCENDS`` when asked relative to ``d``
+   * - word
+     - ``DESCENDS`` where every factor's inverse is proven
+   * - one-term combination :math:`cA`, :math:`c \neq 0`
+     - the statement of :math:`A`
+   * - inverse :math:`A^{-1}`
+     - the proof of :math:`A`
+   * - permutation
+     - the gather law of :math:`\pi^{-1}`
+   * - coupled grid with a substitution route
+     - its diagonal blocks' inverses and its coupling blocks, all proven
+   * - streaming-collision operator, scheduled invertible
+     - the law of what its sweep reads
+
 **The gather.** A gather :math:`R` takes the slots :math:`I` of one axis, so
-:math:`(Rx)_s = x_{i(s)}` with :math:`i` injective. On two diagonal forms,
-with :math:`D_V, D_W` the sets of dead coordinates read from the form's
-structure (a weight that is exactly zero), :math:`R` descends iff every dead
+:math:`(Rx)_s = x_{\sigma(s)}` with :math:`\sigma` injective; a permutation is
+the gather with :math:`\sigma = \pi`. Let each end's form declare its kernel as a coordinate set, :math:`D_V, D_W` the sets of dead coordinates it states (read factor by factor, so a product of weights that underflows is not a dead coordinate). Then :math:`R` descends iff every dead
 coordinate of the domain that it gathers lands on a dead one:
-:math:`i(s) \in D_V \Rightarrow s \in D_W`. Its transpose is the scatter
+:math:`\sigma(s) \in D_V \Rightarrow s \in D_W`. Its transpose is the scatter
 onto the dual spaces and descends iff
-:math:`s \in D_{W^*} \Rightarrow i(s) \in D_{V^*}`. A kernel unit vector
-:math:`e_j`, :math:`j \in D_V`, is sent to :math:`e_{i^{-1}(j)}` or to zero,
+:math:`s \in D_{W^*} \Rightarrow \sigma(s) \in D_{V^*}`. A kernel unit vector
+:math:`e_j`, :math:`j \in D_V`, is sent to :math:`e_{\sigma^{-1}(j)}` or to zero,
 which proves the first; the second is the same argument on :math:`R^{\mathsf T}`.
-A form that is not diagonal gets no law. This law is what keeps the reflective,
+An end whose kernel is not a coordinate set gets no law. This law is what keeps the reflective,
 white, mixed and prescribed-inflow walls of an S\ :sub:`N` solve, whose
 closures are gathers, off the exact test: ``[M]`` 2026-12-23, 253 of 253
 solves on seven wall kinds over a slab, a cylinder, a 2-D box and two 2x2

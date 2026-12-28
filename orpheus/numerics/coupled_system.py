@@ -1260,7 +1260,8 @@ class SystemRestrictionOperator(LinearOperator["CoupledField", "CoupledField"]):
         )
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        return DescentVerdict.DESCENDS  # one identity block of the grid, every other summand dropped
+        r"""Always: the codomain keeps the labels of its summand, so the restriction sends the kernel of that summand into the codomain's kernel and every other summand to zero."""
+        return DescentVerdict.DESCENDS
 
     @property
     def domain(self) -> DirectSumSpace:
