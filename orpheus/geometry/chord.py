@@ -771,7 +771,7 @@ class Chord:  # concept: locate | role: head | kind: set
         runs = length.ndim - value.ndim
         value = np.expand_dims(value, axis=tuple(range(-1 - runs, -1))) if runs > 0 else value
         value, length = np.broadcast_arrays(value, length)
-        return np.multiply(length, value, out=np.zeros(length.shape), where=value != 0.0).sum(axis=-1)
+        return np.asarray(np.multiply(length, value, out=np.zeros(length.shape), where=value != 0.0).sum(axis=-1))
 
     def cosine_at(self, radius: float) -> np.ndarray:
         r"""The cosine between each line and the normal of the surface :math:`c` = ``radius`` where it crosses it, ``(...,)``.
