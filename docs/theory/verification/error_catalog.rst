@@ -12659,3 +12659,22 @@ older entries classify against.
    **Catching tests.** ``tests/gates/mesh/test_structured_mesh.py::test_a_wrong_measure_on_a_wholly_negative_slab_refuses_on_both_classes``, ``::test_a_legal_equal_volume_slab_across_zero_builds_on_both_classes``, ``::test_a_wrong_measure_on_a_box_centred_on_the_origin_refuses_and_the_right_ones_build``, ``::test_the_band_on_a_translated_slab_is_two_p_plus_five_ulp_of_the_ends_magnitude_and_is_two_edged`` and ``::test_the_band_has_one_function_that_both_classes_call``, each carrying ``@pytest.mark.catches("ERR-133")``. Mutation: the unit read at the cell's own right edge (the line as it was) reddens the four value rows under both interpreters; the one-function row reddens when a second function states the band.
 
    **Lesson.** A tolerance in ulp is stated at the scale of the quantity it compares, and a gate for it holds a population that crosses 0 and goes negative: the unit of a signed number is signed, and the unit at 0 is the smallest denormal. A band measured on the producers' own outputs says nothing about the inputs the producers do not make.
+
+.. error-entry:: ERR-134
+   :title: An identification restricted to the empty set at a space holding only some of its labels, so the descent law of a coupled grid proved a descent on an operator that leaks and the door posed a wrong adjoint
+
+   **Status:** ✅ **FIXED 2026-12-24**, on the branch ``refactor/ontology-w2a-a5b`` (unit A5b of wave 2 of the ontology chart, before its merge; trust ``git`` for merge status, and re-find a rewritten hash by commit subject). The defect was found by the quality review of the unit, not by a solve.
+
+   **Module:** ``numerics`` (:meth:`LabelIdentification.kernel_basis <orpheus.numerics.identification.LabelIdentification>`, read by the descent verdict and by the descent law of a coupled grid at its summands).
+
+   **Failure mode:** outside the numbered substitution modes: a predicate that answers "does the whole identification apply at this space" was read as "which part of it lives at this space", so the absent part and the empty part gave one answer, the empty kernel, and an empty kernel is a proof.
+
+   **The defect.** A label identification over ``{alpha, beta}`` met a space holding only ``alpha`` as not meeting it, and returned an empty kernel. A grid's law asks each block for a proof at the grid's summands, and a block whose domain has an empty kernel descends with no further question. `[M]` on the three coupled toy grids of ``tests/gates/numerics/test_coupled_operator.py`` with one zero weight in each summand, under ``{alpha, beta}``: 3 of 3 patterns read ``DESCENDS`` by law while the exact image leaves the codomain's kernel, the door posed the adjoint, and the adjoint identity missed by 0.82 relative (the review's probe ``q7``). The same early return was read by the dead-coordinate fact of the gather's law.
+
+   **How it hid.** Every production solve takes the adjoint under the whole identification, where the two questions have one answer; the gates read partial label sets on operators of one space, never on a direct sum whose summands hold the labels severally.
+
+   **The fix.** One member, ``Identification.labels_held(space)``, states the restriction, and the kernel and the dead coordinates read it; ``meets`` keeps its own question. At a space that holds no label of the set the kernel is empty.
+
+   **Catching tests.** ``tests/gates/numerics/test_descent_restriction.py::test_a_grid_whose_summands_hold_the_labels_in_part_is_not_proven_to_descend`` (3 patterns), ``::test_an_identification_at_a_summand_keeps_the_labels_the_summand_holds`` and ``::test_a_word_through_a_restriction_is_not_proven_under_both_labels``, each carrying ``@pytest.mark.catches("ERR-134")``. Mutation, `[M]` 2026-12-24, in process: the restriction read through ``meets`` (the labels held replaced by the whole set or nothing) reddens all five rows.
+
+   **Lesson.** A query that can be absent and a query that can be empty are two queries. A law that reads an empty set as a proof needs the set to be the one that lives at the space it asks about, and its gate needs a fixture where the labels are divided between summands.

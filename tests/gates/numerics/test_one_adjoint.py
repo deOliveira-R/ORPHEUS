@@ -1981,7 +1981,7 @@ def test_g5n_each_numerics_law_equals_the_exact_test_and_answers_none_on_its_fal
 def test_g5n_a_metric_free_operator_is_proven_by_the_fold_and_states_no_law(make) -> None:
     """E4. "Metric-free implies descends" is stated once, in the proof, so the two leaf laws are gone."""
     op = make(_vs())
-    assert _law(op) is None and O._proof(op, WHOLE).value == _DESCENDS
+    assert _law(op) is None and O.descent_proof(op, WHOLE).value == _DESCENDS
     assert _exact(op) == _DESCENDS
 
 

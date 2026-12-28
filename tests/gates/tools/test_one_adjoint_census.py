@@ -49,13 +49,12 @@ VALUE_DROPS = {
     "H refused": 40,
     "no diagonal metric": 3,
     "apply TypeError": 54,
-    # A gather refuses an array without its axis with ValueError, so 8 drops read as
-    # ValueError where they read as IndexError: 42 + 28 is the same 70.
-    "apply IndexError": 42,
     "apply AttributeError": 38,
     "apply NotInCoordinateSpace": 25,
     "apply RuntimeError": 22,
-    "apply ValueError": 28,
+    # A gather and a permutation refuse an array without their axis with ValueError (``_array_along_axis``),
+    # so 50 drops read as ValueError where they read as IndexError: 8 of the gather, 42 of the permutation.
+    "apply ValueError": 70,
 }
 
 
@@ -295,7 +294,7 @@ def test_g4d_the_undecided_set_is_pinned_by_class() -> None:
     found = undecided_atoms(instances)
     assert dict(collections.Counter(i.cls for i in found)) == _UNDECIDED_BY_CLASS
     singular = {id(i.op): i.op for i in posed(instances) if WHOLE.kernel_basis(i.op.domain).shape[1]}
-    assert (len(singular), sum(O._proof(op, WHOLE) is not None for op in singular.values())) == (94, 45), "of the objects with a singular domain, the ones a law decides"
+    assert (len(singular), sum(O.descent_proof(op, WHOLE) is not None for op in singular.values())) == (94, 45), "of the objects with a singular domain, the ones a law decides"
     V = _singular_space()
     planted = OE.Instance("_Refuser", "planted.refuser", "planted", False, None, _Refuser(OE._MA, V, V))
     assert len(undecided_atoms([*instances, planted])) == len(found) + 1
@@ -331,7 +330,7 @@ def test_g4t_every_leg_of_the_population_descends_by_law_and_by_the_exact_test()
             if d.meets(leg.domain) is not None or d.meets(leg.codomain) is not None:
                 continue
             reads += 1
-            if O._proof(leg, d) is not O.DescentVerdict.DESCENDS:
+            if O.descent_proof(leg, d) is not O.DescentVerdict.DESCENDS:
                 wrong.append(("law", leg, d))
             kernel = d.kernel_basis(leg.domain)
             if kernel.shape[1] == 0:

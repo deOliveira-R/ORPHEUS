@@ -3277,7 +3277,7 @@ it (:ref:`operator-adjoint-descent`).
    happen to satisfy: there is no second code path computing
    :math:`(A^{*})^{-1}` that could drift from :math:`(A^{-1})^{*}`,
    because the wrapper *is* ``A.H`` and its ``inverse()`` routes to
-   ``A.inverse().H`` by construction. The two guard clauses above that
+   ``A.inverse().H`` by construction. The guard clauses above that
    statement refuse — with
    :class:`~orpheus.numerics.operator.NotInvertible`, naming the swap law
    — rather than returning a weaker object, so the law never holds only

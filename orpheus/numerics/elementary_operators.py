@@ -47,7 +47,7 @@ from orpheus.numerics.operator import (
     PointwiseOperator,
     StoredEndsOperator,
     TensorProductOperator,
-    _injective_leak,
+    injective_leak,
     adjointable,
 )
 from orpheus.numerics.coordinate_space import coordinates
@@ -771,7 +771,7 @@ class DiagonalOperator(PointwiseOperator):  # concept: multiplier | role: arm | 
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
         r"""An injective diagonal between a larger kernel and a smaller one leaks; otherwise no statement."""
-        return _injective_leak(self, identification)
+        return injective_leak(self, identification)
 
     @property
     def domain(self) -> Optional[FunctionSpace]:

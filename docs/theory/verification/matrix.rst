@@ -9,7 +9,7 @@ Verification Matrix
    by ``tools/verification/generate_matrix.py``. Do not edit by
    hand — changes will be overwritten on the next rebuild.
 
-Total tests collected: **24684**
+Total tests collected: **24715**
 
 V&V level distribution
 ----------------------
@@ -22,7 +22,7 @@ V&V level distribution
    L1, 3040, 12.3%
    L2, 85, 0.3%
    L3, 0, 0.0%
-   foundation, 18595, 75.3%
+   foundation, 18626, 75.4%
    unmarked, 499, 2.0%
 
 Tagging source
@@ -34,7 +34,7 @@ How each test acquired its V&V level (see ``tests/conftest.py`` for the preceden
    :header: Source, Count
    :widths: 20, 10
 
-   explicit, 24106
+   explicit, 24137
    class-name, 46
    func-name, 0
    case, 33
@@ -537,6 +537,7 @@ Module × level grid
    numerics/test_default_iteration_budget, 0, 0, 0, 0, 34, 0
    numerics/test_dense_metric, 0, 0, 0, 0, 14, 0
    numerics/test_descent, 0, 0, 0, 0, 20, 0
+   numerics/test_descent_restriction, 0, 0, 0, 0, 28, 0
    numerics/test_diagonal_operator, 17, 0, 0, 0, 3, 0
    numerics/test_direct_sum_space, 0, 0, 0, 0, 8, 4
    numerics/test_dual_metric, 0, 0, 0, 0, 84, 0
@@ -589,7 +590,7 @@ Module × level grid
    numerics/test_moment_layout_retired, 0, 0, 0, 0, 7, 0
    numerics/test_near_kernel, 12, 0, 0, 0, 0, 0
    numerics/test_observable, 0, 0, 0, 0, 50, 0
-   numerics/test_one_adjoint, 0, 0, 0, 0, 170, 0
+   numerics/test_one_adjoint, 0, 0, 0, 0, 172, 0
    numerics/test_operator, 0, 0, 0, 0, 59, 0
    numerics/test_operator_capability_predicates, 0, 0, 0, 0, 27, 0
    numerics/test_ordinate_pairing, 0, 6, 0, 0, 19, 0
@@ -648,7 +649,7 @@ Module × level grid
    operators/test_collision_operator, 0, 0, 0, 0, 54, 0
    operators/test_deck_kernel, 0, 34, 0, 0, 0, 0
    operators/test_declared_law_is_linear, 0, 0, 0, 0, 15, 0
-   operators/test_descent_laws_sn, 0, 0, 0, 0, 40, 0
+   operators/test_descent_laws_sn, 0, 0, 0, 0, 41, 0
    operators/test_dual_metric_sn, 0, 0, 0, 0, 16, 0
    operators/test_fission_adjoint, 0, 0, 0, 0, 13, 0
    operators/test_fission_adjoint_route, 0, 0, 0, 0, 4, 0

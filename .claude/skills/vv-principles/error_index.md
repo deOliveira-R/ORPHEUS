@@ -3,7 +3,7 @@
 
 # L0 error catalogue — index
 
-**133 entries · 420 catching tests · 3 uncaught · 5 dormant.**
+**134 entries · 423 catching tests · 3 uncaught · 5 dormant.**
 
 Bodies live once, in the corpus. This index is derived from the graph;
 editing it by hand is a no-op.
@@ -20,8 +20,8 @@ prefix.
 
 ## Adding an entry
 
-Append a `.. error-entry:: ERR-134` block to `docs/theory/verification/error_catalog.rst` (next free id),
-then tag its regression test `@pytest.mark.catches("ERR-134")`.
+Append a `.. error-entry:: ERR-135` block to `docs/theory/verification/error_catalog.rst` (next free id),
+then tag its regression test `@pytest.mark.catches("ERR-135")`.
 A marker naming an id with no entry warns and resolves to nothing; a
 `-W` build refuses it.
 
@@ -183,3 +183,4 @@ closes (or run it with `ORPHEUS_RUN_WITHDRAWN=<issue>`).
 | ERR-131 | 3 |  | A completion re-declared a formed axis from its shape alone, so it lost the index set the axis… |
 | ERR-132 | 2 |  | linear_part of a named point group returned the group itself, so the linear part of a group wit… |
 | ERR-133 | 5 |  | The band of a stored cell measure was read in the unit of a signed number at the cell's right e… |
+| ERR-134 | 3 |  | An identification restricted to the empty set at a space holding only some of its labels, so th… |

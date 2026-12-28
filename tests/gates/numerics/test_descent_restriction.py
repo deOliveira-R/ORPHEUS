@@ -57,6 +57,7 @@ def singular_toy(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(toy, "_SP_B", toy._toy_space("beta", (2,), np.array([3.0, 0.0])))
 
 
+@pytest.mark.catches("ERR-134")
 @pytest.mark.parametrize("pattern", ["upper", "lower", "full"])
 def test_a_grid_whose_summands_hold_the_labels_in_part_is_not_proven_to_descend(singular_toy, pattern: str) -> None:
     grid = toy._grid(pattern, assemblable=False)
@@ -74,6 +75,7 @@ def _restricted_word():
     return Va, Vb, r, back
 
 
+@pytest.mark.catches("ERR-134")
 def test_an_identification_at_a_summand_keeps_the_labels_the_summand_holds() -> None:
     Va, Vb, _, _ = _restricted_word()
     assert BOTH.kernel(Va).dim == int(np.count_nonzero(np.asarray(OE.W_SING) == 0.0)) > 0
@@ -82,6 +84,7 @@ def test_an_identification_at_a_summand_keeps_the_labels_the_summand_holds() -> 
     assert BOTH.meets(Va) is not None  # ``meets`` answers for the whole identification, and keeps refusing
 
 
+@pytest.mark.catches("ERR-134")
 def test_a_word_through_a_restriction_is_not_proven_under_both_labels() -> None:
     Va, _, r, back = _restricted_word()
     (j,) = np.flatnonzero(np.asarray(OE.W_SING) == 0.0)

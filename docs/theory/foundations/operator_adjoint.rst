@@ -860,8 +860,11 @@ depends on the chart.
 
 The kernel is that of the identification the adjoint is taken under:
 ``Identification.kernel_basis(V)`` is ``V.kernel_basis()`` for ``WHOLE`` and
-``V.kernel_basis_on(on)`` for a label arm, and it is empty at a space the
-identification does not meet.
+``V.kernel_basis_on`` of the labels of ``on`` that ``V`` holds for a label arm. At a space that holds only some of
+the labels, such as one summand of a direct sum, the identification is the identification on the labels held there;
+its kernel is empty only where the space holds none of them. ``meets`` answers the other question, whether the whole
+identification applies at a space, and is what the door refuses on. Reading the whole-or-nothing kernel at a summand
+proved a descent on coupled grids that leak (ERR-134).
 
 **The verdict.** :func:`~orpheus.numerics.operator.descent_verdict` returns
 ``DESCENDS``, ``LEAKS`` or ``UNDECIDED``, from the first of four steps that
@@ -1242,7 +1245,8 @@ A product's transposed solve reaches its factors through their inverse
 :math:`((AB)^{\mathsf T})^{-1} = (A^{-1})^{\mathsf T}(B^{-1})^{\mathsf T}`,
 and ``OperatorProduct.is_transpose_invertible`` asks of each factor that
 it is invertible and its inverse transposes (the private
-``_inverse_transposes``, the one spelling the two swap laws read too). A
+``_inverse_transposes``, which the dual arrow's swap law reads too; the adjoint's swap law asks the same two questions and
+both descents, :ref:`operator-adjoint-descent`). A
 factor whose inverse is a first-class forward, a scaled operator or a
 permutation, therefore qualifies although it has no native transposed
 solve: `[M]` 2026-10-19, the gate row ``(D @ 2D)⁻¹`` over an unbound

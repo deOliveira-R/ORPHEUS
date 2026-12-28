@@ -531,18 +531,18 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
         r"""What this operator's own structure proves about its descent relative to ``identification``, or ``None`` where no law speaks.
 
         ``A : V → W`` descends iff ``P_W A (I − P_V) = 0`` (:class:`DescentVerdict`). A class that can prove the answer from its own structure overrides this; a composite law reads its
-        parts through :func:`_proof` alone, so a law composes over laws and never over a measurement. ``None`` here, and :func:`descent_verdict` decides by application.
+        parts through :func:`descent_proof` alone, so a law composes over laws and never over a measurement. ``None`` here, and :func:`descent_verdict` decides by application.
         """
         return None
 
     def inverse_descends_by_law(self, identification: Identification) -> "Optional[DescentVerdict]":
         r"""Does the inverse of this operator, where it has one, descend by a law: stated by the operator whose inverse it is, read on that operator alone, so that no law builds an inverse or applies.
 
-        The base states what injectivity alone gives, read through the kernel dimensions (:func:`_inverse_of_injective`), and ``None`` for an operator not proven injective (:attr:`is_injective`); a class whose
+        The base states what injectivity alone gives, read through the kernel dimensions (:func:`injective_inverse_descends`), and ``None`` for an operator not proven injective (:attr:`is_injective`); a class whose
         inverse is known from its structure states its own. It is not :attr:`is_invertible`: it says nothing about whether an inverse exists, and speaks only where one does. Its readers go through
-        :func:`_inverse_proof`, which answers first what needs no statement: a metric-free operator, and a codomain whose form has no kernel.
+        :func:`inverse_descent_proof`, which answers first what needs no statement: a metric-free operator, and a codomain whose form has no kernel.
         """
-        return _inverse_of_injective(self, identification) if self.is_injective else None
+        return injective_inverse_descends(self, identification) if self.is_injective else None
 
     def dual_descends_by_law(self, identification: Identification) -> "Optional[DescentVerdict]":
         r"""The law of this operator's DUAL, ``identification`` read on the dual's own ends, or ``None``.
@@ -556,7 +556,8 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
     def operands(self) -> "tuple[LinearOperator, ...]":
         r"""The operators this one holds as its parts; ``()`` on a leaf.
 
-        The ONE walk over parts: every structural fold reads it (the placement's, the metric-free adjoint's, the promise to a tolerance), so a class that holds an operator states it here.
+        The ONE walk over parts: every structural fold reads it (the placement's, the metric-free adjoint's, the promise to a tolerance), so a class that holds an operator states it here. The exception is a class
+        whose held operators are declared with a type to which no class that states this member can be assigned (leaf-like realized arrays and bindings): it has no part a fold could read, and the test suite pins each such class by name.
         """
         return ()
 
@@ -829,6 +830,8 @@ class LinearOperator(Protocol[Domain, Codomain]):  # concept: ends | role: weld 
             **Eagerly, here at construction** when the adjoint is not :func:`posed`: this operator has no adjoint kind (it is not adjoint-capable), an end is unbound
             (:class:`Unbound`), or the identification does not apply at an end of the operator (:class:`UnmetIdentification`) — a wrapper that
             could only fail at its first ``.apply`` is the broken-stub anti-pattern this module refuses.
+        NotDescending
+            The operator does not descend to the quotient by its domain's form kernel, on a ``LEAKS`` verdict alone.
         """
         refusal = adjoint_refusal(self, relative_to)
         if refusal is not None:
@@ -1283,7 +1286,8 @@ def _inverse_transposes(op: "LinearOperator[Domain, Codomain]") -> bool:
     (:attr:`AdjointOperator.is_invertible`) and
     :math:`(A^{\mathsf T})^{-1} = (A^{-1})^{\mathsf T}`
     (:attr:`_DualOperator.is_invertible`), and of a product's transposed
-    solve: one spelling. A leaf's NATIVE transposed solve is
+    solve. :attr:`AdjointOperator.is_invertible` asks the same two questions through :func:`_quotient_inverse_refusal`, which also
+    requires both descents and names the one that fails. A leaf's NATIVE transposed solve is
     :func:`transpose_invertible`, which the inverse object's own flag reads
     (:class:`InverseWrapMixin`), so the two agree on every wrapped leaf.
     """
@@ -1408,7 +1412,7 @@ def descent_verdict(op: "LinearOperator", identification: Identification) -> Des
     known = _DESCENT_MEMO.get(key)
     if known is not None:
         return known
-    verdict = _proof(op, identification)
+    verdict = descent_proof(op, identification)
     if verdict is None:
         if op.promises_to_tolerance:
             verdict = DescentVerdict.UNDECIDED
@@ -1420,7 +1424,7 @@ def descent_verdict(op: "LinearOperator", identification: Identification) -> Des
     return verdict
 
 
-def _proof(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+def descent_proof(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
     r"""The verdict of ``op`` that is a PROOF: a metric-free adjoint, an empty kernel of its domain, or its own law; ``None`` otherwise. The only thing a law reads of a part.
 
     A metric-free operator descends, stated here once: its adjoint is its transpose under EVERY inner product, degenerate ones included, so :math:`\langle Ax, y\rangle_W = \langle x, A^{\mathsf T}y\rangle_V`
@@ -1436,9 +1440,9 @@ def _proof(op: "LinearOperator", identification: Identification) -> Optional[Des
     return op.descends_by_law(identification)
 
 
-def _all_proven(parts: "Iterable[LinearOperator]", identification: Identification) -> Optional[DescentVerdict]:
+def all_proven(parts: "Iterable[LinearOperator]", identification: Identification) -> Optional[DescentVerdict]:
     r""":attr:`~DescentVerdict.DESCENDS` where every part is proven to descend, else ``None``: the law of a composition of parts, which says nothing about a leak."""
-    if all(_proof(part, identification) is DescentVerdict.DESCENDS for part in parts):
+    if all(descent_proof(part, identification) is DescentVerdict.DESCENDS for part in parts):
         return DescentVerdict.DESCENDS
     return None
 
@@ -1451,7 +1455,7 @@ def _kernel_dimensions(op: "LinearOperator", identification: Identification) -> 
     return identification.kernel(V).dim, identification.kernel(W).dim
 
 
-def _injective_leak(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+def injective_leak(op: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
     r"""An injective operator with more kernel in its domain than in its codomain leaks: it cannot fit the one into the other. ``None`` otherwise."""
     dimensions = _kernel_dimensions(op, identification)
     if op.is_injective and dimensions is not None and dimensions[0] > dimensions[1]:
@@ -1459,7 +1463,7 @@ def _injective_leak(op: "LinearOperator", identification: Identification) -> Opt
     return None
 
 
-def _inverse_of_injective(forward: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+def injective_inverse_descends(forward: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
     r"""The verdict of :math:`A^{-1}` read on an injective ``A : V → W``, :math:`N_V, N_W` the two kernels.
 
     More kernel in :math:`W` than in :math:`V`: the inverse leaks. Equal dimensions: if :math:`A^{-1} N_W \subset N_V`, injectivity and the equal dimensions make it equal :math:`N_V`, so :math:`A N_V = N_W`; the
@@ -1472,11 +1476,11 @@ def _inverse_of_injective(forward: "LinearOperator", identification: Identificat
     if in_W > in_V:
         return DescentVerdict.LEAKS
     if in_W == in_V:
-        return _proof(forward, identification)
+        return descent_proof(forward, identification)
     return None
 
 
-def _inverse_proof(forward: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
+def inverse_descent_proof(forward: "LinearOperator", identification: Identification) -> Optional[DescentVerdict]:
     r"""The verdict of :math:`A^{-1}` that is a PROOF, read on ``A : V → W`` alone: the inverse of a metric-free operator is metric-free; a form of :math:`W` with no kernel leaves the inverse nothing to carry out
     of one; otherwise the operator's own statement (:meth:`LinearOperator.inverse_descends_by_law`)."""
     if forward.is_metric_free_adjoint:
@@ -1830,7 +1834,7 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
     eager refusals, the #280 swap law (:meth:`inverse` — an object
     identity), and the dagger laws as structure:
 
-    * involution — ``A.H.H is A`` (:meth:`_adjoint` relative to the same identification returns the inner);
+    * involution — ``A.H.H is A`` where :math:`A` descends or its adjoint is metric-free (:meth:`_adjoint` relative to the same identification returns the inner);
     * transpose of the adjoint — a THEOREM of the legs,
       :math:`(A^{*})^{\mathsf T} = \flat_W \circ A \circ \sharp_V`
       (metrics symmetric by admission), which closed #375's dead-end:
@@ -1948,8 +1952,8 @@ class AdjointOperator(_KeyedEquality, LinearOperator[Codomain, Domain], Generic[
         :math:`(A^{*})^{-1} = (A^{-1})^{*}` — the operator-algebra swap law,
         an OBJECT IDENTITY here (not a computed numerical equivalence): this
         wrapper IS ``A.H``, so its inverse routes to ``A.inverse().H``. Gated
-        by :attr:`is_invertible` (``A`` invertible and ``A.inverse()``
-        adjointable). The metric adjoint-solve
+        by :attr:`is_invertible` (``A`` invertible, ``A.inverse()``
+        adjointable, and neither :math:`A` nor :math:`A^{-1}` leaking). The metric adjoint-solve
         :math:`A^{-1\,*} b = G_V^{+}\,\mathrm{apply\_transpose}(G_W\,b)` then
         falls out of :meth:`apply` (which already routes
         ``inner.apply_transpose``) FOR FREE — no ``AdjointOperator.solve`` /
@@ -2206,7 +2210,7 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
         return self._codomain
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        return _all_proven(self.operands, identification)
+        return all_proven(self.operands, identification)
 
     def _algebra_key(self) -> Hashable:
         return (
@@ -2321,10 +2325,10 @@ class OperatorSum(_KeyedEquality, LinearOperator[Domain, Codomain]):  # concept:
         return len(self._terms) == 1 and self._terms[0][1].is_invertible
 
     def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        r"""A one-term combination :math:`cA`, :math:`c \neq 0`, has the inverse :math:`c^{-1}A^{-1}`: the term's (:func:`_inverse_proof`). A sum of two or more terms states nothing (its inverse is a Green)."""
+        r"""A one-term combination :math:`cA`, :math:`c \neq 0`, has the inverse :math:`c^{-1}A^{-1}`: the term's (:func:`inverse_descent_proof`). A sum of two or more terms states nothing (its inverse is a Green)."""
         if len(self.terms) != 1 or self.terms[0][0] == 0:
             return None
-        return _inverse_proof(self.terms[0][1], identification)
+        return inverse_descent_proof(self.terms[0][1], identification)
 
     def inverse(self) -> "LinearOperator[Codomain, Domain]":
         r"""Return :math:`(cA)^{-1} = c^{-1}A^{-1}`, or refuse a true sum."""
@@ -2526,7 +2530,7 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
         return None
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        return _all_proven(self.operands, identification)
+        return all_proven(self.operands, identification)
 
     def _algebra_key(self) -> Hashable:
         return ("@",) + tuple(_algebra_key(f) for f in self._factors)
@@ -2591,8 +2595,8 @@ class OperatorProduct(_KeyedEquality, LinearOperator[Domain, Codomain]):  # conc
         return all(_inverse_transposes(f) for f in self._factors)
 
     def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        r"""The inverse of a word is the word of the factors' inverses in reverse order: proven to descend where each factor's inverse is (:func:`_inverse_proof`), and no statement otherwise."""
-        proven = all(_inverse_proof(factor, identification) is DescentVerdict.DESCENDS for factor in self.factors)
+        r"""The inverse of a word is the word of the factors' inverses in reverse order: proven to descend where each factor's inverse is (:func:`inverse_descent_proof`), and no statement otherwise."""
+        proven = all(inverse_descent_proof(factor, identification) is DescentVerdict.DESCENDS for factor in self.factors)
         return DescentVerdict.DESCENDS if proven else None
 
     def inverse(self) -> "InverseOperator":
@@ -2666,7 +2670,7 @@ class FusedAtom(LinearOperator[Domain, Codomain]):  # concept: algorithm | role:
         self.expanded
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        return _proof(self.expanded, identification)
+        return descent_proof(self.expanded, identification)
 
     @property
     def operands(self) -> "tuple[LinearOperator, ...]":
@@ -3084,6 +3088,7 @@ def _placed(
         return word
     if not word.operands or states_an_end(word):
         return word
+    # ELEGANCE-DEBT[guard] #841: retires when placement is a member each composite states, so a family without it cannot be written.
     raise TypeError(f"_placed: no placement law for {type(word).__name__}, which has operands and states no end of its own.")
 
 
@@ -3340,11 +3345,11 @@ class InverseWrapMixin(Generic[_ForwardT], metaclass=ABCMeta):  # concept: inver
     @property
     def operands(self) -> "tuple[LinearOperator, ...]":
         r"""The forward this wraps."""
-        return (self.inner,)
+        return (cast("LinearOperator", self.inner),)
 
     def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
         r"""The inverse of :math:`A^{-1}` is ``A``: its own proof."""
-        return _proof(self.inner, identification)
+        return descent_proof(cast("LinearOperator", self.inner), identification)
 
     @property
     def domain(self) -> Optional["FunctionSpace"]:
@@ -3478,8 +3483,8 @@ class InverseOperator(_KeyedEquality, InverseWrapMixin[_InvertibleForward], Line
         super().__init__(inner)
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
-        r""":func:`_inverse_proof` of the forward."""
-        return _inverse_proof(self.inner, identification)
+        r""":func:`inverse_descent_proof` of the forward."""
+        return inverse_descent_proof(cast("LinearOperator", self.inner), identification)
 
     def _algebra_key(self) -> Hashable:
         # A formal arrow is its kind and its inner (ruling 53's spec, Q5).

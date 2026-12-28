@@ -839,8 +839,13 @@ class FactoredMetric(HilbertMetric):  # concept: fmetric | role: arm | kind: mor
                         f"{block_shape} ({size} slots)."
                     )
 
-    @cached_property
+    @property
     def kernel(self) -> Declaration:
+        r""":attr:`_declared_kernel`, assembled once."""
+        return self._declared_kernel
+
+    @cached_property
+    def _declared_kernel(self) -> Declaration:
         r"""The kernel of the Kronecker product on the flattened index set of the blocks, from each block's own declared kernel: no basis is built.
 
         Its dimension is ``n - rank``. Where every block's kernel is a coordinate set of the block, so is the product's: :math:`e_i \otimes e_j` is in it iff a block annihilates its own slot, read block by

@@ -150,8 +150,8 @@ from orpheus.numerics.operator import (
     NotInvertible,
     DescentVerdict,
     SupportsInverse,
-    _inverse_proof,
-    _proof,
+    inverse_descent_proof,
+    descent_proof,
     adjointable,
     transpose_invertible,
 )
@@ -610,20 +610,20 @@ class CoupledOperator(LinearOperator["CoupledField", "CoupledField"]):  # concep
         blocks = self._present_blocks()
         if any(end is None for block in blocks for end in (block.domain, block.codomain)):
             return None
-        verdicts = [_proof(block, identification) for block in blocks]
+        verdicts = [descent_proof(block, identification) for block in blocks]
         if all(verdict is DescentVerdict.DESCENDS for verdict in verdicts):
             return DescentVerdict.DESCENDS
         return DescentVerdict.LEAKS if DescentVerdict.LEAKS in verdicts else None
 
     def inverse_descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
         r"""The block substitution composes the diagonal blocks' inverses with the coupling blocks: proven to descend where every one of those is, each diagonal's inverse stated by the block itself
-        (:func:`~orpheus.numerics.operator._inverse_proof`), so none is built and a diagonal that carries ``solve`` alone is judged like any other. No statement on a grid with no substitution route (its
+        (:func:`~orpheus.numerics.operator.inverse_descent_proof`), so none is built and a diagonal that carries ``solve`` alone is judged like any other. No statement on a grid with no substitution route (its
         inverse is the materialised factorisation, whose law reads the construction)."""
         if not self._substitution_ready():
             return None
         for i, row in enumerate(self.blocks):
             for j, block in enumerate(row):
-                if block is not None and (_inverse_proof if i == j else _proof)(block, identification) is not DescentVerdict.DESCENDS:
+                if block is not None and (inverse_descent_proof if i == j else descent_proof)(block, identification) is not DescentVerdict.DESCENDS:
                     return None
         return DescentVerdict.DESCENDS
 

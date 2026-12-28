@@ -95,7 +95,7 @@ from orpheus.numerics.operator import (
     LinearOperator,
     MatrixTooLarge,
     DescentVerdict,
-    _inverse_of_injective,
+    injective_inverse_descends,
     _resolve_basis_shape,
 )
 
@@ -193,7 +193,7 @@ class MatrixInverseOperator(InverseWrapMixin["LinearOperator"], LinearOperator):
 
     def descends_by_law(self, identification: Identification) -> Optional[DescentVerdict]:
         r"""The forward's verdict read through the dimensions: this inverse exists only of an injective forward, its construction refusing a zero pivot."""
-        return _inverse_of_injective(self.inner, identification)
+        return injective_inverse_descends(self.inner, identification)
 
     @cached_property
     def reciprocal_condition(self) -> float:

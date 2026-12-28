@@ -365,7 +365,7 @@ the metric-free transpose is ``A.dual()`` between the dual spaces
 array verb. There is no ``.T`` property anywhere in the tree. Composers
 propagate the transpose by law, sums, products, tensor products
 (:ref:`tensor-product-spaces`) and block operators, and
-``(A.H).inverse()`` is ``A.inverse().H`` as an object identity, so the
+``(A.H).inverse()`` is ``A.inverse().H`` as an object identity wherever :math:`A` and :math:`A^{-1}` descend, so the
 adjoint sweep is the transposed sweep (the reverse scan in 1-D, the
 mirror walk on a multi-dimensional mesh) reached through the sweep
 operator's transpose, and no driver module spells a transpose (0 of 24

@@ -141,7 +141,7 @@ from orpheus.numerics.operator import (
     InverseOperator,
     LinearOperator,
     NotInvertible,
-    _injective_leak,
+    injective_leak,
 )
 from orpheus.numerics.direct_sum import bulk_and_trace, is_full_field
 from orpheus.numerics.space import TensorSpace
@@ -289,7 +289,7 @@ class MultiplicationOperator(BoundOperator):  # concept: multiplier | role: weld
         r"""Composite-bound, it reads the bulk alone; bound on one space, an injective multiplier between a larger kernel and a smaller one leaks."""
         if self._interior is not None:
             return reads_bulk_alone(self.domain, identification)
-        return _injective_leak(self, identification)
+        return injective_leak(self, identification)
 
     @property
     def is_injective(self) -> bool:
